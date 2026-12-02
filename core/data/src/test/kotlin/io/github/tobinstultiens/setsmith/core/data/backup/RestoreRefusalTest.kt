@@ -219,6 +219,33 @@ class RestoreRefusalTest {
     }
 
     @Test
+    fun `a backup at the app's schema version is accepted and one a version later is refused`() {
+        createValidBackup()
+        // The valid backup is at the app's own version (2 since the body tracker), in manifest and file alike.
+        assertEquals(SetsmithDatabase.VERSION.toString(), validManifest.getProperty("schemaVersion"))
+        val database = validEntries.getValue(BackupArchive.DATABASE_ENTRY)
+        assertEquals(SetsmithDatabase.VERSION, database.userVersion())
+        runBlocking {
+            val app = TestApp()
+            val preparation = app.backups.prepareRestore(validFile.absolutePath)
+            assertEquals(SetsmithDatabase.VERSION, (preparation as RestorePreparation.Ready).summary.schemaVersion)
+            app.backups.discardPreparedRestore()
+            app.stop()
+        }
+        wipeAppData()
+
+        // What the next app version would write: manifest and database both one version later.
+        val newer = SetsmithDatabase.VERSION + 1
+        assertRefused(
+            RestoreRefusal.NEWER_SCHEMA,
+            archive(
+                manifest = validManifest.with("schemaVersion", newer.toString()),
+                entries = validEntries + (BackupArchive.DATABASE_ENTRY to database.withUserVersion(newer)),
+            ),
+        )
+    }
+
+    @Test
     fun `a newer file layout is refused`() {
         createValidBackup()
         val newer = (BackupRules.FORMAT_VERSION + 1).toString()
@@ -278,6 +305,9 @@ class RestoreRefusalTest {
         copyOf().also { bytes ->
             for (index in 0 until 4) bytes[USER_VERSION_OFFSET + index] = (version shr (8 * (3 - index))).toByte()
         }
+
+    private fun ByteArray.userVersion(): Int =
+        (0 until 4).fold(0) { value, index -> (value shl 8) or (this[USER_VERSION_OFFSET + index].toInt() and 0xFF) }
 
     private companion object {
         const val PAGE_SIZE = 4096

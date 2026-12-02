@@ -10,8 +10,11 @@ import io.github.tobinstultiens.setsmith.core.data.db.category
 import io.github.tobinstultiens.setsmith.core.data.db.context
 import io.github.tobinstultiens.setsmith.core.data.db.day
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entry
 import io.github.tobinstultiens.setsmith.core.data.db.exercise
 import io.github.tobinstultiens.setsmith.core.data.db.fileDatabase
+import io.github.tobinstultiens.setsmith.core.data.db.measurement
+import io.github.tobinstultiens.setsmith.core.data.db.morning
 import io.github.tobinstultiens.setsmith.core.data.db.set
 import io.github.tobinstultiens.setsmith.core.data.settings.DataStoreSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
@@ -110,6 +113,28 @@ internal class TestApp(
             database.workoutSetDao().insertAtEnd(set(1, date = day.plusDays(offset), weightKg = 82.5, reps = 5))
         }
         database.workoutCommentDao().upsert(WorkoutCommentEntity(day, "Felt strong, slept 8 hours"))
+        // The body tracker (schema version 2): a custom measurement, entries on it and on a built-in one,
+        // an edited and a deleted entry, a built-in switched on and the order changed.
+        val measurements = database.measurementDao()
+        val entries = database.measurementEntryDao()
+        val bodyWeight = measurements.observeAll().first().single { it.builtIn == "BODY_WEIGHT" }
+        val biceps = measurements.insertAtEnd(measurement(name = "Biceps (flexed)", unit = "cm")).id
+        for (offset in 0L until 10L) {
+            entries.insert(entry(bodyWeight.id, morning.plusDays(offset), value = 82.0 - offset / 10.0))
+            entries.insert(entry(biceps, morning.plusDays(offset), value = 38.0 + offset / 20.0, comment = "Left arm"))
+        }
+        val edited = entries.getById(1)!!
+        entries.update(edited.copy(value = 81.7, comment = "After breakfast"))
+        entries.deleteById(2)
+        val neck = measurements.observeAll().first().single { it.builtIn == "NECK" }
+        measurements.setEnabled(neck.id, true)
+        measurements.reorder(
+            measurements
+                .observeAll()
+                .first()
+                .map { it.id }
+                .reversed(),
+        )
         settings.setThemeMode(ThemeMode.DARK)
         settings.setUnitSystem(UnitSystem.IMPERIAL)
         settings.setSkipEmptyDays(true)
@@ -126,7 +151,7 @@ internal class TestApp(
     private suspend fun dumpTables(connection: androidx.room3.Transactor): Map<String, List<String>> {
         val tables =
             connection.usePrepared(
-                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' " +
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_stat%' " +
                     "AND name NOT IN ('android_metadata') ORDER BY name",
             ) { statement -> buildList { while (statement.step()) add(statement.getText(0)) } }
         return tables.associateWith { table ->

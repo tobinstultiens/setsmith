@@ -36,6 +36,15 @@ class BackupRoundTripTest {
             val original = TestApp()
             original.populate()
             val before = original.snapshot()
+            // Every table takes part, the body tracker's too: 11 built-in measurements and the custom one,
+            // 20 entries less the deleted one, and the autoincrement counters.
+            assertEquals(12, before.tables.getValue("measurement").size)
+            assertEquals(19, before.tables.getValue("measurement_entry").size)
+            assertTrue(before.tables.getValue("measurement").any { "Biceps (flexed)" in it })
+            assertTrue(
+                before.tables.getValue("measurement_entry").any { "value=81.7" in it && "After breakfast" in it },
+            )
+            assertTrue("sqlite_sequence" in before.tables)
             // The latest writes are still in the WAL file: the backup must include them.
             assertTrue(File(original.locations.databaseFile.path + "-wal").length() > 0)
             val backup = folder.newFile("setsmith_backup.setsmith")

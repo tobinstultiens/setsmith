@@ -5,14 +5,18 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.tobinstultiens.setsmith.core.data.db.MeasurementStorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.day
+import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterMeasurements
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupManifest
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
+import io.github.tobinstultiens.setsmith.core.domain.model.BuiltInMeasurement
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -26,9 +30,14 @@ import java.time.Instant
  *
  * For every schema version from the first up to the app's own, a database is created from the exported
  * schema in `core/data/schemas` (exactly what that app version wrote), filled with rows, packed into a
- * backup file with that version in its manifest, and restored. While the app is at version 1 this covers
- * version 1 only, through the same path; every later schema version is covered as soon as its schema
- * JSON and migration exist.
+ * backup file with that version in its manifest, and restored. Every later schema version is covered as soon
+ * as its schema JSON and migration exist.
+ *
+ * The built-in measurements (version 2) come either from the seed, when Room creates a new database, or
+ * from `Migration1To2`, when it upgrades a version 1 one. A restore never creates a database: the staged
+ * file is opened (and migrated) while the backup is checked, and the installer puts it in place before
+ * Room opens the live one. So a version 1 backup gets the built-ins from the migration, a version 2 backup
+ * keeps the ones it has, and neither ends with two sets.
  */
 @RunWith(AndroidJUnit4::class)
 class RestoreMigrationTest {
@@ -78,6 +87,88 @@ class RestoreMigrationTest {
                 assertEquals(SetsmithDatabase.VERSION, SqliteHeader.userVersion(restored.locations.databaseFile))
                 restored.stop()
             }
+        }
+
+    @Test
+    fun `a version 1 backup gets the built-in measurements from the migration exactly once`() =
+        runBlocking {
+            val backup = backupAtVersion(1)
+            wipeAppData()
+            // A new installation: the seed has given the live database its own built-in measurements.
+            val app = TestApp()
+            val seeded = app.snapshot().tables.getValue("measurement")
+            assertEquals(StarterMeasurements.measurements.size, seeded.size)
+
+            val preparation = app.backups.prepareRestore(backup.absolutePath)
+            assertTrue((preparation as RestorePreparation.Ready).summary.needsMigration)
+            // The migration ran while the backup was checked: the staged file is already at the app's version.
+            assertEquals(SetsmithDatabase.VERSION, SqliteHeader.userVersion(app.locations.stagedDatabase))
+            assertTrue(app.backups.commitRestore())
+            app.stop()
+
+            val restored = TestApp()
+            assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
+            val measurements =
+                restored.database
+                    .measurementDao()
+                    .observeAll()
+                    .first()
+            assertEquals(StarterMeasurements.measurements.map { it.name }, measurements.map { it.name })
+            assertEquals(
+                BuiltInMeasurement.entries.map { MeasurementStorageCodes.of(it) }.sorted(),
+                measurements.map { it.builtIn }.sortedBy { it },
+            )
+            // Row for row what a new installation has: the replaced database's seed did not survive next to them.
+            assertEquals(seeded, restored.snapshot().tables.getValue("measurement"))
+            assertEquals(emptyList<String>(), restored.snapshot().tables.getValue("measurement_entry"))
+            assertEquals(
+                "Legacy Bench",
+                restored.database
+                    .exerciseDao()
+                    .getById(7)!!
+                    .name,
+            )
+            restored.stop()
+        }
+
+    @Test
+    fun `a backup at the app's version keeps its own measurements and gets no second set of built-ins`() =
+        runBlocking {
+            val original = TestApp()
+            original.populate()
+            val before = original.snapshot()
+            val backup = folder.newFile("current.setsmith")
+            assertTrue(original.backups.writeBackup(backup.absolutePath))
+            original.stop()
+
+            wipeAppData()
+            val app = TestApp()
+            val preparation = app.backups.prepareRestore(backup.absolutePath)
+            assertFalse((preparation as RestorePreparation.Ready).summary.needsMigration)
+            assertTrue(app.backups.commitRestore())
+            app.stop()
+
+            val restored = TestApp()
+            assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
+            val measurements =
+                restored.database
+                    .measurementDao()
+                    .observeAll()
+                    .first()
+            // The 11 built-ins once each, the custom one, and the changes made to them in the backed-up app.
+            assertEquals(StarterMeasurements.measurements.size + 1, measurements.size)
+            assertEquals(
+                StarterMeasurements.measurements.size,
+                measurements.mapNotNull { it.builtIn }.distinct().size,
+            )
+            assertTrue(measurements.single { it.builtIn == "NECK" }.isEnabled)
+            assertEquals("Biceps (flexed)", measurements.first().name)
+            assertEquals(before.tables.getValue("measurement"), restored.snapshot().tables.getValue("measurement"))
+            assertEquals(
+                before.tables.getValue("measurement_entry"),
+                restored.snapshot().tables.getValue("measurement_entry"),
+            )
+            restored.stop()
         }
 
     /** A backup file whose database was created from the exported schema of [version]. */

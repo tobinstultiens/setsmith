@@ -15,6 +15,10 @@ import java.io.File
  * - `restore/previous`: the live data moved aside while a restore is installed, until the new data is
  *   confirmed in place.
  * - `restore/state`: the install journal; it exists from the commit until the install has finished.
+ * - `automatic`: an automatic backup (DAT-02) while it is written and checked, before it is copied to the
+ *   user's folder.
+ *
+ * Everything but the live data is under `no_backup`, which Android's own backup never copies.
  */
 internal class BackupLocations(
     val databaseFile: File,
@@ -44,6 +48,10 @@ internal class BackupLocations(
 
     /** Temporary files while a backup is written. */
     val scratchDir = File(workDir, "scratch")
+
+    /** An automatic backup between being written and being copied to the backup folder. */
+    val automaticDir = File(workDir, "automatic")
+    val automaticFile = File(automaticDir, "outgoing.setsmith")
 
     companion object {
         const val DATABASE_NAME = "database.db"

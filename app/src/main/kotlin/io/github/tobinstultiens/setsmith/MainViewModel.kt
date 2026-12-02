@@ -3,21 +3,29 @@ package io.github.tobinstultiens.setsmith
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.tobinstultiens.setsmith.core.domain.repository.BackupRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** What the activity needs before it can draw: the stored theme choice. */
+/** What the activity needs before it can draw: the stored theme choice, and whether to report a failed restore. */
 sealed interface MainUiState {
     /** The stored settings are not read yet; draw nothing so the wrong theme never flashes. */
     data object Loading : MainUiState
 
+    /**
+     * @property restoreFailed the restore committed before this start could not be put in place and the data from
+     *   before it was kept (DAT-01); shown once, at start, until [MainViewModel.onRestoreFailureShown].
+     */
     data class Ready(
         val themeMode: ThemeMode,
+        val restoreFailed: Boolean = false,
     ) : MainUiState
 }
 
@@ -26,9 +34,22 @@ class MainViewModel
     @Inject
     constructor(
         settings: SettingsRepository,
+        backups: BackupRepository,
     ) : ViewModel() {
+        private val restoreFailed = MutableStateFlow(false)
+
         val uiState: StateFlow<MainUiState> =
-            settings.themeMode
-                .map<ThemeMode, MainUiState> { MainUiState.Ready(it) }
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState.Loading)
+            combine<ThemeMode, Boolean, MainUiState>(settings.themeMode, restoreFailed) { theme, failed ->
+                MainUiState.Ready(theme, failed)
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState.Loading)
+
+        init {
+            viewModelScope.launch {
+                if (backups.takeFailedRestore()) restoreFailed.value = true
+            }
+        }
+
+        fun onRestoreFailureShown() {
+            restoreFailed.value = false
+        }
     }

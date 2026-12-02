@@ -10,6 +10,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.tobinstultiens.setsmith.core.data.backup.AppProcess
 import io.github.tobinstultiens.setsmith.core.data.backup.RestoreInstaller
 import io.github.tobinstultiens.setsmith.core.data.settings.DataStoreSettingsRepository
 import io.github.tobinstultiens.setsmith.core.data.settings.SETTINGS_STORE_NAME
@@ -27,6 +28,7 @@ internal object SettingsModule {
         @ApplicationContext context: Context,
         restoreInstaller: RestoreInstaller,
     ): DataStore<Preferences> {
+        AppProcess.requireDataProcess()
         restoreInstaller.installPendingRestore()
         return PreferenceDataStoreFactory.create(
             produceFile = { context.preferencesDataStoreFile(SETTINGS_STORE_NAME) },

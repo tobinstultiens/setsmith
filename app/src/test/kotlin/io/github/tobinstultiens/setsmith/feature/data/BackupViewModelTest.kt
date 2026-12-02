@@ -1,9 +1,19 @@
 package io.github.tobinstultiens.setsmith.feature.data
 
+import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupAttempt
+import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupHealth
+import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupOutcome
+import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupSchedule
+import io.github.tobinstultiens.setsmith.core.domain.backup.BackupFolder
+import io.github.tobinstultiens.setsmith.core.domain.backup.FakeAutomaticBackupScheduler
+import io.github.tobinstultiens.setsmith.core.domain.backup.FolderProblem
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestoreRefusal
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeAutomaticBackupStateRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeBackupFolderRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeBackupRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ChooseBackupFolderUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,10 +31,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BackupViewModelTest {
     private val backups = FakeBackupRepository()
+    private val automatic = FakeAutomaticBackupStateRepository()
+    private val folders = FakeBackupFolderRepository()
+    private val scheduler = FakeAutomaticBackupScheduler()
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -33,7 +47,15 @@ class BackupViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.viewModel(): BackupViewModel {
-        val viewModel = BackupViewModel(backups, fixedClock("2026-12-02T15:30:00Z"))
+        val viewModel =
+            BackupViewModel(
+                backups,
+                fixedClock("2026-12-02T15:30:00Z"),
+                automatic,
+                folders,
+                scheduler,
+                ChooseBackupFolderUseCase(automatic, folders),
+            )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
     }
@@ -218,15 +240,6 @@ class BackupViewModelTest {
         }
 
     @Test
-    fun `a restore that failed at the last start is reported once`() =
-        runTest {
-            backups.failedRestore = true
-
-            assertEquals(BackupMessage.PreviousRestoreFailed, viewModel().state.message)
-            assertNull(viewModel().state.message)
-        }
-
-    @Test
     fun `starting a new action clears the last message`() =
         runTest {
             backups.writeSucceeds = false
@@ -237,5 +250,226 @@ class BackupViewModelTest {
             viewModel.onBackUpClick()
 
             assertNull(viewModel.state.message)
+        }
+
+    // --- Automatic backup (DAT-02) ---
+
+    private val folderUri = "content://com.android.externalstorage.documents/tree/primary%3ABackups"
+    private val at = Instant.parse("2026-12-02T19:45:00Z")
+
+    @Test
+    fun `without a folder automatic backup is not set up and cannot run`() =
+        runTest {
+            val viewModel = viewModel()
+            assertEquals(AutomaticBackupUiState(), viewModel.state.automatic)
+            assertFalse(viewModel.state.automatic.canBackUpNow)
+
+            viewModel.onBackUpNowClick()
+            assertEquals(0, scheduler.runs)
+        }
+
+    @Test
+    fun `a chosen folder is kept with its name and the permission`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onFolderChosen(folderUri)
+
+            assertEquals(BackupFolder(folderUri, "primary%3ABackups"), automatic.value.folder)
+            assertEquals("primary%3ABackups", viewModel.state.automatic.folderName)
+            assertEquals(AutomaticBackupHealth.NoBackupYet, viewModel.state.automatic.health)
+            assertTrue(viewModel.state.automatic.canBackUpNow)
+        }
+
+    @Test
+    fun `a cancelled folder picker changes nothing`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onFolderChosen(null)
+            assertNull(automatic.value.folder)
+        }
+
+    @Test
+    fun `a folder whose permission cannot be kept is refused and the earlier one stays`() =
+        runTest {
+            automatic.setFolder(folders.adopt("content://tree/old"))
+            folders.adoptable = false
+            val viewModel = viewModel()
+
+            viewModel.onFolderChosen(folderUri)
+
+            assertEquals(BackupMessage.FolderNotKept, viewModel.state.message)
+            assertEquals("content://tree/old", automatic.value.folder?.uri)
+            assertTrue(folders.released.isEmpty())
+        }
+
+    @Test
+    fun `choosing another folder gives up the permission of the old one`() =
+        runTest {
+            automatic.setFolder(folders.adopt("content://tree/old"))
+            val viewModel = viewModel()
+
+            viewModel.onFolderChosen(folderUri)
+
+            assertEquals(listOf("content://tree/old"), folders.released)
+            assertEquals(folderUri, automatic.value.folder?.uri)
+        }
+
+    @Test
+    fun `back up now runs the scheduled work immediately`() =
+        runTest {
+            automatic.setFolder(folders.adopt(folderUri))
+            val viewModel = viewModel()
+
+            viewModel.onBackUpNowClick()
+            assertEquals(1, scheduler.runs)
+
+            // While it runs the button is off and the screen says so.
+            scheduler.current.value = AutomaticBackupSchedule(running = true)
+            assertTrue(viewModel.state.automatic.running)
+            assertFalse(viewModel.state.automatic.canBackUpNow)
+            viewModel.onBackUpNowClick()
+            assertEquals(1, scheduler.runs)
+
+            scheduler.current.value = AutomaticBackupSchedule()
+            automatic.recordAttempt(folderUri, AutomaticBackupAttempt(at, AutomaticBackupOutcome.WRITTEN))
+            assertEquals(AutomaticBackupHealth.Succeeded(at), viewModel.state.automatic.health)
+        }
+
+    @Test
+    fun `the time and result of the last backup and the next one are shown`() =
+        runTest {
+            automatic.setFolder(folders.adopt(folderUri))
+            automatic.recordAttempt(folderUri, AutomaticBackupAttempt(at, AutomaticBackupOutcome.WRITTEN))
+            val later = at.plusSeconds(86_400)
+            automatic.recordAttempt(folderUri, AutomaticBackupAttempt(later, AutomaticBackupOutcome.WRITE_FAILED))
+            val next = later.plusSeconds(3_600)
+            scheduler.current.value = AutomaticBackupSchedule(nextRunAt = next)
+
+            val state = viewModel().state.automatic
+
+            assertEquals(AutomaticBackupHealth.Failed(later, lastSuccessAt = at, willRetry = true), state.health)
+            assertEquals(next, state.nextRunAt)
+        }
+
+    @Test
+    fun `a failed backup is no longer said to be retried once nothing waits`() =
+        runTest {
+            automatic.setFolder(folders.adopt(folderUri))
+            automatic.recordAttempt(folderUri, AutomaticBackupAttempt(at, AutomaticBackupOutcome.WRITE_FAILED))
+            scheduler.current.value = AutomaticBackupSchedule(nextRunAt = at.plusSeconds(300))
+            val viewModel = viewModel()
+            assertEquals(
+                AutomaticBackupHealth.Failed(at, lastSuccessAt = null, willRetry = true),
+                viewModel.state.automatic.health,
+            )
+
+            // The worker gave up after its last attempt.
+            scheduler.current.value = AutomaticBackupSchedule()
+
+            assertEquals(
+                AutomaticBackupHealth.Failed(at, lastSuccessAt = null, willRetry = false),
+                viewModel.state.automatic.health,
+            )
+        }
+
+    @Test
+    fun `choosing the same folder again after a lost permission clears the problem and keeps its backups`() =
+        runTest {
+            automatic.setFolder(folders.adopt(folderUri))
+            repeat(5) {
+                automatic.seedWritten(
+                    folderUri,
+                    folders.put(folderUri, "setsmith_autobackup_2026-12-0${it + 1}_194500.setsmith"),
+                )
+            }
+            automatic.recordAttempt(folderUri, AutomaticBackupAttempt(at, AutomaticBackupOutcome.WRITTEN))
+            automatic.recordAttempt(folderUri, AutomaticBackupAttempt(at, AutomaticBackupOutcome.PERMISSION_LOST))
+            folders.problem = FolderProblem.PERMISSION_LOST
+            val viewModel = viewModel()
+            assertEquals(
+                AutomaticBackupHealth.FolderUnavailable(FolderProblem.PERMISSION_LOST, lastSuccessAt = at),
+                viewModel.state.automatic.health,
+            )
+
+            folders.problem = null
+            viewModel.onFolderChosen(folderUri)
+
+            assertEquals(AutomaticBackupHealth.Succeeded(at), viewModel.state.automatic.health)
+            assertEquals(5, automatic.writtenBackups().size)
+            assertTrue(folders.released.isEmpty())
+        }
+
+    @Test
+    fun `the same folder chosen again before any backup is checked again`() =
+        runTest {
+            automatic.setFolder(folders.adopt(folderUri))
+            folders.problem = FolderProblem.PERMISSION_LOST
+            val viewModel = viewModel()
+            assertEquals(
+                AutomaticBackupHealth.FolderUnavailable(FolderProblem.PERMISSION_LOST, lastSuccessAt = null),
+                viewModel.state.automatic.health,
+            )
+
+            // Nothing in the stored status changes, but the folder is checked again.
+            folders.problem = null
+            viewModel.onFolderChosen(folderUri)
+
+            assertEquals(AutomaticBackupHealth.NoBackupYet, viewModel.state.automatic.health)
+        }
+
+    @Test
+    fun `a revoked permission is shown when the screen opens, before any backup runs`() =
+        runTest {
+            automatic.setFolder(folders.adopt(folderUri))
+            automatic.recordAttempt(folderUri, AutomaticBackupAttempt(at, AutomaticBackupOutcome.WRITTEN))
+            folders.problem = FolderProblem.PERMISSION_LOST
+
+            assertEquals(
+                AutomaticBackupHealth.FolderUnavailable(FolderProblem.PERMISSION_LOST, lastSuccessAt = at),
+                viewModel().state.automatic.health,
+            )
+        }
+
+    @Test
+    fun `a folder found missing by a backup stays a problem until a folder is chosen again`() =
+        runTest {
+            automatic.setFolder(folders.adopt(folderUri))
+            val viewModel = viewModel()
+            folders.removeFolder(folderUri)
+            automatic.recordAttempt(folderUri, AutomaticBackupAttempt(at, AutomaticBackupOutcome.FOLDER_MISSING))
+            assertEquals(
+                AutomaticBackupHealth.FolderUnavailable(FolderProblem.MISSING, lastSuccessAt = null),
+                viewModel.state.automatic.health,
+            )
+
+            viewModel.onFolderChosen("content://tree/new")
+
+            assertEquals(AutomaticBackupHealth.NoBackupYet, viewModel.state.automatic.health)
+        }
+
+    @Test
+    fun `turning automatic backup off cancels the waiting backup and gives up the folder`() =
+        runTest {
+            automatic.setFolder(folders.adopt(folderUri))
+            val viewModel = viewModel()
+
+            viewModel.onTurnOffAutomaticClick()
+
+            assertEquals(1, scheduler.cancels)
+            assertNull(automatic.value.folder)
+            assertEquals(listOf(folderUri), folders.released)
+            assertEquals(AutomaticBackupUiState(), viewModel.state.automatic)
+        }
+
+    @Test
+    fun `a restore picked while another waits for the restart is refused as pending`() =
+        runTest {
+            backups.preparation = RestorePreparation.Refused(RestoreRefusal.RESTORE_PENDING)
+            val viewModel = viewModel()
+
+            viewModel.onRestoreFileChosen("content://docs/file")
+
+            assertEquals(BackupMessage.RestoreRefused(RestoreRefusal.RESTORE_PENDING), viewModel.state.message)
         }
 }

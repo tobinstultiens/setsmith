@@ -1,9 +1,12 @@
 package io.github.tobinstultiens.setsmith.feature.data
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,8 +25,9 @@ import io.github.tobinstultiens.setsmith.R
 private const val BACKUP_MIME_TYPE = "application/octet-stream"
 
 /**
- * Entry point of backup and restore: obtains the ViewModel and connects it to the system file picker
- * (Storage Access Framework, no storage permission), the share sheet and the app restart.
+ * Entry point of backup and restore: obtains the ViewModel and connects it to the system file and folder pickers
+ * (Storage Access Framework, no storage permission), the share sheet, the notification permission and the app
+ * restart.
  * [restartApp] is replaced in tests.
  */
 @Composable
@@ -43,6 +48,21 @@ fun BackupRoute(
     val openLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             viewModel.onRestoreFileChosen(uri?.toString())
+        }
+    // The answer does not matter: without the permission, problems with the folder are shown on this screen only.
+    val notificationPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val folderLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            viewModel.onFolderChosen(uri?.toString())
+            // The moment automatic backup starts is when being told about a lost folder starts to matter.
+            if (uri != null && needsNotificationPermission(context)) {
+                ignoringMissingActivity {
+                    notificationPermissionLauncher.launch(
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    )
+                }
+            }
         }
 
     LaunchedEffect(state.saveRequest) {
@@ -71,8 +91,16 @@ fun BackupRoute(
         onRestoreClick = { ignoringMissingActivity { openLauncher.launch(arrayOf("*/*")) } },
         onRestoreConfirm = viewModel::onRestoreConfirmed,
         onRestoreDismiss = viewModel::onRestoreDismissed,
+        onChooseFolderClick = { ignoringMissingActivity { folderLauncher.launch(null) } },
+        onBackUpNowClick = viewModel::onBackUpNowClick,
+        onTurnOffAutomaticClick = viewModel::onTurnOffAutomaticClick,
     )
 }
+
+private fun needsNotificationPermission(context: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+        PackageManager.PERMISSION_GRANTED
 
 /** A device without a document picker or share target does nothing instead of crashing. */
 private inline fun ignoringMissingActivity(block: () -> Unit) {

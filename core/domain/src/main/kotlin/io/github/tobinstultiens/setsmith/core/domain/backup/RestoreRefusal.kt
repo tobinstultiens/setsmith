@@ -19,4 +19,7 @@ enum class RestoreRefusal {
 
     /** There is not enough free storage to check the backup safely. */
     NOT_ENOUGH_SPACE,
+
+    /** An earlier restore is already committed and waits for the app to restart; it is not replaced. */
+    RESTORE_PENDING,
 }

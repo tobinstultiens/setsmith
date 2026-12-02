@@ -28,6 +28,36 @@
   <string name="backup_message_restore_failed">The restore could not be started. Nothing was changed.</string>
   <string name="backup_message_previous_restore_failed">The last restore could not be completed. Your data from before it was kept.</string>
 
+  <string name="backup_message_restore_pending">A restore is already waiting for the app to restart. Close and reopen the app to finish it.</string>
+
+  <string name="backup_section_automatic">Automatic backup</string>
+  <string name="backup_automatic_folder">Backup folder</string>
+  <string name="backup_automatic_folder_not_set">Not set. Choose a folder, also one of a cloud storage app, to back up about an hour after each workout.</string>
+  <string name="backup_automatic_folder_set">%1$s. A backup is written about an hour after each workout; the five newest are kept.</string>
+  <string name="backup_automatic_now">Back up now</string>
+  <string name="backup_automatic_now_summary">Writes an automatic backup to the folder now.</string>
+  <string name="backup_automatic_off">Turn off automatic backup</string>
+  <string name="backup_automatic_off_summary">Stops automatic backups. Backups already in the folder stay.</string>
+  <string name="backup_automatic_running">Backing up to the folder…</string>
+  <string name="backup_automatic_none_yet">No automatic backup yet.</string>
+  <string name="backup_automatic_succeeded">Last backup: %1$s. Saved.</string>
+  <string name="backup_automatic_failed">Last backup: %1$s. It could not be written and is tried again.</string>
+  <string name="backup_automatic_failed_stopped">Last backup: %1$s. It could not be written. It is tried again after the next change to your workouts, or tap Back up now.</string>
+  <string name="backup_automatic_last_saved">Last saved backup: %1$s.</string>
+  <string name="backup_automatic_next">Next backup around %1$s.</string>
+  <string name="backup_automatic_folder_missing">The backup folder can no longer be found. No backups are written until you choose a folder again.</string>
+  <string name="backup_automatic_permission_lost">Setsmith may no longer write to the backup folder. No backups are written until you choose the folder again.</string>
+  <string name="backup_message_folder_not_kept">This folder cannot be used for backups. Choose another one.</string>
+
+  <string name="backup_notification_channel">Automatic backup</string>
+  <string name="backup_notification_title">Automatic backup needs attention</string>
+  <string name="backup_notification_folder_missing">The backup folder can no longer be found. Open Settings, Backup and restore to choose a folder.</string>
+  <string name="backup_notification_permission_lost">Setsmith may no longer write to the backup folder. Open Settings, Backup and restore to choose it again.</string>
+  <string name="backup_notification_write_failed">The automatic backup could not be written. Open Settings, Backup and restore to check the folder.</string>
+
+  <string name="restore_failed_title">Restore not completed</string>
+  <string name="restore_failed_ok">OK</string>
+
   <string name="backup_confirm_title">Replace all data?</string>
   <string name="backup_confirm_message">All current workouts, exercises and settings on this phone are replaced by the backup from %1$s (Setsmith %2$s). This cannot be undone.</string>
   <string name="backup_confirm_message_migration">The backup comes from an older version of the app and is updated while it is restored.</string>

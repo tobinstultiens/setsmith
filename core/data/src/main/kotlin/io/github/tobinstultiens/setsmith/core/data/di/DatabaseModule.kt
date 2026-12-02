@@ -9,6 +9,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.tobinstultiens.setsmith.core.data.backup.AppProcess
 import io.github.tobinstultiens.setsmith.core.data.backup.RestoreInstaller
 import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.applySetsmithConfiguration
@@ -16,9 +17,11 @@ import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
+import io.github.tobinstultiens.setsmith.core.data.repository.BackupSchedulingWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomCategoryRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupScheduler
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
@@ -34,16 +37,21 @@ internal abstract class DatabaseModule {
     @Binds
     abstract fun bindExerciseRepository(repository: RoomExerciseRepository): ExerciseRepository
 
-    @Binds
-    abstract fun bindWorkoutRepository(repository: RoomWorkoutRepository): WorkoutRepository
-
     companion object {
+        /** Every change to the logged workouts reschedules the automatic backup (DAT-02). */
+        @Provides
+        fun provideWorkoutRepository(
+            repository: RoomWorkoutRepository,
+            scheduler: AutomaticBackupScheduler,
+        ): WorkoutRepository = BackupSchedulingWorkoutRepository(repository, scheduler)
+
         @Provides
         @Singleton
         fun provideDatabase(
             @ApplicationContext context: Context,
             restoreInstaller: RestoreInstaller,
         ): SetsmithDatabase {
+            AppProcess.requireDataProcess()
             // A committed restore replaces the database file before anything opens it (DAT-01).
             restoreInstaller.installPendingRestore()
             return Room

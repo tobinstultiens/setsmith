@@ -377,4 +377,52 @@ class RoomWorkoutRepositoryTest {
             assertEquals("rest day, walked", repository.observeWorkoutComment(day).first()?.text)
             assertTrue(repository.observeSetsOn(day).first().isEmpty())
         }
+
+    @Test
+    fun updateSetCompletedWritesOnlyTheFlag() =
+        runTest(dispatcher) {
+            // 82.7 kg is not exactly representable, so a rewrite through another unit would show up in the bits.
+            val stored =
+                repository.addSet(
+                    WorkoutSet(exerciseId = bench, date = day, weightKg = 82.7, reps = 5, comment = "heavy"),
+                )
+            val other = repository.addSet(WorkoutSet(exerciseId = bench, date = day, weightKg = 80.0, reps = 5))
+
+            repository.updateSetCompleted(stored.id, true)
+
+            assertEquals(stored.copy(isCompleted = true), repository.getSet(stored.id))
+            assertEquals(
+                stored.weightKg.toRawBits(),
+                repository
+                    .getSet(stored.id)!!
+                    .weightKg
+                    .toRawBits(),
+            )
+            assertEquals(other, repository.getSet(other.id))
+
+            repository.updateSetCompleted(stored.id, false)
+
+            assertEquals(stored, repository.getSet(stored.id))
+        }
+
+    @Test
+    fun updateSetCompletedOfAMissingSetDoesNothing() =
+        runTest(dispatcher) {
+            val stored = repository.addSet(WorkoutSet(exerciseId = bench, date = day, reps = 5))
+
+            repository.updateSetCompleted(stored.id + 100, true)
+
+            assertEquals(listOf(stored), repository.observeSetsOn(day).first())
+        }
+
+    @Test
+    fun updatingTheValuesOfATickedSetKeepsTheTick() =
+        runTest(dispatcher) {
+            val stored = repository.addSet(WorkoutSet(exerciseId = bench, date = day, weightKg = 80.0, reps = 5))
+            repository.updateSetCompleted(stored.id, true)
+
+            repository.updateSet(repository.getSet(stored.id)!!.copy(reps = 6))
+
+            assertEquals(true, repository.getSet(stored.id)!!.isCompleted)
+        }
 }

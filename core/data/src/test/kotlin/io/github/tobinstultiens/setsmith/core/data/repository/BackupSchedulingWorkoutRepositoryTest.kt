@@ -104,6 +104,7 @@ class BackupSchedulingWorkoutRepositoryTest {
         when (type) {
             java.lang.Long.TYPE, java.lang.Long::class.java -> logged.id
             java.lang.Integer.TYPE, java.lang.Integer::class.java -> 1
+            java.lang.Boolean.TYPE, java.lang.Boolean::class.java -> true
             String::class.java -> "Felt easy"
             LocalDate::class.java -> day
             WorkoutSet::class.java -> logged.copy(reps = 6)

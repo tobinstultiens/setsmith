@@ -53,4 +53,20 @@ interface SettingsRepository {
     val calendarDisplayOptions: Flow<CalendarDisplayOptions>
 
     suspend fun setCalendarDisplayOptions(options: CalendarDisplayOptions)
+
+    /**
+     * Whether set rows have a checkbox and progress is shown (LOG-09); false until stored. Turning it off only hides
+     * them: the ticks stay stored.
+     */
+    val markSetsComplete: Flow<Boolean>
+
+    suspend fun setMarkSetsComplete(enabled: Boolean)
+
+    /**
+     * Whether ticking a set selects the next incomplete one; false until stored. Only used while [markSetsComplete]
+     * is on.
+     */
+    val autoSelectNextSet: Flow<Boolean>
+
+    suspend fun setAutoSelectNextSet(enabled: Boolean)
 }

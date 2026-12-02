@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
@@ -23,6 +24,9 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
  * @property saveError why the field values cannot be stored, or null when they can.
  * @property isConfirmingDelete whether the "delete this set?" dialog is open.
  * @property commentDialog the set comment dialog while it is open, or null.
+ * @property markSetsComplete whether set rows have a checkbox and progress is shown (LOG-09).
+ * @property dayExercises the day's exercises in workout order, for the exercise list; the current one is marked.
+ * @property nextExerciseQuestion the open question whether to go to the next exercise with incomplete sets, or null.
  */
 data class TrainingUiState(
     val isLoading: Boolean = true,
@@ -41,6 +45,9 @@ data class TrainingUiState(
     val saveError: SetError? = null,
     val isConfirmingDelete: Boolean = false,
     val commentDialog: SetCommentDialogUi? = null,
+    val markSetsComplete: Boolean = false,
+    val dayExercises: List<DayExerciseUi> = emptyList(),
+    val nextExerciseQuestion: NextExerciseQuestionUi? = null,
 ) {
     val isEditing: Boolean get() = selectedSetId != null
 }
@@ -53,4 +60,18 @@ data class SetCommentDialogUi(
     val setId: Long,
     val text: String,
     val canDelete: Boolean,
+)
+
+/** One entry of the exercise list: an exercise of the day with its [progress], and whether it is the one shown. */
+data class DayExerciseUi(
+    val exerciseId: Long,
+    val name: String,
+    val progress: CompletionProgress,
+    val isCurrent: Boolean,
+)
+
+/** The question "go to the next exercise?": [exerciseId] is the exercise that would be opened. */
+data class NextExerciseQuestionUi(
+    val exerciseId: Long,
+    val name: String,
 )

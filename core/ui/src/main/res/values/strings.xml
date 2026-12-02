@@ -12,4 +12,5 @@
     <string name="set_row_record_short">PR</string>
     <string name="set_row_comment_add">Add comment</string>
     <string name="set_row_comment_edit">Edit comment</string>
+    <string name="set_row_complete">Mark set %1$d complete</string>
 </resources>

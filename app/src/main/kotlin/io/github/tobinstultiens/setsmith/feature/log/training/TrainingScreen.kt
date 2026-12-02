@@ -25,10 +25,12 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -90,43 +92,49 @@ fun TrainingScreen(
     onCommentDismiss: () -> Unit,
     historyTab: @Composable (showTrack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    onSetCompletedChange: (setId: Long, isCompleted: Boolean) -> Unit = { _, _ -> },
+    onExerciseClick: (exerciseId: Long) -> Unit = {},
+    onNextExerciseGo: (exerciseId: Long) -> Unit = {},
+    onNextExerciseStay: () -> Unit = {},
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = { TrainingTopBar(title = state.exerciseName, onBackClick = onBackClick) },
-    ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            TrainingTabs(selectedTab = selectedTab, onTabClick = { selectedTab = it })
-            when (TrainingTab.entries[selectedTab]) {
-                TrainingTab.Track -> {
-                    if (!state.isLoading) {
-                        TrackTab(
-                            state = state,
-                            onWeightChange = onWeightChange,
-                            onRepsChange = onRepsChange,
-                            onDistanceChange = onDistanceChange,
-                            onDistanceUnitChange = onDistanceUnitChange,
-                            onDurationChange = onDurationChange,
-                            onSaveClick = onSaveClick,
-                            onClearClick = onClearClick,
-                            onUpdateClick = onUpdateClick,
-                            onDeleteClick = onDeleteClick,
-                            onSetClick = onSetClick,
-                            onCommentClick = onCommentClick,
-                        )
-                    }
+    // Kept across rotation; the sheet is only composed while open, so it is not read out or found behind the screen.
+    var isListOpen by rememberSaveable { mutableStateOf(false) }
+    TrainingContent(
+        state = state,
+        selectedTab = selectedTab,
+        onTabClick = { selectedTab = it },
+        onExercisesClick = { isListOpen = true },
+        onBackClick = onBackClick,
+        onWeightChange = onWeightChange,
+        onRepsChange = onRepsChange,
+        onDistanceChange = onDistanceChange,
+        onDistanceUnitChange = onDistanceUnitChange,
+        onDurationChange = onDurationChange,
+        onSaveClick = onSaveClick,
+        onClearClick = onClearClick,
+        onUpdateClick = onUpdateClick,
+        onDeleteClick = onDeleteClick,
+        onSetClick = onSetClick,
+        onCommentClick = onCommentClick,
+        onSetCompletedChange = onSetCompletedChange,
+        historyTab = historyTab,
+        modifier = modifier,
+    )
+    if (isListOpen) {
+        DayExercisesSheet(
+            state = state,
+            onDismiss = { isListOpen = false },
+            onExerciseClick = { exerciseId ->
+                isListOpen = false
+                if (state.dayExercises.none { it.exerciseId == exerciseId && it.isCurrent }) {
+                    onExerciseClick(exerciseId)
                 }
-
-                TrainingTab.History -> {
-                    historyTab { selectedTab = TrainingTab.Track.ordinal }
-                }
-
-                TrainingTab.Graph -> {
-                    ComingSoon()
-                }
-            }
-        }
+            },
+        )
+    }
+    state.nextExerciseQuestion?.let { question ->
+        NextExerciseDialog(question = question, onGo = onNextExerciseGo, onStay = onNextExerciseStay)
     }
     if (state.isConfirmingDelete) {
         ConfirmationDialog(
@@ -151,12 +159,82 @@ fun TrainingScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun TrainingContent(
+    state: TrainingUiState,
+    selectedTab: Int,
+    onTabClick: (Int) -> Unit,
+    onExercisesClick: () -> Unit,
+    onBackClick: () -> Unit,
+    onWeightChange: (Double) -> Unit,
+    onRepsChange: (Double) -> Unit,
+    onDistanceChange: (Double) -> Unit,
+    onDistanceUnitChange: (DistanceUnit) -> Unit,
+    onDurationChange: (Long) -> Unit,
+    onSaveClick: () -> Unit,
+    onClearClick: () -> Unit,
+    onUpdateClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    onSetClick: (Long) -> Unit,
+    onCommentClick: (Long) -> Unit,
+    onSetCompletedChange: (Long, Boolean) -> Unit,
+    historyTab: @Composable (showTrack: () -> Unit) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TrainingTopBar(title = state.exerciseName, onBackClick = onBackClick, onExercisesClick = onExercisesClick)
+        },
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            TrainingTabs(selectedTab = selectedTab, onTabClick = onTabClick)
+            when (TrainingTab.entries[selectedTab]) {
+                TrainingTab.Track -> {
+                    if (!state.isLoading) {
+                        TrackTab(
+                            state = state,
+                            onWeightChange = onWeightChange,
+                            onRepsChange = onRepsChange,
+                            onDistanceChange = onDistanceChange,
+                            onDistanceUnitChange = onDistanceUnitChange,
+                            onDurationChange = onDurationChange,
+                            onSaveClick = onSaveClick,
+                            onClearClick = onClearClick,
+                            onUpdateClick = onUpdateClick,
+                            onDeleteClick = onDeleteClick,
+                            onSetClick = onSetClick,
+                            onCommentClick = onCommentClick,
+                            onSetCompletedChange = onSetCompletedChange,
+                        )
+                    }
+                }
+
+                TrainingTab.History -> {
+                    historyTab { onTabClick(TrainingTab.Track.ordinal) }
+                }
+
+                TrainingTab.Graph -> {
+                    ComingSoon()
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 private fun TrainingTopBar(
     title: String,
     onBackClick: () -> Unit,
+    onExercisesClick: () -> Unit,
 ) {
     TopAppBar(
         title = { Text(title) },
+        actions = {
+            TextButton(onClick = onExercisesClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
+                Text(stringResource(R.string.training_exercises_action))
+            }
+        },
         navigationIcon = {
             IconButton(onClick = onBackClick) {
                 Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
@@ -207,6 +285,7 @@ private fun TrackTab(
     onDeleteClick: () -> Unit,
     onSetClick: (Long) -> Unit,
     onCommentClick: (Long) -> Unit,
+    onSetCompletedChange: (Long, Boolean) -> Unit,
 ) {
     val formatter = rememberFormatter(state.unitSystem)
     // The list ends above the keyboard, so every set row stays reachable (and scrollable) while typing.
@@ -239,6 +318,13 @@ private fun TrackTab(
                     comment = numbered.set.comment.ifEmpty { null },
                     isSelected = numbered.set.id == state.selectedSetId,
                     onCommentClick = { onCommentClick(numbered.set.id) },
+                    isCompleted = numbered.set.isCompleted,
+                    onCompletedChange =
+                        if (state.markSetsComplete) {
+                            { checked -> onSetCompletedChange(numbered.set.id, checked) }
+                        } else {
+                            null
+                        },
                 )
             }
         }

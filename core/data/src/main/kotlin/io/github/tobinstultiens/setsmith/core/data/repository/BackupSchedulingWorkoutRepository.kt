@@ -35,6 +35,14 @@ internal class BackupSchedulingWorkoutRepository(
         changed()
     }
 
+    override suspend fun updateSetCompleted(
+        id: Long,
+        isCompleted: Boolean,
+    ) {
+        workouts.updateSetCompleted(id, isCompleted)
+        changed()
+    }
+
     override suspend fun deleteSet(id: Long) {
         workouts.deleteSet(id)
         changed()

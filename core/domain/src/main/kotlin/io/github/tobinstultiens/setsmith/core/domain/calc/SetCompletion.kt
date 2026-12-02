@@ -1,0 +1,69 @@
+package io.github.tobinstultiens.setsmith.core.domain.calc
+
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+
+/** How many of an exercise's sets are ticked off ([completed]) out of all of them ([total]). */
+data class CompletionProgress(
+    val completed: Int,
+    val total: Int,
+) {
+    /** Sets still to do. */
+    val remaining: Int get() = total - completed
+
+    /** Whether the exercise has sets and all of them are ticked. */
+    val isComplete: Boolean get() = total > 0 && completed == total
+}
+
+/** The progress of one exercise of a day. */
+data class ExerciseProgress(
+    val exerciseId: Long,
+    val progress: CompletionProgress,
+)
+
+/** The rules of ticking sets off (LOG-09): progress, which set to select next and which exercise to offer next. */
+object SetCompletion {
+    /** Completed and total count of [sets], which belong to one exercise. */
+    fun progress(sets: List<WorkoutSet>): CompletionProgress =
+        CompletionProgress(sets.count { it.isCompleted }, sets.size)
+
+    /**
+     * The progress per exercise of a day, from the day's [sets] in workout order; the exercises are listed in the
+     * order they first appear. An exercise without sets does not appear.
+     */
+    fun dayProgress(sets: List<WorkoutSet>): List<ExerciseProgress> =
+        sets
+            .groupBy { it.exerciseId }
+            .map { (exerciseId, exerciseSets) -> ExerciseProgress(exerciseId, progress(exerciseSets)) }
+
+    /**
+     * The set to select after [tickedSetId] was ticked: the next incomplete set after it in [sets] (one exercise's
+     * sets in order), or, when none follows, the first incomplete one. The ticked set counts as complete whatever
+     * [sets] says, so the answer does not depend on whether the stored flag has been read back yet. Null when no
+     * other set is incomplete.
+     */
+    fun nextSetToSelect(
+        sets: List<WorkoutSet>,
+        tickedSetId: Long,
+    ): WorkoutSet? {
+        val incomplete = { set: WorkoutSet -> !set.isCompleted && set.id != tickedSetId }
+        val position = sets.indexOfFirst { it.id == tickedSetId }
+        return sets.drop(position + 1).firstOrNull(incomplete) ?: sets.firstOrNull(incomplete)
+    }
+
+    /**
+     * The exercise to offer once [currentExerciseId] is done: the next one after it in [day] (the day's exercises in
+     * workout order) that still has incomplete sets, wrapping around to the earlier ones. Null when no other
+     * exercise has any. When the current exercise is not in [day] the search starts at the first one.
+     */
+    fun nextExerciseWithIncompleteSets(
+        day: List<ExerciseProgress>,
+        currentExerciseId: Long,
+    ): Long? {
+        val position = day.indexOfFirst { it.exerciseId == currentExerciseId }
+        val following = day.drop(position + 1)
+        val earlier = day.take(position.coerceAtLeast(0))
+        return (following + earlier)
+            .firstOrNull { it.exerciseId != currentExerciseId && it.progress.remaining > 0 }
+            ?.exerciseId
+    }
+}

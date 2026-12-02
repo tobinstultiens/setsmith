@@ -8,8 +8,11 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
+import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
@@ -76,6 +79,9 @@ class TrainingViewModel
         private val commentSetId = savedState.getStateFlow<Long?>(KEY_COMMENT_SET, null)
         private val commentDraft = savedState.getStateFlow(KEY_COMMENT_DRAFT, "")
 
+        // The exercise offered after the last set was ticked, until the question is answered; kept across rotation.
+        private val offeredExerciseId = savedState.getStateFlow<Long?>(KEY_OFFERED_EXERCISE, null)
+
         // The unit this exercise's weights are shown and entered in: its own setting resolved against the app's.
         private val unitSystem =
             combine(exercises.observeExercises(), settings.unitSystem) { all, appSystem ->
@@ -100,11 +106,17 @@ class TrainingViewModel
                 combine(exercises.observeExercises(), workouts.observeSetsOn(date, exerciseId), ::Pair),
                 combine(unitSystem, unitSystem.flatMapLatest { settings.weightIncrement(it) }, ::Pair),
                 combine(
+                    settings.markSetsComplete,
+                    workouts.observeSetsOn(date),
+                    offeredExerciseId,
+                    ::Completion,
+                ),
+                combine(
                     combine(weightKg, reps, distanceMetres, distanceUnitName, durationSeconds, ::Entry),
                     combine(selectedSetId, isConfirmingDelete, commentSetId, commentDraft, ::Selection),
                     ::Pair,
                 ),
-            ) { (allExercises, sets), (units, increment), (entry, selection) ->
+            ) { (allExercises, sets), (units, increment), completion, (entry, selection) ->
                 stateFor(
                     allExercises.firstOrNull { it.id == exerciseId },
                     date,
@@ -113,6 +125,8 @@ class TrainingViewModel
                     increment,
                     entry,
                     selection,
+                    completion,
+                    allExercises,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrainingUiState())
 
@@ -196,8 +210,7 @@ class TrainingViewModel
             }
             viewModelScope.launch {
                 val set = workouts.getSet(setId) ?: return@launch
-                setFields(SetValues.of(set))
-                savedState[KEY_SELECTED_SET] = setId
+                select(set)
             }
         }
 
@@ -209,6 +222,41 @@ class TrainingViewModel
                 setFields(SetValues.of(set))
                 savedState[KEY_SELECTED_SET] = setId
             }
+        }
+
+        private fun select(set: WorkoutSet) {
+            setFields(SetValues.of(set))
+            savedState[KEY_SELECTED_SET] = set.id
+        }
+
+        /**
+         * The checkbox of set [setId] was ticked or unticked. Only the completed flag is written. A tick may also
+         * select the next incomplete set ("Auto-select next set") and, when it completes the exercise, open the
+         * question whether to go on to the next exercise that still has incomplete sets. Unticking does neither.
+         * Does nothing while "Mark sets complete" is off.
+         */
+        fun onSetCompletedChange(
+            setId: Long,
+            isCompleted: Boolean,
+        ) {
+            viewModelScope.launch {
+                if (!settings.markSetsComplete.first()) return@launch
+                workouts.updateSetCompleted(setId, isCompleted)
+                if (!isCompleted) return@launch
+                val sets = workouts.observeSetsOn(date, exerciseId).first()
+                if (settings.autoSelectNextSet.first()) {
+                    SetCompletion.nextSetToSelect(sets, setId)?.let { select(it) }
+                }
+                if (sets.all { it.isCompleted || it.id == setId }) {
+                    val day = SetCompletion.dayProgress(workouts.observeSetsOn(date).first())
+                    savedState[KEY_OFFERED_EXERCISE] = SetCompletion.nextExerciseWithIncompleteSets(day, exerciseId)
+                }
+            }
+        }
+
+        /** The question about the next exercise was answered, either way; it is not asked again for this tick. */
+        fun onNextExerciseAnswered() {
+            savedState[KEY_OFFERED_EXERCISE] = null
         }
 
         /** Asks to confirm deleting the selected set. */
@@ -273,6 +321,7 @@ class TrainingViewModel
             const val KEY_CONFIRMING_DELETE = "confirmingDelete"
             const val KEY_COMMENT_SET = "commentSet"
             const val KEY_COMMENT_DRAFT = "commentDraft"
+            const val KEY_OFFERED_EXERCISE = "offeredExercise"
         }
     }
 
@@ -291,6 +340,12 @@ private data class Selection(
     val commentDraft: String,
 )
 
+private data class Completion(
+    val isEnabled: Boolean,
+    val daySets: List<WorkoutSet>,
+    val offeredExerciseId: Long?,
+)
+
 /** Builds what the screen shows from the stored data and the field values; the rules come from domain. */
 private fun stateFor(
     exercise: Exercise?,
@@ -300,6 +355,8 @@ private fun stateFor(
     increment: Double,
     entry: Entry,
     selection: Selection,
+    completion: Completion,
+    allExercises: List<Exercise>,
 ): TrainingUiState {
     val numbered = sets.mapIndexed { index, set -> NumberedSet(index + 1, set) }
     val selected = selection.selectedSetId?.takeIf { id -> sets.any { it.id == id } }
@@ -327,6 +384,23 @@ private fun stateFor(
                 ),
             )
         }
+    val day = SetCompletion.dayProgress(completion.daySets)
+    val names = allExercises.associate { it.id to it.name }
+    // The exercise being opened is listed even before its first set, at the end where its first set would land.
+    val entries =
+        if (exercise == null || day.any { it.exerciseId == exercise.id }) {
+            day
+        } else {
+            day + ExerciseProgress(exercise.id, CompletionProgress(0, 0))
+        }
+    val dayExercises =
+        entries.mapNotNull { entry ->
+            names[entry.exerciseId]?.let { name ->
+                DayExerciseUi(entry.exerciseId, name, entry.progress, isCurrent = entry.exerciseId == exercise?.id)
+            }
+        }
+    val offered =
+        day.firstOrNull { it.exerciseId == completion.offeredExerciseId && it.progress.remaining > 0 }
     return TrainingUiState(
         isLoading = entry.weightKg == null || exercise == null,
         exerciseName = exercise?.name.orEmpty(),
@@ -343,6 +417,12 @@ private fun stateFor(
         canSave = exercise != null && error == null,
         saveError = error,
         isConfirmingDelete = selection.isConfirmingDelete && selected != null,
+        markSetsComplete = completion.isEnabled,
+        dayExercises = dayExercises,
+        nextExerciseQuestion =
+            offered?.let { o ->
+                names[o.exerciseId]?.let { NextExerciseQuestionUi(o.exerciseId, it) }
+            },
         commentDialog =
             sets.firstOrNull { it.id == selection.commentSetId }?.let { set ->
                 SetCommentDialogUi(setId = set.id, text = selection.commentDraft, canDelete = set.comment.isNotEmpty())

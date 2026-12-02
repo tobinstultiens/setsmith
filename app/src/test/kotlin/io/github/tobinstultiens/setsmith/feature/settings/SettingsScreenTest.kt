@@ -68,4 +68,26 @@ class SettingsScreenTest {
         composeRule.onNodeWithContentDescription("Back").performClick()
         assertEquals(1, backs)
     }
+
+    @Test
+    fun `the two completion switches are stored, and the second is only offered while the first is on`() {
+        composeRule.setContent {
+            SetsmithTheme { SettingsRoute(onNavigate = {}, onBack = {}, viewModel = viewModel) }
+        }
+
+        composeRule.onNodeWithText("Mark sets complete").assertIsDisplayed()
+        composeRule.onNodeWithText("Auto-select next set").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Mark sets complete").performClick()
+        assertEquals(true, runBlocking { settings.markSetsComplete.first() })
+        composeRule.onNodeWithText("Auto-select next set").assertIsDisplayed().performClick()
+        assertEquals(true, runBlocking { settings.autoSelectNextSet.first() })
+
+        // Off again: the second row disappears but its choice is kept.
+        composeRule.onNodeWithText("Mark sets complete").performClick()
+        composeRule.onNodeWithText("Auto-select next set").assertDoesNotExist()
+        assertEquals(true, runBlocking { settings.autoSelectNextSet.first() })
+        composeRule.onNodeWithText("Mark sets complete").performClick()
+        composeRule.onNodeWithText("Auto-select next set").assertIsDisplayed()
+    }
 }

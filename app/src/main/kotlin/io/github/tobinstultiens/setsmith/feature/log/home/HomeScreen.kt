@@ -57,6 +57,7 @@ import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.shared.ProgressCount
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.UnitLabels
 import java.time.LocalDate
@@ -254,7 +255,11 @@ private fun WorkoutList(
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         for (exercise in state.exercises) {
             item(key = "exercise-${exercise.exerciseId}") {
-                ExerciseHeader(exercise, onClick = { onExerciseClick(exercise.exerciseId) })
+                ExerciseHeader(
+                    exercise,
+                    showProgress = state.showProgress,
+                    onClick = { onExerciseClick(exercise.exerciseId) },
+                )
             }
             items(exercise.sets, key = { "set-${exercise.exerciseId}-${it.set.id}" }) { numbered ->
                 SetRow(
@@ -271,10 +276,19 @@ private fun WorkoutList(
 @Composable
 private fun ExerciseHeader(
     exercise: HomeExerciseUi,
+    showProgress: Boolean,
     onClick: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
-        SectionHeader(title = exercise.name)
+        Box {
+            SectionHeader(title = exercise.name)
+            if (showProgress) {
+                ProgressCount(
+                    progress = exercise.progress,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
+                )
+            }
+        }
         if (exercise.categoryName != null || exercise.categoryColor != null) {
             Row(
                 modifier = Modifier.padding(horizontal = Spacing.Lg, vertical = Spacing.Xs),

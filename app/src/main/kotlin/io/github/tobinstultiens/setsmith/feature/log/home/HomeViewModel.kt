@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayDirection
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayNavigation
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetSelection
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
@@ -118,7 +119,12 @@ class HomeViewModel
                     categories.observeCategories(),
                     ::Triple,
                 ),
-                combine(settings.homeDisplayOptions, settings.unitSystem, settings.themeMode, ::Triple),
+                combine(
+                    settings.homeDisplayOptions,
+                    settings.unitSystem,
+                    combine(settings.themeMode, settings.markSetsComplete, ::Pair),
+                    ::Triple,
+                ),
                 today,
                 combine(
                     workouts.observeWorkoutComment(date),
@@ -126,7 +132,8 @@ class HomeViewModel
                     savedStateHandle.getStateFlow(COMMENT_DRAFT, ""),
                     ::CommentState,
                 ),
-            ) { (sets, allExercises, allCategories), (options, unitSystem, themeMode), today, comment ->
+            ) { (sets, allExercises, allCategories), (options, unitSystem, themeAndProgress), today, comment ->
+                val (themeMode, markSetsComplete) = themeAndProgress
                 HomeUiState(
                     date = date,
                     relativeDay = RelativeDay.of(date, today),
@@ -134,6 +141,7 @@ class HomeViewModel
                     exercises = exerciseList(sets, allExercises, allCategories, options, unitSystem),
                     unitSystem = unitSystem,
                     themeMode = themeMode,
+                    showProgress = markSetsComplete,
                     workoutComment = comment.stored?.text,
                     commentDialog =
                         if (comment.isDialogOpen) {
@@ -264,6 +272,7 @@ private fun exerciseList(
                 categoryName = category?.name?.takeIf { options.showCategoryName },
                 categoryColor = category?.color?.takeIf { options.showCategoryColor },
                 sets = SetSelection.select(exerciseSets, options),
+                progress = SetCompletion.progress(exerciseSets),
                 weightUnits = WeightUnitRules.resolve(exercise.weightUnit, appSystem),
             )
         }

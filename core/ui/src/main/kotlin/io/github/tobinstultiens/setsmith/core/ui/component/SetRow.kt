@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +39,9 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * With [onCommentClick] the row also has a comment icon at its end, a second 48 dp tap target that does not
  * trigger [onClick]. The icon is filled and in the accent colour when the set has a [comment] (up to three lines
  * of it are shown under the summary), and an outline otherwise.
+ *
+ * With [onCompletedChange] the row also has a checkbox ([isCompleted]) before the comment icon, again its own 48 dp
+ * tap target that does not trigger [onClick]; TalkBack reads it as "Mark set N complete".
  */
 @Composable
 fun SetRow(
@@ -49,6 +53,8 @@ fun SetRow(
     isPersonalRecord: Boolean = false,
     isSelected: Boolean = false,
     onCommentClick: (() -> Unit)? = null,
+    isCompleted: Boolean = false,
+    onCompletedChange: ((Boolean) -> Unit)? = null,
 ) {
     val recordDescription = stringResource(R.string.set_row_record)
     val description =
@@ -72,7 +78,7 @@ fun SetRow(
                         .heightIn(min = Spacing.MinTouchTarget)
                         .padding(
                             start = Spacing.Lg,
-                            end = if (onCommentClick == null) Spacing.Lg else Spacing.Sm,
+                            end = if (onCommentClick == null && onCompletedChange == null) Spacing.Lg else Spacing.Sm,
                             top = Spacing.Sm,
                             bottom = Spacing.Sm,
                         ).semantics(mergeDescendants = true) {
@@ -96,6 +102,14 @@ fun SetRow(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
+            }
+            if (onCompletedChange != null) {
+                val completeDescription = stringResource(R.string.set_row_complete, number)
+                Checkbox(
+                    checked = isCompleted,
+                    onCheckedChange = onCompletedChange,
+                    modifier = Modifier.semantics { contentDescription = completeDescription },
+                )
             }
             if (onCommentClick != null) CommentButton(hasComment = comment != null, onClick = onCommentClick)
         }
@@ -158,6 +172,14 @@ private fun SetRowPreview() {
                     onCommentClick = {},
                 )
                 SetRow(number = 3, summary = "82.5 kg x 5", onClick = {}, isSelected = true)
+                SetRow(
+                    number = 4,
+                    summary = "82.5 kg x 5",
+                    onClick = {},
+                    onCommentClick = {},
+                    isCompleted = true,
+                    onCompletedChange = {},
+                )
             }
         }
     }

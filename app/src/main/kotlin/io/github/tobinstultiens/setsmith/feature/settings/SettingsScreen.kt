@@ -1,7 +1,12 @@
 package io.github.tobinstultiens.setsmith.feature.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +61,10 @@ fun SettingsRoute(
     SettingsScreen(
         weekStart = state.weekStart,
         onWeekStartChange = viewModel::onWeekStartChange,
+        markSetsComplete = state.markSetsComplete,
+        onMarkSetsCompleteChange = viewModel::onMarkSetsCompleteChange,
+        autoSelectNextSet = state.autoSelectNextSet,
+        onAutoSelectNextSetChange = viewModel::onAutoSelectNextSetChange,
         onBackupClick = { onNavigate(BackupKey) },
         onExportClick = { onNavigate(ExportKey) },
         onBack = onBack,
@@ -72,6 +81,10 @@ fun SettingsScreen(
     onExportClick: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    markSetsComplete: Boolean = false,
+    onMarkSetsCompleteChange: (Boolean) -> Unit = {},
+    autoSelectNextSet: Boolean = false,
+    onAutoSelectNextSetChange: (Boolean) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -113,8 +126,54 @@ fun SettingsScreen(
                         .padding(horizontal = Spacing.Lg, vertical = Spacing.Md),
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
+                title = stringResource(R.string.settings_mark_sets_complete),
+                summary = stringResource(R.string.settings_mark_sets_complete_summary),
+                checked = markSetsComplete,
+                onCheckedChange = onMarkSetsCompleteChange,
+            )
+            // Only offered while sets can be ticked; the stored choice is kept when it is hidden.
+            if (markSetsComplete) {
+                SwitchRow(
+                    title = stringResource(R.string.settings_auto_select_next_set),
+                    summary = stringResource(R.string.settings_auto_select_next_set_summary),
+                    checked = autoSelectNextSet,
+                    onCheckedChange = onAutoSelectNextSetChange,
+                )
+            }
         }
     }
+}
+
+/** A setting that is on or off: the whole row toggles it, and it is read out as one switch. */
+@Composable
+private fun SwitchRow(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+                .heightIn(min = Spacing.MinTouchTarget)
+                .padding(horizontal = Spacing.Lg, vertical = Spacing.Md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = null)
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 /** One row that shows the first day of the week and opens a menu with the three choices. */

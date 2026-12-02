@@ -62,6 +62,15 @@ interface WorkoutRepository {
         comment: String?,
     )
 
+    /**
+     * Sets or clears the completed flag of the set with [id] and leaves all its other fields as they are. Does nothing
+     * if there is no such set.
+     */
+    suspend fun updateSetCompleted(
+        id: Long,
+        isCompleted: Boolean,
+    )
+
     /** Deletes the set, including its comment. */
     suspend fun deleteSet(id: Long)
 

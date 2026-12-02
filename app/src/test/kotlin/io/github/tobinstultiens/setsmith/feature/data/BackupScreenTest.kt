@@ -23,6 +23,7 @@ import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
+import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -58,6 +59,7 @@ class BackupScreenTest {
             SetsmithTheme {
                 SetsmithNavDisplay(
                     home = { HomeRoute(onNavigate = it, viewModel = home) },
+                    training = { _, onBack -> PlaceholderScreen("Training", onBack) },
                     backup = { onBack ->
                         BackupRoute(onBack = onBack, viewModel = backupViewModel, restartApp = { restarts++ })
                     },

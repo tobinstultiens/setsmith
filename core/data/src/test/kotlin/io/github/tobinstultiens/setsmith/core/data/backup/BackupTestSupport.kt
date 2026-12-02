@@ -138,6 +138,8 @@ internal class TestApp(
         settings.setThemeMode(ThemeMode.DARK)
         settings.setUnitSystem(UnitSystem.IMPERIAL)
         settings.setSkipEmptyDays(true)
+        settings.setWeightIncrement(UnitSystem.METRIC, 1.25)
+        settings.setWeightIncrement(UnitSystem.IMPERIAL, 3.0)
         settings.setHomeDisplayOptions(
             HomeDisplayOptions(
                 maxSets = 3,

@@ -84,13 +84,7 @@ class BackupRoundTripTest {
             val restored = TestApp()
             assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
             assertEquals(before, restored.snapshot())
-            assertEquals(ThemeMode.DARK, restored.settings.themeMode.first())
-            assertEquals(UnitSystem.IMPERIAL, restored.settings.unitSystem.first())
-            assertEquals(true, restored.settings.skipEmptyDays.first())
-            assertEquals(
-                HomeDisplayOptions(3, SetsShown.LAST, showCategoryName = false, showCategoryColor = false),
-                restored.settings.homeDisplayOptions.first(),
-            )
+            assertSettingsOfPopulatedApp(restored)
             assertNoRestoreFilesLeft(restored.locations)
             assertFalse(restored.backups.takeFailedRestore())
             restored.stop()
@@ -243,6 +237,33 @@ class BackupRoundTripTest {
             assertEquals(current, restarted.snapshot())
             restarted.stop()
         }
+
+    /** The settings `TestApp.populate` wrote, read back through the repository, and every key the app has today. */
+    private suspend fun assertSettingsOfPopulatedApp(app: TestApp) {
+        assertEquals(ThemeMode.DARK, app.settings.themeMode.first())
+        assertEquals(UnitSystem.IMPERIAL, app.settings.unitSystem.first())
+        assertEquals(true, app.settings.skipEmptyDays.first())
+        assertEquals(1.25, app.settings.weightIncrement(UnitSystem.METRIC).first(), 0.0)
+        assertEquals(3.0, app.settings.weightIncrement(UnitSystem.IMPERIAL).first(), 0.0)
+        assertEquals(
+            HomeDisplayOptions(3, SetsShown.LAST, showCategoryName = false, showCategoryColor = false),
+            app.settings.homeDisplayOptions.first(),
+        )
+        assertEquals(
+            setOf(
+                "theme_mode",
+                "unit_system",
+                "skip_empty_days",
+                "home_max_sets",
+                "home_sets_shown",
+                "home_show_category_name",
+                "home_show_category_color",
+                "weight_increment_metric",
+                "weight_increment_imperial",
+            ),
+            app.snapshot().settings.keys,
+        )
+    }
 }
 
 internal fun assertNoRestoreFilesLeft(locations: BackupLocations) {

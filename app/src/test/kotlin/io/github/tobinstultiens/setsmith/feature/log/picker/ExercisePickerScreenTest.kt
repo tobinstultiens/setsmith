@@ -54,6 +54,7 @@ class ExercisePickerScreenTest {
     private fun setContent() {
         val home =
             HomeViewModel(
+                SavedStateHandle(),
                 CurrentDate(fixedClock("2026-12-02T12:00:00Z")),
                 FakeSettingsRepository(),
                 FakeWorkoutRepository(),

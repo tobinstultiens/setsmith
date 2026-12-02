@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.feature.log.home
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,15 +30,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
@@ -60,6 +66,9 @@ import java.util.Locale
 @Composable
 fun HomeScreen(
     state: HomeUiState,
+    onPreviousDayClick: () -> Unit,
+    onNextDayClick: () -> Unit,
+    onTodayClick: () -> Unit,
     onCalendarClick: () -> Unit,
     onAddExerciseClick: () -> Unit,
     onExerciseClick: (exerciseId: Long) -> Unit,
@@ -72,31 +81,102 @@ fun HomeScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(dateText) },
-                actions = {
-                    IconButton(onClick = onCalendarClick) {
-                        Icon(SetsmithIcons.Calendar, contentDescription = stringResource(R.string.action_calendar))
-                    }
-                    IconButton(onClick = onAddExerciseClick) {
-                        Icon(SetsmithIcons.Add, contentDescription = stringResource(R.string.action_add_exercise))
-                    }
-                    OverflowMenu(
-                        themeMode = state.themeMode,
-                        onMenuItemClick = onMenuItemClick,
-                        onThemeClick = onThemeClick,
-                    )
-                },
-            )
+            Column {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.app_name)) },
+                    actions = {
+                        IconButton(onClick = onCalendarClick) {
+                            Icon(SetsmithIcons.Calendar, contentDescription = stringResource(R.string.action_calendar))
+                        }
+                        IconButton(onClick = onAddExerciseClick) {
+                            Icon(SetsmithIcons.Add, contentDescription = stringResource(R.string.action_add_exercise))
+                        }
+                        OverflowMenu(
+                            themeMode = state.themeMode,
+                            onMenuItemClick = onMenuItemClick,
+                            onThemeClick = onThemeClick,
+                        )
+                    },
+                )
+                DayNavigator(
+                    dateText = dateText,
+                    onPreviousDayClick = onPreviousDayClick,
+                    onNextDayClick = onNextDayClick,
+                    onTodayClick = onTodayClick,
+                )
+            }
         },
     ) { padding ->
-        when {
-            state.isLoading -> Unit
-            state.isEmpty -> EmptyDay(onStartWorkoutClick = onAddExerciseClick, modifier = Modifier.padding(padding))
-            else -> WorkoutList(state, locale, onExerciseClick, modifier = Modifier.padding(padding))
+        // Swiping left shows the next day and swiping right the previous one, like turning pages of a log.
+        Box(modifier = Modifier.padding(padding).fillMaxSize().swipeBetweenDays(onPreviousDayClick, onNextDayClick)) {
+            when {
+                state.isLoading -> Unit
+                state.isEmpty -> EmptyDay(onStartWorkoutClick = onAddExerciseClick)
+                else -> WorkoutList(state, locale, onExerciseClick)
+            }
         }
     }
 }
+
+/** Arrows to the previous and next day around the date; tapping the date returns to today. */
+@Composable
+private fun DayNavigator(
+    dateText: String,
+    onPreviousDayClick: () -> Unit,
+    onNextDayClick: () -> Unit,
+    onTodayClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onPreviousDayClick) {
+            Icon(SetsmithIcons.ChevronLeft, contentDescription = stringResource(R.string.action_previous_day))
+        }
+        Text(
+            text = dateText,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = Spacing.MinTouchTarget)
+                    .clickable(onClickLabel = stringResource(R.string.action_go_to_today), onClick = onTodayClick)
+                    .padding(vertical = Spacing.Md),
+        )
+        IconButton(onClick = onNextDayClick) {
+            Icon(SetsmithIcons.ChevronRight, contentDescription = stringResource(R.string.action_next_day))
+        }
+    }
+    HorizontalDivider()
+}
+
+/** Calls [onPrevious] after a horizontal drag to the right and [onNext] after one to the left. */
+@Composable
+private fun Modifier.swipeBetweenDays(
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+): Modifier {
+    val previous by rememberUpdatedState(onPrevious)
+    val next by rememberUpdatedState(onNext)
+    val threshold = with(LocalDensity.current) { SwipeThreshold.toPx() }
+    return pointerInput(threshold) {
+        var dragged = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { dragged = 0f },
+            onDragEnd = {
+                when {
+                    dragged <= -threshold -> next()
+                    dragged >= threshold -> previous()
+                }
+            },
+            onHorizontalDrag = { _, amount -> dragged += amount },
+        )
+    }
+}
+
+private val SwipeThreshold = 64.dp
 
 @Composable
 private fun dayTitle(
@@ -111,12 +191,9 @@ private fun dayTitle(
     }
 
 @Composable
-private fun EmptyDay(
-    onStartWorkoutClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun EmptyDay(onStartWorkoutClick: () -> Unit) {
     Column(
-        modifier = modifier.fillMaxSize().padding(Spacing.Lg),
+        modifier = Modifier.fillMaxSize().padding(Spacing.Lg),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -137,7 +214,6 @@ private fun WorkoutList(
     state: HomeUiState,
     locale: Locale,
     onExerciseClick: (Long) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val labels =
         UnitLabels(
@@ -150,7 +226,7 @@ private fun WorkoutList(
             reps = stringResource(R.string.unit_reps),
         )
     val formatter = remember(state.unitSystem, locale, labels) { SetFormatter(state.unitSystem, locale, labels) }
-    LazyColumn(modifier = modifier.fillMaxSize()) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         for (exercise in state.exercises) {
             item(key = "exercise-${exercise.exerciseId}") {
                 ExerciseHeader(exercise, onClick = { onExerciseClick(exercise.exerciseId) })
@@ -265,6 +341,9 @@ private fun HomeScreenPreview() {
                             ),
                         ),
                 ),
+            onPreviousDayClick = {},
+            onNextDayClick = {},
+            onTodayClick = {},
             onCalendarClick = {},
             onAddExerciseClick = {},
             onExerciseClick = {},

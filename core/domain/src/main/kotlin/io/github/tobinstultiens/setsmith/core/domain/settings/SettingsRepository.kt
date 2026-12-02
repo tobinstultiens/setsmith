@@ -18,4 +18,12 @@ interface SettingsRepository {
     val homeDisplayOptions: Flow<HomeDisplayOptions>
 
     suspend fun setHomeDisplayOptions(options: HomeDisplayOptions)
+
+    /**
+     * Whether swiping or tapping the arrows on the home screen jumps over days without a workout;
+     * false until stored.
+     */
+    val skipEmptyDays: Flow<Boolean>
+
+    suspend fun setSkipEmptyDays(skip: Boolean)
 }

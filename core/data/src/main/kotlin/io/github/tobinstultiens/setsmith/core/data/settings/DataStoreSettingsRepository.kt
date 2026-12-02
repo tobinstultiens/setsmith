@@ -60,12 +60,20 @@ internal class DataStoreSettingsRepository(
         }
     }
 
+    override val skipEmptyDays: Flow<Boolean> =
+        dataStore.data.map { preferences -> preferences[SKIP_EMPTY_DAYS] ?: false }
+
+    override suspend fun setSkipEmptyDays(skip: Boolean) {
+        dataStore.edit { it[SKIP_EMPTY_DAYS] = skip }
+    }
+
     private companion object {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val UNIT_SYSTEM = stringPreferencesKey("unit_system")
         val HOME_MAX_SETS = intPreferencesKey("home_max_sets")
         val HOME_SETS_SHOWN = stringPreferencesKey("home_sets_shown")
         val HOME_SHOW_CATEGORY_NAME = booleanPreferencesKey("home_show_category_name")
+        val SKIP_EMPTY_DAYS = booleanPreferencesKey("skip_empty_days")
         val HOME_SHOW_CATEGORY_COLOR = booleanPreferencesKey("home_show_category_color")
     }
 }

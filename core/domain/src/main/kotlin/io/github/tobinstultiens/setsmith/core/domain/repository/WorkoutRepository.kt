@@ -19,6 +19,9 @@ interface WorkoutRepository {
         exerciseId: Long,
     ): Flow<List<WorkoutSet>>
 
+    /** Every date on which at least one set is logged (a comment alone does not count). */
+    suspend fun getWorkoutDates(): Set<LocalDate>
+
     /** The set with [id], or null if there is none. */
     suspend fun getSet(id: Long): WorkoutSet?
 

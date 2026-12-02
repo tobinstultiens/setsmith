@@ -3,6 +3,8 @@ package io.github.tobinstultiens.setsmith.feature.log.home
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.navigation.AddExerciseKey
@@ -21,8 +23,13 @@ fun HomeRoute(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // A screen left open overnight must not keep calling the old day "Today".
+    LifecycleEventEffect(Lifecycle.Event.ON_START, onEvent = viewModel::onScreenStarted)
     HomeScreen(
         state = state,
+        onPreviousDayClick = viewModel::onPreviousDay,
+        onNextDayClick = viewModel::onNextDay,
+        onTodayClick = viewModel::onTodayClick,
         onCalendarClick = { onNavigate(CalendarKey) },
         onAddExerciseClick = { onNavigate(AddExerciseKey(state.date.toString())) },
         onExerciseClick = { exerciseId -> onNavigate(TrainingKey(exerciseId, state.date.toString())) },

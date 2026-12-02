@@ -34,6 +34,9 @@ internal abstract class WorkoutSetDao {
         exerciseId: Long,
     ): Flow<List<WorkoutSetEntity>>
 
+    @Query("SELECT DISTINCT date FROM workout_set")
+    abstract suspend fun getDates(): List<LocalDate>
+
     @Query("SELECT * FROM workout_set WHERE id = :id")
     abstract suspend fun getById(id: Long): WorkoutSetEntity?
 

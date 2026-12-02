@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
+import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -14,7 +15,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
-import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.time.MutableClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -32,6 +34,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Duration
 import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -43,6 +46,7 @@ class HomeViewModelTest {
     private val squat = Exercise(id = 2, name = "Squat", categoryId = 2, type = ExerciseType.WEIGHT_AND_REPS)
     private val unused = Exercise(id = 3, name = "Deadlift", categoryId = 2, type = ExerciseType.WEIGHT_AND_REPS)
 
+    private val clock = MutableClock("2026-12-02T23:30:00Z")
     private val settings = FakeSettingsRepository()
     private val workouts = FakeWorkoutRepository()
     private val exercises = FakeExerciseRepository(listOf(bench, squat, unused))
@@ -54,10 +58,11 @@ class HomeViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel(): HomeViewModel {
+    private fun TestScope.viewModel(savedState: SavedStateHandle = SavedStateHandle()): HomeViewModel {
         val viewModel =
             HomeViewModel(
-                CurrentDate(fixedClock("2026-12-02T23:30:00Z")),
+                savedState,
+                CurrentDate(clock),
                 settings,
                 workouts,
                 exercises,
@@ -296,5 +301,162 @@ class HomeViewModelTest {
 
             assertEquals(listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.SYSTEM), seen)
             assertEquals(ThemeMode.SYSTEM, settings.themeMode.first())
+        }
+
+    @Test
+    fun `previous and next day move one day, also across a month and year`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onNextDay()
+            assertEquals(today.plusDays(1), viewModel.uiState.value.date)
+            viewModel.onPreviousDay()
+            viewModel.onPreviousDay()
+            assertEquals(today.minusDays(1), viewModel.uiState.value.date)
+
+            viewModel.selectDate(LocalDate.of(2026, 12, 31))
+            viewModel.onNextDay()
+            assertEquals(LocalDate.of(2027, 1, 1), viewModel.uiState.value.date)
+            viewModel.onPreviousDay()
+            assertEquals(LocalDate.of(2026, 12, 31), viewModel.uiState.value.date)
+        }
+
+    @Test
+    fun `with skip empty days off arrows ignore the days with workouts`() =
+        runTest {
+            log(bench, 80.0, 8, date = today.minusDays(5))
+            log(bench, 80.0, 8, date = today.plusDays(5))
+            val viewModel = viewModel()
+
+            viewModel.onPreviousDay()
+            assertEquals(today.minusDays(1), viewModel.uiState.value.date)
+            viewModel.onNextDay()
+            viewModel.onNextDay()
+            assertEquals(today.plusDays(1), viewModel.uiState.value.date)
+        }
+
+    @Test
+    fun `with skip empty days on arrows jump to the nearest workout day in that direction`() =
+        runTest {
+            settings.setSkipEmptyDays(true)
+            log(bench, 80.0, 8, date = today.minusDays(5))
+            log(bench, 80.0, 8, date = today.minusDays(2))
+            log(bench, 80.0, 8, date = today.plusDays(4))
+            val viewModel = viewModel()
+
+            viewModel.onPreviousDay()
+            assertEquals(today.minusDays(2), viewModel.uiState.value.date)
+            viewModel.onPreviousDay()
+            assertEquals(today.minusDays(5), viewModel.uiState.value.date)
+            viewModel.onNextDay()
+            assertEquals(today.minusDays(2), viewModel.uiState.value.date)
+            viewModel.selectDate(today)
+            viewModel.onNextDay()
+            assertEquals(today.plusDays(4), viewModel.uiState.value.date)
+        }
+
+    @Test
+    fun `with skip empty days on and no workout that way an arrow moves one day`() =
+        runTest {
+            settings.setSkipEmptyDays(true)
+            log(bench, 80.0, 8, date = today.minusDays(5))
+            val viewModel = viewModel()
+
+            viewModel.onNextDay()
+            assertEquals(today.plusDays(1), viewModel.uiState.value.date)
+
+            viewModel.selectDate(today.minusDays(5))
+            viewModel.onPreviousDay()
+            assertEquals(today.minusDays(6), viewModel.uiState.value.date)
+        }
+
+    @Test
+    fun `turning skip empty days on and off changes how the arrows behave`() =
+        runTest {
+            log(bench, 80.0, 8, date = today.minusDays(3))
+            val viewModel = viewModel()
+
+            settings.setSkipEmptyDays(true)
+            viewModel.onPreviousDay()
+            assertEquals(today.minusDays(3), viewModel.uiState.value.date)
+
+            settings.setSkipEmptyDays(false)
+            viewModel.onPreviousDay()
+            assertEquals(today.minusDays(4), viewModel.uiState.value.date)
+        }
+
+    @Test
+    fun `tapping the date returns to today`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.selectDate(today.minusDays(12))
+            assertEquals(RelativeDay.OTHER, viewModel.uiState.value.relativeDay)
+
+            viewModel.onTodayClick()
+
+            assertEquals(today, viewModel.uiState.value.date)
+            assertEquals(RelativeDay.TODAY, viewModel.uiState.value.relativeDay)
+        }
+
+    @Test
+    fun `the selected day is kept in the saved state and restored from it`() =
+        runTest {
+            val savedState = SavedStateHandle()
+            val viewModel = viewModel(savedState)
+            viewModel.onPreviousDay()
+            viewModel.onPreviousDay()
+
+            // A new ViewModel with the saved state of the old one, as after the process was killed.
+            val restored = viewModel(SavedStateHandle(savedState.keys().associateWith { savedState.get<Any>(it) }))
+
+            assertEquals(today.minusDays(2), restored.uiState.value.date)
+        }
+
+    @Test
+    fun `without saved state it opens today`() =
+        runTest {
+            assertEquals(today, viewModel(SavedStateHandle()).uiState.value.date)
+        }
+
+    @Test
+    fun `after midnight the open day is no longer called today, but the selected day does not move`() =
+        runTest {
+            val viewModel = viewModel()
+            assertEquals(RelativeDay.TODAY, viewModel.uiState.value.relativeDay)
+
+            clock.advance(Duration.ofHours(1))
+            advanceTimeBy(Duration.ofHours(1).toMillis())
+
+            assertEquals(today, viewModel.uiState.value.date)
+            assertEquals(RelativeDay.YESTERDAY, viewModel.uiState.value.relativeDay)
+
+            viewModel.onNextDay()
+            assertEquals(RelativeDay.TODAY, viewModel.uiState.value.relativeDay)
+        }
+
+    @Test
+    fun `returning to the foreground on a later day updates the label, even if the timer did not run`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.selectDate(today.plusDays(1))
+            assertEquals(RelativeDay.TOMORROW, viewModel.uiState.value.relativeDay)
+
+            clock.advance(Duration.ofDays(1))
+            viewModel.onScreenStarted()
+
+            assertEquals(today.plusDays(1), viewModel.uiState.value.date)
+            assertEquals(RelativeDay.TODAY, viewModel.uiState.value.relativeDay)
+        }
+
+    @Test
+    fun `tapping the date after midnight goes to the new today`() =
+        runTest {
+            val viewModel = viewModel()
+            clock.advance(Duration.ofHours(1))
+
+            viewModel.onTodayClick()
+
+            assertEquals(today.plusDays(1), viewModel.uiState.value.date)
+            assertEquals(RelativeDay.TODAY, viewModel.uiState.value.relativeDay)
         }
 }

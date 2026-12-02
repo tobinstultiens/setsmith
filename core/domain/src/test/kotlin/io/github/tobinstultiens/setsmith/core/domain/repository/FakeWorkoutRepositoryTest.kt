@@ -36,6 +36,17 @@ class FakeWorkoutRepositoryTest {
         }
 
     @Test
+    fun `workout dates are the dates with a set, without duplicates or comment only dates`() =
+        runTest {
+            repository.addSet(WorkoutSet(exerciseId = 1, date = day))
+            repository.addSet(WorkoutSet(exerciseId = 2, date = day))
+            repository.addSet(WorkoutSet(exerciseId = 1, date = day.plusDays(2)))
+            repository.saveWorkoutComment(WorkoutComment(date = day.minusDays(1), text = "rest"))
+
+            assertEquals(setOf(day, day.plusDays(2)), repository.getWorkoutDates())
+        }
+
+    @Test
     fun `workout comment is saved, replaced and deleted`() =
         runTest {
             repository.saveWorkoutComment(WorkoutComment(day, "short on time"))

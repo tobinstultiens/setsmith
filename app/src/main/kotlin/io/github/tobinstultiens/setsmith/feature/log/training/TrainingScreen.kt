@@ -88,6 +88,7 @@ fun TrainingScreen(
     onCommentSave: (String) -> Unit,
     onCommentDelete: () -> Unit,
     onCommentDismiss: () -> Unit,
+    historyTab: @Composable (showTrack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -117,7 +118,11 @@ fun TrainingScreen(
                     }
                 }
 
-                TrainingTab.History, TrainingTab.Graph -> {
+                TrainingTab.History -> {
+                    historyTab { selectedTab = TrainingTab.Track.ordinal }
+                }
+
+                TrainingTab.Graph -> {
                     ComingSoon()
                 }
             }
@@ -296,6 +301,7 @@ private fun TrainingScreenPreview() {
             onCommentSave = {},
             onCommentDelete = {},
             onCommentDismiss = {},
+            historyTab = {},
         )
     }
 }

@@ -27,9 +27,11 @@ import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
@@ -85,7 +87,20 @@ class TrainingScreenTest {
                 TrainingRoute(
                     key = TrainingKey(exercise.id, "2026-12-02"),
                     onBack = { backClicks++ },
+                    onNavigate = {},
                     viewModel = viewModel,
+                    historyViewModel = {
+                        remember {
+                            HistoryViewModel(
+                                key = TrainingKey(exercise.id, "2026-12-02"),
+                                savedState = SavedStateHandle(),
+                                settings = FakeSettingsRepository(),
+                                history = FakeExerciseHistoryRepository(workouts),
+                                exercises = exercises,
+                                copySets = CopySetsUseCase(SaveSetUseCase(workouts)),
+                            )
+                        }
+                    },
                 )
             }
         }
@@ -151,11 +166,11 @@ class TrainingScreenTest {
     }
 
     @Test
-    fun `history and graph are placeholders and back leaves the screen`() {
+    fun `graph is a placeholder and back leaves the screen`() {
         setContent()
 
         composeRule.onNodeWithText("History").performClick()
-        composeRule.onNodeWithText("Coming soon.").assertIsDisplayed()
+        composeRule.onNodeWithText("No history yet").assertIsDisplayed()
         composeRule.onNodeWithText("Graph").performClick()
         composeRule.onNodeWithText("Coming soon.").assertIsDisplayed()
 
@@ -373,7 +388,12 @@ class TrainingScreenTest {
                             updateSet = UpdateSetUseCase(workouts),
                         )
                     }
-                TrainingRoute(key = TrainingKey(bench.id, "2026-12-02"), onBack = {}, viewModel = viewModel)
+                TrainingRoute(
+                    key = TrainingKey(bench.id, "2026-12-02"),
+                    onBack = {},
+                    onNavigate = {},
+                    viewModel = viewModel,
+                )
             }
         }
         composeRule.onNodeWithContentDescription("Add comment").performClick()

@@ -119,7 +119,7 @@ class ManageCategoriesScreenTest {
                         )
                     },
                     // The real training screen needs Hilt; these tests never open it.
-                    training = { _, onBack -> PlaceholderScreen("Training", onBack) },
+                    training = { _, onBack, _ -> PlaceholderScreen("Training", onBack) },
                     categories = fakeViewModels,
                 )
             }

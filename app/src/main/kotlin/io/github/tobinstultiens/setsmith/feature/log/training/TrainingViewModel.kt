@@ -89,6 +89,7 @@ class TrainingViewModel
                     val initial = getInitialValues(exerciseId, date, settings.unitSystem.first())
                     // Do not overwrite what the user managed to type meanwhile.
                     if (savedState.get<Double>(KEY_WEIGHT_KG) == null) setFields(initial)
+                    key.selectedSetId?.let { onEditSet(it) }
                 }
             }
         }
@@ -195,6 +196,16 @@ class TrainingViewModel
             }
             viewModelScope.launch {
                 val set = workouts.getSet(setId) ?: return@launch
+                setFields(SetValues.of(set))
+                savedState[KEY_SELECTED_SET] = setId
+            }
+        }
+
+        /** Selects the set of this day and loads its values into the fields (used from the history); never deselects. */
+        fun onEditSet(setId: Long) {
+            viewModelScope.launch {
+                val set =
+                    workouts.getSet(setId)?.takeIf { it.exerciseId == exerciseId && it.date == date } ?: return@launch
                 setFields(SetValues.of(set))
                 savedState[KEY_SELECTED_SET] = setId
             }

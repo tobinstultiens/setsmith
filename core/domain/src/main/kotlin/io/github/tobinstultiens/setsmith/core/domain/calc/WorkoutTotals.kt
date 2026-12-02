@@ -1,0 +1,61 @@
+package io.github.tobinstultiens.setsmith.core.domain.calc
+
+import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+
+/**
+ * The totals of one exercise's sets on one day. A total is null when the exercise type does not record it, so the
+ * screen shows exactly what applies (see `docs/calculations.md`, "History totals").
+ *
+ * @property setCount the number of sets.
+ * @property volumeKg the sum of weight times reps in kilograms; only for types with weight and reps.
+ * @property weightKg the sum of the weights in kilograms; only for types with weight but no reps.
+ * @property reps the sum of the reps; for types with reps.
+ * @property distanceMetres the sum of the distances in metres; for types with distance.
+ * @property distanceUnit the unit to show [distanceMetres] in: the unit of the most recent set of the workout.
+ * @property durationSeconds the sum of the durations; for types with time.
+ */
+data class WorkoutTotals(
+    val setCount: Int,
+    val volumeKg: Double? = null,
+    val weightKg: Double? = null,
+    val reps: Int? = null,
+    val distanceMetres: Double? = null,
+    val distanceUnit: DistanceUnit? = null,
+    val durationSeconds: Long? = null,
+) {
+    companion object {
+        /** The totals of [sets] (one exercise, one day) for an exercise of [type]. */
+        fun of(
+            type: ExerciseType,
+            sets: List<WorkoutSet>,
+        ): WorkoutTotals {
+            val mostRecent = sets.maxWithOrNull(compareBy({ it.order }, { it.id }))
+            return WorkoutTotals(
+                setCount = sets.size,
+                volumeKg =
+                    if (type.hasWeight && type.hasReps) {
+                        sets.sumOf { it.weightKg * it.reps }.roundedTo(UnitConverter.STORED_DECIMALS)
+                    } else {
+                        null
+                    },
+                weightKg =
+                    if (type.hasWeight && !type.hasReps) {
+                        sets.sumOf { it.weightKg }.roundedTo(UnitConverter.STORED_DECIMALS)
+                    } else {
+                        null
+                    },
+                reps = if (type.hasReps) sets.sumOf { it.reps } else null,
+                distanceMetres =
+                    if (type.hasDistance) {
+                        sets.sumOf { it.distanceMetres }.roundedTo(UnitConverter.STORED_DECIMALS)
+                    } else {
+                        null
+                    },
+                distanceUnit = if (type.hasDistance) mostRecent?.distanceUnit else null,
+                durationSeconds = if (type.hasTime) sets.sumOf { it.durationSeconds } else null,
+            )
+        }
+    }
+}

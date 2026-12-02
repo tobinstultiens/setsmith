@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_select">Select sets</string>
+    <string name="history_select_cancel">Cancel selection</string>
+    <string name="history_select_hint">Tap the sets to copy.</string>
+    <plurals name="history_copy_action">
+        <item quantity="one">Copy %1$d set to %2$s</item>
+        <item quantity="other">Copy %1$d sets to %2$s</item>
+    </plurals>
+    <string name="history_empty_title">No history yet</string>
+    <string name="history_empty_message">Sets you log for this exercise show up here.</string>
+    <string name="history_loading">Loading…</string>
+    <string name="history_date_click_label">Show or hide the totals of this day</string>
+
+    <string name="history_totals_sets">Sets: %1$d</string>
+    <string name="history_totals_volume">Volume: %1$s</string>
+    <string name="history_totals_weight">Total weight: %1$s</string>
+    <string name="history_totals_reps">Reps: %1$d</string>
+    <string name="history_totals_distance">Distance: %1$s</string>
+    <string name="history_totals_duration">Duration: %1$s</string>
+
+    <string name="history_detail_weight">Weight: %1$s</string>
+    <string name="history_detail_reps">Reps: %1$d</string>
+    <string name="history_detail_distance">Distance: %1$s</string>
+    <string name="history_detail_time">Time: %1$s</string>
+    <string name="history_detail_volume">Volume: %1$s</string>
+    <string name="history_detail_speed">Speed: %1$s</string>
+    <string name="history_detail_pace">Pace: %1$s</string>
+    <string name="history_detail_no_speed">Speed and pace need a distance and a time above zero.</string>
+    <string name="history_edit">Edit set</string>
+    <string name="history_close">Close</string>
+
+    <string name="history_speed_kmh">%1$s km/h</string>
+    <string name="history_speed_mph">%1$s mph</string>
+    <string name="history_pace_km">%1$s min/km</string>
+    <string name="history_pace_mi">%1$s min/mi</string>
+</resources>

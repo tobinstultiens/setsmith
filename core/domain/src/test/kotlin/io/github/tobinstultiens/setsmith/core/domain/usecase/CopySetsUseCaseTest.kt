@@ -1,0 +1,101 @@
+package io.github.tobinstultiens.setsmith.core.domain.usecase
+
+import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.LocalDate
+
+class CopySetsUseCaseTest {
+    private val today = LocalDate.of(2026, 12, 2)
+    private val bench = Exercise(id = 1, name = "Bench Press", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)
+    private val running = Exercise(id = 2, name = "Running", categoryId = 2, type = ExerciseType.DISTANCE_AND_TIME)
+    private val workouts = FakeWorkoutRepository()
+    private val copy = CopySetsUseCase(SaveSetUseCase(workouts))
+
+    private suspend fun log(
+        date: LocalDate,
+        weightKg: Double,
+        reps: Int,
+        comment: String = "",
+    ) = workouts.addSet(WorkoutSet(exerciseId = 1, date = date, weightKg = weightKg, reps = reps, comment = comment))
+
+    private suspend fun sets(exerciseId: Long = 1) = workouts.observeSetsOn(today, exerciseId).first()
+
+    @Test
+    fun `copies are appended after the sets of the day, in the order the sets had`() =
+        runTest {
+            log(today, 50.0, 10)
+            val older = log(today.minusDays(7), 60.0, 8)
+            val olderSecond = log(today.minusDays(7), 65.0, 6)
+            val newer = log(today.minusDays(2), 70.0, 5)
+
+            // Handed over in any order, they are added oldest first, then by set order.
+            val count = copy(bench, listOf(newer, olderSecond, older), today)
+
+            assertEquals(3, count)
+            assertEquals(listOf(50.0, 60.0, 65.0, 70.0), sets().map { it.weightKg })
+            assertEquals(listOf(1, 2, 3, 4), sets().map { it.order })
+        }
+
+    @Test
+    fun `a copy carries the values only, not the comment`() =
+        runTest {
+            val source = log(today.minusDays(1), 80.0, 8, comment = "felt heavy")
+
+            copy(bench, listOf(source), today)
+
+            val copied = sets().single()
+            assertEquals(80.0, copied.weightKg, 0.0)
+            assertEquals(8, copied.reps)
+            assertEquals("", copied.comment)
+            assertEquals("felt heavy", workouts.getSet(source.id)!!.comment)
+        }
+
+    @Test
+    fun `distance keeps the unit it was entered in`() =
+        runTest {
+            val run =
+                workouts.addSet(
+                    WorkoutSet(
+                        exerciseId = 2,
+                        date = today.minusDays(3),
+                        distanceMetres = 3_218.688,
+                        distanceUnit = DistanceUnit.MILES,
+                        durationSeconds = 1_200,
+                    ),
+                )
+
+            copy(running, listOf(run), today)
+
+            val copied = sets(2).single()
+            assertEquals(3_218.688, copied.distanceMetres, 0.0)
+            assertEquals(DistanceUnit.MILES, copied.distanceUnit)
+            assertEquals(1_200L, copied.durationSeconds)
+        }
+
+    @Test
+    fun `values the type does not record are stored as zero, and refused sets are skipped`() =
+        runTest {
+            val withStrayDistance =
+                WorkoutSet(
+                    id = 90,
+                    exerciseId = 1,
+                    date = today.minusDays(1),
+                    weightKg = 40.0,
+                    reps = 5,
+                    distanceMetres = 99.0,
+                )
+            val empty = WorkoutSet(id = 91, exerciseId = 1, date = today.minusDays(1))
+
+            val count = copy(bench, listOf(withStrayDistance, empty), today)
+
+            assertEquals(1, count)
+            assertEquals(0.0, sets().single().distanceMetres, 0.0)
+        }
+}

@@ -1,0 +1,240 @@
+package io.github.tobinstultiens.setsmith.feature.log.training
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetDetails
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTotals
+import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWorkout
+import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseHistoryRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
+import io.github.tobinstultiens.setsmith.navigation.TrainingKey
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.time.LocalDate
+
+/**
+ * Drives the History tab of the training screen of one exercise (PRG-01). The history is read in pages of
+ * [PAGE_SIZE] workouts by date; more pages are loaded as the list is scrolled to its end. Which sets are selected,
+ * whether selecting, which date's totals and which set's details are open, and how many workouts are loaded are
+ * kept in [SavedStateHandle], so they survive rotation and the app being killed. The pages themselves are read
+ * again from the database whenever the tab is shown ([onShown]), so a set added or changed in the Track tab
+ * appears at once.
+ */
+@HiltViewModel(assistedFactory = HistoryViewModel.Factory::class)
+class HistoryViewModel
+    @AssistedInject
+    constructor(
+        @Assisted key: TrainingKey,
+        private val savedState: SavedStateHandle,
+        settings: SettingsRepository,
+        private val history: ExerciseHistoryRepository,
+        private val exercises: ExerciseRepository,
+        private val copySets: CopySetsUseCase,
+    ) : ViewModel() {
+        @AssistedFactory
+        interface Factory {
+            fun create(key: TrainingKey): HistoryViewModel
+        }
+
+        private val exerciseId = key.exerciseId
+        private val copyDate = LocalDate.parse(key.date)
+
+        private val pages = MutableStateFlow(Pages())
+        private val exit = MutableStateFlow<HistoryExit?>(null)
+        private val loadLock = Mutex()
+
+        private val isSelecting = savedState.getStateFlow(KEY_SELECTING, false)
+        private val selectedIds = savedState.getStateFlow(KEY_SELECTED, arrayListOf<Long>())
+        private val totalsDate = savedState.getStateFlow<String?>(KEY_TOTALS_DATE, null)
+        private val detailsSetId = savedState.getStateFlow<Long?>(KEY_DETAILS_SET, null)
+
+        private val unitSystem = settings.unitSystem.stateIn(viewModelScope, SharingStarted.Eagerly, UnitSystem.Default)
+
+        val uiState: StateFlow<HistoryUiState> =
+            combine(
+                combine(pages, exercises.observeExercises(), unitSystem, ::Triple),
+                combine(isSelecting, selectedIds, totalsDate, detailsSetId, ::Open),
+                exit,
+            ) { (loaded, allExercises, units), open, pendingExit ->
+                stateFor(loaded, allExercises.firstOrNull { it.id == exerciseId }, units, open, pendingExit)
+            }.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                HistoryUiState(copyDate = copyDate),
+            )
+
+        private fun stateFor(
+            loaded: Pages,
+            exercise: Exercise?,
+            units: UnitSystem,
+            open: Open,
+            pendingExit: HistoryExit?,
+        ): HistoryUiState {
+            val type = exercise?.type
+            val days = loaded.days.map { workout -> HistoryDay(workout.date, numbered(workout)) }
+            val allIds = days.flatMap { day -> day.sets.map { it.set.id } }.toSet()
+            val totals =
+                loaded.days
+                    .firstOrNull { it.date.toString() == open.totalsDate }
+                    ?.takeIf { type != null }
+                    ?.let { HistoryTotals(it.date, WorkoutTotals.of(type!!, it.sets)) }
+            val details =
+                days.firstNotNullOfOrNull { day ->
+                    day.sets.firstOrNull { it.set.id == open.detailsSetId }?.takeIf { type != null }?.let {
+                        HistoryDetails(day.date, it.number, it.set, SetDetails.of(type!!, it.set, units))
+                    }
+                }
+            return HistoryUiState(
+                isLoading = !loaded.isLoaded || exercise == null,
+                exerciseType = type,
+                unitSystem = units,
+                days = days,
+                isLoadingMore = loaded.isLoadingMore,
+                endReached = loaded.endReached,
+                isSelecting = open.isSelecting,
+                selectedSetIds = open.selectedIds.filter { it in allIds }.toSet(),
+                totals = totals,
+                details = details,
+                copyDate = copyDate,
+                exit = pendingExit,
+            )
+        }
+
+        private fun numbered(workout: ExerciseWorkout) =
+            workout.sets.mapIndexed { index, set -> NumberedSet(index + 1, set) }
+
+        /**
+         * The tab is shown: reads the pages again, as many workouts as are loaded (at least one page, and after the
+         * app was restored as many as were loaded before), so changes made in the Track tab show up.
+         */
+        fun onShown() {
+            viewModelScope.launch {
+                loadLock.withLock {
+                    val limit = maxOf(PAGE_SIZE, pages.value.days.size, savedState[KEY_LOADED_DAYS] ?: 0)
+                    val days = history.getHistoryPage(exerciseId, null, limit)
+                    pages.value = Pages(days = days, isLoaded = true, endReached = days.size < limit)
+                    savedState[KEY_LOADED_DAYS] = days.size
+                }
+            }
+        }
+
+        /** The list was scrolled near its end: loads the next page, unless it is loading or the end was reached. */
+        fun onLoadMore() {
+            if (loadLock.isLocked) return
+            viewModelScope.launch {
+                loadLock.withLock {
+                    val current = pages.value
+                    val last = current.days.lastOrNull()
+                    if (!current.isLoaded || current.endReached || last == null) return@withLock
+                    pages.update { it.copy(isLoadingMore = true) }
+                    val next = history.getHistoryPage(exerciseId, last.date, PAGE_SIZE)
+                    pages.update {
+                        Pages(
+                            days = it.days + next,
+                            isLoaded = true,
+                            endReached = next.size < PAGE_SIZE,
+                        )
+                    }
+                    savedState[KEY_LOADED_DAYS] = pages.value.days.size
+                }
+            }
+        }
+
+        /** Opens the totals of the workout of [date], or closes them if they are open. */
+        fun onDateClick(date: LocalDate) {
+            val text = date.toString()
+            savedState[KEY_TOTALS_DATE] = if (totalsDate.value == text) null else text
+        }
+
+        /** While selecting, selects or deselects the set; otherwise opens its details, or closes them if open. */
+        fun onSetClick(setId: Long) {
+            if (isSelecting.value) {
+                val selected = selectedIds.value
+                savedState[KEY_SELECTED] = ArrayList(if (setId in selected) selected - setId else selected + setId)
+            } else {
+                savedState[KEY_DETAILS_SET] = if (detailsSetId.value == setId) null else setId
+            }
+        }
+
+        fun onDetailsDismiss() {
+            savedState[KEY_DETAILS_SET] = null
+        }
+
+        /** Starts selecting sets to copy (closing the details), or stops and forgets the selection. */
+        fun onSelectToggle() {
+            savedState[KEY_SELECTING] = !isSelecting.value
+            savedState[KEY_SELECTED] = arrayListOf<Long>()
+            savedState[KEY_DETAILS_SET] = null
+        }
+
+        /** Copies the selected sets to the day of the training screen (values only) and asks to show the Track tab. */
+        fun onCopyClick() {
+            val ids = selectedIds.value.toSet()
+            val sets =
+                pages.value.days
+                    .flatMap { it.sets }
+                    .filter { it.id in ids }
+            if (sets.isEmpty()) return
+            viewModelScope.launch {
+                val exercise = exercises.getExercise(exerciseId) ?: return@launch
+                copySets(exercise, sets, copyDate)
+                savedState[KEY_SELECTING] = false
+                savedState[KEY_SELECTED] = arrayListOf<Long>()
+                exit.value = HistoryExit.ShowTrack
+            }
+        }
+
+        /** Asks to open set [setId] for editing on its own day. */
+        fun onEditClick(setId: Long) {
+            val day = pages.value.days.firstOrNull { workout -> workout.sets.any { it.id == setId } } ?: return
+            savedState[KEY_DETAILS_SET] = null
+            exit.value = HistoryExit.EditSet(day.date, setId)
+        }
+
+        /** The screen has done what [HistoryUiState.exit] asked for. */
+        fun onExitHandled() {
+            exit.value = null
+        }
+
+        private data class Pages(
+            val days: List<ExerciseWorkout> = emptyList(),
+            val isLoaded: Boolean = false,
+            val isLoadingMore: Boolean = false,
+            val endReached: Boolean = false,
+        )
+
+        private data class Open(
+            val isSelecting: Boolean,
+            val selectedIds: List<Long>,
+            val totalsDate: String?,
+            val detailsSetId: Long?,
+        )
+
+        companion object {
+            /** Workouts (days) per page. */
+            const val PAGE_SIZE = 30
+            private const val STOP_TIMEOUT_MILLIS = 5_000L
+            private const val KEY_LOADED_DAYS = "historyLoadedDays"
+            private const val KEY_SELECTING = "historySelecting"
+            private const val KEY_SELECTED = "historySelected"
+            private const val KEY_TOTALS_DATE = "historyTotalsDate"
+            private const val KEY_DETAILS_SET = "historyDetailsSet"
+        }
+    }

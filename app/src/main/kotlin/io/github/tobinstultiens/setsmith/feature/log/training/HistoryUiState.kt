@@ -1,0 +1,63 @@
+package io.github.tobinstultiens.setsmith.feature.log.training
+
+import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetDetails
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTotals
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import java.time.LocalDate
+
+/** One workout of the history: its date and its sets, numbered from 1 within the day. */
+data class HistoryDay(
+    val date: LocalDate,
+    val sets: List<NumberedSet>,
+)
+
+/** The totals shown under the date of one workout. */
+data class HistoryTotals(
+    val date: LocalDate,
+    val totals: WorkoutTotals,
+)
+
+/** The details shown under one set: [number] is its position in its workout. */
+data class HistoryDetails(
+    val date: LocalDate,
+    val number: Int,
+    val set: WorkoutSet,
+    val details: SetDetails,
+)
+
+/** What the screen has to do now that the ViewModel cannot do it; shown once, then cleared with `onExitHandled`. */
+sealed interface HistoryExit {
+    /** Open set [setId] of [date] for editing in the Track tab of that day. */
+    data class EditSet(
+        val date: LocalDate,
+        val setId: Long,
+    ) : HistoryExit
+
+    /** The selected sets were copied: show the Track tab of the day they were copied to. */
+    data object ShowTrack : HistoryExit
+}
+
+/**
+ * What the History tab shows. [days] are the loaded pages, newest first; more are loaded while [endReached] is
+ * false. [selectedSetIds] are only meaningful while [isSelecting]. [copyDate] is the day the training screen is
+ * open on, where selected sets are copied to.
+ */
+data class HistoryUiState(
+    val isLoading: Boolean = true,
+    val exerciseType: ExerciseType? = null,
+    val unitSystem: UnitSystem = UnitSystem.Default,
+    val days: List<HistoryDay> = emptyList(),
+    val isLoadingMore: Boolean = false,
+    val endReached: Boolean = false,
+    val isSelecting: Boolean = false,
+    val selectedSetIds: Set<Long> = emptySet(),
+    val totals: HistoryTotals? = null,
+    val details: HistoryDetails? = null,
+    val copyDate: LocalDate = LocalDate.MIN,
+    val exit: HistoryExit? = null,
+) {
+    val isEmpty: Boolean get() = !isLoading && days.isEmpty()
+}

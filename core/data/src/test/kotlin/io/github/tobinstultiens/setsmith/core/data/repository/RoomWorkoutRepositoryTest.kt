@@ -208,4 +208,139 @@ class RoomWorkoutRepositoryTest {
             repository.deleteWorkoutComment(day)
             assertNull(emissions.receiveUntil { it == null })
         }
+
+    @Test
+    fun setCommentIsAddedChangedAndDeleted() =
+        runTest(dispatcher) {
+            val set = repository.addSet(WorkoutSet(exerciseId = bench, date = day, weightKg = 80.0, reps = 8))
+            val other = repository.addSet(WorkoutSet(exerciseId = bench, date = day, weightKg = 82.5, reps = 6))
+            assertEquals("", set.comment)
+            val emissions = backgroundScope.emissionsOf(repository.observeSetsOn(day, bench))
+            emissions.receive()
+
+            repository.updateSetComment(set.id, "felt easy\nleft shoulder sore")
+            assertEquals(
+                "felt easy\nleft shoulder sore",
+                emissions.receiveUntil { it.first().comment.isNotEmpty() }.first().comment,
+            )
+
+            repository.updateSetComment(set.id, "felt heavy")
+            assertEquals("felt heavy", repository.getSet(set.id)?.comment)
+
+            repository.updateSetComment(set.id, null)
+            assertEquals("", repository.getSet(set.id)?.comment)
+            // Only that set's comment column was written.
+            assertEquals(set, repository.getSet(set.id))
+            assertEquals(other, repository.getSet(other.id))
+        }
+
+    @Test
+    fun updatingASetsValuesKeepsItsCommentWhenTheCallerKeepsTheSet() =
+        runTest(dispatcher) {
+            val set = repository.addSet(WorkoutSet(exerciseId = bench, date = day, weightKg = 80.0, reps = 8))
+            repository.updateSetComment(set.id, "felt easy")
+
+            val stored = checkNotNull(repository.getSet(set.id))
+            repository.updateSet(stored.copy(weightKg = 85.0))
+
+            assertEquals("felt easy", stored.comment)
+            assertEquals("felt easy", repository.getSet(set.id)?.comment)
+            assertEquals(85.0, repository.getSet(set.id)?.weightKg ?: 0.0, 0.0)
+        }
+
+    @Test
+    fun commentOfAMissingSetIsIgnored() =
+        runTest(dispatcher) {
+            repository.updateSetComment(404, "nobody home")
+
+            assertTrue(repository.observeSetsOn(day).first().isEmpty())
+            assertNull(repository.getSet(404))
+        }
+
+    @Test
+    fun deletingASetLeavesNothingOfItsCommentBehind() =
+        runTest(dispatcher) {
+            val set = repository.addSet(WorkoutSet(exerciseId = bench, date = day))
+            val kept = repository.addSet(WorkoutSet(exerciseId = bench, date = day))
+            repository.updateSetComment(set.id, "sore")
+            repository.updateSetComment(kept.id, "fine")
+
+            repository.deleteSet(set.id)
+
+            assertNull(repository.getSet(set.id))
+            assertEquals(listOf("fine"), repository.observeSetsOn(day).first().map { it.comment })
+            // The comment is a column of the set row, so there is no row left that could hold it.
+            val rowsWithText =
+                database
+                    .workoutSetDao()
+                    .observeByDate(day)
+                    .first()
+                    .count { "sore" in it.comment }
+            assertEquals(0, rowsWithText)
+            // A set added later (it may get a new id) does not inherit the old text.
+            assertEquals("", repository.addSet(WorkoutSet(exerciseId = bench, date = day)).comment)
+        }
+
+    @Test
+    fun workoutCommentIsReadByDate() =
+        runTest(dispatcher) {
+            assertNull(repository.observeWorkoutComment(day).first())
+
+            repository.saveWorkoutComment(WorkoutComment(day, "short on time"))
+            repository.saveWorkoutComment(WorkoutComment(day.plusDays(1), "felt strong"))
+            assertEquals(WorkoutComment(day, "short on time"), repository.observeWorkoutComment(day).first())
+
+            repository.saveWorkoutComment(WorkoutComment(day, "short on time, skipped legs"))
+            assertEquals("short on time, skipped legs", repository.observeWorkoutComment(day).first()?.text)
+
+            repository.deleteWorkoutComment(day)
+            assertNull(repository.observeWorkoutComment(day).first())
+            assertEquals("felt strong", repository.observeWorkoutComment(day.plusDays(1)).first()?.text)
+        }
+
+    @Test
+    fun workoutCommentsAreReadForARangeOfDatesInOrder() =
+        runTest(dispatcher) {
+            repository.saveWorkoutComment(WorkoutComment(day.plusDays(5), "e"))
+            repository.saveWorkoutComment(WorkoutComment(day.minusDays(1), "before"))
+            repository.saveWorkoutComment(WorkoutComment(day, "a"))
+            repository.saveWorkoutComment(WorkoutComment(day.plusDays(2), "c"))
+            repository.saveWorkoutComment(WorkoutComment(day.plusDays(9), "after"))
+
+            assertEquals(
+                listOf(WorkoutComment(day, "a"), WorkoutComment(day.plusDays(2), "c")),
+                repository.getWorkoutComments(day, day.plusDays(4)),
+            )
+            // Both ends are included; a single day is a range; a reversed range is empty.
+            assertEquals(
+                listOf(WorkoutComment(day.plusDays(5), "e")),
+                repository.getWorkoutComments(day.plusDays(5), day.plusDays(5)),
+            )
+            assertEquals(5, repository.getWorkoutComments(day.minusDays(1), day.plusDays(9)).size)
+            assertTrue(repository.getWorkoutComments(day.plusDays(4), day).isEmpty())
+            assertTrue(repository.getWorkoutComments(day.plusDays(20), day.plusDays(30)).isEmpty())
+        }
+
+    @Test
+    fun workoutCommentsAcrossAMonthAndYearBoundaryAreInDateOrder() =
+        runTest(dispatcher) {
+            val newYear = java.time.LocalDate.of(2027, 1, 1)
+            repository.saveWorkoutComment(WorkoutComment(newYear, "new year"))
+            repository.saveWorkoutComment(WorkoutComment(newYear.minusDays(1), "eve"))
+            repository.saveWorkoutComment(WorkoutComment(newYear.minusDays(40), "december"))
+
+            assertEquals(
+                listOf("december", "eve", "new year"),
+                repository.getWorkoutComments(newYear.minusMonths(2), newYear.plusDays(1)).map { it.text },
+            )
+        }
+
+    @Test
+    fun aWorkoutCommentCanExistOnADayWithoutSets() =
+        runTest(dispatcher) {
+            repository.saveWorkoutComment(WorkoutComment(day, "rest day, walked"))
+
+            assertEquals("rest day, walked", repository.observeWorkoutComment(day).first()?.text)
+            assertTrue(repository.observeSetsOn(day).first().isEmpty())
+        }
 }

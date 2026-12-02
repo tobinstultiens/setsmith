@@ -10,6 +10,8 @@ import java.time.LocalDate
 /**
  * What the home screen shows: the selected day, the exercises logged on it and the theme choice listed in the
  * overflow menu. [isLoading] is true until the first workout has been read, so the empty state does not flash.
+ * [workoutComment] is the comment on the day's workout, or null; [commentDialog] is the dialog to change it while
+ * it is open.
  */
 data class HomeUiState(
     val date: LocalDate,
@@ -18,6 +20,8 @@ data class HomeUiState(
     val exercises: List<HomeExerciseUi> = emptyList(),
     val unitSystem: UnitSystem = UnitSystem.Default,
     val themeMode: ThemeMode = ThemeMode.Default,
+    val workoutComment: String? = null,
+    val commentDialog: WorkoutCommentDialogUi? = null,
 ) {
     val isEmpty: Boolean get() = !isLoading && exercises.isEmpty()
 }
@@ -33,4 +37,10 @@ data class HomeExerciseUi(
     val categoryName: String?,
     val categoryColor: Int?,
     val sets: List<NumberedSet>,
+)
+
+/** The dialog to add, change or delete the workout comment: [text] is what is in the field, [canDelete] whether a comment is stored. */
+data class WorkoutCommentDialogUi(
+    val text: String,
+    val canDelete: Boolean,
 )

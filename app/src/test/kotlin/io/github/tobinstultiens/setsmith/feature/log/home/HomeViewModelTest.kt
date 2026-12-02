@@ -5,6 +5,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
@@ -458,5 +459,124 @@ class HomeViewModelTest {
 
             assertEquals(today.plusDays(1), viewModel.uiState.value.date)
             assertEquals(RelativeDay.TODAY, viewModel.uiState.value.relativeDay)
+        }
+
+    @Test
+    fun `a day has no workout comment and no dialog until one is added`() =
+        runTest {
+            val state = viewModel().uiState.value
+
+            assertNull(state.workoutComment)
+            assertNull(state.commentDialog)
+        }
+
+    @Test
+    fun `commenting the workout opens a dialog for the selected day and saving shows the comment`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onCommentWorkoutClick()
+            assertEquals(WorkoutCommentDialogUi("", canDelete = false), viewModel.uiState.value.commentDialog)
+
+            viewModel.onCommentSave("  Short on time\nskipped accessories ")
+
+            assertEquals("Short on time\nskipped accessories", viewModel.uiState.value.workoutComment)
+            assertNull(viewModel.uiState.value.commentDialog)
+            assertEquals("Short on time\nskipped accessories", workouts.observeWorkoutComment(today).first()?.text)
+        }
+
+    @Test
+    fun `the comment belongs to the day it was written on`() =
+        runTest {
+            log(bench, 80.0, 8)
+            val viewModel = viewModel()
+            viewModel.onCommentWorkoutClick()
+            viewModel.onCommentSave("heavy day")
+
+            viewModel.onNextDay()
+            assertNull(viewModel.uiState.value.workoutComment)
+            viewModel.onPreviousDay()
+
+            assertEquals("heavy day", viewModel.uiState.value.workoutComment)
+            assertNull(workouts.observeWorkoutComment(today.plusDays(1)).first())
+        }
+
+    @Test
+    fun `a day with a comment but no sets shows the comment and is still empty`() =
+        runTest {
+            workouts.saveWorkoutComment(WorkoutComment(today, "rest day, walked"))
+
+            val state = viewModel().uiState.value
+
+            assertEquals("rest day, walked", state.workoutComment)
+            assertTrue(state.isEmpty)
+        }
+
+    @Test
+    fun `changing the comment fills the dialog with the stored text and replaces it`() =
+        runTest {
+            workouts.saveWorkoutComment(WorkoutComment(today, "short on time"))
+            val viewModel = viewModel()
+
+            viewModel.onCommentWorkoutClick()
+            assertEquals(
+                WorkoutCommentDialogUi("short on time", canDelete = true),
+                viewModel.uiState.value.commentDialog,
+            )
+            viewModel.onCommentSave("felt strong")
+
+            assertEquals("felt strong", viewModel.uiState.value.workoutComment)
+        }
+
+    @Test
+    fun `saving blank text or choosing delete removes the comment`() =
+        runTest {
+            workouts.saveWorkoutComment(WorkoutComment(today, "short on time"))
+            val viewModel = viewModel()
+            viewModel.onCommentWorkoutClick()
+            viewModel.onCommentSave("  \n ")
+            assertNull(viewModel.uiState.value.workoutComment)
+            assertNull(workouts.observeWorkoutComment(today).first())
+
+            workouts.saveWorkoutComment(WorkoutComment(today, "again"))
+            viewModel.onCommentWorkoutClick()
+            viewModel.onCommentDelete()
+
+            assertNull(viewModel.uiState.value.workoutComment)
+            assertNull(workouts.observeWorkoutComment(today).first())
+        }
+
+    @Test
+    fun `cancel keeps the stored comment and forgets the draft`() =
+        runTest {
+            workouts.saveWorkoutComment(WorkoutComment(today, "short on time"))
+            val viewModel = viewModel()
+            viewModel.onCommentWorkoutClick()
+            viewModel.onCommentChange("something else")
+
+            viewModel.onCommentDismiss()
+
+            assertEquals("short on time", viewModel.uiState.value.workoutComment)
+            assertNull(viewModel.uiState.value.commentDialog)
+            viewModel.onCommentWorkoutClick()
+            assertEquals(
+                "short on time",
+                viewModel.uiState.value.commentDialog
+                    ?.text,
+            )
+        }
+
+    @Test
+    fun `the dialog, its text and the selected day survive the screen being recreated`() =
+        runTest {
+            val savedState = SavedStateHandle()
+            val before = viewModel(savedState)
+            before.selectDate(today.minusDays(3))
+            before.onCommentWorkoutClick()
+            before.onCommentChange("felt strong,\nslept 8 hours")
+
+            val after = viewModel(savedState).uiState.value
+
+            assertEquals(today.minusDays(3), after.date)
+            assertEquals(WorkoutCommentDialogUi("felt strong,\nslept 8 hours", canDelete = false), after.commentDialog)
         }
 }

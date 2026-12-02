@@ -32,5 +32,10 @@ fun TrainingRoute(
         onDeleteConfirm = viewModel::onDeleteConfirm,
         onDeleteDismiss = viewModel::onDeleteDismiss,
         onSetClick = viewModel::onSetClick,
+        onCommentClick = viewModel::onCommentClick,
+        onCommentChange = viewModel::onCommentChange,
+        onCommentSave = viewModel::onCommentSave,
+        onCommentDelete = viewModel::onCommentDelete,
+        onCommentDismiss = viewModel::onCommentDismiss,
     )
 }

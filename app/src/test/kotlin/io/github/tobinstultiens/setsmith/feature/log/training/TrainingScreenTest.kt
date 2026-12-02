@@ -1,20 +1,31 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -23,6 +34,10 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +55,7 @@ class TrainingScreenTest {
     private val running = Exercise(id = 2, name = "Running", categoryId = 2, type = ExerciseType.DISTANCE_AND_TIME)
     private val workouts = FakeWorkoutRepository()
     private val exercises = FakeExerciseRepository(listOf(bench, running))
+    private val day = java.time.LocalDate.of(2026, 12, 2)
     private var backClicks = 0
 
     private fun setContent(exercise: Exercise = bench) {
@@ -197,5 +213,166 @@ class TrainingScreenTest {
         composeRule.onNodeWithText("Save").performClick()
 
         composeRule.onNodeWithText("10 km · 1:02:03").assertIsDisplayed()
+    }
+
+    private fun logSets(vararg weights: Double) {
+        runBlocking {
+            weights.forEach { workouts.addSet(WorkoutSet(exerciseId = 1, date = day, weightKg = it, reps = 8)) }
+        }
+    }
+
+    private fun inDialog(text: String) = composeRule.onAllNodesWithText(text).filterToOne(hasAnyAncestor(isDialog()))
+
+    private fun commentField() = composeRule.onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
+
+    @Test
+    fun `every set row has a comment icon, and a set without a comment shows no text and no highlight`() {
+        logSets(80.0, 82.5)
+        setContent()
+
+        composeRule.onAllNodesWithContentDescription("Add comment").assertCountEquals(2)
+        composeRule.onAllNodesWithContentDescription("Edit comment").assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription("Add comment").onFirst().assertHasClickAction()
+        // Touch target of at least 48 dp.
+        val touch =
+            composeRule
+                .onAllNodesWithContentDescription(
+                    "Add comment",
+                ).onFirst()
+                .fetchSemanticsNode()
+                .touchBoundsInRoot
+        val density = composeRule.density.density
+        assertTrue(touch.width / density >= 48f - 0.5f)
+        assertTrue(touch.height / density >= 48f - 0.5f)
+    }
+
+    @Test
+    fun `add, see, change and delete the comment of a set`() {
+        logSets(80.0, 82.5)
+        setContent()
+
+        // Add: the dialog opens empty, without Delete.
+        composeRule.onAllNodesWithContentDescription("Add comment").onFirst().performClick()
+        composeRule.onNodeWithText("Set comment").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Delete").assertCountEquals(0)
+        commentField().performTextInput("Felt easy")
+        inDialog("Save").performClick()
+
+        // The text is on the Track tab under the row, the icon of that set is highlighted, the other is not.
+        composeRule.onNodeWithText("Set comment").assertDoesNotExist()
+        composeRule.onNodeWithText("Felt easy", substring = true).assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription("Edit comment").assertCountEquals(1)
+        composeRule.onAllNodesWithContentDescription("Add comment").assertCountEquals(1)
+        assertEquals("Felt easy", runBlocking { workouts.getSet(1)?.comment })
+
+        // Change: the dialog starts with the stored text.
+        composeRule.onNodeWithContentDescription("Edit comment").performClick()
+        commentField().assertTextContains("Felt easy")
+        composeRule.onAllNodesWithText("Delete").filterToOne(hasAnyAncestor(isDialog())).assertIsDisplayed()
+        commentField().performTextReplacement("Felt heavy\nleft shoulder sore")
+        inDialog("Save").performClick()
+        composeRule.onNodeWithText("Felt easy", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Felt heavy", substring = true).assertIsDisplayed()
+        assertEquals("Felt heavy\nleft shoulder sore", runBlocking { workouts.getSet(1)?.comment })
+
+        // Cancel changes nothing.
+        composeRule.onNodeWithContentDescription("Edit comment").performClick()
+        commentField().performTextReplacement("discarded")
+        inDialog("Cancel").performClick()
+        composeRule.onNodeWithText("discarded", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Felt heavy", substring = true).assertIsDisplayed()
+
+        // Delete: the text and the highlight are gone.
+        composeRule.onNodeWithContentDescription("Edit comment").performClick()
+        inDialog("Delete").performClick()
+        composeRule.onNodeWithText("Felt heavy", substring = true).assertDoesNotExist()
+        composeRule.onAllNodesWithContentDescription("Add comment").assertCountEquals(2)
+        composeRule.onAllNodesWithContentDescription("Edit comment").assertCountEquals(0)
+        assertEquals("", runBlocking { workouts.getSet(1)?.comment })
+    }
+
+    @Test
+    fun `saving a blank comment stores no comment`() {
+        logSets(80.0)
+        setContent()
+
+        composeRule.onNodeWithContentDescription("Add comment").performClick()
+        commentField().performTextInput("   ")
+        inDialog("Save").performClick()
+
+        composeRule.onNodeWithContentDescription("Add comment").assertIsDisplayed()
+        assertEquals("", runBlocking { workouts.getSet(1)?.comment })
+    }
+
+    @Test
+    fun `tapping the comment icon does not select the row`() {
+        logSets(80.0, 82.5)
+        setContent()
+
+        composeRule.onAllNodesWithContentDescription("Add comment").onFirst().performClick()
+        inDialog("Cancel").performClick()
+
+        composeRule.onNodeWithText("Save").assertIsDisplayed()
+        composeRule.onNodeWithText("Update").assertDoesNotExist()
+        composeRule.onNodeWithText("80 kg × 8").assertIsNotSelected()
+
+        // Tapping the row itself still selects it.
+        composeRule.onNodeWithText("80 kg × 8").performClick()
+        composeRule.onNodeWithText("Update").assertIsDisplayed()
+        composeRule.onNodeWithText("80 kg × 8").assertIsSelected()
+    }
+
+    @Test
+    fun `editing a set's values keeps its comment, and deleting the set removes it`() {
+        logSets(80.0)
+        runBlocking { workouts.updateSetComment(1, "Felt easy") }
+        setContent()
+
+        composeRule.onNodeWithText("80 kg × 8", substring = true).performClick()
+        composeRule.onNodeWithContentDescription("Increase Weight").performClick()
+        composeRule.onNodeWithText("Update").performClick()
+        composeRule.onNodeWithText("Felt easy", substring = true).assertIsDisplayed()
+
+        composeRule.onNodeWithText("82.5 kg × 8", substring = true).performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onAllNodesWithText("Delete").filterToOne(hasAnyAncestor(isDialog())).performClick()
+
+        composeRule.onNodeWithText("Felt easy", substring = true).assertDoesNotExist()
+        assertNull(runBlocking { workouts.getSet(1) })
+        composeRule.onAllNodesWithContentDescription("Add comment").assertCountEquals(0)
+    }
+
+    @Test
+    fun `the comment dialog and the typed text survive the screen being recreated`() {
+        logSets(80.0)
+        val savedState = SavedStateHandle()
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            SetsmithTheme {
+                // A new ViewModel on the same saved state, like the activity coming back after rotation.
+                val viewModel =
+                    remember {
+                        TrainingViewModel(
+                            key = TrainingKey(bench.id, "2026-12-02"),
+                            savedState = savedState,
+                            settings = FakeSettingsRepository(),
+                            workouts = workouts,
+                            exercises = exercises,
+                            getInitialValues = GetInitialSetValuesUseCase(workouts),
+                            saveSet = SaveSetUseCase(workouts),
+                            updateSet = UpdateSetUseCase(workouts),
+                        )
+                    }
+                TrainingRoute(key = TrainingKey(bench.id, "2026-12-02"), onBack = {}, viewModel = viewModel)
+            }
+        }
+        composeRule.onNodeWithContentDescription("Add comment").performClick()
+        commentField().performTextInput("Felt easy,\nleft shoulder")
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithText("Set comment").assertIsDisplayed()
+        commentField().assertTextContains("Felt easy,\nleft shoulder")
+        assertEquals("", runBlocking { workouts.getSet(1)?.comment })
     }
 }

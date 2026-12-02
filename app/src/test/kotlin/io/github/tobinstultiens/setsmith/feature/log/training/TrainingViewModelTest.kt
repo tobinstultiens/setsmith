@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
 import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
@@ -343,6 +344,176 @@ class TrainingViewModelTest {
 
             assertTrue(after.isConfirmingDelete)
             assertEquals(first.id, after.selectedSetId)
+        }
+
+    @Test
+    fun `opening a set comment shows its dialog with the stored comment and does not select the set`() =
+        runTest {
+            val set = log(80.0, 8)
+            workouts.updateSetComment(set.id, "felt easy")
+            val viewModel = viewModel()
+            assertNull(viewModel.uiState.value.commentDialog)
+
+            viewModel.onCommentClick(set.id)
+
+            assertEquals(
+                SetCommentDialogUi(set.id, "felt easy", canDelete = true),
+                viewModel.uiState.value.commentDialog,
+            )
+            assertNull(viewModel.uiState.value.selectedSetId)
+            assertFalse(viewModel.uiState.value.isEditing)
+        }
+
+    @Test
+    fun `a set without a comment opens an empty dialog that cannot delete`() =
+        runTest {
+            val set = log(80.0, 8)
+            val viewModel = viewModel()
+
+            viewModel.onCommentClick(set.id)
+
+            assertEquals(SetCommentDialogUi(set.id, "", canDelete = false), viewModel.uiState.value.commentDialog)
+        }
+
+    @Test
+    fun `saving stores the trimmed comment, keeps line breaks and closes the dialog`() =
+        runTest {
+            val set = log(80.0, 8)
+            val viewModel = viewModel()
+            viewModel.onCommentClick(set.id)
+
+            viewModel.onCommentSave("  felt easy\nleft shoulder sore \n")
+
+            assertEquals("felt easy\nleft shoulder sore", workouts.getSet(set.id)?.comment)
+            assertEquals(
+                "felt easy\nleft shoulder sore",
+                viewModel.uiState.value.sets
+                    .single()
+                    .set.comment,
+            )
+            assertNull(viewModel.uiState.value.commentDialog)
+        }
+
+    @Test
+    fun `saving a blank text removes the comment instead of storing blank text`() =
+        runTest {
+            val set = log(80.0, 8)
+            workouts.updateSetComment(set.id, "felt easy")
+            val viewModel = viewModel()
+            viewModel.onCommentClick(set.id)
+
+            viewModel.onCommentSave("   \n ")
+
+            assertEquals("", workouts.getSet(set.id)?.comment)
+        }
+
+    @Test
+    fun `changing a comment replaces it, and delete removes it`() =
+        runTest {
+            val set = log(80.0, 8)
+            val viewModel = viewModel()
+            viewModel.onCommentClick(set.id)
+            viewModel.onCommentSave("felt easy")
+            viewModel.onCommentClick(set.id)
+            viewModel.onCommentSave("felt heavy")
+            assertEquals("felt heavy", workouts.getSet(set.id)?.comment)
+
+            viewModel.onCommentClick(set.id)
+            viewModel.onCommentDelete()
+
+            assertEquals("", workouts.getSet(set.id)?.comment)
+            assertNull(viewModel.uiState.value.commentDialog)
+        }
+
+    @Test
+    fun `cancel leaves the stored comment as it was and forgets the draft`() =
+        runTest {
+            val set = log(80.0, 8)
+            workouts.updateSetComment(set.id, "felt easy")
+            val viewModel = viewModel()
+            viewModel.onCommentClick(set.id)
+            viewModel.onCommentChange("something else")
+
+            viewModel.onCommentDismiss()
+
+            assertEquals("felt easy", workouts.getSet(set.id)?.comment)
+            assertNull(viewModel.uiState.value.commentDialog)
+            viewModel.onCommentClick(set.id)
+            assertEquals(
+                "felt easy",
+                viewModel.uiState.value.commentDialog
+                    ?.text,
+            )
+        }
+
+    @Test
+    fun `typed comment text is limited to the maximum length`() =
+        runTest {
+            val set = log(80.0, 8)
+            val viewModel = viewModel()
+            viewModel.onCommentClick(set.id)
+
+            viewModel.onCommentChange("a".repeat(CommentText.MAX_LENGTH + 20))
+
+            assertEquals(
+                CommentText.MAX_LENGTH,
+                viewModel.uiState.value.commentDialog
+                    ?.text
+                    ?.length,
+            )
+        }
+
+    @Test
+    fun `updating a set's values keeps its comment, and deleting the set deletes it`() =
+        runTest {
+            val set = log(80.0, 8)
+            workouts.updateSetComment(set.id, "felt easy")
+            val viewModel = viewModel()
+            viewModel.onSetClick(set.id)
+            viewModel.onWeightChange(85.0)
+            viewModel.onUpdateClick()
+
+            assertEquals(85.0, workouts.getSet(set.id)?.weightKg ?: 0.0, 0.0)
+            assertEquals("felt easy", workouts.getSet(set.id)?.comment)
+
+            viewModel.onSetClick(set.id)
+            viewModel.onDeleteClick()
+            viewModel.onDeleteConfirm()
+
+            assertNull(workouts.getSet(set.id))
+            assertTrue(
+                viewModel.uiState.value.sets
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun `the comment dialog and the text typed in it survive the screen being recreated`() =
+        runTest {
+            val set = log(80.0, 8)
+            workouts.updateSetComment(set.id, "felt easy")
+            val savedState = SavedStateHandle()
+            val before = viewModel(savedState = savedState)
+            before.onCommentClick(set.id)
+            before.onCommentChange("felt easy, but\nthe left shoulder")
+
+            val after = viewModel(savedState = savedState).uiState.value
+
+            assertEquals(
+                SetCommentDialogUi(set.id, "felt easy, but\nthe left shoulder", canDelete = true),
+                after.commentDialog,
+            )
+        }
+
+    @Test
+    fun `a restored dialog of a set that no longer exists is not shown`() =
+        runTest {
+            val set = log(80.0, 8)
+            val savedState = SavedStateHandle()
+            viewModel(savedState = savedState).onCommentClick(set.id)
+            workouts.deleteSet(set.id)
+
+            assertNull(viewModel(savedState = savedState).uiState.value.commentDialog)
         }
 
     @Test

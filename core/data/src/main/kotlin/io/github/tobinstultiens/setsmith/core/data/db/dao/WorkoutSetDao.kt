@@ -89,6 +89,13 @@ internal abstract class WorkoutSetDao {
     @Update
     abstract suspend fun update(set: WorkoutSetEntity)
 
+    /** Writes only the comment column, so a comment edit never overwrites a value edited at the same time. */
+    @Query("UPDATE workout_set SET comment = :comment WHERE id = :id")
+    abstract suspend fun updateComment(
+        id: Long,
+        comment: String,
+    )
+
     @Query("DELETE FROM workout_set WHERE id = :id")
     abstract suspend fun deleteById(id: Long)
 }

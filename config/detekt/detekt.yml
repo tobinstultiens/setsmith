@@ -1,0 +1,25 @@
+# Builds on the detekt defaults; only deviations are listed here.
+style:
+  MagicNumber:
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotation: true
+  MaxLineLength:
+    maxLineLength: 120
+    excludeCommentStatements: true
+
+complexity:
+  LongParameterList:
+    # Composables and Hilt-injected constructors take many parameters by design.
+    functionThreshold: 8
+    constructorThreshold: 8
+    ignoreDefaultParameters: true
+    ignoreAnnotated:
+      - "Composable"
+      - "Inject"
+
+naming:
+  FunctionNaming:
+    # Composable functions are named like types.
+    ignoreAnnotated:
+      - "Composable"

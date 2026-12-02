@@ -127,7 +127,9 @@ Fakes are preferred to mocks. Fake repositories and the fixture dataset live in 
 
 ## Libraries
 
-Kotlin, Jetpack Compose with Material 3, Navigation 3, Hilt, Room, DataStore, WorkManager, kotlinx.coroutines, kotlinx.serialization, `java.time`. Versions are pinned in `gradle/libs.versions.toml` to the latest stable releases when the project is scaffolded (FND-01). Room has a new major version (`androidx.room3`); FND-01 uses it if it is stable at that point and otherwise Room 2, and records the choice here.
+Kotlin, Jetpack Compose with Material 3, Navigation 3, Hilt, Room, DataStore, WorkManager, kotlinx.coroutines, kotlinx.serialization, `java.time`. Versions are pinned in `gradle/libs.versions.toml`; they were the latest stable releases when the project was scaffolded (FND-01, December 2026).
+
+**Room: major version 3 (`androidx.room3`, 3.0.3).** Room 3 had stable releases (3.0.0 and later patch releases) by the time of FND-01, so the new major line is used rather than Room 2.8. It is configured with the `androidx.room3` Gradle plugin and KSP, and uses a SQLite driver (`androidx.sqlite:sqlite-bundled`) instead of the framework helper. Exported schemas go to `core/data/schemas`.
 
 ## Sources
 

@@ -153,7 +153,8 @@ internal class RestoreStager(
 
     private fun deleteWorkFiles() {
         incoming.delete()
-        for (suffix in listOf("", "-wal", "-shm", "-journal")) File(extracted.path + suffix).delete()
+        // Room's lock file (.lck) included: the extracted copy was opened by Room to migrate it.
+        for (suffix in listOf("", "-wal", "-shm", "-journal", ".lck")) File(extracted.path + suffix).delete()
     }
 
     private fun refused(reason: RestoreRefusal) = RestorePreparation.Refused(reason)

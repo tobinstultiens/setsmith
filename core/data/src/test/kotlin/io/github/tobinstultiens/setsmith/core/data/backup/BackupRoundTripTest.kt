@@ -62,6 +62,12 @@ class BackupRoundTripTest {
             )
             // Checking the file changes nothing; only the commit and the next start do.
             assertEquals(fresh, empty.snapshot())
+            assertEquals(
+                setOf(BackupLocations.DATABASE_NAME, BackupLocations.SETTINGS_NAME),
+                empty.locations.stagingDir
+                    .list()!!
+                    .toSet(),
+            )
             assertTrue(empty.backups.commitRestore())
             assertEquals(fresh, empty.snapshot())
             empty.stop()

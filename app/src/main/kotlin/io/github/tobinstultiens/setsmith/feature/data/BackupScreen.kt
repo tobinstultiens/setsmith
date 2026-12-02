@@ -26,7 +26,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupHealth
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
+import io.github.tobinstultiens.setsmith.core.domain.backup.FolderProblem
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestoreRefusal
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
@@ -49,6 +51,9 @@ fun BackupScreen(
     onRestoreClick: () -> Unit,
     onRestoreConfirm: () -> Unit,
     onRestoreDismiss: () -> Unit,
+    onChooseFolderClick: () -> Unit,
+    onBackUpNowClick: () -> Unit,
+    onTurnOffAutomaticClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -78,6 +83,12 @@ fun BackupScreen(
                 enabled = !state.isBusy,
                 onClick = onShareClick,
             )
+            AutomaticBackupSection(
+                state = state.automatic,
+                onChooseFolderClick = onChooseFolderClick,
+                onBackUpNowClick = onBackUpNowClick,
+                onTurnOffClick = onTurnOffAutomaticClick,
+            )
             SectionHeader(stringResource(R.string.backup_section_restore))
             ActionRow(
                 title = stringResource(R.string.backup_action_restore),
@@ -101,8 +112,9 @@ fun BackupScreen(
     }
 }
 
+/** A tappable row with a title and a summary, dimmed when disabled. */
 @Composable
-private fun ActionRow(
+internal fun ActionRow(
     title: String,
     summary: String,
     enabled: Boolean,
@@ -185,7 +197,7 @@ private fun confirmationMessage(candidate: BackupSummary): String {
     }
 }
 
-private val dateTimeFormat: DateTimeFormatter =
+internal val dateTimeFormat: DateTimeFormatter =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault())
 
 private const val DISABLED_ALPHA = 0.38f
@@ -210,6 +222,10 @@ private fun BackupMessage.text(): Int =
             R.string.backup_message_previous_restore_failed
         }
 
+        BackupMessage.FolderNotKept -> {
+            R.string.backup_message_folder_not_kept
+        }
+
         is BackupMessage.RestoreRefused -> {
             when (reason) {
                 RestoreRefusal.NOT_A_BACKUP -> R.string.backup_message_not_a_backup
@@ -218,6 +234,7 @@ private fun BackupMessage.text(): Int =
                 RestoreRefusal.NEWER_FORMAT -> R.string.backup_message_newer_format
                 RestoreRefusal.UNREADABLE -> R.string.backup_message_unreadable
                 RestoreRefusal.NOT_ENOUGH_SPACE -> R.string.backup_message_no_space
+                RestoreRefusal.RESTORE_PENDING -> R.string.backup_message_restore_pending
             }
         }
     }
@@ -227,13 +244,28 @@ private fun BackupMessage.text(): Int =
 private fun BackupScreenPreview() {
     SetsmithTheme {
         BackupScreen(
-            state = BackupUiState(message = BackupMessage.RestoreRefused(RestoreRefusal.NEWER_SCHEMA)),
+            state =
+                BackupUiState(
+                    message = BackupMessage.RestoreRefused(RestoreRefusal.NEWER_SCHEMA),
+                    automatic =
+                        AutomaticBackupUiState(
+                            folderName = "Drive/Setsmith",
+                            health =
+                                AutomaticBackupHealth.FolderUnavailable(
+                                    FolderProblem.PERMISSION_LOST,
+                                    lastSuccessAt = Instant.parse("2026-11-30T19:45:00Z"),
+                                ),
+                        ),
+                ),
             onBack = {},
             onBackUpClick = {},
             onShareClick = {},
             onRestoreClick = {},
             onRestoreConfirm = {},
             onRestoreDismiss = {},
+            onChooseFolderClick = {},
+            onBackUpNowClick = {},
+            onTurnOffAutomaticClick = {},
         )
     }
 }
@@ -253,6 +285,9 @@ private fun BackupScreenConfirmPreview() {
             onRestoreClick = {},
             onRestoreConfirm = {},
             onRestoreDismiss = {},
+            onChooseFolderClick = {},
+            onBackUpNowClick = {},
+            onTurnOffAutomaticClick = {},
         )
     }
 }

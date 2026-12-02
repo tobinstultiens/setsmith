@@ -72,7 +72,7 @@ internal class FileBackupRepository(
             prepared = null
             if (locations.stateFile.exists()) {
                 // A committed restore waits for the restart; its staged files must not be touched.
-                RestorePreparation.Refused(RestoreRefusal.UNREADABLE)
+                RestorePreparation.Refused(RestoreRefusal.RESTORE_PENDING)
             } else {
                 locations.stagingDir.deleteRecursively()
                 locations.stagingDir.mkdirs()
@@ -114,6 +114,30 @@ internal class FileBackupRepository(
     }
 
     override suspend fun takeFailedRestore(): Boolean = serialized { locations.failureFile.delete() }
+
+    /**
+     * Writes a complete backup to a private file, checks that it reads back complete, and hands it to [deliver]
+     * (automatic backup copies it to the user's folder). All of it runs under the same lock as every other backup
+     * and restore step, so it never overlaps a manual backup, a restore check or a commit. The file is deleted
+     * afterwards. Returns false, without calling [deliver], if the backup could not be written or checked.
+     */
+    suspend fun withCheckedBackupFile(deliver: suspend (File) -> Boolean): Boolean =
+        serialized {
+            val file = locations.automaticFile
+            try {
+                locations.automaticDir.deleteRecursively()
+                locations.automaticDir.mkdirs()
+                val checked =
+                    writeBackupTo { FileOutputStream(file) } &&
+                        guarded("check automatic backup") {
+                            syncFile(file)
+                            BackupCompleteness.isComplete(file, SetsmithDatabase.VERSION)
+                        } == true
+                checked && deliver(file)
+            } finally {
+                locations.automaticDir.deleteRecursively()
+            }
+        }
 
     private suspend fun <T> serialized(block: suspend () -> T): T =
         withContext(ioDispatcher) { mutex.withLock { block() } }

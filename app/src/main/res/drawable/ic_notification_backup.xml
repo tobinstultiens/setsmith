@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon of the automatic backup notification (DAT-02): an arrow into a tray. Monochrome, as required. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:pathData="M11,3h2v9.17l3.59,-3.58L18,10l-6,6 -6,-6 1.41,-1.41L11,12.17z" />
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:pathData="M4,15h2v3h12v-3h2v5H4z" />
+</vector>

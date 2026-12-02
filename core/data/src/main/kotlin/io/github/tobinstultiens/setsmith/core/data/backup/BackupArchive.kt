@@ -131,7 +131,7 @@ internal object BackupArchive {
      * [DamagedArchiveException] if the input is longer than [limit]: a damaged or hostile entry that inflates
      * beyond its recorded size never fills the storage.
      */
-    private fun copyAtMost(
+    fun copyAtMost(
         input: InputStream,
         output: OutputStream,
         limit: Long,

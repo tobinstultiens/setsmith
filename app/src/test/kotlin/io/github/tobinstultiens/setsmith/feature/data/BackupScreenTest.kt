@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.data
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -11,8 +12,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupAttempt
+import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupOutcome.PERMISSION_LOST
+import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupOutcome.WRITTEN
+import io.github.tobinstultiens.setsmith.core.domain.backup.FakeAutomaticBackupScheduler
+import io.github.tobinstultiens.setsmith.core.domain.backup.FolderProblem
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestoreRefusal
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeAutomaticBackupStateRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeBackupFolderRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeBackupRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
@@ -25,16 +33,19 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import java.time.Instant
 
 /**
  * The main flow from the home screen: Settings, Backup and restore, back up through the system file picker,
- * then restore a file picked the same way, confirm that all data is replaced, and the app restarts.
+ * then restore a file picked the same way, confirm that all data is replaced, and the app restarts. And automatic
+ * backup (DAT-02): choose a folder with the system folder picker, back up now, see the result and a lost folder.
  */
 @RunWith(RobolectricTestRunner::class)
 class BackupScreenTest {
@@ -42,6 +53,9 @@ class BackupScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val backups = FakeBackupRepository()
+    private val automatic = FakeAutomaticBackupStateRepository()
+    private val folders = FakeBackupFolderRepository()
+    private val scheduler = FakeAutomaticBackupScheduler()
     private var restarts = 0
 
     private fun setContent() {
@@ -54,7 +68,8 @@ class BackupScreenTest {
                 FakeExerciseRepository(),
                 FakeCategoryRepository(),
             )
-        val backupViewModel = BackupViewModel(backups, fixedClock("2026-12-02T12:00:00Z"))
+        val backupViewModel =
+            BackupViewModel(backups, fixedClock("2026-12-02T12:00:00Z"), automatic, folders, scheduler)
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(
@@ -100,7 +115,7 @@ class BackupScreenTest {
         assertEquals(listOf("content://docs/document/backup"), backups.writtenTo)
         composeRule.onNodeWithText("Backup saved.").performScrollTo().assertIsDisplayed()
 
-        composeRule.onNodeWithText("Restore from file").performClick()
+        composeRule.onNodeWithText("Restore from file").performScrollTo().performClick()
         answerPicker(Intent.ACTION_OPEN_DOCUMENT, "content://docs/document/old-backup")
         assertEquals(listOf("content://docs/document/old-backup"), backups.preparedFrom)
 
@@ -124,7 +139,7 @@ class BackupScreenTest {
         setContent()
         openBackupScreen()
 
-        composeRule.onNodeWithText("Restore from file").performClick()
+        composeRule.onNodeWithText("Restore from file").performScrollTo().performClick()
         answerPicker(Intent.ACTION_OPEN_DOCUMENT, "content://docs/document/old-backup")
         composeRule.onNodeWithText("Cancel").performClick()
 
@@ -140,7 +155,7 @@ class BackupScreenTest {
         setContent()
         openBackupScreen()
 
-        composeRule.onNodeWithText("Restore from file").performClick()
+        composeRule.onNodeWithText("Restore from file").performScrollTo().performClick()
         answerPicker(Intent.ACTION_OPEN_DOCUMENT, "content://docs/document/photo.jpg")
 
         composeRule
@@ -159,7 +174,7 @@ class BackupScreenTest {
         setContent()
         openBackupScreen()
 
-        composeRule.onNodeWithText("Restore from file").performClick()
+        composeRule.onNodeWithText("Restore from file").performScrollTo().performClick()
         answerPicker(Intent.ACTION_OPEN_DOCUMENT, "content://docs/document/newer")
 
         composeRule
@@ -167,5 +182,44 @@ class BackupScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
         assertEquals(0, backups.commits)
+    }
+
+    @Test
+    fun `choose a backup folder, back up now, see the result, and see a lost permission as a problem`() {
+        setContent()
+        openBackupScreen()
+        composeRule.onNodeWithText("Not set.", substring = true).performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithText("Backup folder").performScrollTo().performClick()
+        val tree = "content://com.android.externalstorage.documents/tree/Backups"
+        answerPicker(Intent.ACTION_OPEN_DOCUMENT_TREE, tree)
+        // Notifications are asked for once a folder is chosen (Android 13 and later).
+        assertEquals(
+            listOf(Manifest.permission.POST_NOTIFICATIONS),
+            shadowOf(composeRule.activity).lastRequestedPermission?.requestedPermissions?.toList(),
+        )
+        composeRule.onNodeWithText("Backups.", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("No automatic backup yet.").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithText("Back up now").performScrollTo().performClick()
+        assertEquals(1, scheduler.runs)
+        runBlocking {
+            automatic.recordAttempt(tree, AutomaticBackupAttempt(Instant.parse("2026-12-02T11:00:00Z"), WRITTEN))
+        }
+        composeRule.onNodeWithText("Saved.", substring = true).performScrollTo().assertIsDisplayed()
+
+        // The user takes the permission away; a backup finds out, or the screen does when it opens.
+        folders.problem = FolderProblem.PERMISSION_LOST
+        runBlocking {
+            automatic.recordAttempt(
+                tree,
+                AutomaticBackupAttempt(Instant.parse("2026-12-02T12:00:00Z"), PERMISSION_LOST),
+            )
+        }
+        composeRule
+            .onNodeWithText("Setsmith may no longer write to the backup folder", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Last saved backup:", substring = true).performScrollTo().assertIsDisplayed()
     }
 }

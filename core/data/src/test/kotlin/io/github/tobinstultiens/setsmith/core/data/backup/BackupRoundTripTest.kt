@@ -46,6 +46,9 @@ class BackupRoundTripTest {
                 before.tables.getValue("measurement_entry").any { "value=81.7" in it && "After breakfast" in it },
             )
             assertTrue("sqlite_sequence" in before.tables)
+            // Both kinds of comment are in the compared data.
+            assertTrue(before.tables.getValue("workout_set").any { "comment=Felt easy\nleft shoulder sore" in it })
+            assertTrue(before.tables.getValue("workout_comment").any { "comment=Felt strong, slept 8 hours" in it })
             // The latest writes are still in the WAL file: the backup must include them.
             assertTrue(File(original.locations.databaseFile.path + "-wal").length() > 0)
             val backup = folder.newFile("setsmith_backup.setsmith")

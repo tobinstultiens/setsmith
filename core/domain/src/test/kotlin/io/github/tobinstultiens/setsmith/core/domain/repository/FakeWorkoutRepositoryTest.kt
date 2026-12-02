@@ -81,4 +81,65 @@ class FakeWorkoutRepositoryTest {
             repository.deleteWorkoutComment(day)
             assertNull(repository.observeWorkoutComment(day).first())
         }
+
+    @Test
+    fun `set comment is added, changed and removed without touching other fields`() =
+        runTest {
+            val set = repository.addSet(WorkoutSet(exerciseId = 1, date = day, weightKg = 80.0, reps = 8))
+            val other = repository.addSet(WorkoutSet(exerciseId = 1, date = day, weightKg = 82.5, reps = 6))
+
+            repository.updateSetComment(set.id, "felt easy\nleft shoulder sore")
+            assertEquals(set.copy(comment = "felt easy\nleft shoulder sore"), repository.getSet(set.id))
+            assertEquals(
+                "felt easy\nleft shoulder sore",
+                repository
+                    .observeSetsOn(day, 1)
+                    .first()
+                    .first()
+                    .comment,
+            )
+
+            repository.updateSetComment(set.id, "felt heavy")
+            assertEquals("felt heavy", repository.getSet(set.id)?.comment)
+
+            repository.updateSetComment(set.id, null)
+            assertEquals(set, repository.getSet(set.id))
+            assertEquals(other, repository.getSet(other.id))
+            repository.updateSetComment(404, "nobody home")
+            assertNull(repository.getSet(404))
+        }
+
+    @Test
+    fun `deleting a set deletes its comment`() =
+        runTest {
+            val set = repository.addSet(WorkoutSet(exerciseId = 1, date = day))
+            repository.updateSetComment(set.id, "sore")
+
+            repository.deleteSet(set.id)
+
+            assertNull(repository.getSet(set.id))
+            assertEquals(emptyList<WorkoutSet>(), repository.observeSetsOn(day).first())
+            assertEquals("", repository.addSet(WorkoutSet(exerciseId = 1, date = day)).comment)
+        }
+
+    @Test
+    fun `workout comment is read by date and for a range of dates in date order`() =
+        runTest {
+            assertNull(repository.observeWorkoutComment(day).first())
+            repository.saveWorkoutComment(WorkoutComment(day.plusDays(5), "e"))
+            repository.saveWorkoutComment(WorkoutComment(day.minusDays(1), "before"))
+            repository.saveWorkoutComment(WorkoutComment(day, "a"))
+            repository.saveWorkoutComment(WorkoutComment(day.plusDays(2), "c"))
+
+            assertEquals(WorkoutComment(day, "a"), repository.observeWorkoutComment(day).first())
+            assertEquals(
+                listOf(WorkoutComment(day, "a"), WorkoutComment(day.plusDays(2), "c")),
+                repository.getWorkoutComments(day, day.plusDays(4)),
+            )
+            assertEquals(
+                listOf(WorkoutComment(day.plusDays(5), "e")),
+                repository.getWorkoutComments(day.plusDays(5), day.plusDays(5)),
+            )
+            assertEquals(emptyList<WorkoutComment>(), repository.getWorkoutComments(day.plusDays(4), day))
+        }
 }

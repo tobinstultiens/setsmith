@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="comment_field_label">Comment</string>
+    <string name="comment_save">Save</string>
+    <string name="comment_delete">Delete</string>
+    <string name="comment_set_title">Set comment</string>
+    <string name="comment_workout_title">Workout comment</string>
+    <string name="menu_comment_workout">Comment workout</string>
+    <string name="home_workout_comment_edit">Edit workout comment</string>
+</resources>

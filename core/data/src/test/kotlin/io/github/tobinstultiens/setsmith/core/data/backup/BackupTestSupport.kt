@@ -127,6 +127,9 @@ internal class TestApp(
             set(stretch, date = day, weightKg = 0.0, reps = 0)
                 .copy(distanceMetres = 8046.72, distanceUnit = "mi", durationSeconds = 3723),
         )
+        // A set comment (with a line break) and a workout comment: both are compared after a restore.
+        val commented = database.workoutSetDao().insertAtEnd(set(1, date = day.plusDays(40), weightKg = 90.0, reps = 3))
+        database.workoutSetDao().updateComment(commented.id, "Felt easy\nleft shoulder sore")
         database.workoutCommentDao().upsert(WorkoutCommentEntity(day, "Felt strong, slept 8 hours"))
         // The body tracker (schema version 2): a custom measurement, entries on it and on a built-in one,
         // an edited and a deleted entry, a built-in switched on and the order changed.

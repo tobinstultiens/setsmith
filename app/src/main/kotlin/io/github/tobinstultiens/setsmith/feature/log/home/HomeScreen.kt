@@ -77,6 +77,11 @@ fun HomeScreen(
     onMenuItemClick: (HomeMenuItem) -> Unit,
     onThemeClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onCommentWorkoutClick: () -> Unit = {},
+    onCommentChange: (String) -> Unit = {},
+    onCommentSave: (String) -> Unit = {},
+    onCommentDelete: () -> Unit = {},
+    onCommentDismiss: () -> Unit = {},
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val dateText = dayTitle(state, locale)
@@ -97,6 +102,7 @@ fun HomeScreen(
                             themeMode = state.themeMode,
                             onMenuItemClick = onMenuItemClick,
                             onThemeClick = onThemeClick,
+                            onCommentWorkoutClick = onCommentWorkoutClick,
                         )
                     },
                 )
@@ -110,13 +116,27 @@ fun HomeScreen(
         },
     ) { padding ->
         // Swiping left shows the next day and swiping right the previous one, like turning pages of a log.
-        Box(modifier = Modifier.padding(padding).fillMaxSize().swipeBetweenDays(onPreviousDayClick, onNextDayClick)) {
-            when {
-                state.isLoading -> Unit
-                state.isEmpty -> EmptyDay(onStartWorkoutClick = onAddExerciseClick)
-                else -> WorkoutList(state, locale, onExerciseClick)
+        Column(
+            modifier = Modifier.padding(padding).fillMaxSize().swipeBetweenDays(onPreviousDayClick, onNextDayClick),
+        ) {
+            state.workoutComment?.let { WorkoutCommentRow(text = it, onClick = onCommentWorkoutClick) }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when {
+                    state.isLoading -> Unit
+                    state.isEmpty -> EmptyDay(onStartWorkoutClick = onAddExerciseClick)
+                    else -> WorkoutList(state, locale, onExerciseClick)
+                }
             }
         }
+    }
+    state.commentDialog?.let { dialog ->
+        WorkoutCommentDialog(
+            dialog = dialog,
+            onCommentChange = onCommentChange,
+            onCommentSave = onCommentSave,
+            onCommentDelete = onCommentDelete,
+            onCommentDismiss = onCommentDismiss,
+        )
     }
 }
 
@@ -276,6 +296,7 @@ private fun OverflowMenu(
     themeMode: ThemeMode,
     onMenuItemClick: (HomeMenuItem) -> Unit,
     onThemeClick: () -> Unit,
+    onCommentWorkoutClick: () -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
@@ -283,6 +304,14 @@ private fun OverflowMenu(
             Icon(SetsmithIcons.MoreVert, contentDescription = stringResource(R.string.action_more_options))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.menu_comment_workout)) },
+                onClick = {
+                    expanded = false
+                    onCommentWorkoutClick()
+                },
+            )
+            HorizontalDivider()
             for (item in HomeMenuItem.entries) {
                 DropdownMenuItem(
                     text = { Text(stringResource(item.label)) },
@@ -321,6 +350,7 @@ private fun HomeScreenPreview() {
                     date = LocalDate.of(2026, 12, 2),
                     relativeDay = RelativeDay.TODAY,
                     isLoading = false,
+                    workoutComment = "Short on time, skipped the accessories.",
                     exercises =
                         listOf(
                             HomeExerciseUi(

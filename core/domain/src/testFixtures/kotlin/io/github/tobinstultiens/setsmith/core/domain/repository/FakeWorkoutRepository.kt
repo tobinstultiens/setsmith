@@ -71,11 +71,26 @@ class FakeWorkoutRepository(
         sets.update { all -> all.map { if (it.id == set.id) set else it } }
     }
 
+    override suspend fun updateSetComment(
+        id: Long,
+        comment: String?,
+    ) {
+        sets.update { all -> all.map { if (it.id == id) it.copy(comment = comment.orEmpty()) else it } }
+    }
+
     override suspend fun deleteSet(id: Long) {
         sets.update { all -> all.filterNot { it.id == id } }
     }
 
     override fun observeWorkoutComment(date: LocalDate): Flow<WorkoutComment?> = comments.map { it[date] }
+
+    override suspend fun getWorkoutComments(
+        from: LocalDate,
+        to: LocalDate,
+    ): List<WorkoutComment> =
+        comments.value.values
+            .filter { it.date in from..to }
+            .sortedBy { it.date }
 
     override suspend fun saveWorkoutComment(comment: WorkoutComment) {
         comments.update { it + (comment.date to comment) }

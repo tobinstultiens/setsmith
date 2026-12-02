@@ -9,7 +9,7 @@ import java.time.LocalDate
  * @property id database id; 0 for a set that has not been stored yet.
  * @property order position of the set among the sets of the same exercise on the same date, starting at 1.
  * @property distanceUnit the unit the distance was entered in, used to show it again.
- * @property comment the set's comment; empty when it has none.
+ * @property comment the set's comment; empty when it has none (never blank text, see `CommentText`).
  * @property setType reserved for set types (EXT-01); always [SetType.NORMAL] for now.
  * @property parentSetId reserved for drop sets (EXT-02): the set this one belongs to, or null.
  */

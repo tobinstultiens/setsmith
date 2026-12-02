@@ -19,6 +19,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
  * @property canSave whether the field values may be stored as a set (see `SetValidation`).
  * @property saveError why the field values cannot be stored, or null when they can.
  * @property isConfirmingDelete whether the "delete this set?" dialog is open.
+ * @property commentDialog the set comment dialog while it is open, or null.
  */
 data class TrainingUiState(
     val isLoading: Boolean = true,
@@ -36,6 +37,17 @@ data class TrainingUiState(
     val canSave: Boolean = false,
     val saveError: SetError? = null,
     val isConfirmingDelete: Boolean = false,
+    val commentDialog: SetCommentDialogUi? = null,
 ) {
     val isEditing: Boolean get() = selectedSetId != null
 }
+
+/**
+ * The dialog to add, change or delete the comment of set [setId]. [text] is what is in the field (the stored comment
+ * when it was opened, then what was typed); [canDelete] is whether the set has a stored comment.
+ */
+data class SetCommentDialogUi(
+    val setId: Long,
+    val text: String,
+    val canDelete: Boolean,
+)

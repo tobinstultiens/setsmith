@@ -69,6 +69,13 @@ internal class RoomWorkoutRepository
                 setDao.update(set.toEntity())
             }
 
+        override suspend fun updateSetComment(
+            id: Long,
+            comment: String?,
+        ) = withContext(ioDispatcher) {
+            setDao.updateComment(id, comment.orEmpty())
+        }
+
         override suspend fun deleteSet(id: Long) =
             withContext(ioDispatcher) {
                 setDao.deleteById(id)
@@ -79,6 +86,14 @@ internal class RoomWorkoutRepository
                 .observe(date)
                 .map { it?.toDomain() }
                 .flowOn(ioDispatcher)
+
+        override suspend fun getWorkoutComments(
+            from: LocalDate,
+            to: LocalDate,
+        ): List<WorkoutComment> =
+            withContext(ioDispatcher) {
+                commentDao.getBetween(from, to).map { it.toDomain() }
+            }
 
         override suspend fun saveWorkoutComment(comment: WorkoutComment) =
             withContext(ioDispatcher) {

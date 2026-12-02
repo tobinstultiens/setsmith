@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,13 +26,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.core.ui.R
+import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
  * One logged set in a flat list: its number, the summary text ("82.5 kg x 8"), an optional comment and a
  * mark when it is a personal record. The caller formats [summary]; the row only lays it out.
- * The whole row is one tap target, at least 48 dp high, and is read out as a single item.
+ * The row is one tap target, at least 48 dp high, and is read out as a single item.
+ *
+ * With [onCommentClick] the row also has a comment icon at its end, a second 48 dp tap target that does not
+ * trigger [onClick]. The icon is filled and in the accent colour when the set has a [comment] (up to three lines
+ * of it are shown under the summary), and an outline otherwise.
  */
 @Composable
 fun SetRow(
@@ -41,6 +48,7 @@ fun SetRow(
     comment: String? = null,
     isPersonalRecord: Boolean = false,
     isSelected: Boolean = false,
+    onCommentClick: (() -> Unit)? = null,
 ) {
     val recordDescription = stringResource(R.string.set_row_record)
     val description =
@@ -53,49 +61,86 @@ fun SetRow(
     val rowColor = if (isSelected) colors.primaryContainer else colors.surface
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(rowColor)
-                    .clickable(role = Role.Button, onClick = onClick)
-                    .heightIn(min = Spacing.MinTouchTarget)
-                    .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = description
-                        selected = isSelected
-                    },
+            modifier = Modifier.fillMaxWidth().background(rowColor),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
         ) {
-            Text(
-                text = number.toString(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.widthIn(min = Spacing.Xl),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = summary, style = MaterialTheme.typography.bodyLarge)
-                if (comment != null) {
+            Row(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clickable(role = Role.Button, onClick = onClick)
+                        .heightIn(min = Spacing.MinTouchTarget)
+                        .padding(
+                            start = Spacing.Lg,
+                            end = if (onCommentClick == null) Spacing.Lg else Spacing.Sm,
+                            top = Spacing.Sm,
+                            bottom = Spacing.Sm,
+                        ).semantics(mergeDescendants = true) {
+                            contentDescription = description
+                            selected = isSelected
+                        },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+            ) {
+                Text(
+                    text = number.toString(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.widthIn(min = Spacing.Xl),
+                )
+                SummaryAndComment(summary = summary, comment = comment, modifier = Modifier.weight(1f))
+                if (isPersonalRecord) {
                     Text(
-                        text = comment,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        text = stringResource(R.string.set_row_record_short),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
-            if (isPersonalRecord) {
-                Text(
-                    text = stringResource(R.string.set_row_record_short),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
+            if (onCommentClick != null) CommentButton(hasComment = comment != null, onClick = onCommentClick)
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
+
+@Composable
+private fun SummaryAndComment(
+    summary: String,
+    comment: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Text(text = summary, style = MaterialTheme.typography.bodyLarge)
+        if (comment != null) {
+            Text(
+                text = comment,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = MAX_COMMENT_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** The comment icon of a row: filled and in the accent colour when the set has a comment, an outline otherwise. */
+@Composable
+private fun CommentButton(
+    hasComment: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    IconButton(onClick = onClick) {
+        Icon(
+            imageVector = if (hasComment) SetsmithIcons.CommentFilled else SetsmithIcons.Comment,
+            contentDescription =
+                stringResource(if (hasComment) R.string.set_row_comment_edit else R.string.set_row_comment_add),
+            tint = if (hasComment) colors.primary else colors.onSurfaceVariant,
+        )
+    }
+}
+
+private const val MAX_COMMENT_LINES = 3
 
 @PreviewLightDark
 @Composable
@@ -103,13 +148,14 @@ private fun SetRowPreview() {
     SetsmithTheme {
         Surface {
             Column {
-                SetRow(number = 1, summary = "80 kg x 8", onClick = {})
+                SetRow(number = 1, summary = "80 kg x 8", onClick = {}, onCommentClick = {})
                 SetRow(
                     number = 2,
                     summary = "82.5 kg x 6",
                     onClick = {},
                     comment = "Felt heavy",
                     isPersonalRecord = true,
+                    onCommentClick = {},
                 )
                 SetRow(number = 3, summary = "82.5 kg x 5", onClick = {}, isSelected = true)
             }

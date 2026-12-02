@@ -45,5 +45,10 @@ fun HomeRoute(
             )
         },
         onThemeClick = viewModel::onThemeClick,
+        onCommentWorkoutClick = viewModel::onCommentWorkoutClick,
+        onCommentChange = viewModel::onCommentChange,
+        onCommentSave = viewModel::onCommentSave,
+        onCommentDelete = viewModel::onCommentDelete,
+        onCommentDismiss = viewModel::onCommentDismiss,
     )
 }

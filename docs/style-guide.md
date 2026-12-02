@@ -84,10 +84,11 @@ Every component has `@PreviewLightDark` previews in its file, so Android Studio 
 |---|---|
 | `NumberStepper` | A number with minus, an editable field and plus. Steps by `increment`, never below zero, up to two decimals, shows the locale's decimal separator and accepts "." or "," when typing. Rules in `NumberStepperLogic`. `label` names it for TalkBack ("Weight"). |
 | `TimeEntry` | A duration as three digit fields, hours, minutes and seconds, each announced by its name. Minutes and seconds above 59 are carried over as they are typed (rules in `TimeEntryLogic` and `Durations`). No plus and minus. |
-| `SetRow` | One logged set: number, summary, optional comment, a "PR" mark, selected state. Takes plain text and flags; the caller formats weights and reps. |
+| `SetRow` | One logged set: number, summary, optional comment (up to three lines), a "PR" mark, selected state. Takes plain text and flags; the caller formats weights and reps. With `onCommentClick` it ends in a comment icon, a separate 48 dp tap target that does not select the row: an outline when the set has no comment, filled and in the accent colour when it has one. |
 | `CategoryMarker` | A 12 dp dot in a category colour, always next to the category name. |
 | `SectionHeader` | A heading for a group of rows, announced as a heading. |
 | `ConfirmationDialog` | Confirm a destructive or irreversible action. Title, message and both button labels are supplied by the caller. |
+| `CommentDialog` | Add, change or delete a plain-text comment (set comments, the workout comment): a multi-line field with a character counter, Save, Cancel and, when a comment exists, Delete. Titles and labels are supplied by the caller; the length limit and the trimming rule are `CommentText` in `:core:domain` (1000 characters, blank means no comment). |
 
 ## Accessibility
 

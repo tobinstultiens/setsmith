@@ -7,6 +7,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
@@ -37,7 +38,8 @@ import kotlin.math.roundToInt
 /**
  * Drives the training screen of one exercise on one day. Every change to the sets is written at once; the
  * typed-but-unsaved field values and the selected set are kept in [SavedStateHandle] so they survive rotation
- * and the app being killed, as is whether the delete dialog is open. Weights are held in kilograms and distances in
+ * and the app being killed, as are whether the delete dialog is open and which set's comment dialog is open with
+ * the text typed in it. Weights are held in kilograms and distances in
  * metres and converted for the fields, so a unit switch never changes what was typed.
  */
 @HiltViewModel(assistedFactory = TrainingViewModel.Factory::class)
@@ -69,6 +71,8 @@ class TrainingViewModel
         private val durationSeconds = savedState.getStateFlow(KEY_DURATION_SECONDS, 0L)
         private val selectedSetId = savedState.getStateFlow<Long?>(KEY_SELECTED_SET, null)
         private val isConfirmingDelete = savedState.getStateFlow(KEY_CONFIRMING_DELETE, false)
+        private val commentSetId = savedState.getStateFlow<Long?>(KEY_COMMENT_SET, null)
+        private val commentDraft = savedState.getStateFlow(KEY_COMMENT_DRAFT, "")
 
         private val unitSystem =
             settings.unitSystem.stateIn(viewModelScope, SharingStarted.Eagerly, UnitSystem.Default)
@@ -90,7 +94,7 @@ class TrainingViewModel
                 combine(unitSystem, unitSystem.flatMapLatest { settings.weightIncrement(it) }, ::Pair),
                 combine(
                     combine(weightKg, reps, distanceMetres, distanceUnitName, durationSeconds, ::Entry),
-                    combine(selectedSetId, isConfirmingDelete, ::Selection),
+                    combine(selectedSetId, isConfirmingDelete, commentSetId, commentDraft, ::Selection),
                     ::Pair,
                 ),
             ) { (allExercises, sets), (units, increment), (entry, selection) ->
@@ -207,6 +211,41 @@ class TrainingViewModel
             viewModelScope.launch { workouts.deleteSet(id) }
         }
 
+        /** Opens the comment dialog of the set, filled with its comment. The set is not selected. */
+        fun onCommentClick(setId: Long) {
+            viewModelScope.launch {
+                val set = workouts.getSet(setId) ?: return@launch
+                savedState[KEY_COMMENT_DRAFT] = set.comment
+                savedState[KEY_COMMENT_SET] = setId
+            }
+        }
+
+        /** The text in the comment field changed to [text]. */
+        fun onCommentChange(text: String) {
+            savedState[KEY_COMMENT_DRAFT] = CommentText.limit(text)
+        }
+
+        /** Stores [text] as the comment of the set of the open dialog; a blank text removes the comment. */
+        fun onCommentSave(text: String) {
+            val id = commentSetId.value ?: return
+            closeCommentDialog()
+            viewModelScope.launch { workouts.updateSetComment(id, CommentText.normalize(text)) }
+        }
+
+        /** Removes the comment of the set of the open dialog. */
+        fun onCommentDelete() {
+            val id = commentSetId.value ?: return
+            closeCommentDialog()
+            viewModelScope.launch { workouts.updateSetComment(id, null) }
+        }
+
+        fun onCommentDismiss() = closeCommentDialog()
+
+        private fun closeCommentDialog() {
+            savedState[KEY_COMMENT_SET] = null
+            savedState[KEY_COMMENT_DRAFT] = ""
+        }
+
         private companion object {
             const val KEY_WEIGHT_KG = "weightKg"
             const val KEY_REPS = "reps"
@@ -215,6 +254,8 @@ class TrainingViewModel
             const val KEY_DURATION_SECONDS = "durationSeconds"
             const val KEY_SELECTED_SET = "selectedSet"
             const val KEY_CONFIRMING_DELETE = "confirmingDelete"
+            const val KEY_COMMENT_SET = "commentSet"
+            const val KEY_COMMENT_DRAFT = "commentDraft"
         }
     }
 
@@ -229,6 +270,8 @@ private data class Entry(
 private data class Selection(
     val selectedSetId: Long?,
     val isConfirmingDelete: Boolean,
+    val commentSetId: Long?,
+    val commentDraft: String,
 )
 
 /** Builds what the screen shows from the stored data and the field values; the rules come from domain. */
@@ -283,5 +326,9 @@ private fun stateFor(
         canSave = exercise != null && error == null,
         saveError = error,
         isConfirmingDelete = selection.isConfirmingDelete && selected != null,
+        commentDialog =
+            sets.firstOrNull { it.id == selection.commentSetId }?.let { set ->
+                SetCommentDialogUi(setId = set.id, text = selection.commentDraft, canDelete = set.comment.isNotEmpty())
+            },
     )
 }

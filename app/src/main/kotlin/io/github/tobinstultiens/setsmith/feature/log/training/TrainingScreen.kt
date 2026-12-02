@@ -83,6 +83,11 @@ fun TrainingScreen(
     onDeleteConfirm: () -> Unit,
     onDeleteDismiss: () -> Unit,
     onSetClick: (setId: Long) -> Unit,
+    onCommentClick: (setId: Long) -> Unit,
+    onCommentChange: (String) -> Unit,
+    onCommentSave: (String) -> Unit,
+    onCommentDelete: () -> Unit,
+    onCommentDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -91,16 +96,7 @@ fun TrainingScreen(
         topBar = { TrainingTopBar(title = state.exerciseName, onBackClick = onBackClick) },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            PrimaryTabRow(selectedTabIndex = selectedTab) {
-                TrainingTab.entries.forEachIndexed { index, tab ->
-                    Tab(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        modifier = Modifier.heightIn(min = Spacing.MinTouchTarget),
-                        text = { Text(stringResource(tab.title)) },
-                    )
-                }
-            }
+            TrainingTabs(selectedTab = selectedTab, onTabClick = { selectedTab = it })
             when (TrainingTab.entries[selectedTab]) {
                 TrainingTab.Track -> {
                     if (!state.isLoading) {
@@ -116,6 +112,7 @@ fun TrainingScreen(
                             onUpdateClick = onUpdateClick,
                             onDeleteClick = onDeleteClick,
                             onSetClick = onSetClick,
+                            onCommentClick = onCommentClick,
                         )
                     }
                 }
@@ -136,6 +133,15 @@ fun TrainingScreen(
             onDismiss = onDeleteDismiss,
         )
     }
+    state.commentDialog?.let { dialog ->
+        SetCommentDialog(
+            dialog = dialog,
+            onCommentChange = onCommentChange,
+            onCommentSave = onCommentSave,
+            onCommentDelete = onCommentDelete,
+            onCommentDismiss = onCommentDismiss,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -152,6 +158,23 @@ private fun TrainingTopBar(
             }
         },
     )
+}
+
+@Composable
+private fun TrainingTabs(
+    selectedTab: Int,
+    onTabClick: (Int) -> Unit,
+) {
+    PrimaryTabRow(selectedTabIndex = selectedTab) {
+        TrainingTab.entries.forEachIndexed { index, tab ->
+            Tab(
+                selected = selectedTab == index,
+                onClick = { onTabClick(index) },
+                modifier = Modifier.heightIn(min = Spacing.MinTouchTarget),
+                text = { Text(stringResource(tab.title)) },
+            )
+        }
+    }
 }
 
 @Composable
@@ -178,6 +201,7 @@ private fun TrackTab(
     onUpdateClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onSetClick: (Long) -> Unit,
+    onCommentClick: (Long) -> Unit,
 ) {
     val formatter = rememberFormatter(state.unitSystem)
     // The list ends above the keyboard, so every set row stays reachable (and scrollable) while typing.
@@ -207,7 +231,9 @@ private fun TrackTab(
                     number = numbered.number,
                     summary = formatter.format(numbered.set, type),
                     onClick = { onSetClick(numbered.set.id) },
+                    comment = numbered.set.comment.ifEmpty { null },
                     isSelected = numbered.set.id == state.selectedSetId,
+                    onCommentClick = { onCommentClick(numbered.set.id) },
                 )
             }
         }
@@ -239,7 +265,17 @@ private fun TrainingScreenPreview() {
                     sets =
                         listOf(
                             NumberedSet(1, WorkoutSet(id = 1, exerciseId = 1, date = date, weightKg = 80.0, reps = 8)),
-                            NumberedSet(2, WorkoutSet(id = 2, exerciseId = 1, date = date, weightKg = 82.5, reps = 6)),
+                            NumberedSet(
+                                2,
+                                WorkoutSet(
+                                    id = 2,
+                                    exerciseId = 1,
+                                    date = date,
+                                    weightKg = 82.5,
+                                    reps = 6,
+                                    comment = "Felt easy",
+                                ),
+                            ),
                         ),
                 ),
             onBackClick = {},
@@ -255,6 +291,11 @@ private fun TrainingScreenPreview() {
             onDeleteConfirm = {},
             onDeleteDismiss = {},
             onSetClick = {},
+            onCommentClick = {},
+            onCommentChange = {},
+            onCommentSave = {},
+            onCommentDelete = {},
+            onCommentDismiss = {},
         )
     }
 }

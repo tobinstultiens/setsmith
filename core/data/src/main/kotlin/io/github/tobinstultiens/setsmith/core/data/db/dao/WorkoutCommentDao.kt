@@ -12,6 +12,13 @@ internal interface WorkoutCommentDao {
     @Query("SELECT * FROM workout_comment WHERE date = :date")
     fun observe(date: LocalDate): Flow<WorkoutCommentEntity?>
 
+    /** The comments from [from] to [to], both included. Dates are stored as ISO text, which sorts by date. */
+    @Query("SELECT * FROM workout_comment WHERE date BETWEEN :from AND :to ORDER BY date")
+    suspend fun getBetween(
+        from: LocalDate,
+        to: LocalDate,
+    ): List<WorkoutCommentEntity>
+
     @Upsert
     suspend fun upsert(comment: WorkoutCommentEntity)
 

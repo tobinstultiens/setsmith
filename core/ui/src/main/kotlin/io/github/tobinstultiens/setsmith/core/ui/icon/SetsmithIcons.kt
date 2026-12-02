@@ -80,6 +80,46 @@ object SetsmithIcons {
             close()
         }
 
+    /** A speech bubble, outline only: "no comment yet". */
+    val Comment: ImageVector =
+        icon("Comment") {
+            // The bubble with its inner area cut out (the inner path winds the other way).
+            moveTo(4f, 4f)
+            horizontalLineTo(20f)
+            verticalLineTo(16f)
+            horizontalLineTo(8f)
+            lineTo(4f, 20f)
+            close()
+            moveTo(6f, 6f)
+            verticalLineTo(15.17f)
+            lineTo(6.83f, 14f)
+            horizontalLineTo(18f)
+            verticalLineTo(6f)
+            close()
+        }
+
+    /** A speech bubble with lines of text, filled: "this has a comment". */
+    val CommentFilled: ImageVector =
+        icon("CommentFilled") {
+            moveTo(4f, 4f)
+            horizontalLineTo(20f)
+            verticalLineTo(16f)
+            horizontalLineTo(8f)
+            lineTo(4f, 20f)
+            close()
+            // Two lines of text cut out of the bubble.
+            moveTo(7f, 7f)
+            verticalLineTo(9f)
+            horizontalLineTo(17f)
+            verticalLineTo(7f)
+            close()
+            moveTo(7f, 11f)
+            verticalLineTo(13f)
+            horizontalLineTo(14f)
+            verticalLineTo(11f)
+            close()
+        }
+
     /** Chevron pointing left, for "previous". */
     val ChevronLeft: ImageVector =
         icon("ChevronLeft") {

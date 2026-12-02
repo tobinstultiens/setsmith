@@ -5,7 +5,10 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
-/** Logged sets and workout comments, both kept per date. All functions are main-safe. */
+/**
+ * Logged sets and workout comments, both kept per date. A workout comment is not tied to a logged set: it can exist
+ * for any date. All functions are main-safe.
+ */
 interface WorkoutRepository {
     /**
      * The sets logged on [date] in workout order: exercises in the order they were first
@@ -50,11 +53,26 @@ interface WorkoutRepository {
     /** Replaces the stored set with the same id. */
     suspend fun updateSet(set: WorkoutSet)
 
+    /**
+     * Sets the comment of the set with [id] and leaves all its other fields as they are; null removes the comment.
+     * The caller applies the text rule (`CommentText`) first. Does nothing if there is no such set.
+     */
+    suspend fun updateSetComment(
+        id: Long,
+        comment: String?,
+    )
+
     /** Deletes the set, including its comment. */
     suspend fun deleteSet(id: Long)
 
-    /** The comment on the workout of [date], or null; emits again whenever it changes. */
+    /** The comment on the workout of [date], or null; emits again whenever it changes. `first()` reads it once. */
     fun observeWorkoutComment(date: LocalDate): Flow<WorkoutComment?>
+
+    /** The comments on the workouts from [from] to [to], both included, ordered by date; empty if [from] is after [to]. */
+    suspend fun getWorkoutComments(
+        from: LocalDate,
+        to: LocalDate,
+    ): List<WorkoutComment>
 
     /** Stores [comment], replacing any comment already kept for its date. */
     suspend fun saveWorkoutComment(comment: WorkoutComment)

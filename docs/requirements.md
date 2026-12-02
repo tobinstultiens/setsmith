@@ -570,22 +570,24 @@ The History tab of the training screen shows everything logged for an exercise.
 
 #### Requirement
 
-Calculate the estimated one-rep maximum and keep track of personal records for weight-and-reps exercises.
+Calculate the estimated one-rep maximum and keep track of personal records. Weight-and-reps exercises get the full records views; every other exercise type gets a trophy for its best entry.
 
 #### Acceptance criteria
 
-- [ ] Estimated 1RM uses Brzycki, `weight × 36 / (37 − reps)`, up to 10 reps and Epley, `weight × (1 + reps / 30)`, above 10; both give the same result at 10 reps and one rep returns the weight itself. The rules are written down in `docs/calculations.md`.
+- [ ] Estimated 1RM uses Brzycki, `weight / (1.0278 − 0.0278 × reps)`, below 10 reps and Epley, `weight × (1 + reps / 30)`, from 10 reps up; one rep returns the weight itself. The rules are written down in `docs/calculations.md`.
+- [ ] Two values confirmed in the reference app are unit tests: 59 kg × 8 gives 73.26 and 32 kg × 12 gives 44.8.
 - [ ] The "Actual" records view shows the heaviest weight lifted at each rep count; a record that is beaten by the same or more weight at more reps is shown faded.
 - [ ] The "Estimated" records view shows 1RM to 15RM derived from the best estimated 1RM; a setting caps the reps a set may have to count towards it.
 - [ ] Both views can be limited to a date range.
 - [ ] Saving a set that is a new actual record marks it with a trophy and shows a short notice; a setting "Track personal records" turns this off.
+- [ ] Exercises of other types get the same trophy and notice for the best single entry in their main measure: heaviest weight, most reps, longest distance or longest time.
 - [ ] Record marks stay correct when sets are changed or deleted, and "Recalculate personal records" rebuilds them all.
 - [ ] History (PRG-01) shows trophies and the estimated 1RM in the workout and set details.
 - [ ] A fixture dataset with known expected values is added and the calculations are unit-tested against it.
 
 #### Out of scope
 
-- Records for other exercise types; raise a new issue if the reference app turns out to track them.
+- Speed and pace records, and a records view for exercise types other than weight and reps.
 
 ### PRG-03 — Exercise graphs
 

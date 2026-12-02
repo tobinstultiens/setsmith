@@ -41,6 +41,12 @@ interface WorkoutRepository {
         date: LocalDate,
     ): WorkoutSet?
 
+    /**
+     * The most recently logged set of [exerciseId]: on the latest date it has sets, the one with the highest
+     * [WorkoutSet.order] (then id), or null if it has none.
+     */
+    suspend fun getLatestSet(exerciseId: Long): WorkoutSet?
+
     /** Replaces the stored set with the same id. */
     suspend fun updateSet(set: WorkoutSet)
 

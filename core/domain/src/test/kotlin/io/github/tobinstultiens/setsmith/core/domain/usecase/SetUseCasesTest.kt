@@ -1,11 +1,13 @@
 package io.github.tobinstultiens.setsmith.core.domain.usecase
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
+import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -81,7 +83,7 @@ class SetUseCasesTest {
     @Test
     fun `without sets today and without history the fields are empty`() =
         runTest {
-            assertEquals(SetValues.Empty, initialValues(1, today))
+            assertEquals(SetValues(distanceUnit = DistanceUnit.KILOMETRES), initialValues(1, today, UnitSystem.METRIC))
         }
 
     @Test
@@ -93,7 +95,7 @@ class SetUseCasesTest {
             workouts.addSet(WorkoutSet(exerciseId = 2, date = today.minusDays(1), weightKg = 20.0, reps = 20))
             workouts.addSet(WorkoutSet(exerciseId = 1, date = today.plusDays(1), weightKg = 70.0, reps = 7))
 
-            assertEquals(SetValues(80.0, 8), initialValues(1, today))
+            assertEquals(SetValues(80.0, 8), initialValues(1, today, UnitSystem.METRIC))
         }
 
     @Test
@@ -103,6 +105,6 @@ class SetUseCasesTest {
             workouts.addSet(WorkoutSet(exerciseId = 1, date = today, weightKg = 60.0, reps = 12))
             workouts.addSet(WorkoutSet(exerciseId = 1, date = today, weightKg = 65.0, reps = 10))
 
-            assertEquals(SetValues(65.0, 10), initialValues(1, today))
+            assertEquals(SetValues(65.0, 10), initialValues(1, today, UnitSystem.METRIC))
         }
 }

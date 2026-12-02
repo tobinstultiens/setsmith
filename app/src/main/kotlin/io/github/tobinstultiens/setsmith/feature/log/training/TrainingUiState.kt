@@ -1,17 +1,23 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
+import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
 
 /**
- * What the training screen shows for one exercise on one day.
+ * What the training screen shows for one exercise on one day. Only the fields of [exerciseType] are shown; the
+ * values of the others stay zero.
  *
  * @property weight the weight field, in the weight unit of [unitSystem].
+ * @property distance the distance field, in [distanceUnit].
+ * @property durationSeconds the time entry, in seconds.
  * @property sets the exercise's sets of the day, numbered from 1.
  * @property selectedSetId the set loaded into the fields, or null when the fields are for a new set.
  * @property canSave whether the field values may be stored as a set (see `SetValidation`).
+ * @property saveError why the field values cannot be stored, or null when they can.
  * @property isConfirmingDelete whether the "delete this set?" dialog is open.
  */
 data class TrainingUiState(
@@ -22,9 +28,13 @@ data class TrainingUiState(
     val weightIncrement: Double = WeightIncrement.default(UnitSystem.Default),
     val weight: Double = 0.0,
     val reps: Int = 0,
+    val distance: Double = 0.0,
+    val distanceUnit: DistanceUnit = DistanceUnit.defaultFor(UnitSystem.Default),
+    val durationSeconds: Long = 0,
     val sets: List<NumberedSet> = emptyList(),
     val selectedSetId: Long? = null,
     val canSave: Boolean = false,
+    val saveError: SetError? = null,
     val isConfirmingDelete: Boolean = false,
 ) {
     val isEditing: Boolean get() = selectedSetId != null

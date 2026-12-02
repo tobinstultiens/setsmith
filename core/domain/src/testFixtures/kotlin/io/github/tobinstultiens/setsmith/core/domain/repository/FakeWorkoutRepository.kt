@@ -62,6 +62,11 @@ class FakeWorkoutRepository(
         return earlier.filter { it.date == latestDate }.minWithOrNull(compareBy({ it.order }, { it.id }))
     }
 
+    override suspend fun getLatestSet(exerciseId: Long): WorkoutSet? =
+        sets.value
+            .filter { it.exerciseId == exerciseId }
+            .maxWithOrNull(compareBy({ it.date }, { it.order }, { it.id }))
+
     override suspend fun updateSet(set: WorkoutSet) {
         sets.update { all -> all.map { if (it.id == set.id) set else it } }
     }

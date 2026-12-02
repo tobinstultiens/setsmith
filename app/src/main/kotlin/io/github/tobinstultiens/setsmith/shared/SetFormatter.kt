@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.shared
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.Durations
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
@@ -73,17 +74,10 @@ class SetFormatter(
     }
 
     private fun time(seconds: Long): String {
-        val hours = seconds / SECONDS_PER_HOUR
-        val minutes = seconds % SECONDS_PER_HOUR / SECONDS_PER_MINUTE
-        val secs = seconds % SECONDS_PER_MINUTE
+        val (hours, minutes, secs) = Durations.split(seconds)
         return when {
             hours > 0 -> "%d:%02d:%02d".format(locale, hours, minutes, secs)
             else -> "%d:%02d".format(locale, minutes, secs)
         }
-    }
-
-    private companion object {
-        const val SECONDS_PER_MINUTE = 60
-        const val SECONDS_PER_HOUR = 3600
     }
 }

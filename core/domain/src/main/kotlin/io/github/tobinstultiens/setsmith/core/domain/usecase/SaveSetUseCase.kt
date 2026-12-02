@@ -25,7 +25,10 @@ sealed interface SaveSetResult {
     data object NotFound : SaveSetResult
 }
 
-/** Adds a new set after the exercise's sets of that day, if its values are valid. */
+/**
+ * Adds a new set after the exercise's sets of that day, if its values are valid. Values the exercise's type does
+ * not record are stored as zero.
+ */
 class SaveSetUseCase
     @Inject
     constructor(
@@ -36,7 +39,17 @@ class SaveSetUseCase
             date: LocalDate,
             values: SetValues,
         ): SaveSetResult {
-            val set = WorkoutSet(exerciseId = exercise.id, date = date, weightKg = values.weightKg, reps = values.reps)
+            val stored = values.forType(exercise.type)
+            val set =
+                WorkoutSet(
+                    exerciseId = exercise.id,
+                    date = date,
+                    weightKg = stored.weightKg,
+                    reps = stored.reps,
+                    distanceMetres = stored.distanceMetres,
+                    distanceUnit = stored.distanceUnit,
+                    durationSeconds = stored.durationSeconds,
+                )
             SetValidation.validate(exercise.type, set)?.let { return SaveSetResult.Invalid(it) }
             return SaveSetResult.Saved(workouts.addSet(set))
         }

@@ -16,5 +16,9 @@
     <string name="training_delete_title">Delete set?</string>
     <string name="training_delete_message">This set will be removed from the workout.</string>
     <string name="training_sets_header">Sets</string>
-    <string name="training_type_unavailable">Logging for this type of exercise is not available yet.</string>
+    <string name="training_distance_label">Distance</string>
+    <string name="training_distance">Distance</string>
+    <string name="training_time_label">Time</string>
+    <string name="training_error_empty">Enter at least one value above zero to save this set.</string>
+    <string name="training_error_negative">Values cannot be below zero.</string>
 </resources>

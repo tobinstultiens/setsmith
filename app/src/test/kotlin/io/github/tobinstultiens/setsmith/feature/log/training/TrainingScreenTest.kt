@@ -1,6 +1,8 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
@@ -136,11 +138,64 @@ class TrainingScreenTest {
     }
 
     @Test
-    fun `an exercise of another type says it is not available yet`() {
+    fun `a distance and time exercise shows its fields and nothing else`() {
         setContent(running)
 
         composeRule.onNodeWithText("Running").assertIsDisplayed()
-        composeRule.onNodeWithText("Logging for this type of exercise is not available yet.").assertIsDisplayed()
-        composeRule.onNodeWithText("Save").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Distance").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Minutes").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Weight").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Reps").assertDoesNotExist()
+        composeRule.onNodeWithText("Enter at least one value above zero to save this set.").assertIsDisplayed()
+        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `log a run, pick a unit, select it, update it and delete it`() {
+        setContent(running)
+
+        // Kilometres are offered first in metric; pick miles, type the distance and 25 minutes.
+        composeRule.onNodeWithText("km").assertIsSelected()
+        composeRule.onNodeWithText("mi").performClick()
+        composeRule.onNodeWithText("mi").assertIsSelected()
+        composeRule.onNodeWithContentDescription("Distance").performTextReplacement("5")
+        composeRule.onNodeWithContentDescription("Minutes").performTextReplacement("25")
+        composeRule.onNodeWithText("Enter at least one value above zero to save this set.").assertDoesNotExist()
+        composeRule.onNodeWithText("Save").performClick()
+
+        composeRule.onNodeWithText("5 mi · 25:00").assertIsDisplayed()
+
+        // Select it, step the distance up by half a mile and update.
+        composeRule.onNodeWithText("5 mi · 25:00").performClick()
+        composeRule.onNodeWithText("Update").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Increase Distance").performClick()
+        composeRule.onNodeWithContentDescription("Seconds").performTextReplacement("90")
+        composeRule.onNodeWithText("Update").performClick()
+        // 90 seconds were carried over to 1:30.
+        composeRule.onNodeWithText("5.5 mi · 26:30").assertIsDisplayed()
+
+        // Select and delete it, after confirming.
+        composeRule.onNodeWithText("5.5 mi · 26:30").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithText("Delete set?").assertIsDisplayed()
+        composeRule
+            .onAllNodesWithText("Delete")
+            .filterToOne(hasAnyAncestor(isDialog()))
+            .performClick()
+
+        composeRule.onNodeWithText("5.5 mi · 26:30").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an hour or more is shown with hours`() {
+        setContent(running)
+
+        composeRule.onNodeWithContentDescription("Distance").performTextReplacement("10")
+        composeRule.onNodeWithContentDescription("Hours").performTextReplacement("1")
+        composeRule.onNodeWithContentDescription("Minutes").performTextReplacement("2")
+        composeRule.onNodeWithContentDescription("Seconds").performTextReplacement("3")
+        composeRule.onNodeWithText("Save").performClick()
+
+        composeRule.onNodeWithText("10 km · 1:02:03").assertIsDisplayed()
     }
 }

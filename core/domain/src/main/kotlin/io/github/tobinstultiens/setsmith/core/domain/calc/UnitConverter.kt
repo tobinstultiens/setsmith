@@ -2,8 +2,6 @@ package io.github.tobinstultiens.setsmith.core.domain.calc
 
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
-import java.math.BigDecimal
-import java.math.RoundingMode
 
 /** Converts the stored kilograms and metres to the units shown to the user, and back. */
 object UnitConverter {
@@ -64,9 +62,6 @@ object UnitConverter {
         displayed: Double,
         system: UnitSystem,
     ): Double = if (toDisplayWeight(currentKg, system) == displayed) currentKg else toStoredKilograms(displayed, system)
-
-    private fun Double.roundedTo(decimals: Int): Double =
-        BigDecimal.valueOf(this).setScale(decimals, RoundingMode.HALF_UP).toDouble()
 
     /** [metres] expressed in [unit]. */
     fun metresTo(

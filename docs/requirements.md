@@ -13,7 +13,54 @@ Conventions used throughout:
 - "Selected day" is the date shown on the home screen.
 - "Fixture dataset" is the shared test dataset introduced in PRG-02 and reused by later issues.
 
-<!-- issue-index -->
+## Issue index
+
+| ID | Issue | Title | Milestone |
+|---|---|---|---|
+| FND-01 | [#1](https://github.com/tobinstultiens/setsmith/issues/1) | Project scaffold | M0 Foundation |
+| FND-02 | [#2](https://github.com/tobinstultiens/setsmith/issues/2) | Continuous integration on pull requests | M0 Foundation |
+| FND-03 | [#3](https://github.com/tobinstultiens/setsmith/issues/3) | Database schema v1 and seed data | M0 Foundation |
+| FND-04 | [#4](https://github.com/tobinstultiens/setsmith/issues/4) | App shell and visual style | M0 Foundation |
+| LOG-01 | [#5](https://github.com/tobinstultiens/setsmith/issues/5) | Home screen: the selected day's workout | M1 Workout logging |
+| LOG-02 | [#6](https://github.com/tobinstultiens/setsmith/issues/6) | Day navigation | M1 Workout logging |
+| LOG-03 | [#7](https://github.com/tobinstultiens/setsmith/issues/7) | Exercise picker | M1 Workout logging |
+| LOG-04 | [#8](https://github.com/tobinstultiens/setsmith/issues/8) | Training screen: log weight and reps | M1 Workout logging |
+| LOG-05 | [#9](https://github.com/tobinstultiens/setsmith/issues/9) | All ten exercise types | M1 Workout logging |
+| LOG-06 | [#10](https://github.com/tobinstultiens/setsmith/issues/10) | Set comments and workout comments | M1 Workout logging |
+| LOG-07 | [#11](https://github.com/tobinstultiens/setsmith/issues/11) | Reorder, replace and delete exercises and sets | M1 Workout logging |
+| LOG-08 | [#12](https://github.com/tobinstultiens/setsmith/issues/12) | Copy, move and share a workout | M1 Workout logging |
+| LOG-09 | [#13](https://github.com/tobinstultiens/setsmith/issues/13) | Mark sets complete | M1 Workout logging |
+| LOG-10 | [#14](https://github.com/tobinstultiens/setsmith/issues/14) | Workout timer | M1 Workout logging |
+| LOG-11 | [#15](https://github.com/tobinstultiens/setsmith/issues/15) | Supersets | M1 Workout logging |
+| EXR-01 | [#16](https://github.com/tobinstultiens/setsmith/issues/16) | Categories | M2 Exercises and routines |
+| EXR-02 | [#17](https://github.com/tobinstultiens/setsmith/issues/17) | Custom exercises | M2 Exercises and routines |
+| EXR-03 | [#18](https://github.com/tobinstultiens/setsmith/issues/18) | Permanent exercise notes and per-exercise defaults | M2 Exercises and routines |
+| RTN-01 | [#19](https://github.com/tobinstultiens/setsmith/issues/19) | Routines | M2 Exercises and routines |
+| RTN-02 | [#20](https://github.com/tobinstultiens/setsmith/issues/20) | Predefined sets in routines | M2 Exercises and routines |
+| RTN-03 | [#21](https://github.com/tobinstultiens/setsmith/issues/21) | Log a routine day | M2 Exercises and routines |
+| PRG-01 | [#22](https://github.com/tobinstultiens/setsmith/issues/22) | Exercise history | M3 Progress tracking |
+| PRG-02 | [#23](https://github.com/tobinstultiens/setsmith/issues/23) | Estimated 1RM and personal records | M3 Progress tracking |
+| PRG-03 | [#24](https://github.com/tobinstultiens/setsmith/issues/24) | Exercise graphs | M3 Progress tracking |
+| PRG-04 | [#25](https://github.com/tobinstultiens/setsmith/issues/25) | Exercise statistics | M3 Progress tracking |
+| PRG-05 | [#26](https://github.com/tobinstultiens/setsmith/issues/26) | Calendar | M3 Progress tracking |
+| PRG-06 | [#27](https://github.com/tobinstultiens/setsmith/issues/27) | Analysis | M3 Progress tracking |
+| PRG-07 | [#28](https://github.com/tobinstultiens/setsmith/issues/28) | Exercise goals | M3 Progress tracking |
+| TLS-01 | [#29](https://github.com/tobinstultiens/setsmith/issues/29) | Rest timer | M4 Tools, body tracker, data, settings |
+| TLS-02 | [#30](https://github.com/tobinstultiens/setsmith/issues/30) | 1RM calculator and set calculator | M4 Tools, body tracker, data, settings |
+| TLS-03 | [#31](https://github.com/tobinstultiens/setsmith/issues/31) | Plate calculator | M4 Tools, body tracker, data, settings |
+| BDY-01 | [#32](https://github.com/tobinstultiens/setsmith/issues/32) | Body tracker: measurements and entries | M4 Tools, body tracker, data, settings |
+| BDY-02 | [#33](https://github.com/tobinstultiens/setsmith/issues/33) | Body tracker: graphs and goals | M4 Tools, body tracker, data, settings |
+| DAT-01 | [#34](https://github.com/tobinstultiens/setsmith/issues/34) | Backup and restore | M4 Tools, body tracker, data, settings |
+| DAT-02 | [#35](https://github.com/tobinstultiens/setsmith/issues/35) | Automatic backup | M4 Tools, body tracker, data, settings |
+| DAT-03 | [#36](https://github.com/tobinstultiens/setsmith/issues/36) | CSV export | M4 Tools, body tracker, data, settings |
+| DAT-04 | [#37](https://github.com/tobinstultiens/setsmith/issues/37) | Delete workout history | M4 Tools, body tracker, data, settings |
+| SET-01 | [#38](https://github.com/tobinstultiens/setsmith/issues/38) | Settings screen | M4 Tools, body tracker, data, settings |
+| REL-01 | [#39](https://github.com/tobinstultiens/setsmith/issues/39) | Release build | M4 Tools, body tracker, data, settings |
+| EXT-01 | [#40](https://github.com/tobinstultiens/setsmith/issues/40) | Set types | M5 Extensions |
+| EXT-02 | [#41](https://github.com/tobinstultiens/setsmith/issues/41) | Drop-set logging | M5 Extensions |
+| EXT-03 | [#42](https://github.com/tobinstultiens/setsmith/issues/42) | Planned set schemes in routines | M5 Extensions |
+| EXT-04 | [#43](https://github.com/tobinstultiens/setsmith/issues/43) | Automatic progression | M5 Extensions |
+| EXT-05 | [#44](https://github.com/tobinstultiens/setsmith/issues/44) | Weekly schedule | M5 Extensions |
 
 ## M0 Foundation
 

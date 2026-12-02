@@ -187,6 +187,11 @@ private fun DistanceUnitChoice(
                 onClick = { onSelect(unit) },
                 shape = SegmentedButtonDefaults.itemShape(index, DistanceUnit.entries.size),
                 modifier = Modifier.heightIn(min = Spacing.MinTouchTarget),
+                colors =
+                    SegmentedButtonDefaults.colors(
+                        activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        activeContentColor = MaterialTheme.colorScheme.primary,
+                    ),
             ) {
                 Text(
                     when (unit) {

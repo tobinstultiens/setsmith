@@ -29,7 +29,7 @@ The same no-drift rule as for weights applies:
 
 Why the round trip is exact: rounding to 4 decimals moves the metres by at most 0.00005 m. In the unit with the smallest metres per unit (feet, 0.3048 m) that is 0.00017 ft, far below the half step of the 2-decimal display (0.005). `DistanceConversionTest` checks every value from 0.00 to 1000.00 in steps of 0.01 in all four units.
 
-The unit offered first for an exercise is the unit of its most recently logged set (latest date, then highest position); an exercise with no sets gets kilometres in metric and miles in imperial (`DistanceUnit.defaultFor`). The pre-filled distance is carried over in metres, so it is shown in that unit even if the set it was copied from used another one (a 5 km set shows as 3.11 mi when the latest set was in miles), and saving it without touching the field stores the same metres. Changing the unit in the training screen keeps the number in the field and reads it in the new unit.
+When the fields are pre-filled from a set (see below) its distance comes back exactly as it was entered, in the unit it was entered in: a 5 km set pre-fills as 5 km even if a later set used miles, and saving the untouched pre-fill stores the same metres. Only when there is nothing to pre-fill from, the unit offered first is the unit of the exercise's most recently logged set (latest date, then highest position), or, for an exercise with no sets, kilometres in metric and miles in imperial (`DistanceUnit.defaultFor`). Changing the unit in the training screen keeps the number in the field and reads it in the new unit.
 
 ## Durations: stored in seconds, entered as hours, minutes and seconds
 
@@ -49,4 +49,4 @@ An exercise type records one or two of weight, reps, distance and time. A field 
 
 ## Pre-filling the input fields
 
-`GetInitialSetValuesUseCase`: when the training screen opens, the fields take the values of the last set the exercise already has on that day; with no sets that day, the first set of the exercise's most recent earlier workout; with no earlier workout, they are empty. After saving, the fields keep the saved values. This holds for every exercise type; for the distance unit see above.
+`GetInitialSetValuesUseCase`: when the training screen opens, the fields take the values of the last set the exercise already has on that day; with no sets that day, the first set of the exercise's most recent earlier workout; with no earlier workout, they are empty. After saving, the fields keep the saved values. This holds for every exercise type; the distance unit is pre-filled with the distance (see Distances).

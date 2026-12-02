@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -179,7 +180,8 @@ private fun TrackTab(
     onSetClick: (Long) -> Unit,
 ) {
     val formatter = rememberFormatter(state.unitSystem)
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+    // The list ends above the keyboard, so every set row stays reachable (and scrollable) while typing.
+    LazyColumn(modifier = Modifier.fillMaxSize().imePadding()) {
         item(key = "input") {
             state.exerciseType?.let { type ->
                 TypeFields(

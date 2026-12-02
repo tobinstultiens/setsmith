@@ -23,12 +23,30 @@ class DistanceUnitMemoryTest {
     )
 
     @Test
-    fun `the unit offered first is that of the most recently logged set of the exercise`() =
+    fun `a pre-filled set keeps the distance and the unit it was entered in`() =
         runTest {
-            log(1, today.minusDays(9), DistanceUnit.FEET)
-            log(1, today.minusDays(2), DistanceUnit.KILOMETRES)
+            workouts.addSet(
+                WorkoutSet(
+                    exerciseId = 1,
+                    date = today.minusDays(2),
+                    distanceMetres = 5000.0,
+                    distanceUnit = DistanceUnit.KILOMETRES,
+                ),
+            )
             log(1, today.minusDays(2), DistanceUnit.MILES)
-            log(2, today.minusDays(1), DistanceUnit.METRES)
+
+            val values = initialValues(1, today, UnitSystem.IMPERIAL)
+
+            assertEquals(5000.0, values.distanceMetres, 0.0)
+            assertEquals(DistanceUnit.KILOMETRES, values.distanceUnit)
+        }
+
+    @Test
+    fun `with nothing to copy the unit is that of the most recently logged set of the exercise`() =
+        runTest {
+            log(1, today.plusDays(2), DistanceUnit.FEET)
+            log(1, today.plusDays(3), DistanceUnit.MILES)
+            log(2, today.plusDays(1), DistanceUnit.METRES)
 
             assertEquals(DistanceUnit.MILES, initialValues(1, today, UnitSystem.METRIC).distanceUnit)
             assertEquals(DistanceUnit.METRES, initialValues(2, today, UnitSystem.METRIC).distanceUnit)
@@ -44,7 +62,7 @@ class DistanceUnitMemoryTest {
         }
 
     @Test
-    fun `the unit of a set logged today wins over earlier workouts`() =
+    fun `the unit of a set logged today is used for the rest of the day`() =
         runTest {
             log(1, today.minusDays(2), DistanceUnit.KILOMETRES)
             log(1, today, DistanceUnit.FEET)

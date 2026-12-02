@@ -381,7 +381,7 @@ class TrainingViewModelTest {
         }
 
     @Test
-    fun `the unit of the most recently logged set is offered first`() =
+    fun `a pre-filled distance is shown in the unit it was entered in`() =
         runTest {
             logRun(3.048, DistanceUnit.FEET, date = today.minusDays(5))
             logRun(5000.0, DistanceUnit.KILOMETRES, date = today.minusDays(2))
@@ -389,10 +389,23 @@ class TrainingViewModelTest {
 
             val state = viewModel(running).uiState.value
 
-            // The unit is that of the latest set (miles); the pre-filled first set of that workout was 5 km.
-            assertEquals(DistanceUnit.MILES, state.distanceUnit)
-            assertEquals(3.11, state.distance, 0.0)
+            // The first set of that workout was 5 km, so it comes back as 5 km although a later set used miles.
+            assertEquals(DistanceUnit.KILOMETRES, state.distanceUnit)
+            assertEquals(5.0, state.distance, 0.0)
             assertEquals(1500L, state.durationSeconds)
+        }
+
+    @Test
+    fun `saving an untouched pre-fill stores the same metres in the same unit`() =
+        runTest {
+            logRun(8046.7213, DistanceUnit.MILES, date = today.minusDays(1))
+            val viewModel = viewModel(running)
+
+            assertEquals(DistanceUnit.MILES, viewModel.uiState.value.distanceUnit)
+            viewModel.onSaveClick()
+
+            assertEquals(8046.7213, storedRuns().single().distanceMetres, 0.0)
+            assertEquals(DistanceUnit.MILES, storedRuns().single().distanceUnit)
         }
 
     @Test

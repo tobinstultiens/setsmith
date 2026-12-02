@@ -67,6 +67,20 @@ class NumberStepperTest {
     }
 
     @Test
+    fun `typing into a field showing zero replaces the zero and a decimal still works`() {
+        value = 0.0
+        setContent()
+
+        composeRule.onNodeWithContentDescription("Weight").performTextReplacement("05")
+        composeRule.onNodeWithText("5").assertExists()
+        assertEquals(5.0, value, 0.0)
+
+        composeRule.onNodeWithContentDescription("Weight").performTextReplacement("0.5")
+        composeRule.onNodeWithText("0.5").assertExists()
+        assertEquals(0.5, value, 0.0)
+    }
+
+    @Test
     fun `a value changed from outside replaces the text`() {
         setContent()
 

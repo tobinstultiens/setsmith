@@ -44,7 +44,18 @@ object NumberStepperLogic {
                 }
             }
         }
-        return result.toString()
+        return withoutLeadingZeros(result.toString(), separator)
+    }
+
+    /** "05" is "5" and "007.5" is "7.5", so typing into a field that shows 0 replaces the 0; "0.5" is kept. */
+    private fun withoutLeadingZeros(
+        text: String,
+        separator: Char,
+    ): String {
+        val integerEnd = text.indexOf(separator).let { if (it < 0) text.length else it }
+        val integerPart = text.substring(0, integerEnd).trimStart('0')
+        val kept = if (integerPart.isEmpty() && integerEnd > 0) "0" else integerPart
+        return kept + text.substring(integerEnd)
     }
 
     /** The number in [text] (typed or produced by [format]), or null when it is empty or not a number. */

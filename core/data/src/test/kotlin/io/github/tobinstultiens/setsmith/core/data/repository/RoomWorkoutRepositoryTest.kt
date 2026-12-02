@@ -53,6 +53,19 @@ class RoomWorkoutRepositoryTest {
     }
 
     @Test
+    fun `workout dates lists each date with a set once, and not comment only dates`() =
+        runTest(dispatcher) {
+            assertEquals(emptySet<java.time.LocalDate>(), repository.getWorkoutDates())
+
+            repository.addSet(WorkoutSet(exerciseId = bench, date = day))
+            repository.addSet(WorkoutSet(exerciseId = bench, date = day))
+            repository.addSet(WorkoutSet(exerciseId = running, date = day.plusDays(3)))
+            repository.saveWorkoutComment(WorkoutComment(date = day.minusDays(2), text = "rest"))
+
+            assertEquals(setOf(day, day.plusDays(3)), repository.getWorkoutDates())
+        }
+
+    @Test
     fun everyFieldSurvivesTheRoundTrip() =
         runTest(dispatcher) {
             DistanceUnit.entries.forEach { unit ->

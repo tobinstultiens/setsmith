@@ -80,6 +80,30 @@ object SetsmithIcons {
             close()
         }
 
+    /** Chevron pointing left, for "previous". */
+    val ChevronLeft: ImageVector =
+        icon("ChevronLeft") {
+            moveTo(15.41f, 7.41f)
+            lineTo(14f, 6f)
+            lineToRelative(-6f, 6f)
+            lineToRelative(6f, 6f)
+            lineToRelative(1.41f, -1.41f)
+            lineTo(10.83f, 12f)
+            close()
+        }
+
+    /** Chevron pointing right, for "next". */
+    val ChevronRight: ImageVector =
+        icon("ChevronRight") {
+            moveTo(10f, 6f)
+            lineTo(8.59f, 7.41f)
+            lineTo(13.17f, 12f)
+            lineToRelative(-4.58f, 4.59f)
+            lineTo(10f, 18f)
+            lineToRelative(6f, -6f)
+            close()
+        }
+
     /** Arrow pointing left, for "back". */
     val ArrowBack: ImageVector =
         icon("ArrowBack") {

@@ -36,6 +36,11 @@ internal class RoomWorkoutRepository
                 .map { entities -> entities.map { it.toDomain() } }
                 .flowOn(ioDispatcher)
 
+        override suspend fun getWorkoutDates(): Set<LocalDate> =
+            withContext(ioDispatcher) {
+                setDao.getDates().toSet()
+            }
+
         override suspend fun getSet(id: Long): WorkoutSet? =
             withContext(ioDispatcher) {
                 setDao.getById(id)?.toDomain()

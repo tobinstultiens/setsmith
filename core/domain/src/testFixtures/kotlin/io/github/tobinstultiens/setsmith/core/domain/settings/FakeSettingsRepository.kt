@@ -8,10 +8,12 @@ class FakeSettingsRepository(
     initialThemeMode: ThemeMode = ThemeMode.Default,
     initialUnitSystem: UnitSystem = UnitSystem.Default,
     initialHomeDisplayOptions: HomeDisplayOptions = HomeDisplayOptions.Default,
+    initialSkipEmptyDays: Boolean = false,
 ) : SettingsRepository {
     private val theme = MutableStateFlow(initialThemeMode)
     private val units = MutableStateFlow(initialUnitSystem)
     private val homeOptions = MutableStateFlow(initialHomeDisplayOptions)
+    private val skipEmpty = MutableStateFlow(initialSkipEmptyDays)
 
     override val themeMode: Flow<ThemeMode> = theme
 
@@ -29,5 +31,11 @@ class FakeSettingsRepository(
 
     override suspend fun setHomeDisplayOptions(options: HomeDisplayOptions) {
         homeOptions.value = options
+    }
+
+    override val skipEmptyDays: Flow<Boolean> = skipEmpty
+
+    override suspend fun setSkipEmptyDays(skip: Boolean) {
+        skipEmpty.value = skip
     }
 }

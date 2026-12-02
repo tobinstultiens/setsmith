@@ -115,6 +115,21 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
+    fun `skip empty days is off by default and stores each choice`() =
+        runBlocking {
+            val scope = newScope()
+            val repository = DataStoreSettingsRepository(scope.dataStore())
+            assertEquals(false, repository.skipEmptyDays.first())
+
+            repository.setSkipEmptyDays(true)
+            assertEquals(true, repository.skipEmptyDays.first())
+
+            repository.setSkipEmptyDays(false)
+            assertEquals(false, repository.skipEmptyDays.first())
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
     fun `an unknown stored value falls back to following the system`() =
         runBlocking {
             val scope = newScope()

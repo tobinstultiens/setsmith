@@ -6,7 +6,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -23,6 +27,7 @@ import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,9 +49,12 @@ class HomeScreenTest {
     private val categories =
         FakeCategoryRepository(listOf(Category(id = 1, name = "Chest", color = 0xFFD32F2F.toInt())))
 
+    private var pickerDate: String? = null
+
     private fun setContent() {
         val viewModel =
             HomeViewModel(
+                SavedStateHandle(),
                 CurrentDate(fixedClock("2026-12-02T12:00:00Z")),
                 FakeSettingsRepository(),
                 workouts,
@@ -59,6 +67,7 @@ class HomeScreenTest {
                 SetsmithNavDisplay(
                     home = { HomeRoute(onNavigate = it, viewModel = viewModel) },
                     picker = { key, onChoose, onBack ->
+                        pickerDate = key.date
                         ExercisePickerRoute(
                             date = key.date,
                             onExerciseChosen = onChoose,
@@ -143,10 +152,51 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `arrows and swipes move between days and tapping the date returns to today`() {
+        runBlocking {
+            workouts.addSet(WorkoutSet(exerciseId = 1, date = today.plusDays(1), weightKg = 90.0, reps = 5))
+        }
+        setContent()
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Next day").performClick()
+        composeRule.onNodeWithText("Tomorrow").assertIsDisplayed()
+        composeRule.onNodeWithText("90 kg × 5").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Previous day").performClick()
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
+
+        composeRule.onRoot().performTouchInput { swipeLeft() }
+        composeRule.onNodeWithText("Tomorrow").assertIsDisplayed()
+        composeRule.onRoot().performTouchInput { swipeLeft() }
+        composeRule.onNodeWithText("Friday, December 4, 2026").assertIsDisplayed()
+
+        composeRule.onRoot().performTouchInput { swipeRight() }
+        composeRule.onNodeWithText("Tomorrow").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Next day").performClick()
+        composeRule.onNodeWithText("Friday, December 4, 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("Friday, December 4, 2026").performClick()
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the picker is opened for the day the user navigated to`() {
+        setContent()
+
+        composeRule.onNodeWithContentDescription("Previous day").performClick()
+        composeRule.onNodeWithContentDescription("Previous day").performClick()
+        composeRule.onNodeWithContentDescription("Add exercise").performClick()
+
+        composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
+        assertEquals("2026-11-30", pickerDate)
+    }
+
+    @Test
     fun `top bar actions have content descriptions and touch targets of at least 48 dp`() {
         setContent()
 
-        for (description in listOf("Calendar", "Add exercise", "More options")) {
+        for (description in listOf("Calendar", "Add exercise", "More options", "Previous day", "Next day")) {
             composeRule
                 .onNodeWithContentDescription(description)
                 .assertContentDescriptionEquals(description)

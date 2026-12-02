@@ -36,6 +36,8 @@ class FakeWorkoutRepository(
                 .sortedWith(compareBy({ it.order }, { it.id }))
         }
 
+    override suspend fun getWorkoutDates(): Set<LocalDate> = sets.value.mapTo(mutableSetOf()) { it.date }
+
     override suspend fun getSet(id: Long): WorkoutSet? = sets.value.firstOrNull { it.id == id }
 
     override suspend fun addSet(set: WorkoutSet): WorkoutSet {

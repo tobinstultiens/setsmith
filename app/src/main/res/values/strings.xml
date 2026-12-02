@@ -8,6 +8,9 @@
     <string name="action_calendar">Calendar</string>
     <string name="action_add_exercise">Add exercise</string>
     <string name="action_more_options">More options</string>
+    <string name="action_previous_day">Previous day</string>
+    <string name="action_next_day">Next day</string>
+    <string name="action_go_to_today">Go to today</string>
 
     <string name="destination_calendar">Calendar</string>
     <string name="destination_routines">Routines</string>

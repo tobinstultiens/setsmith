@@ -6,11 +6,39 @@ The goal is a log that stays out of the way: pick an exercise, enter weight and 
 
 ## Status
 
-Planning. There is no app code yet.
+Foundation work (M0). The project scaffold is in place: four Gradle modules, Hilt, Navigation 3 and an empty home screen. There are no real screens or tables yet.
 
 - [docs/requirements.md](docs/requirements.md): every requirement with its acceptance criteria. Each one is a GitHub issue.
 - [docs/architecture.md](docs/architecture.md): modules, layers and where each kind of logic belongs.
 - [docs/definition-of-done.md](docs/definition-of-done.md): the rules every issue has to meet on top of its own criteria.
+
+## Build, test and install
+
+Requirements: the Android SDK (platform 37.1 and build-tools; set `ANDROID_HOME` or create an untracked `local.properties` with `sdk.dir=...`) and a JDK 17.
+
+Gradle and the Kotlin toolchain are pinned to JDK 17 (`gradle/gradle-daemon-jvm.properties`, `jvmToolchain(17)`). You do not have to change your default JDK: Gradle uses an installed JDK 17 and downloads one if none is found. Only the Gradle wrapper is needed, there is no separate Gradle install.
+
+| Task | Command |
+|---|---|
+| Build the debug APK (`app/build/outputs/apk/debug/`) | `./gradlew assembleDebug` |
+| Unit tests, including the Compose UI tests (Robolectric, no emulator) | `./gradlew test` |
+| Android lint, ktlint and detekt | `./gradlew lint ktlintCheck detekt` |
+| Fix ktlint formatting | `./gradlew ktlintFormat` |
+| Install on a connected device or running emulator | `./gradlew installDebug` |
+
+### Emulators
+
+Two AVDs (in the default AVD directory, `~/.android/avd`) for checking the app by hand (and for screenshots) are set up on the development machine: `setsmith_api26` (Android 8.0, the minimum SDK) and `setsmith_current` (Android 17, API 37, the target SDK). Both use Google APIs x86_64 images. Start one headless on its own port, then install:
+
+```
+$ANDROID_HOME/emulator/emulator -avd setsmith_api26 -port 5556 -no-window -no-audio -no-snapshot -gpu swiftshader_indirect
+$ANDROID_HOME/emulator/emulator -avd setsmith_current -port 5558 -no-window -no-audio -no-snapshot -gpu swiftshader_indirect
+ANDROID_SERIAL=emulator-5556 ./gradlew installDebug   # or emulator-5558
+```
+
+Drop `-no-window` to see the screen. The images come from `sdkmanager "system-images;android-26;google_apis;x86_64" "system-images;android-37.0;google_apis;x86_64"`.
+
+Modules: `:app`, `:core:domain` (plain Kotlin, no Android), `:core:data`, `:core:ui`. See [docs/architecture.md](docs/architecture.md).
 
 ## Milestones
 

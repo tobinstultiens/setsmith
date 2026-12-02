@@ -26,6 +26,7 @@ import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.navigation.BackupKey
+import io.github.tobinstultiens.setsmith.navigation.ExportKey
 
 /**
  * Entry point of the settings screen. For now it only lists "Backup and restore" (DAT-01); SET-01 adds the
@@ -36,7 +37,11 @@ fun SettingsRoute(
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
 ) {
-    SettingsScreen(onBackupClick = { onNavigate(BackupKey) }, onBack = onBack)
+    SettingsScreen(
+        onBackupClick = { onNavigate(BackupKey) },
+        onExportClick = { onNavigate(ExportKey) },
+        onBack = onBack,
+    )
 }
 
 /** The list of settings entries. */
@@ -44,6 +49,7 @@ fun SettingsRoute(
 @Composable
 fun SettingsScreen(
     onBackupClick: () -> Unit,
+    onExportClick: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -73,6 +79,18 @@ fun SettingsScreen(
                         .padding(horizontal = Spacing.Lg, vertical = Spacing.Md),
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text(
+                text = stringResource(R.string.settings_export),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button, onClick = onExportClick)
+                        .heightIn(min = Spacing.MinTouchTarget)
+                        .wrapContentHeight()
+                        .padding(horizontal = Spacing.Lg, vertical = Spacing.Md),
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }
@@ -81,6 +99,6 @@ fun SettingsScreen(
 @Composable
 private fun SettingsScreenPreview() {
     SetsmithTheme {
-        SettingsScreen(onBackupClick = {}, onBack = {})
+        SettingsScreen(onBackupClick = {}, onExportClick = {}, onBack = {})
     }
 }

@@ -51,7 +51,8 @@ data/
   db/           SetsmithDatabase, entities, DAOs, migrations, seed
   repository/   RoomExerciseRepository, RoomWorkoutRepository, ... (internal)
   settings/     DataStore-backed settings repository
-  backup/       backup, restore and CSV file handling
+  backup/       backup and restore file handling
+  export/       writing the CSV export files to a picked document or the share folder
   di/           Hilt modules binding the implementations to the domain interfaces
 ```
 

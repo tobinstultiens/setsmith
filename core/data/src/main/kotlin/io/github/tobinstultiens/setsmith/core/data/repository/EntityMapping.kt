@@ -1,0 +1,61 @@
+package io.github.tobinstultiens.setsmith.core.data.repository
+
+import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
+import io.github.tobinstultiens.setsmith.core.data.db.entity.CategoryEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
+import io.github.tobinstultiens.setsmith.core.domain.model.Category
+import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+
+internal fun CategoryEntity.toDomain() = Category(id = id, name = name, color = color)
+
+internal fun Category.toEntity() = CategoryEntity(id = id, name = name, color = color)
+
+internal fun ExerciseEntity.toDomain() =
+    Exercise(id = id, name = name, categoryId = categoryId, type = StorageCodes.exerciseType(type))
+
+internal fun Exercise.toEntity() =
+    ExerciseEntity(id = id, name = name, categoryId = categoryId, type = StorageCodes.of(type))
+
+internal fun WorkoutSetEntity.toDomain() =
+    WorkoutSet(
+        id = id,
+        exerciseId = exerciseId,
+        date = date,
+        order = order,
+        weightKg = weightKg,
+        reps = reps,
+        distanceMetres = distanceMetres,
+        durationSeconds = durationSeconds,
+        distanceUnit = StorageCodes.distanceUnit(distanceUnit),
+        comment = comment,
+        isCompleted = isCompleted,
+        isPersonalRecord = isPersonalRecord,
+        setType = StorageCodes.setType(setType),
+        parentSetId = parentSetId,
+    )
+
+internal fun WorkoutSet.toEntity() =
+    WorkoutSetEntity(
+        id = id,
+        exerciseId = exerciseId,
+        date = date,
+        order = order,
+        weightKg = weightKg,
+        reps = reps,
+        distanceMetres = distanceMetres,
+        durationSeconds = durationSeconds,
+        distanceUnit = StorageCodes.of(distanceUnit),
+        comment = comment,
+        isCompleted = isCompleted,
+        isPersonalRecord = isPersonalRecord,
+        setType = StorageCodes.of(setType),
+        parentSetId = parentSetId,
+    )
+
+internal fun WorkoutCommentEntity.toDomain() = WorkoutComment(date = date, text = comment)
+
+internal fun WorkoutComment.toEntity() = WorkoutCommentEntity(date = date, comment = text)

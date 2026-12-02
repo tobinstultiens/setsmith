@@ -1,0 +1,164 @@
+package io.github.tobinstultiens.setsmith.core.data.db.seed
+
+import androidx.room3.RoomDatabase
+import androidx.sqlite.SQLiteConnection
+import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.DISTANCE_AND_TIME
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.REPS
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.TIME
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.WEIGHT_AND_DISTANCE
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.WEIGHT_AND_REPS
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.WEIGHT_AND_TIME
+
+/**
+ * The starter categories and exercises, and the callback that stores them.
+ *
+ * The seed runs exactly once: Room calls [SeedCallback.onCreate] only when it creates the
+ * database file, inside the same exclusive transaction that creates the tables and sets the
+ * schema version. Either the tables and the seed are committed together, or neither is and the
+ * next open starts over. Once the database exists the callback never runs again, so categories
+ * and exercises the user deletes stay deleted. Clearing the app's data removes the database, and
+ * the next start is a first launch again.
+ */
+internal object StarterData {
+    data class StarterCategory(
+        val name: String,
+        val color: Int,
+        val exercises: List<StarterExercise>,
+    )
+
+    data class StarterExercise(
+        val name: String,
+        val type: ExerciseType,
+    )
+
+    val categories: List<StarterCategory> =
+        listOf(
+            category(
+                "Abs",
+                0xFFF9A825,
+                "Crunch" to REPS,
+                "Hanging Leg Raise" to REPS,
+                "Plank" to TIME,
+                "Cable Crunch" to WEIGHT_AND_REPS,
+                "Ab Wheel Rollout" to REPS,
+                "Weighted Plank" to WEIGHT_AND_TIME,
+            ),
+            category(
+                "Back",
+                0xFF1E88E5,
+                "Deadlift" to WEIGHT_AND_REPS,
+                "Pull-Up" to REPS,
+                "Barbell Row" to WEIGHT_AND_REPS,
+                "Lat Pulldown" to WEIGHT_AND_REPS,
+                "Seated Cable Row" to WEIGHT_AND_REPS,
+                "One-Arm Dumbbell Row" to WEIGHT_AND_REPS,
+            ),
+            category(
+                "Biceps",
+                0xFF8E24AA,
+                "Barbell Curl" to WEIGHT_AND_REPS,
+                "Dumbbell Curl" to WEIGHT_AND_REPS,
+                "Hammer Curl" to WEIGHT_AND_REPS,
+                "Preacher Curl" to WEIGHT_AND_REPS,
+                "Cable Curl" to WEIGHT_AND_REPS,
+            ),
+            category(
+                "Cardio",
+                0xFF43A047,
+                "Running" to DISTANCE_AND_TIME,
+                "Cycling" to DISTANCE_AND_TIME,
+                "Rowing Machine" to DISTANCE_AND_TIME,
+                "Walking" to DISTANCE_AND_TIME,
+                "Swimming" to DISTANCE_AND_TIME,
+                "Jump Rope" to TIME,
+            ),
+            category(
+                "Chest",
+                0xFFE53935,
+                "Barbell Bench Press" to WEIGHT_AND_REPS,
+                "Incline Dumbbell Press" to WEIGHT_AND_REPS,
+                "Dumbbell Fly" to WEIGHT_AND_REPS,
+                "Cable Crossover" to WEIGHT_AND_REPS,
+                "Push-Up" to REPS,
+            ),
+            category(
+                "Legs",
+                0xFF6D4C41,
+                "Barbell Squat" to WEIGHT_AND_REPS,
+                "Leg Press" to WEIGHT_AND_REPS,
+                "Romanian Deadlift" to WEIGHT_AND_REPS,
+                "Leg Extension" to WEIGHT_AND_REPS,
+                "Lying Leg Curl" to WEIGHT_AND_REPS,
+                "Standing Calf Raise" to WEIGHT_AND_REPS,
+                "Sled Push" to WEIGHT_AND_DISTANCE,
+            ),
+            category(
+                "Shoulders",
+                0xFFFB8C00,
+                "Overhead Press" to WEIGHT_AND_REPS,
+                "Dumbbell Shoulder Press" to WEIGHT_AND_REPS,
+                "Lateral Raise" to WEIGHT_AND_REPS,
+                "Front Raise" to WEIGHT_AND_REPS,
+                "Reverse Fly" to WEIGHT_AND_REPS,
+                "Face Pull" to WEIGHT_AND_REPS,
+            ),
+            category(
+                "Triceps",
+                0xFF00ACC1,
+                "Close-Grip Bench Press" to WEIGHT_AND_REPS,
+                "Triceps Pushdown" to WEIGHT_AND_REPS,
+                "Overhead Triceps Extension" to WEIGHT_AND_REPS,
+                "Skull Crusher" to WEIGHT_AND_REPS,
+                "Dips" to REPS,
+            ),
+        )
+
+    /**
+     * Inserts all starter data through [connection]. Runs in Room's creation transaction on empty
+     * tables, so the category with the highest id is always the one inserted just before its exercises.
+     */
+    fun insertInto(connection: SQLiteConnection) {
+        val insertCategory = connection.prepare("INSERT INTO category (name, color) VALUES (?, ?)")
+        val insertExercise =
+            connection.prepare(
+                "INSERT INTO exercise (category_id, name, type) SELECT MAX(id), ?, ? FROM category",
+            )
+        try {
+            categories.forEach { category ->
+                insertCategory.reset()
+                insertCategory.bindText(1, category.name)
+                insertCategory.bindLong(2, category.color.toLong())
+                insertCategory.step()
+
+                category.exercises.forEach { exercise ->
+                    insertExercise.reset()
+                    insertExercise.bindText(1, exercise.name)
+                    insertExercise.bindText(2, StorageCodes.of(exercise.type))
+                    insertExercise.step()
+                }
+            }
+        } finally {
+            insertCategory.close()
+            insertExercise.close()
+        }
+    }
+
+    private fun category(
+        name: String,
+        argb: Long,
+        vararg exercises: Pair<String, ExerciseType>,
+    ) = StarterCategory(
+        name = name,
+        color = argb.toInt(),
+        exercises = exercises.map { (exerciseName, type) -> StarterExercise(exerciseName, type) },
+    )
+}
+
+/** Stores [StarterData] when Room creates the database; see [StarterData] for why this runs exactly once. */
+internal class SeedCallback : RoomDatabase.Callback() {
+    override suspend fun onCreate(connection: SQLiteConnection) {
+        StarterData.insertInto(connection)
+    }
+}

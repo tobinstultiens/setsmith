@@ -127,7 +127,7 @@ Create the first Room database with the core tables (category, exercise, logged 
 - [ ] The seed is defined in one file, runs exactly once, and does not bring back categories or exercises the user later deletes.
 - [ ] The logged-set table holds: exercise, date, order within the exercise, weight (kg), reps, distance (m), duration (s), distance unit, comment, completed flag, personal-record flag, set type (default `NORMAL`) and a nullable parent-set reference.
 - [ ] Deleting an exercise deletes its logged sets, and deleting a category deletes its exercises, through foreign keys.
-- [ ] The Room schema JSON is exported to `app/schemas` and committed.
+- [ ] The Room schema JSON is exported to `core/data/schemas` and committed.
 - [ ] A migration test harness (`MigrationTestHelper`) exists with a passing test that opens version 1.
 - [ ] DAO tests cover insert, query by date, ordering and cascade delete.
 - [ ] Repositories expose data as `Flow` so screens update when data changes.

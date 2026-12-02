@@ -23,6 +23,19 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    testOptions {
+        unitTests {
+            // The Robolectric migration tests read the exported schemas as test assets.
+            isIncludeAndroidResources = true
+        }
+    }
+
+    sourceSets {
+        // The Room plugin adds the schemas to instrumented-test assets only; the migration tests
+        // run on the JVM, so add them to the unit-test assets too. They are not shipped.
+        getByName("test").assets.directories.add("$projectDir/schemas")
+    }
 }
 
 room3 {
@@ -44,4 +57,10 @@ dependencies {
 
     testImplementation(testFixtures(project(":core:domain")))
     testImplementation(libs.junit)
+    // Database tests run on the JVM with Robolectric and the framework SQLite driver;
+    // the bundled driver's native library is built for Android, not for the host.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.androidx.room.testing)
+    testImplementation(libs.androidx.sqlite.framework)
 }

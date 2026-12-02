@@ -63,8 +63,7 @@ object UnitConverter {
         currentKg: Double,
         displayed: Double,
         system: UnitSystem,
-    ): Double =
-        if (toDisplayWeight(currentKg, system) == displayed) currentKg else toStoredKilograms(displayed, system)
+    ): Double = if (toDisplayWeight(currentKg, system) == displayed) currentKg else toStoredKilograms(displayed, system)
 
     private fun Double.roundedTo(decimals: Int): Double =
         BigDecimal.valueOf(this).setScale(decimals, RoundingMode.HALF_UP).toDouble()

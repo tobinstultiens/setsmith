@@ -295,6 +295,21 @@ class TrainingViewModelTest {
         }
 
     @Test
+    fun `updating only the reps of a set shown in pounds does not move its stored kilograms`() =
+        runTest {
+            settings.setUnitSystem(UnitSystem.IMPERIAL)
+            val set = log(102.058331, 8)
+            val viewModel = viewModel()
+            viewModel.onSetClick(set.id)
+
+            viewModel.onRepsChange(9.0)
+            viewModel.onUpdateClick()
+
+            assertEquals(102.058331, workouts.getSet(set.id)!!.weightKg, 0.0)
+            assertEquals(9, workouts.getSet(set.id)!!.reps)
+        }
+
+    @Test
     fun `typed values and the selected set survive the screen being recreated`() =
         runTest {
             val first = log(80.0, 8)

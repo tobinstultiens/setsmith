@@ -75,6 +75,19 @@ class UnitConverterTest {
         assertEquals(0.0, UnitConverter.toDisplayWeight(0.0, UnitSystem.IMPERIAL), 0.0)
     }
 
+    @Test
+    fun `an edit that leaves the displayed weight alone keeps the stored kilograms bit for bit`() {
+        val stored = 102.058331 // more decimals than the display shows, for example imported data
+        val shown = UnitConverter.toDisplayWeight(stored, UnitSystem.IMPERIAL)
+
+        assertEquals(stored, UnitConverter.storedAfterEdit(stored, shown, UnitSystem.IMPERIAL), 0.0)
+        assertEquals(
+            UnitConverter.toStoredKilograms(230.0, UnitSystem.IMPERIAL),
+            UnitConverter.storedAfterEdit(stored, 230.0, UnitSystem.IMPERIAL),
+            0.0,
+        )
+    }
+
     private fun roundTripPounds(pounds: Double): Double =
         UnitConverter.toDisplayWeight(
             UnitConverter.toStoredKilograms(pounds, UnitSystem.IMPERIAL),

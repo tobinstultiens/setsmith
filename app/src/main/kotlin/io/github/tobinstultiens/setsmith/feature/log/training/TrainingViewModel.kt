@@ -97,7 +97,8 @@ class TrainingViewModel
 
         /** The weight field changed to [weight], in the unit the screen shows. */
         fun onWeightChange(weight: Double) {
-            savedState[KEY_WEIGHT_KG] = UnitConverter.toStoredKilograms(weight, unitSystem.value)
+            savedState[KEY_WEIGHT_KG] =
+                UnitConverter.storedAfterEdit(weightKg.value ?: 0.0, weight, unitSystem.value)
         }
 
         /** The reps field changed to [value]; reps are whole numbers. */

@@ -1,0 +1,227 @@
+package io.github.tobinstultiens.setsmith.core.data.backup
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
+import io.github.tobinstultiens.setsmith.core.data.db.category
+import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
+import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
+import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
+import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
+import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import java.io.File
+import java.io.IOException
+import java.io.OutputStream
+import java.time.Instant
+
+@RunWith(AndroidJUnit4::class)
+class BackupRoundTripTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    @Test
+    fun `a populated database and settings are restored into an empty app and are identical`() =
+        runBlocking {
+            val original = TestApp()
+            original.populate()
+            val before = original.snapshot()
+            // The latest writes are still in the WAL file: the backup must include them.
+            assertTrue(File(original.locations.databaseFile.path + "-wal").length() > 0)
+            val backup = folder.newFile("setsmith_backup.setsmith")
+            assertTrue(original.backups.writeBackup(backup.absolutePath))
+            original.stop()
+
+            wipeAppData()
+            val empty = TestApp()
+            val fresh = empty.snapshot()
+            assertNotEquals(before.tables, fresh.tables)
+            assertEquals(emptyMap<String, Any>(), fresh.settings)
+
+            val preparation = empty.backups.prepareRestore(backup.absolutePath)
+            assertEquals(
+                RestorePreparation.Ready(
+                    BackupSummary(
+                        createdAt = Instant.parse("2026-12-02T09:30:00Z"),
+                        appVersion = "0.1.0-test",
+                        schemaVersion = SetsmithDatabase.VERSION,
+                        needsMigration = false,
+                    ),
+                ),
+                preparation,
+            )
+            // Checking the file changes nothing; only the commit and the next start do.
+            assertEquals(fresh, empty.snapshot())
+            assertTrue(empty.backups.commitRestore())
+            assertEquals(fresh, empty.snapshot())
+            empty.stop()
+
+            val restored = TestApp()
+            assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
+            assertEquals(before, restored.snapshot())
+            assertEquals(ThemeMode.DARK, restored.settings.themeMode.first())
+            assertEquals(UnitSystem.IMPERIAL, restored.settings.unitSystem.first())
+            assertEquals(
+                HomeDisplayOptions(3, SetsShown.LAST, showCategoryName = false, showCategoryColor = false),
+                restored.settings.homeDisplayOptions.first(),
+            )
+            assertNoRestoreFilesLeft(restored.locations)
+            assertFalse(restored.backups.takeFailedRestore())
+            restored.stop()
+        }
+
+    @Test
+    fun `restoring replaces data entered after the backup instead of merging with it`() =
+        runBlocking {
+            val app = TestApp()
+            app.populate()
+            val before = app.snapshot()
+            val backup = folder.newFile("backup.setsmith")
+            assertTrue(app.backups.writeBackup(backup.absolutePath))
+
+            app.database.categoryDao().insert(category("Added after the backup"))
+            app.settings.setThemeMode(ThemeMode.LIGHT)
+            assertNotEquals(before, app.snapshot())
+
+            assertTrue(app.backups.prepareRestore(backup.absolutePath) is RestorePreparation.Ready)
+            assertTrue(app.backups.commitRestore())
+            app.stop()
+
+            val restarted = TestApp()
+            assertEquals(before, restarted.snapshot())
+            restarted.stop()
+        }
+
+    @Test
+    fun `the backup file holds a manifest, the database and the settings`() =
+        runBlocking {
+            val app = TestApp()
+            app.populate()
+            val backup = folder.newFile("backup.setsmith")
+            assertTrue(app.backups.writeBackup(backup.absolutePath))
+            app.stop()
+
+            val (manifest, entries) = readArchive(backup)
+            assertEquals(BackupRules.FORMAT, manifest.getProperty("format"))
+            assertEquals(BackupRules.FORMAT_VERSION.toString(), manifest.getProperty("formatVersion"))
+            assertEquals(SetsmithDatabase.VERSION.toString(), manifest.getProperty("schemaVersion"))
+            assertEquals("0.1.0-test", manifest.getProperty("appVersion"))
+            assertEquals("2026-12-02T09:30:00Z", manifest.getProperty("createdAt"))
+            assertEquals(setOf(BackupArchive.DATABASE_ENTRY, BackupArchive.SETTINGS_ENTRY), entries.keys)
+            val database = entries.getValue(BackupArchive.DATABASE_ENTRY)
+            assertEquals("SQLite format 3", String(database, 0, 15, Charsets.US_ASCII))
+            assertTrue(entries.getValue(BackupArchive.SETTINGS_ENTRY).isNotEmpty())
+        }
+
+    @Test
+    fun `a shared backup is a complete backup that restores`() =
+        runBlocking {
+            val app = TestApp()
+            app.populate()
+            val before = app.snapshot()
+            val uri = app.backups.writeShareableBackup("setsmith_backup_2026-12-02_0930.setsmith")!!
+            val shared = File(uri)
+            assertEquals(File(app.locations.shareDir, "setsmith_backup_2026-12-02_0930.setsmith"), shared)
+
+            // A second share replaces the first instead of piling up copies.
+            val second = app.backups.writeShareableBackup("setsmith_backup_2026-12-02_0931.setsmith")!!
+            assertEquals(listOf(File(second).name), app.locations.shareDir.list()!!.toList())
+            // A name cannot place the file outside the shared directory.
+            val escaped = app.backups.writeShareableBackup("../../escape.setsmith")!!
+            assertEquals(app.locations.shareDir, File(escaped).parentFile)
+            val latest = app.backups.writeShareableBackup("setsmith_backup_2026-12-02_0931.setsmith")!!
+            assertEquals(second, latest)
+
+            assertTrue(app.backups.prepareRestore(second) is RestorePreparation.Ready)
+            assertTrue(app.backups.commitRestore())
+            app.stop()
+            val restarted = TestApp()
+            assertEquals(before, restarted.snapshot())
+            restarted.stop()
+        }
+
+    @Test
+    fun `a backup that cannot be written reports a failure and leaves no temporary files`() =
+        runBlocking {
+            val failing =
+                object : FileDocuments() {
+                    override fun openOutput(uri: String): OutputStream =
+                        object : OutputStream() {
+                            private var written = 0
+
+                            override fun write(b: Int) {
+                                if (++written > 1_000) throw IOException("write failed: ENOSPC (No space left on device)")
+                            }
+                        }
+                }
+            val app = TestApp(documents = failing)
+            app.populate()
+            val before = app.snapshot()
+
+            assertFalse(app.backups.writeBackup(folder.root.resolve("never.setsmith").absolutePath))
+            assertFalse(app.locations.scratchDir.exists())
+            assertEquals(before, app.snapshot())
+            app.stop()
+        }
+
+    @Test
+    fun `a checked but not committed restore is dropped at the next start`() =
+        runBlocking {
+            val app = TestApp()
+            app.populate()
+            val backup = folder.newFile("backup.setsmith")
+            assertTrue(app.backups.writeBackup(backup.absolutePath))
+            app.database.categoryDao().insert(category("Current"))
+            val current = app.snapshot()
+
+            assertTrue(app.backups.prepareRestore(backup.absolutePath) is RestorePreparation.Ready)
+            assertTrue(app.locations.stagedDatabase.exists())
+            app.stop()
+
+            val restarted = TestApp()
+            assertEquals(RestoreInstaller.Outcome.NOTHING_PENDING, restarted.installOutcome)
+            assertEquals(current, restarted.snapshot())
+            assertNoRestoreFilesLeft(restarted.locations)
+            // Nothing is prepared in this process, so there is nothing to commit.
+            assertFalse(restarted.backups.commitRestore())
+            restarted.stop()
+        }
+
+    @Test
+    fun `a discarded restore cannot be committed and changes nothing`() =
+        runBlocking {
+            val app = TestApp()
+            app.populate()
+            val backup = folder.newFile("backup.setsmith")
+            assertTrue(app.backups.writeBackup(backup.absolutePath))
+            app.database.categoryDao().insert(category("Current"))
+            val current = app.snapshot()
+
+            assertTrue(app.backups.prepareRestore(backup.absolutePath) is RestorePreparation.Ready)
+            app.backups.discardPreparedRestore()
+            assertFalse(app.locations.stagingDir.exists())
+            assertFalse(app.backups.commitRestore())
+            app.stop()
+
+            val restarted = TestApp()
+            assertEquals(RestoreInstaller.Outcome.NOTHING_PENDING, restarted.installOutcome)
+            assertEquals(current, restarted.snapshot())
+            restarted.stop()
+        }
+}
+
+internal fun assertNoRestoreFilesLeft(locations: BackupLocations) {
+    assertFalse("staging left", locations.stagingDir.exists())
+    assertFalse("previous left", locations.previousDir.exists())
+    assertFalse("state left", locations.stateFile.exists())
+}

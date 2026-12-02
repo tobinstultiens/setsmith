@@ -1,0 +1,180 @@
+package io.github.tobinstultiens.setsmith.core.data.backup
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room3.Room
+import androidx.room3.useReaderConnection
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
+import io.github.tobinstultiens.setsmith.core.data.db.applySetsmithConfiguration
+import io.github.tobinstultiens.setsmith.core.data.db.category
+import io.github.tobinstultiens.setsmith.core.data.db.context
+import io.github.tobinstultiens.setsmith.core.data.db.day
+import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
+import io.github.tobinstultiens.setsmith.core.data.db.exercise
+import io.github.tobinstultiens.setsmith.core.data.db.fileDatabase
+import io.github.tobinstultiens.setsmith.core.data.db.set
+import io.github.tobinstultiens.setsmith.core.data.settings.DataStoreSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
+import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.Properties
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+/** Documents are plain files; the "URI" is the absolute path. */
+internal open class FileDocuments : BackupDocuments {
+    override fun openInput(uri: String): InputStream = FileInputStream(uri)
+
+    override fun openOutput(uri: String): OutputStream = FileOutputStream(uri)
+
+    override fun shareableUri(file: File): String = file.absolutePath
+}
+
+/**
+ * One run of the app process: it installs a committed restore first, exactly like the Hilt providers,
+ * then opens the database and the settings at their real places. [stop] ends the "process"; the next
+ * [TestApp] is the app started again.
+ */
+internal class TestApp(
+    documents: BackupDocuments = FileDocuments(),
+    mover: FileMover = FileMover.Atomic,
+) {
+    val locations = BackupLocations.of(context)
+    val installOutcome = RestoreInstaller(locations, mover).installPendingRestore()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val database = fileDatabase(SetsmithDatabase.FILE_NAME)
+    val dataStore = PreferenceDataStoreFactory.create(scope = scope) { locations.settingsFile }
+    val settings = DataStoreSettingsRepository(dataStore)
+    val backups =
+        FileBackupRepository(
+            database = database,
+            settings = dataStore,
+            locations = locations,
+            documents = documents,
+            driver = AndroidSQLiteDriver(),
+            openDatabase = { file ->
+                Room
+                    .databaseBuilder(context, SetsmithDatabase::class.java, file.absolutePath)
+                    .applySetsmithConfiguration(AndroidSQLiteDriver())
+                    .build()
+            },
+            appVersion = "0.1.0-test",
+            clock = fixedClock("2026-12-02T09:30:00Z"),
+            ioDispatcher = Dispatchers.IO,
+        )
+
+    suspend fun stop() {
+        database.close()
+        scope.coroutineContext.job.cancelAndJoin()
+    }
+
+    /** Every row of every table, and every stored setting: what "identical data" is compared on. */
+    suspend fun snapshot(): DataSnapshot =
+        DataSnapshot(
+            tables = database.useReaderConnection { connection -> dumpTables(connection) },
+            settings = dataStore.data.first().asMap().mapKeys { it.key.name },
+        )
+
+    /** Adds workouts and comments, changes the starter data and stores a value for every setting. */
+    suspend fun populate() {
+        val mobility = database.categoryDao().insert(category("Mobility"))
+        val stretch = database.exerciseDao().insert(exercise(mobility, "Couch Stretch"))
+        val existing = database.exerciseDao().getById(1)!!
+        database.exerciseDao().update(existing.copy(name = "Renamed starter exercise"))
+        database.categoryDao().deleteById(2)
+        for (offset in 0L until 30L) {
+            database.workoutSetDao().insertAtEnd(set(stretch, date = day.plusDays(offset), weightKg = 40.0 + offset))
+            database.workoutSetDao().insertAtEnd(set(1, date = day.plusDays(offset), weightKg = 82.5, reps = 5))
+        }
+        database.workoutCommentDao().upsert(WorkoutCommentEntity(day, "Felt strong, slept 8 hours"))
+        settings.setThemeMode(ThemeMode.DARK)
+        settings.setUnitSystem(UnitSystem.IMPERIAL)
+        settings.setHomeDisplayOptions(
+            HomeDisplayOptions(maxSets = 3, setsShown = SetsShown.LAST, showCategoryName = false, showCategoryColor = false),
+        )
+    }
+
+    private suspend fun dumpTables(connection: androidx.room3.Transactor): Map<String, List<String>> {
+        val tables =
+            connection.usePrepared(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' " +
+                    "AND name NOT IN ('android_metadata') ORDER BY name",
+            ) { statement -> buildList { while (statement.step()) add(statement.getText(0)) } }
+        return tables.associateWith { table ->
+            connection.usePrepared("SELECT * FROM `$table` ORDER BY rowid") { statement ->
+                buildList {
+                    while (statement.step()) {
+                        add(
+                            (0 until statement.getColumnCount()).joinToString("|") { column ->
+                                "${statement.getColumnName(column)}=" +
+                                    if (statement.isNull(column)) "NULL" else statement.getText(column)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal data class DataSnapshot(
+    val tables: Map<String, List<String>>,
+    val settings: Map<String, Any>,
+)
+
+/** Removes everything the app keeps, like clearing its data or installing it on a new phone. */
+internal fun wipeAppData() {
+    val locations = BackupLocations.of(context)
+    locations.liveFiles.values.forEach { it.delete() }
+    locations.restoreDir.deleteRecursively()
+}
+
+/** Writes a zip with [manifest] (unless null) and [entries], to craft valid and invalid backup files. */
+internal fun writeArchive(
+    file: File,
+    manifest: Properties?,
+    entries: Map<String, ByteArray>,
+) {
+    ZipOutputStream(FileOutputStream(file)).use { zip ->
+        if (manifest != null) {
+            zip.putNextEntry(ZipEntry(BackupArchive.MANIFEST_ENTRY))
+            manifest.store(zip, null)
+            zip.closeEntry()
+        }
+        for ((name, bytes) in entries) {
+            zip.putNextEntry(ZipEntry(name))
+            zip.write(bytes)
+            zip.closeEntry()
+        }
+    }
+}
+
+/** The manifest and entries of the backup [file]. */
+internal fun readArchive(file: File): Pair<Properties, Map<String, ByteArray>> =
+    ZipFile(file).use { zip ->
+        val entries =
+            zip.entries().toList().associate { entry ->
+                entry.name to zip.getInputStream(entry).use { input -> input.readBytes() }
+            }
+        val manifest = Properties().apply { load(entries.getValue(BackupArchive.MANIFEST_ENTRY).inputStream()) }
+        manifest to (entries - BackupArchive.MANIFEST_ENTRY)
+    }
+
+internal fun Properties.with(
+    key: String,
+    value: String,
+): Properties = (clone() as Properties).apply { setProperty(key, value) }

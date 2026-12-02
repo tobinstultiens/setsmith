@@ -16,6 +16,9 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+/** Name of the settings DataStore file (`files/datastore/settings.preferences_pb`); backup and restore copy it. */
+internal const val SETTINGS_STORE_NAME = "settings"
+
 /** Stores the app preferences in a Preferences DataStore, which does its own IO off the main thread. */
 internal class DataStoreSettingsRepository(
     private val dataStore: DataStore<Preferences>,

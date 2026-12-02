@@ -99,6 +99,8 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.androidx.datastore.preferences)
+    // FileProvider, to hand a backup file to the share sheet (DAT-01). Already in the app through Compose.
+    implementation(libs.androidx.core.ktx)
 
     testImplementation(testFixtures(project(":core:domain")))
     testImplementation(libs.junit)

@@ -91,7 +91,14 @@ class RestoreRefusalTest {
     @Test
     fun `a zip archive of something else is not a backup`() {
         createValidBackup()
-        assertRefused(RestoreRefusal.NOT_A_BACKUP, archive(manifest = null, entries = mapOf("word/document.xml" to ByteArray(10))))
+        assertRefused(
+            RestoreRefusal.NOT_A_BACKUP,
+            archive(
+                manifest = null,
+                entries =
+                    mapOf("word/document.xml" to ByteArray(10)),
+            ),
+        )
     }
 
     @Test
@@ -131,7 +138,13 @@ class RestoreRefusalTest {
         val database = validEntries.getValue(BackupArchive.DATABASE_ENTRY).copyOf()
         // Keep the 100-byte header (so the schema version still reads) and overwrite every page after the first.
         for (index in PAGE_SIZE until database.size) database[index] = 0x55
-        assertRefused(RestoreRefusal.DAMAGED, archive(entries = validEntries + (BackupArchive.DATABASE_ENTRY to database)))
+        assertRefused(
+            RestoreRefusal.DAMAGED,
+            archive(
+                entries =
+                    validEntries + (BackupArchive.DATABASE_ENTRY to database),
+            ),
+        )
     }
 
     @Test
@@ -150,7 +163,10 @@ class RestoreRefusalTest {
     fun `a backup with unreadable settings is damaged`() {
         createValidBackup()
         val garbage = ByteArray(64) { 0xFF.toByte() }
-        assertRefused(RestoreRefusal.DAMAGED, archive(entries = validEntries + (BackupArchive.SETTINGS_ENTRY to garbage)))
+        assertRefused(
+            RestoreRefusal.DAMAGED,
+            archive(entries = validEntries + (BackupArchive.SETTINGS_ENTRY to garbage)),
+        )
     }
 
     @Test
@@ -165,7 +181,13 @@ class RestoreRefusalTest {
         createValidBackup()
         // The manifest names the current schema; the database inside claims version 0.
         val database = validEntries.getValue(BackupArchive.DATABASE_ENTRY).withUserVersion(0)
-        assertRefused(RestoreRefusal.DAMAGED, archive(entries = validEntries + (BackupArchive.DATABASE_ENTRY to database)))
+        assertRefused(
+            RestoreRefusal.DAMAGED,
+            archive(
+                entries =
+                    validEntries + (BackupArchive.DATABASE_ENTRY to database),
+            ),
+        )
     }
 
     @Test
@@ -187,7 +209,13 @@ class RestoreRefusalTest {
     fun `a database from a newer schema is refused even if the manifest claims the current one`() {
         createValidBackup()
         val database = validEntries.getValue(BackupArchive.DATABASE_ENTRY).withUserVersion(SetsmithDatabase.VERSION + 1)
-        assertRefused(RestoreRefusal.NEWER_SCHEMA, archive(entries = validEntries + (BackupArchive.DATABASE_ENTRY to database)))
+        assertRefused(
+            RestoreRefusal.NEWER_SCHEMA,
+            archive(
+                entries =
+                    validEntries + (BackupArchive.DATABASE_ENTRY to database),
+            ),
+        )
     }
 
     @Test
@@ -202,7 +230,11 @@ class RestoreRefusalTest {
     @Test
     fun `a copy that breaks off halfway is refused as unreadable`() {
         createValidBackup()
-        assertRefused(RestoreRefusal.UNREADABLE, validFile, documents = failingAfter(validFile.length() / 2, "Connection reset"))
+        assertRefused(
+            RestoreRefusal.UNREADABLE,
+            validFile,
+            documents = failingAfter(validFile.length() / 2, "Connection reset"),
+        )
     }
 
     @Test

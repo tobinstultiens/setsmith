@@ -65,15 +65,20 @@ internal class TestApp(
             settings = dataStore,
             locations = locations,
             documents = documents,
-            driver = AndroidSQLiteDriver(),
-            openDatabase = { file ->
-                Room
-                    .databaseBuilder(context, SetsmithDatabase::class.java, file.absolutePath)
-                    .applySetsmithConfiguration(AndroidSQLiteDriver())
-                    .build()
-            },
-            appVersion = "0.1.0-test",
-            clock = fixedClock("2026-12-02T09:30:00Z"),
+            stager =
+                RestoreStager(
+                    locations = locations,
+                    documents = documents,
+                    driver = AndroidSQLiteDriver(),
+                    openDatabase = { file ->
+                        Room
+                            .databaseBuilder(context, SetsmithDatabase::class.java, file.absolutePath)
+                            .applySetsmithConfiguration(AndroidSQLiteDriver())
+                            .build()
+                    },
+                    ioDispatcher = Dispatchers.IO,
+                ),
+            manifests = ManifestFactory(appVersion = "0.1.0-test", clock = fixedClock("2026-12-02T09:30:00Z")),
             ioDispatcher = Dispatchers.IO,
         )
 
@@ -86,7 +91,11 @@ internal class TestApp(
     suspend fun snapshot(): DataSnapshot =
         DataSnapshot(
             tables = database.useReaderConnection { connection -> dumpTables(connection) },
-            settings = dataStore.data.first().asMap().mapKeys { it.key.name },
+            settings =
+                dataStore.data
+                    .first()
+                    .asMap()
+                    .mapKeys { it.key.name },
         )
 
     /** Adds workouts and comments, changes the starter data and stores a value for every setting. */
@@ -104,7 +113,12 @@ internal class TestApp(
         settings.setThemeMode(ThemeMode.DARK)
         settings.setUnitSystem(UnitSystem.IMPERIAL)
         settings.setHomeDisplayOptions(
-            HomeDisplayOptions(maxSets = 3, setsShown = SetsShown.LAST, showCategoryName = false, showCategoryColor = false),
+            HomeDisplayOptions(
+                maxSets = 3,
+                setsShown = SetsShown.LAST,
+                showCategoryName = false,
+                showCategoryColor = false,
+            ),
         )
     }
 

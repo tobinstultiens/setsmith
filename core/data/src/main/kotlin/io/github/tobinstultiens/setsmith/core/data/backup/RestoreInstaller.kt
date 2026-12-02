@@ -42,17 +42,27 @@ internal class RestoreInstaller(
 
     private fun run(): Outcome {
         val journal = Journal.read(locations.stateFile)
-        if (journal == null) {
-            deleteLeftovers()
-            return Outcome.NOTHING_PENDING
+        return when (journal?.phase) {
+            null -> {
+                deleteLeftovers()
+                Outcome.NOTHING_PENDING
+            }
+
+            Phase.ROLLBACK_SAVED, Phase.ROLLBACK_READY -> {
+                rollBack(journal)
+                Outcome.ROLLED_BACK
+            }
+
+            Phase.READY, Phase.SAVED -> {
+                install(journal)
+            }
         }
-        if (journal.phase == Phase.ROLLBACK_SAVED || journal.phase == Phase.ROLLBACK_READY) {
-            rollBack(journal)
-            return Outcome.ROLLED_BACK
-        }
+    }
+
+    private fun install(journal: Journal): Outcome {
         var current = journal
         @Suppress("TooGenericExceptionCaught") // Any failure must end in a rollback, never in mixed data.
-        try {
+        return try {
             if (current.phase == Phase.READY) {
                 moveLiveFilesAside()
                 current = current.copy(phase = Phase.SAVED)
@@ -62,14 +72,14 @@ internal class RestoreInstaller(
             // The commit point: from here on the restored data is the app's data.
             locations.stateFile.delete()
             deleteLeftovers()
-            return Outcome.INSTALLED
+            Outcome.INSTALLED
         } catch (failure: Exception) {
             val rollback =
                 current.copy(phase = if (current.phase == Phase.SAVED) Phase.ROLLBACK_SAVED else Phase.ROLLBACK_READY)
             rollback.write(locations.stateFile)
             Log.w(TAG, "Restore could not be installed; the previous data is put back", failure)
             rollBack(rollback)
-            return Outcome.ROLLED_BACK
+            Outcome.ROLLED_BACK
         }
     }
 

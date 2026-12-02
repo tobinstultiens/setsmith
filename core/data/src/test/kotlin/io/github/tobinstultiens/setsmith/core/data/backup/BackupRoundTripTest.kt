@@ -135,7 +135,12 @@ class BackupRoundTripTest {
 
             // A second share replaces the first instead of piling up copies.
             val second = app.backups.writeShareableBackup("setsmith_backup_2026-12-02_0931.setsmith")!!
-            assertEquals(listOf(File(second).name), app.locations.shareDir.list()!!.toList())
+            assertEquals(
+                listOf(File(second).name),
+                app.locations.shareDir
+                    .list()!!
+                    .toList(),
+            )
             // A name cannot place the file outside the shared directory.
             val escaped = app.backups.writeShareableBackup("../../escape.setsmith")!!
             assertEquals(app.locations.shareDir, File(escaped).parentFile)
@@ -160,7 +165,11 @@ class BackupRoundTripTest {
                             private var written = 0
 
                             override fun write(b: Int) {
-                                if (++written > 1_000) throw IOException("write failed: ENOSPC (No space left on device)")
+                                if (++written >
+                                    1_000
+                                ) {
+                                    throw IOException("write failed: ENOSPC (No space left on device)")
+                                }
                             }
                         }
                 }

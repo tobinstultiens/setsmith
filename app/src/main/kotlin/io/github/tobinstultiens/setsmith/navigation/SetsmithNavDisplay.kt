@@ -12,9 +12,11 @@ import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.feature.body.BodyTrackerViewModels
 import io.github.tobinstultiens.setsmith.feature.body.HiltBodyTrackerViewModels
 import io.github.tobinstultiens.setsmith.feature.body.bodyTrackerEntries
+import io.github.tobinstultiens.setsmith.feature.data.BackupRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
+import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 
 /**
  * Root navigation display: owns the back stack and maps each key to its screen.
@@ -24,7 +26,8 @@ import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
  * chosen key, so back from the training screen returns to the screen the picker was opened from.
  * [bodyTracker] supplies the ViewModels of the body tracker's screens.
  * [training] is the content of the training screen of one exercise on one day.
- * Tests replace [home], [picker], [training] and [bodyTracker] to run the shell without Hilt.
+ * [backup] is the content of the backup and restore screen.
+ * Tests replace [home], [picker], [training], [bodyTracker] and [backup] to run the shell without Hilt.
  */
 @Composable
 fun SetsmithNavDisplay(
@@ -34,6 +37,7 @@ fun SetsmithNavDisplay(
     bodyTracker: BodyTrackerViewModels = HiltBodyTrackerViewModels,
     training: @Composable (key: TrainingKey, onBack: () -> Unit) -> Unit =
         { key, onBack -> TrainingRoute(key = key, onBack = onBack) },
+    backup: @Composable (onBack: () -> Unit) -> Unit = { BackupRoute(onBack = it) },
 ) {
     val backStack = rememberNavBackStack(HomeKey)
     val navigate: (NavKey) -> Unit = { backStack.add(it) }
@@ -60,7 +64,8 @@ fun SetsmithNavDisplay(
                 bodyTrackerEntries(onNavigate = navigate, onBack = back, viewModels = bodyTracker)
                 entry<AnalysisKey> { PlaceholderScreen(stringResource(R.string.destination_analysis), back) }
                 entry<ToolsKey> { PlaceholderScreen(stringResource(R.string.destination_tools), back) }
-                entry<SettingsKey> { PlaceholderScreen(stringResource(R.string.destination_settings), back) }
+                entry<SettingsKey> { SettingsRoute(onNavigate = navigate, onBack = back) }
+                entry<BackupKey> { backup(back) }
             },
     )
 }

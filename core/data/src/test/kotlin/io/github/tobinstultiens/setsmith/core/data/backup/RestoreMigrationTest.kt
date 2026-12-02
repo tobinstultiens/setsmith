@@ -55,11 +55,25 @@ class RestoreMigrationTest {
                 val restored = TestApp()
                 assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
                 val database = restored.database
-                assertEquals(listOf("Legacy Chest"), database.categoryDao().observeAll().first().map { it.name })
+                assertEquals(
+                    listOf("Legacy Chest"),
+                    database
+                        .categoryDao()
+                        .observeAll()
+                        .first()
+                        .map { it.name },
+                )
                 assertEquals("Legacy Bench", database.exerciseDao().getById(7)!!.name)
                 val sets = database.workoutSetDao().observeByDate(day).first()
                 assertEquals(listOf(80.0, 85.0), sets.map { it.weightKg })
-                assertEquals("Old comment", database.workoutCommentDao().observe(day).first()!!.comment)
+                assertEquals(
+                    "Old comment",
+                    database
+                        .workoutCommentDao()
+                        .observe(day)
+                        .first()!!
+                        .comment,
+                )
                 // Room opened the restored file at the app's version without falling back to an empty database.
                 assertEquals(SetsmithDatabase.VERSION, SqliteHeader.userVersion(restored.locations.databaseFile))
                 restored.stop()
@@ -83,9 +97,9 @@ class RestoreMigrationTest {
             )
             connection.execSQL(
                 "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps) VALUES " +
-                    "(7, '${day}', 1, 80, 8), (7, '${day}', 2, 85, 6)",
+                    "(7, '$day', 1, 80, 8), (7, '$day', 2, 85, 6)",
             )
-            connection.execSQL("INSERT INTO workout_comment (date, comment) VALUES ('${day}', 'Old comment')")
+            connection.execSQL("INSERT INTO workout_comment (date, comment) VALUES ('$day', 'Old comment')")
             // Everything into the main file, so the file alone is the whole database.
             connection.execSQL("PRAGMA wal_checkpoint(TRUNCATE)")
         }

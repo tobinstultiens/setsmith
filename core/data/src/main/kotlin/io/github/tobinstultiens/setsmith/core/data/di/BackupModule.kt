@@ -13,7 +13,9 @@ import dagger.hilt.components.SingletonComponent
 import io.github.tobinstultiens.setsmith.core.data.backup.BackupLocations
 import io.github.tobinstultiens.setsmith.core.data.backup.ContentResolverDocuments
 import io.github.tobinstultiens.setsmith.core.data.backup.FileBackupRepository
+import io.github.tobinstultiens.setsmith.core.data.backup.ManifestFactory
 import io.github.tobinstultiens.setsmith.core.data.backup.RestoreInstaller
+import io.github.tobinstultiens.setsmith.core.data.backup.RestoreStager
 import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.applySetsmithConfiguration
 import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
@@ -47,20 +49,31 @@ internal object BackupModule {
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ): BackupRepository {
         val driver = BundledSQLiteDriver()
+        val documents = ContentResolverDocuments(context)
         return FileBackupRepository(
             database = database,
             settings = settings,
             locations = locations,
-            documents = ContentResolverDocuments(context),
-            driver = driver,
-            openDatabase = { file ->
-                Room
-                    .databaseBuilder(context, SetsmithDatabase::class.java, file.absolutePath)
-                    .applySetsmithConfiguration(driver)
-                    .build()
-            },
-            appVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "unknown",
-            clock = clock,
+            documents = documents,
+            stager =
+                RestoreStager(
+                    locations = locations,
+                    documents = documents,
+                    driver = driver,
+                    // The app's own configuration: its migrations, no destructive fallback.
+                    openDatabase = { file ->
+                        Room
+                            .databaseBuilder(context, SetsmithDatabase::class.java, file.absolutePath)
+                            .applySetsmithConfiguration(driver)
+                            .build()
+                    },
+                    ioDispatcher = ioDispatcher,
+                ),
+            manifests =
+                ManifestFactory(
+                    appVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "unknown",
+                    clock = clock,
+                ),
             ioDispatcher = ioDispatcher,
         )
     }

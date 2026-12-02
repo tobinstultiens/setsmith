@@ -4,6 +4,7 @@ import java.io.DataInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Properties
@@ -54,16 +55,22 @@ internal object SqliteHeader {
     private const val HEADER_SIZE = 100
 
     /** The `user_version` (Room's schema version) of the database [file], or null if it is not an SQLite database. */
-    fun userVersion(file: File): Int? {
-        if (!file.isFile || file.length() < HEADER_SIZE) return null
-        val header = ByteArray(HEADER_SIZE)
-        try {
-            DataInputStream(file.inputStream()).use { it.readFully(header) }
-        } catch (_: IOException) {
-            return null
+    fun userVersion(file: File): Int? =
+        readHeader(file)
+            ?.takeIf { it.copyOfRange(0, MAGIC.size).contentEquals(MAGIC) }
+            // Stored big-endian, as ByteBuffer reads by default.
+            ?.let { ByteBuffer.wrap(it).getInt(USER_VERSION_OFFSET) }
+
+    private fun readHeader(file: File): ByteArray? =
+        if (!file.isFile || file.length() < HEADER_SIZE) {
+            null
+        } else {
+            try {
+                ByteArray(HEADER_SIZE).also { header ->
+                    DataInputStream(file.inputStream()).use { it.readFully(header) }
+                }
+            } catch (_: IOException) {
+                null
+            }
         }
-        if (!header.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)) return null
-        return (USER_VERSION_OFFSET until USER_VERSION_OFFSET + Int.SIZE_BYTES)
-            .fold(0) { value, index -> (value shl Byte.SIZE_BITS) or (header[index].toInt() and 0xFF) }
-    }
 }

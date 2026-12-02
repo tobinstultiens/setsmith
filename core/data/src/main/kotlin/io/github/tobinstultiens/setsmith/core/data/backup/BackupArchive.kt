@@ -1,11 +1,13 @@
 package io.github.tobinstultiens.setsmith.core.data.backup
 
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupManifest
+import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.time.Clock
 import java.time.Instant
 import java.time.format.DateTimeParseException
 import java.util.Properties
@@ -69,35 +71,38 @@ internal object BackupArchive {
         }
 
     /** The manifest in [properties], or null if a field is missing or malformed. */
-    fun decodeManifest(properties: Properties): BackupManifest? {
-        val format = properties.getProperty(FORMAT) ?: return null
-        return try {
+    fun decodeManifest(properties: Properties): BackupManifest? =
+        try {
             BackupManifest(
-                format = format,
-                formatVersion = properties.getProperty(FORMAT_VERSION)?.toIntOrNull() ?: return null,
-                schemaVersion = properties.getProperty(SCHEMA_VERSION)?.toIntOrNull() ?: return null,
-                appVersion = properties.getProperty(APP_VERSION) ?: return null,
-                createdAt = Instant.parse(properties.getProperty(CREATED_AT) ?: return null),
+                format = properties.required(FORMAT),
+                formatVersion = properties.required(FORMAT_VERSION).toInt(),
+                schemaVersion = properties.required(SCHEMA_VERSION).toInt(),
+                appVersion = properties.required(APP_VERSION),
+                createdAt = Instant.parse(properties.required(CREATED_AT)),
             )
+        } catch (_: IllegalArgumentException) {
+            // A missing field, or a number that is not one (NumberFormatException).
+            null
         } catch (_: DateTimeParseException) {
             null
         }
-    }
+
+    private fun Properties.required(key: String): String = requireNotNull(getProperty(key)) { "$key is missing" }
 
     /** True if [file] starts like a zip archive. Anything else is certainly not a backup. */
-    fun looksLikeZip(file: File): Boolean {
-        if (file.length() < ZIP_MAGIC.size) return false
-        val start = ByteArray(ZIP_MAGIC.size)
-        file.inputStream().use { input -> if (input.read(start) != start.size) return false }
-        return start.contentEquals(ZIP_MAGIC)
-    }
+    fun looksLikeZip(file: File): Boolean =
+        file.length() >= ZIP_MAGIC.size &&
+            file.inputStream().use { input ->
+                val start = ByteArray(ZIP_MAGIC.size)
+                input.read(start) == start.size && start.contentEquals(ZIP_MAGIC)
+            }
 
     /** The manifest entry's properties, or null if the archive has none or it is too big to be one. */
-    fun readManifestProperties(zip: ZipFile): Properties? {
-        val entry = zip.getEntry(MANIFEST_ENTRY) ?: return null
-        val bytes = zip.getInputStream(entry).use { it.readAtMost(MAX_MANIFEST_BYTES) } ?: return null
-        return Properties().apply { load(bytes.inputStream()) }
-    }
+    fun readManifestProperties(zip: ZipFile): Properties? =
+        zip
+            .getEntry(MANIFEST_ENTRY)
+            ?.let { entry -> zip.getInputStream(entry).use { it.readAtMost(MAX_MANIFEST_BYTES) } }
+            ?.let { bytes -> Properties().apply { load(bytes.inputStream()) } }
 
     /**
      * Writes [entry] to [target], checking the length and CRC recorded in the archive. Throws
@@ -108,41 +113,68 @@ internal object BackupArchive {
         entry: ZipEntry,
         target: File,
     ) {
-        val expectedSize = entry.size
-        val expectedCrc = entry.crc
-        if (expectedSize < 0 || expectedCrc < 0) throw DamagedArchiveException("${entry.name} has no size or CRC")
+        if (entry.size < 0 || entry.crc < 0) throw DamagedArchiveException("${entry.name} has no size or CRC")
         val crc = CRC32()
-        var written = 0L
-        target.outputStream().use { output ->
-            zip.getInputStream(entry).use { input ->
-                val buffer = ByteArray(COPY_BUFFER_BYTES)
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    written += read
-                    // Stop at once if the entry inflates beyond its recorded size (a damaged or hostile file).
-                    if (written > expectedSize) throw DamagedArchiveException("${entry.name} is longer than recorded")
-                    crc.update(buffer, 0, read)
-                    output.write(buffer, 0, read)
-                }
+        val written =
+            target.outputStream().use { output ->
+                val length = zip.getInputStream(entry).use { input -> copyAtMost(input, output, entry.size, crc) }
+                output.fd.sync()
+                length
             }
-            output.fd.sync()
-        }
-        if (written != expectedSize || crc.value != expectedCrc) {
+        if (written != entry.size || crc.value != entry.crc) {
             throw DamagedArchiveException("${entry.name} does not match its recorded size or CRC")
         }
+    }
+
+    /**
+     * Copies [input] to [output] while updating [crc], and returns the length. Stops at once with a
+     * [DamagedArchiveException] if the input is longer than [limit]: a damaged or hostile entry that inflates
+     * beyond its recorded size never fills the storage.
+     */
+    private fun copyAtMost(
+        input: InputStream,
+        output: OutputStream,
+        limit: Long,
+        crc: CRC32,
+    ): Long {
+        val buffer = ByteArray(COPY_BUFFER_BYTES)
+        var total = 0L
+        var read = input.read(buffer)
+        while (read >= 0) {
+            total += read
+            if (total > limit) throw DamagedArchiveException("Entry is longer than recorded")
+            crc.update(buffer, 0, read)
+            output.write(buffer, 0, read)
+            read = input.read(buffer)
+        }
+        return total
     }
 
     private fun InputStream.readAtMost(limit: Int): ByteArray? {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(minOf(limit, COPY_BUFFER_BYTES))
-        while (true) {
-            val read = read(buffer)
-            if (read < 0) return output.toByteArray()
-            if (output.size() + read > limit) return null
+        var read = read(buffer)
+        while (read >= 0 && output.size() + read <= limit) {
             output.write(buffer, 0, read)
+            read = read(buffer)
         }
+        return if (read < 0) output.toByteArray() else null
     }
+}
+
+/** Makes the manifest of a new backup: this app's version and the current time. */
+internal class ManifestFactory(
+    private val appVersion: String,
+    private val clock: Clock,
+) {
+    fun create(schemaVersion: Int): BackupManifest =
+        BackupManifest(
+            format = BackupRules.FORMAT,
+            formatVersion = BackupRules.FORMAT_VERSION,
+            schemaVersion = schemaVersion,
+            appVersion = appVersion,
+            createdAt = clock.instant(),
+        )
 }
 
 /** The archive is a Setsmith backup but its content does not match what it records about itself. */

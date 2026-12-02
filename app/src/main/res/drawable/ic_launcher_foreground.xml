@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plain barbell drawn from rectangles: bar, two inner plates, two outer plates. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M24,51h60v6h-60z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34,36h6v36h-6z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M68,36h6v36h-6z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M26,42h6v24h-6z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M76,42h6v24h-6z" />
+</vector>

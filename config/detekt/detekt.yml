@@ -4,6 +4,12 @@ style:
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
     ignoreAnnotation: true
+    ignoreAnnotated:
+      - "Preview*"
+  UnusedPrivateMember:
+    # Compose previews are only used by Android Studio.
+    ignoreAnnotated:
+      - "Preview*"
   MaxLineLength:
     maxLineLength: 120
     excludeCommentStatements: true

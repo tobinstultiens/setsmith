@@ -34,6 +34,7 @@ fun SetsmithNavDisplay(home: @Composable (onNavigate: (NavKey) -> Unit) -> Unit 
             entryProvider {
                 entry<HomeKey> { home(navigate) }
                 entry<CalendarKey> { PlaceholderScreen(stringResource(R.string.destination_calendar), back) }
+                entry<TrainingKey> { PlaceholderScreen(stringResource(R.string.destination_training), back) }
                 entry<AddExerciseKey> { PlaceholderScreen(stringResource(R.string.destination_add_exercise), back) }
                 entry<RoutinesKey> { PlaceholderScreen(stringResource(R.string.destination_routines), back) }
                 entry<BodyTrackerKey> { PlaceholderScreen(stringResource(R.string.destination_body_tracker), back) }

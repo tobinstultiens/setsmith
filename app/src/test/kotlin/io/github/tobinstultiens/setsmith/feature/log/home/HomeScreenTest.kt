@@ -7,24 +7,45 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import io.github.tobinstultiens.setsmith.core.domain.model.Category
+import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 class HomeScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private val today = LocalDate.of(2026, 12, 2)
+    private val workouts = FakeWorkoutRepository()
+
     private fun setContent() {
-        val viewModel = HomeViewModel(CurrentDate(fixedClock("2026-12-02T12:00:00Z")), FakeSettingsRepository())
+        val viewModel =
+            HomeViewModel(
+                CurrentDate(fixedClock("2026-12-02T12:00:00Z")),
+                FakeSettingsRepository(),
+                workouts,
+                FakeExerciseRepository(
+                    listOf(Exercise(id = 1, name = "Bench Press", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)),
+                ),
+                FakeCategoryRepository(listOf(Category(id = 1, name = "Chest", color = 0xFFD32F2F.toInt()))),
+            )
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(home = { HomeRoute(onNavigate = it, viewModel = viewModel) })
@@ -33,19 +54,52 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `an empty day offers to start a workout, which opens the add exercise placeholder`() {
+        setContent()
+
+        composeRule.onNodeWithText("No workout logged for this day.").assertIsDisplayed()
+        composeRule.onNodeWithText("Start new workout").performClick()
+
+        composeRule.onNodeWithText("Coming soon.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `logged sets are listed, update live, and tapping an exercise opens its training placeholder`() {
+        runBlocking { workouts.addSet(WorkoutSet(exerciseId = 1, date = today, weightKg = 80.0, reps = 8)) }
+        setContent()
+
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
+        composeRule.onNodeWithText("Bench Press").assertIsDisplayed()
+        composeRule.onNodeWithText("Chest").assertIsDisplayed()
+        composeRule.onNodeWithText("80 kg × 8").assertIsDisplayed()
+        composeRule.onNodeWithText("Start new workout").assertDoesNotExist()
+
+        runBlocking { workouts.addSet(WorkoutSet(exerciseId = 1, date = today, weightKg = 82.5, reps = 6)) }
+        composeRule.onNodeWithText("82.5 kg × 6").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Bench Press").performClick()
+        composeRule.onNodeWithText("Training").assertIsDisplayed()
+        composeRule.onNodeWithText("Coming soon.").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("80 kg × 8").performClick()
+        composeRule.onNodeWithText("Training").assertIsDisplayed()
+    }
+
+    @Test
     fun `menu opens a placeholder and back returns to the home screen`() {
         setContent()
-        composeRule.onNodeWithText("Dec 2, 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Routines").performClick()
 
         composeRule.onNodeWithText("Coming soon.").assertIsDisplayed()
-        composeRule.onNodeWithText("Dec 2, 2026").assertDoesNotExist()
+        composeRule.onNodeWithText("Today").assertDoesNotExist()
 
         composeRule.onNodeWithContentDescription("Back").performClick()
 
-        composeRule.onNodeWithText("Dec 2, 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
     }
 
     @Test

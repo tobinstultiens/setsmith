@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_day_today">Today</string>
+    <string name="home_day_yesterday">Yesterday</string>
+    <string name="home_day_tomorrow">Tomorrow</string>
+    <string name="home_empty_title">No workout logged for this day.</string>
+    <string name="home_start_workout">Start new workout</string>
+    <string name="destination_training">Training</string>
+    <string name="unit_kilograms">kg</string>
+    <string name="unit_pounds">lb</string>
+    <string name="unit_metres">m</string>
+    <string name="unit_kilometres">km</string>
+    <string name="unit_miles">mi</string>
+    <string name="unit_feet">ft</string>
+    <string name="unit_reps">reps</string>
+</resources>

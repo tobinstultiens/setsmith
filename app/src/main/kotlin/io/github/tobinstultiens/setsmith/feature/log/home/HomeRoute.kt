@@ -12,6 +12,7 @@ import io.github.tobinstultiens.setsmith.navigation.CalendarKey
 import io.github.tobinstultiens.setsmith.navigation.RoutinesKey
 import io.github.tobinstultiens.setsmith.navigation.SettingsKey
 import io.github.tobinstultiens.setsmith.navigation.ToolsKey
+import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 
 /** Entry point of the home feature: obtains the ViewModel and turns taps into navigation keys. */
 @Composable
@@ -24,6 +25,7 @@ fun HomeRoute(
         state = state,
         onCalendarClick = { onNavigate(CalendarKey) },
         onAddExerciseClick = { onNavigate(AddExerciseKey) },
+        onExerciseClick = { exerciseId -> onNavigate(TrainingKey(exerciseId, state.date.toString())) },
         onMenuItemClick = { item ->
             onNavigate(
                 when (item) {

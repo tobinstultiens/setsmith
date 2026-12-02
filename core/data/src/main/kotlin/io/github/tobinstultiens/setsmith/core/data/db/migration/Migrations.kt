@@ -3,13 +3,15 @@ package io.github.tobinstultiens.setsmith.core.data.db.migration
 import androidx.room3.migration.Migration
 
 /**
- * Every migration of the database, in version order. Version 1 is the first schema, so the
- * list is empty.
+ * Every migration of the database, in version order.
  *
  * A schema change raises the version in `SetsmithDatabase`, commits the new schema JSON from
- * `core/data/schemas`, adds its migration here (one file per step, `Migration1To2.kt`, ...) and a
+ * `core/data/schemas`, adds its migration here (one file per step, see [Migration1To2]) and a
  * test in `SetsmithDatabaseMigrationTest` that migrates real rows from the previous version.
+ * A migration is hand-written SQL frozen at its version: it does not use entities or seed code
+ * that later versions may change. Rows that a new installation gets from the seed and an upgraded
+ * one from a migration are tested to be the same on both paths.
  * The app never falls back to a destructive migration, so a missing migration fails loudly
  * instead of deleting the user's data.
  */
-internal val ALL_MIGRATIONS: List<Migration> = emptyList()
+internal val ALL_MIGRATIONS: List<Migration> = listOf(Migration1To2)

@@ -2,7 +2,9 @@ package io.github.tobinstultiens.setsmith.core.data.db.seed
 
 import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteConnection
+import io.github.tobinstultiens.setsmith.core.data.db.MeasurementStorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
+import io.github.tobinstultiens.setsmith.core.domain.model.BuiltInMeasurement
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.DISTANCE_AND_TIME
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.REPS
@@ -10,6 +12,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.TIME
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.WEIGHT_AND_DISTANCE
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.WEIGHT_AND_REPS
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.WEIGHT_AND_TIME
+import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 
 /**
  * The starter categories and exercises, and the callback that stores them.
@@ -156,9 +159,78 @@ internal object StarterData {
     )
 }
 
-/** Stores [StarterData] when Room creates the database; see [StarterData] for why this runs exactly once. */
+/**
+ * The built-in body tracker measurements, in their starting order.
+ *
+ * They reach every database exactly once, by one of two paths: a new installation gets them from
+ * [SeedCallback] when Room creates the database at the current version, and a database created at
+ * version 1 gets them from `Migration1To2`, which creates the measurement tables. Room runs exactly
+ * one of the two for a given database, inside the transaction that also sets the schema version,
+ * and never again afterwards. Disabling or resetting a measurement keeps its row, so nothing is
+ * ever recreated; the unique `built_in` column would reject a second copy.
+ */
+internal object StarterMeasurements {
+    data class StarterMeasurement(
+        val builtIn: BuiltInMeasurement,
+        val name: String,
+        val unit: MeasurementUnit,
+        val isEnabled: Boolean,
+    )
+
+    val measurements: List<StarterMeasurement> =
+        listOf(
+            StarterMeasurement(BuiltInMeasurement.BODY_WEIGHT, "Body Weight", MeasurementUnit.SYSTEM_WEIGHT, true),
+            StarterMeasurement(BuiltInMeasurement.BODY_FAT, "Body Fat", MeasurementUnit.PERCENT, true),
+            length(BuiltInMeasurement.NECK, "Neck"),
+            length(BuiltInMeasurement.SHOULDERS, "Shoulders"),
+            length(BuiltInMeasurement.CHEST, "Chest"),
+            length(BuiltInMeasurement.UPPER_ARM, "Upper Arm"),
+            length(BuiltInMeasurement.FOREARM, "Forearm"),
+            length(BuiltInMeasurement.WAIST, "Waist"),
+            length(BuiltInMeasurement.HIPS, "Hips"),
+            length(BuiltInMeasurement.THIGH, "Thigh"),
+            length(BuiltInMeasurement.CALF, "Calf"),
+        )
+
+    /** Inserts [measurements] through [connection], at positions 0, 1, 2, ... in list order. */
+    fun insertInto(connection: SQLiteConnection) {
+        val insert =
+            connection.prepare(
+                "INSERT INTO measurement (name, unit, custom_unit, built_in, is_enabled, position) " +
+                    "VALUES (?, ?, '', ?, ?, ?)",
+            )
+        try {
+            measurements.forEachIndexed { position, measurement ->
+                insert.reset()
+                val texts =
+                    listOf(
+                        measurement.name,
+                        MeasurementStorageCodes.of(measurement.unit),
+                        MeasurementStorageCodes.of(measurement.builtIn),
+                    )
+                texts.forEachIndexed { index, text -> insert.bindText(index + 1, text) }
+                insert.bindBoolean(texts.size + 1, measurement.isEnabled)
+                insert.bindLong(texts.size + 2, position.toLong())
+                insert.step()
+            }
+        } finally {
+            insert.close()
+        }
+    }
+
+    private fun length(
+        builtIn: BuiltInMeasurement,
+        name: String,
+    ) = StarterMeasurement(builtIn, name, MeasurementUnit.SYSTEM_LENGTH, isEnabled = false)
+}
+
+/**
+ * Stores [StarterData] and [StarterMeasurements] when Room creates the database; see both for why
+ * this runs exactly once.
+ */
 internal class SeedCallback : RoomDatabase.Callback() {
     override suspend fun onCreate(connection: SQLiteConnection) {
         StarterData.insertInto(connection)
+        StarterMeasurements.insertInto(connection)
     }
 }

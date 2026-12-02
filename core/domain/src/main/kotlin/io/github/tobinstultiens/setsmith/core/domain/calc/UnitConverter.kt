@@ -8,10 +8,16 @@ object UnitConverter {
     private const val METRES_PER_KILOMETRE = 1000.0
     private const val METRES_PER_MILE = 1609.344
     private const val METRES_PER_FOOT = 0.3048
+    private const val CENTIMETRES_PER_INCH = 2.54
 
     fun kilogramsToPounds(kilograms: Double): Double = kilograms * POUNDS_PER_KILOGRAM
 
     fun poundsToKilograms(pounds: Double): Double = pounds / POUNDS_PER_KILOGRAM
+
+    /** Body measurement lengths are stored in centimetres. */
+    fun centimetresToInches(centimetres: Double): Double = centimetres / CENTIMETRES_PER_INCH
+
+    fun inchesToCentimetres(inches: Double): Double = inches * CENTIMETRES_PER_INCH
 
     /** [metres] expressed in [unit]. */
     fun metresTo(

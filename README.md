@@ -6,7 +6,7 @@ The goal is a log that stays out of the way: pick an exercise, enter weight and 
 
 ## Status
 
-Foundation work (M0). The project scaffold is in place: four Gradle modules, Hilt, Navigation 3, the theme and shared components ([docs/style-guide.md](docs/style-guide.md)) and a home screen that lists the selected day's workout (LOG-01) with placeholder destinations. The database (schema version 1, with the starter categories and exercises) is in place; the other screens are still placeholders.
+Foundation work (M0). The project scaffold is in place: four Gradle modules, Hilt, Navigation 3, the theme and shared components ([docs/style-guide.md](docs/style-guide.md)) and a home screen that lists the selected day's workout (LOG-01) with placeholder destinations, and the body tracker (BDY-01). The database is at schema version 2 (version 1 plus the body tracker's measurements and entries), with the starter categories, exercises and built-in measurements; the other screens are still placeholders.
 
 - [docs/requirements.md](docs/requirements.md): every requirement with its acceptance criteria. Each one is a GitHub issue.
 - [docs/architecture.md](docs/architecture.md): modules, layers and where each kind of logic belongs.

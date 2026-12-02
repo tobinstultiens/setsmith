@@ -1,3 +1,5 @@
+import javax.inject.Inject
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.ksp)
@@ -43,6 +45,49 @@ room3 {
     schemaDirectory("$projectDir/schemas")
 }
 
+// The app opens its database with the bundled SQLite driver, whose Android artifact only carries
+// native libraries for Android. Its JVM artifact (same version, same SQLite build and options) carries
+// them for the development machine; this puts the one for the host on the unit tests' library path,
+// so BundledDriverForeignKeyTest can open the database exactly as the app does. Not shipped.
+val bundledSqliteHostNatives: Configuration by configurations.creating {
+    isCanBeConsumed = false
+}
+
+val hostNativesDirectory: String =
+    run {
+        val os = System.getProperty("os.name").lowercase()
+        val arm = System.getProperty("os.arch").let { it == "aarch64" || it == "arm64" }
+        when {
+            os.contains("windows") -> "windows_x64"
+            os.contains("mac") -> "osx_arm64"
+            arm -> "linux_arm64"
+            else -> "linux_x64"
+        }
+    }
+
+interface InjectedArchiveOperations {
+    @get:Inject
+    val archives: ArchiveOperations
+}
+
+val extractBundledSqliteHostNatives =
+    tasks.register<Sync>("extractBundledSqliteHostNatives") {
+        val archives = objects.newInstance<InjectedArchiveOperations>().archives
+        val pattern = "natives/$hostNativesDirectory/*"
+        from(bundledSqliteHostNatives.elements.map { jars -> jars.map { archives.zipTree(it) } }) {
+            include(pattern)
+            eachFile { path = name }
+            includeEmptyDirs = false
+        }
+        into(layout.buildDirectory.dir("bundled-sqlite-host-natives"))
+    }
+
+tasks.withType<Test>().configureEach {
+    val natives = extractBundledSqliteHostNatives.map { it.destinationDir }
+    dependsOn(extractBundledSqliteHostNatives)
+    jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Djava.library.path=${natives.get().absolutePath}") }
+}
+
 dependencies {
     implementation(project(":core:domain"))
 
@@ -63,4 +108,5 @@ dependencies {
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.androidx.room.testing)
     testImplementation(libs.androidx.sqlite.framework)
+    bundledSqliteHostNatives(libs.androidx.sqlite.bundled.jvm) { isTransitive = false }
 }

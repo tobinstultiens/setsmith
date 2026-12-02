@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="body_manage_measurements">Manage measurements</string>
+    <string name="body_none_enabled">No measurements are shown. Turn them on under Manage measurements.</string>
+    <string name="body_no_entries">No entries yet.</string>
+    <string name="body_no_entries_short">No entries</string>
+    <string name="body_value_with_unit">%1$s %2$s</string>
+
+    <string name="body_add_entry">Add entry</string>
+    <string name="body_new_entry">New entry</string>
+    <string name="body_edit_entry">Edit entry</string>
+    <string name="body_value">Value</string>
+    <string name="body_date">Date</string>
+    <string name="body_time">Time</string>
+    <string name="body_comment">Comment</string>
+    <string name="body_save">Save</string>
+    <string name="body_delete">Delete</string>
+    <string name="body_cancel">Cancel</string>
+    <string name="body_ok">OK</string>
+    <string name="body_delete_entry_title">Delete this entry?</string>
+    <string name="body_delete_entry_message">This cannot be undone.</string>
+
+    <string name="body_reset">Reset</string>
+    <string name="body_reset_title">Reset %1$s?</string>
+    <string name="body_reset_message">All entries of %1$s are deleted. This cannot be undone.</string>
+
+    <string name="body_add_measurement">Add measurement</string>
+    <string name="body_measurement_name">Name</string>
+    <string name="body_unit">Unit</string>
+    <string name="body_custom_unit">Custom unit</string>
+    <string name="body_custom_unit_text">Unit name</string>
+    <string name="body_add">Add</string>
+    <string name="body_move_up">Move %1$s up</string>
+    <string name="body_move_down">Move %1$s down</string>
+    <string name="body_show_in_tracker">Show %1$s in the body tracker</string>
+
+    <string name="unit_centimetres">cm</string>
+    <string name="unit_inches">in</string>
+    <string name="unit_percent" formatted="false">%</string>
+</resources>

@@ -59,6 +59,7 @@ data/
 - Repositories map between Room entities and domain models. Entities never leave this module.
 - Repositories store and query. They may filter, sort and sum in SQL; any formula or rule (estimated 1RM, what counts as a record, how a blank routine field is resolved) lives in domain.
 - Blocking work switches to an injected `CoroutineDispatcher`; every public function is main-safe.
+- A schema change raises the version and adds a hand-written migration whose SQL is frozen at that version (it does not reuse entities or seed code). Rows that a new installation gets from the seed and an existing one from the migration are tested to be the same on both paths. There is no destructive fallback. See `db/migration/Migrations.kt`.
 
 ### UI (`:app` and `:core:ui`)
 
@@ -119,7 +120,7 @@ Mapping happens at the boundary: entity to domain model in the repository, domai
 | Layer | How it is tested |
 |---|---|
 | Domain | Plain JUnit, no Android, no Robolectric. Calculations are tested against the fixture dataset. |
-| Data | DAO and repository tests against an in-memory Room database; migration tests with the exported schemas. |
+| Data | DAO and repository tests against an in-memory Room database; migration tests with the exported schemas. These use the framework SQLite driver; `BundledDriverForeignKeyTest` opens the database with the bundled driver the app ships (its host build) to prove seeding and foreign keys on it. |
 | ViewModel | Unit tests with fake repositories, asserting on `uiState.value`. |
 | Screens | One Compose test per screen for its main flow, on the JVM with Robolectric. |
 

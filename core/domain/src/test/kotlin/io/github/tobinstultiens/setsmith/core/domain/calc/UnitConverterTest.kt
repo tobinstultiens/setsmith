@@ -19,6 +19,13 @@ class UnitConverterTest {
     }
 
     @Test
+    fun `centimetres convert to inches and back`() {
+        assertEquals(15.0, UnitConverter.centimetresToInches(38.1), 1e-9)
+        assertEquals(38.1, UnitConverter.inchesToCentimetres(15.0), 1e-9)
+        assertEquals(42.3, UnitConverter.inchesToCentimetres(UnitConverter.centimetresToInches(42.3)), 1e-9)
+    }
+
+    @Test
     fun `metres convert to each distance unit`() {
         assertEquals(1500.0, UnitConverter.metresTo(1500.0, DistanceUnit.METRES), 1e-9)
         assertEquals(1.5, UnitConverter.metresTo(1500.0, DistanceUnit.KILOMETRES), 1e-9)

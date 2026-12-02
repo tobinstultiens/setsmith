@@ -1,0 +1,53 @@
+package io.github.tobinstultiens.setsmith.core.data.db
+
+import androidx.room3.ColumnTypeConverters
+import androidx.room3.Database
+import androidx.room3.RoomDatabase
+import androidx.sqlite.SQLiteDriver
+import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
+import io.github.tobinstultiens.setsmith.core.data.db.entity.CategoryEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
+import io.github.tobinstultiens.setsmith.core.data.db.migration.ALL_MIGRATIONS
+import io.github.tobinstultiens.setsmith.core.data.db.seed.SeedCallback
+
+@Database(
+    entities = [
+        CategoryEntity::class,
+        ExerciseEntity::class,
+        WorkoutSetEntity::class,
+        WorkoutCommentEntity::class,
+    ],
+    version = SetsmithDatabase.VERSION,
+    exportSchema = true,
+)
+@ColumnTypeConverters(Converters::class)
+internal abstract class SetsmithDatabase : RoomDatabase() {
+    abstract fun categoryDao(): CategoryDao
+
+    abstract fun exerciseDao(): ExerciseDao
+
+    abstract fun workoutSetDao(): WorkoutSetDao
+
+    abstract fun workoutCommentDao(): WorkoutCommentDao
+
+    companion object {
+        const val VERSION = 1
+        const val FILE_NAME = "setsmith.db"
+    }
+}
+
+/**
+ * The configuration every [SetsmithDatabase] gets, in the app and in tests alike: the driver,
+ * the migrations and the one-time seed.
+ */
+internal fun RoomDatabase.Builder<SetsmithDatabase>.applySetsmithConfiguration(
+    driver: SQLiteDriver,
+): RoomDatabase.Builder<SetsmithDatabase> =
+    setDriver(driver)
+        .apply { ALL_MIGRATIONS.forEach { addMigrations(it) } }
+        .addCallback(SeedCallback())

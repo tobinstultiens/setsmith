@@ -1,0 +1,46 @@
+package io.github.tobinstultiens.setsmith.core.domain.repository
+
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+
+/** Logged sets and workout comments, both kept per date. All functions are main-safe. */
+interface WorkoutRepository {
+    /**
+     * The sets logged on [date] in workout order: exercises in the order they were first
+     * logged that day, and each exercise's sets by [WorkoutSet.order]. Emits again whenever they change.
+     */
+    fun observeSetsOn(date: LocalDate): Flow<List<WorkoutSet>>
+
+    /** The sets of one exercise logged on [date], ordered by [WorkoutSet.order]; emits again whenever they change. */
+    fun observeSetsOn(
+        date: LocalDate,
+        exerciseId: Long,
+    ): Flow<List<WorkoutSet>>
+
+    /** The set with [id], or null if there is none. */
+    suspend fun getSet(id: Long): WorkoutSet?
+
+    /**
+     * Stores [set] after the sets already logged for its exercise on its date and returns it as
+     * stored. [WorkoutSet.id] and [WorkoutSet.order] of the argument are ignored; the returned set
+     * carries the new id and its order.
+     */
+    suspend fun addSet(set: WorkoutSet): WorkoutSet
+
+    /** Replaces the stored set with the same id. */
+    suspend fun updateSet(set: WorkoutSet)
+
+    /** Deletes the set, including its comment. */
+    suspend fun deleteSet(id: Long)
+
+    /** The comment on the workout of [date], or null; emits again whenever it changes. */
+    fun observeWorkoutComment(date: LocalDate): Flow<WorkoutComment?>
+
+    /** Stores [comment], replacing any comment already kept for its date. */
+    suspend fun saveWorkoutComment(comment: WorkoutComment)
+
+    /** Deletes the comment on the workout of [date], if there is one. */
+    suspend fun deleteWorkoutComment(date: LocalDate)
+}

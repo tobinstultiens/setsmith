@@ -1,0 +1,65 @@
+package io.github.tobinstultiens.setsmith.core.data.db.dao
+
+import androidx.room3.Dao
+import androidx.room3.Insert
+import androidx.room3.Query
+import androidx.room3.Transaction
+import androidx.room3.Update
+import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+
+@Dao
+internal abstract class WorkoutSetDao {
+    /**
+     * The sets of [date] in workout order: exercises in the order they were first logged that day
+     * (lowest set id), then each exercise's sets by their order.
+     */
+    @Query(
+        """
+        SELECT * FROM workout_set
+        WHERE date = :date
+        ORDER BY
+            (SELECT MIN(earliest.id) FROM workout_set AS earliest
+             WHERE earliest.date = workout_set.date AND earliest.exercise_id = workout_set.exercise_id),
+            set_order,
+            id
+        """,
+    )
+    abstract fun observeByDate(date: LocalDate): Flow<List<WorkoutSetEntity>>
+
+    @Query("SELECT * FROM workout_set WHERE date = :date AND exercise_id = :exerciseId ORDER BY set_order, id")
+    abstract fun observeByDateAndExercise(
+        date: LocalDate,
+        exerciseId: Long,
+    ): Flow<List<WorkoutSetEntity>>
+
+    @Query("SELECT * FROM workout_set WHERE id = :id")
+    abstract suspend fun getById(id: Long): WorkoutSetEntity?
+
+    @Query("SELECT MAX(set_order) FROM workout_set WHERE exercise_id = :exerciseId AND date = :date")
+    abstract suspend fun lastOrder(
+        exerciseId: Long,
+        date: LocalDate,
+    ): Int?
+
+    @Insert
+    abstract suspend fun insert(set: WorkoutSetEntity): Long
+
+    /**
+     * Stores [set] after the existing sets of its exercise on its date and returns it as stored.
+     * Reading the last position and inserting happen in one write transaction, so two sets added
+     * at the same time never get the same position.
+     */
+    @Transaction
+    open suspend fun insertAtEnd(set: WorkoutSetEntity): WorkoutSetEntity {
+        val positioned = set.copy(id = 0, order = (lastOrder(set.exerciseId, set.date) ?: 0) + 1)
+        return positioned.copy(id = insert(positioned))
+    }
+
+    @Update
+    abstract suspend fun update(set: WorkoutSetEntity)
+
+    @Query("DELETE FROM workout_set WHERE id = :id")
+    abstract suspend fun deleteById(id: Long)
+}

@@ -1,0 +1,62 @@
+package io.github.tobinstultiens.setsmith.core.data.di
+
+import android.content.Context
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
+import io.github.tobinstultiens.setsmith.core.data.db.applySetsmithConfiguration
+import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomCategoryRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
+import javax.inject.Singleton
+
+/** The Room database, its DAOs, and the Room implementations of the domain repositories. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class DatabaseModule {
+    @Binds
+    abstract fun bindCategoryRepository(repository: RoomCategoryRepository): CategoryRepository
+
+    @Binds
+    abstract fun bindExerciseRepository(repository: RoomExerciseRepository): ExerciseRepository
+
+    @Binds
+    abstract fun bindWorkoutRepository(repository: RoomWorkoutRepository): WorkoutRepository
+
+    companion object {
+        @Provides
+        @Singleton
+        fun provideDatabase(
+            @ApplicationContext context: Context,
+        ): SetsmithDatabase =
+            Room
+                .databaseBuilder(context, SetsmithDatabase::class.java, SetsmithDatabase.FILE_NAME)
+                .applySetsmithConfiguration(BundledSQLiteDriver())
+                .build()
+
+        @Provides
+        fun provideCategoryDao(database: SetsmithDatabase): CategoryDao = database.categoryDao()
+
+        @Provides
+        fun provideExerciseDao(database: SetsmithDatabase): ExerciseDao = database.exerciseDao()
+
+        @Provides
+        fun provideWorkoutSetDao(database: SetsmithDatabase): WorkoutSetDao = database.workoutSetDao()
+
+        @Provides
+        fun provideWorkoutCommentDao(database: SetsmithDatabase): WorkoutCommentDao = database.workoutCommentDao()
+    }
+}

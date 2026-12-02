@@ -13,6 +13,7 @@ import io.github.tobinstultiens.setsmith.feature.body.BodyTrackerViewModels
 import io.github.tobinstultiens.setsmith.feature.body.HiltBodyTrackerViewModels
 import io.github.tobinstultiens.setsmith.feature.body.bodyTrackerEntries
 import io.github.tobinstultiens.setsmith.feature.data.BackupRoute
+import io.github.tobinstultiens.setsmith.feature.data.export.ExportRoute
 import io.github.tobinstultiens.setsmith.feature.exercises.CategoryViewModels
 import io.github.tobinstultiens.setsmith.feature.exercises.HiltCategoryViewModels
 import io.github.tobinstultiens.setsmith.feature.exercises.categoryEntries
@@ -32,7 +33,8 @@ import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
  * [training] is the content of the training screen of one exercise on one day.
  * [backup] is the content of the backup and restore screen.
  * [categories] supplies the ViewModels of category management.
- * Tests replace [home], [picker], [training], [bodyTracker], [backup] and [categories] to run the shell without Hilt.
+ * [export] is the content of the CSV export screen.
+ * Tests replace [home], [picker], [training], [bodyTracker], [backup], [categories] and [export] to run the shell without Hilt.
  */
 @Composable
 fun SetsmithNavDisplay(
@@ -51,6 +53,7 @@ fun SetsmithNavDisplay(
         { key, onBack -> TrainingRoute(key = key, onBack = onBack) },
     backup: @Composable (onBack: () -> Unit) -> Unit = { BackupRoute(onBack = it) },
     categories: CategoryViewModels = HiltCategoryViewModels,
+    export: @Composable (onBack: () -> Unit) -> Unit = { ExportRoute(onBack = it) },
 ) {
     val backStack = rememberNavBackStack(HomeKey)
     val navigate: (NavKey) -> Unit = { backStack.add(it) }
@@ -80,6 +83,7 @@ fun SetsmithNavDisplay(
                 entry<ToolsKey> { PlaceholderScreen(stringResource(R.string.destination_tools), back) }
                 entry<SettingsKey> { SettingsRoute(onNavigate = navigate, onBack = back) }
                 entry<BackupKey> { backup(back) }
+                entry<ExportKey> { export(back) }
             },
     )
 }

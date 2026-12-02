@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="settings_export">Export to CSV</string>
+
+  <string name="export_title">Export to CSV</string>
+
+  <string name="export_section_range">Date range</string>
+  <string name="export_range_hint">Both days are included. Leave a day empty to export everything before or after.</string>
+  <string name="export_range_start">From</string>
+  <string name="export_range_end">To</string>
+  <string name="export_range_any">Any day</string>
+  <string name="export_range_clear">Clear</string>
+  <string name="export_range_invalid">The last day is before the first day. Change the range to export.</string>
+  <string name="export_date_ok">OK</string>
+  <string name="export_date_cancel">Cancel</string>
+
+  <string name="export_section_workouts">Workouts</string>
+  <string name="export_workouts_save">Save workouts to file</string>
+  <string name="export_workouts_save_summary">One row per set, as a CSV file you choose the place for.</string>
+  <string name="export_workouts_share">Share workouts</string>
+  <string name="export_workouts_share_summary">Sends the workouts CSV file to another app.</string>
+
+  <string name="export_section_body">Body tracker</string>
+  <string name="export_body_save">Save body tracker to file</string>
+  <string name="export_body_save_summary">One row per recorded value, as a CSV file you choose the place for.</string>
+  <string name="export_body_share">Share body tracker</string>
+  <string name="export_body_share_summary">Sends the body tracker CSV file to another app.</string>
+
+  <string name="export_share_title">Share CSV file</string>
+
+  <string name="export_working">Exporting…</string>
+  <plurals name="export_message_done">
+    <item quantity="one">Exported %d row.</item>
+    <item quantity="other">Exported %d rows.</item>
+  </plurals>
+  <string name="export_message_empty">Nothing in this range. The file has only the header row.</string>
+  <string name="export_message_failed">The export failed. No file was saved.</string>
+</resources>

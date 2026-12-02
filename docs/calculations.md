@@ -50,3 +50,14 @@ An exercise type records one or two of weight, reps, distance and time. A field 
 ## Pre-filling the input fields
 
 `GetInitialSetValuesUseCase`: when the training screen opens, the fields take the values of the last set the exercise already has on that day; with no sets that day, the first set of the exercise's most recent earlier workout; with no earlier workout, they are empty. After saving, the fields keep the saved values. This holds for every exercise type; the distance unit is pre-filled with the distance (see Distances).
+
+## CSV export
+
+Implemented in `core/domain/.../export` (`Csv`, `ExportFormats`, `WorkoutLayout`, `BodyLayout`, `CsvExportWriter`). The files are UTF-8 without a byte order mark, with a header row, CRLF line ends and RFC 4180 quoting: a field is quoted when it holds a comma, a double quote, a carriage return or a line feed (quotes doubled), and also when it starts or ends with a space or tab. Nothing depends on the device's locale.
+
+- **Workout file**, columns `Date, Exercise, Category, Weight, Weight Unit, Reps, Distance, Distance Unit, Time, Set Type, Comment`: one row per set, by date, then the order of the exercises in that day's workout (as first logged), then set order. Which cells are filled is decided by the exercise type: a value the type does not record is an empty cell (its unit cell too), a recorded zero is `0`. Weight is in the app's unit system (`kg` or `lb`) and rounded like the screens (2 decimals, `UnitConverter.toDisplayWeight`); distance is in the unit the set was entered in (`m`, `km`, `mi`, `ft`) with the same rounding as the screens (`DistanceConversion.toDisplay`); time is `h:mm:ss` with the hours unlimited (`26:05:09`); `Set Type` is the set type's name (`Normal`).
+- **Body tracker file**, columns `Date, Time, Measurement, Value, Unit, Comment`: one row per entry, by date and time, then the order of the measurements in the body tracker. The value is in the unit the body tracker shows (`MeasurementConversion.toShown`, 2 decimals), time is `HH:mm`.
+- Numbers use a decimal point, no thousands separator and no trailing zeros; dates are ISO (`2026-12-02`).
+- **Formulas**: a text cell (exercise, category, measurement name, unit text, comment) that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a single quote in front, so a spreadsheet does not run it. Numeric columns are never changed.
+- **Date range**: optional start and end, both inclusive; no start or no end leaves that side open. A body entry belongs to the day of its date and time. An empty result is still a file with the header row.
+- No byte order mark: Excel for Windows may show non-ASCII text wrongly when it opens the file by double-click; import it as UTF-8 (Data, From Text/CSV) there. LibreOffice, Google Sheets and Numbers read it as UTF-8.

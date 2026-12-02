@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.data.settings
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -126,6 +127,31 @@ class DataStoreSettingsRepositoryTest {
 
             repository.setSkipEmptyDays(false)
             assertEquals(false, repository.skipEmptyDays.first())
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `weight increment defaults per unit system and is stored per unit system`() =
+        runBlocking {
+            val scope = newScope()
+            val repository = DataStoreSettingsRepository(scope.dataStore())
+            assertEquals(2.5, repository.weightIncrement(UnitSystem.METRIC).first(), 0.0)
+            assertEquals(5.0, repository.weightIncrement(UnitSystem.IMPERIAL).first(), 0.0)
+
+            repository.setWeightIncrement(UnitSystem.IMPERIAL, 10.0)
+            assertEquals(10.0, repository.weightIncrement(UnitSystem.IMPERIAL).first(), 0.0)
+            assertEquals(2.5, repository.weightIncrement(UnitSystem.METRIC).first(), 0.0)
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `an unusable stored weight increment falls back to the default`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            store.edit { it[doublePreferencesKey("weight_increment_metric")] = -1.0 }
+
+            assertEquals(2.5, DataStoreSettingsRepository(store).weightIncrement(UnitSystem.METRIC).first(), 0.0)
             scope.coroutineContext[Job]!!.cancelAndJoin()
         }
 

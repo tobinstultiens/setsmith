@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.calc
 
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -40,4 +41,56 @@ class UnitConverterTest {
         }
         assertEquals(5000.0, UnitConverter.toMetres(5.0, DistanceUnit.KILOMETRES), 1e-9)
     }
+
+    @Test
+    fun `a weight entered in pounds shows the same number after storing and reading`() {
+        // The awkward values from the docs, then every pounds value with two decimals from 0 to 1000.
+        for (pounds in listOf(225.0, 132.5, 2.5, 5.0, 45.0, 0.01, 99.99, 1000.0)) {
+            assertEquals(pounds, roundTripPounds(pounds), 0.0)
+        }
+        for (hundredths in 0..100_000) {
+            val pounds = hundredths / 100.0
+            assertEquals("$pounds lb", pounds, roundTripPounds(pounds), 0.0)
+        }
+    }
+
+    @Test
+    fun `a weight entered in kilograms is stored as entered`() {
+        for (kilograms in listOf(100.0, 82.5, 2.5, 0.25, 0.01, 317.75)) {
+            val stored = UnitConverter.toStoredKilograms(kilograms, UnitSystem.METRIC)
+            assertEquals(kilograms, stored, 0.0)
+            assertEquals(kilograms, UnitConverter.toDisplayWeight(stored, UnitSystem.METRIC), 0.0)
+        }
+    }
+
+    @Test
+    fun `pounds are stored as kilograms with four decimals`() {
+        assertEquals(102.0583, UnitConverter.toStoredKilograms(225.0, UnitSystem.IMPERIAL), 0.0)
+        assertEquals(1.1340, UnitConverter.toStoredKilograms(2.5, UnitSystem.IMPERIAL), 0.0)
+    }
+
+    @Test
+    fun `stored kilograms are shown in pounds rounded to two decimals`() {
+        assertEquals(220.46, UnitConverter.toDisplayWeight(100.0, UnitSystem.IMPERIAL), 0.0)
+        assertEquals(0.0, UnitConverter.toDisplayWeight(0.0, UnitSystem.IMPERIAL), 0.0)
+    }
+
+    @Test
+    fun `an edit that leaves the displayed weight alone keeps the stored kilograms bit for bit`() {
+        val stored = 102.058331 // more decimals than the display shows, for example imported data
+        val shown = UnitConverter.toDisplayWeight(stored, UnitSystem.IMPERIAL)
+
+        assertEquals(stored, UnitConverter.storedAfterEdit(stored, shown, UnitSystem.IMPERIAL), 0.0)
+        assertEquals(
+            UnitConverter.toStoredKilograms(230.0, UnitSystem.IMPERIAL),
+            UnitConverter.storedAfterEdit(stored, 230.0, UnitSystem.IMPERIAL),
+            0.0,
+        )
+    }
+
+    private fun roundTripPounds(pounds: Double): Double =
+        UnitConverter.toDisplayWeight(
+            UnitConverter.toStoredKilograms(pounds, UnitSystem.IMPERIAL),
+            UnitSystem.IMPERIAL,
+        )
 }

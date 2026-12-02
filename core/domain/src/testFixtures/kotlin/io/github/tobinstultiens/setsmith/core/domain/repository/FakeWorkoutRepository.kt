@@ -53,6 +53,15 @@ class FakeWorkoutRepository(
         return stored
     }
 
+    override suspend fun getFirstSetOfPreviousWorkout(
+        exerciseId: Long,
+        date: LocalDate,
+    ): WorkoutSet? {
+        val earlier = sets.value.filter { it.exerciseId == exerciseId && it.date < date }
+        val latestDate = earlier.maxOfOrNull { it.date } ?: return null
+        return earlier.filter { it.date == latestDate }.minWithOrNull(compareBy({ it.order }, { it.id }))
+    }
+
     override suspend fun updateSet(set: WorkoutSet) {
         sets.update { all -> all.map { if (it.id == set.id) set else it } }
     }

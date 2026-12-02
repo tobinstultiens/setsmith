@@ -103,6 +103,25 @@ class RoomWorkoutRepositoryTest {
         }
 
     @Test
+    fun firstSetOfPreviousWorkoutIsTheFirstSetOfTheLatestEarlierDay() =
+        runTest(dispatcher) {
+            repository.addSet(WorkoutSet(exerciseId = bench, date = day.minusDays(9), weightKg = 50.0, reps = 10))
+            val first =
+                repository.addSet(
+                    WorkoutSet(exerciseId = bench, date = day.minusDays(3), weightKg = 80.0, reps = 8),
+                )
+            repository.addSet(WorkoutSet(exerciseId = bench, date = day.minusDays(3), weightKg = 90.0, reps = 3))
+            repository.addSet(WorkoutSet(exerciseId = running, date = day.minusDays(1), reps = 1))
+            // Today and later days never count as "previous".
+            repository.addSet(WorkoutSet(exerciseId = bench, date = day, weightKg = 70.0, reps = 5))
+            repository.addSet(WorkoutSet(exerciseId = bench, date = day.plusDays(2), weightKg = 60.0, reps = 5))
+
+            assertEquals(first, repository.getFirstSetOfPreviousWorkout(bench, day))
+            assertNull(repository.getFirstSetOfPreviousWorkout(bench, day.minusDays(9)))
+            assertNull(repository.getFirstSetOfPreviousWorkout(running, day.minusDays(1)))
+        }
+
+    @Test
     fun setsAddedAtTheSameTimeGetDistinctPositions() =
         runTest(dispatcher) {
             val pool = Executors.newFixedThreadPool(4).asCoroutineDispatcher()

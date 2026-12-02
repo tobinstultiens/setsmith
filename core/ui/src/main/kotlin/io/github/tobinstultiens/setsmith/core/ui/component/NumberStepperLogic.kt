@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.ui.component
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.Stepping
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormatSymbols
@@ -71,8 +72,5 @@ object NumberStepperLogic {
     fun step(
         current: Double,
         increment: Double,
-    ): Double {
-        val sum = BigDecimal.valueOf(current).add(BigDecimal.valueOf(increment))
-        return sum.setScale(MAX_DECIMALS, RoundingMode.HALF_UP).max(BigDecimal.ZERO).toDouble()
-    }
+    ): Double = Stepping.step(current, increment)
 }

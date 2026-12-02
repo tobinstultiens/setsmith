@@ -32,6 +32,15 @@ interface WorkoutRepository {
      */
     suspend fun addSet(set: WorkoutSet): WorkoutSet
 
+    /**
+     * The first set (lowest [WorkoutSet.order]) of the most recent workout of [exerciseId] on a date
+     * before [date], or null if the exercise was never logged before that date.
+     */
+    suspend fun getFirstSetOfPreviousWorkout(
+        exerciseId: Long,
+        date: LocalDate,
+    ): WorkoutSet?
+
     /** Replaces the stored set with the same id. */
     suspend fun updateSet(set: WorkoutSet)
 

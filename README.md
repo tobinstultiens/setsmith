@@ -26,6 +26,12 @@ Gradle and the Kotlin toolchain are pinned to JDK 17 (`gradle/gradle-daemon-jvm.
 | Fix ktlint formatting | `./gradlew ktlintFormat` |
 | Install on a connected device or running emulator | `./gradlew installDebug` |
 
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`: `assembleDebug`, `test` (including the Robolectric Compose tests), Android lint, ktlint and detekt. It fails if any of them fails. The debug APK (`debug-apk`) and the test and lint reports (`reports`) are uploaded as workflow artifacts. Gradle is cached between runs.
+
+Rule: only pull requests whose `check` run is green are merged.
+
 ### Emulators
 
 Two AVDs (in the default AVD directory, `~/.android/avd`) for checking the app by hand (and for screenshots) are set up on the development machine: `setsmith_api26` (Android 8.0, the minimum SDK) and `setsmith_current` (Android 17, API 37, the target SDK). Both use Google APIs x86_64 images. Start one headless on its own port, then install:

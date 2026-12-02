@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +43,7 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
  * The exercise picker: the category list with a search field, the exercises of one category, or the search
- * results across all categories.
+ * results across all categories. The category list offers "Edit categories", which opens category management.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,6 +53,7 @@ fun ExercisePickerScreen(
     onQueryChange: (String) -> Unit,
     onCategoryClick: (categoryId: Long) -> Unit,
     onExerciseClick: (exerciseId: Long) -> Unit,
+    onEditCategoriesClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -62,6 +64,13 @@ fun ExercisePickerScreen(
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    if (state.mode == PickerMode.CATEGORIES) {
+                        TextButton(onClick = onEditCategoriesClick) {
+                            Text(stringResource(R.string.picker_edit_categories))
+                        }
                     }
                 },
             )
@@ -226,6 +235,7 @@ private fun ExercisePickerCategoriesPreview() {
             onQueryChange = {},
             onCategoryClick = {},
             onExerciseClick = {},
+            onEditCategoriesClick = {},
         )
     }
 }
@@ -246,6 +256,7 @@ private fun ExercisePickerResultsPreview() {
             onQueryChange = {},
             onCategoryClick = {},
             onExerciseClick = {},
+            onEditCategoriesClick = {},
         )
     }
 }

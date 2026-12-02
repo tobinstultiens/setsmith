@@ -17,6 +17,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.measurement
 import io.github.tobinstultiens.setsmith.core.data.db.morning
 import io.github.tobinstultiens.setsmith.core.data.db.set
 import io.github.tobinstultiens.setsmith.core.data.settings.DataStoreSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
@@ -103,11 +104,20 @@ internal class TestApp(
 
     /** Adds workouts and comments, changes the starter data and stores a value for every setting. */
     suspend fun populate() {
-        val mobility = database.categoryDao().insert(category("Mobility"))
+        val mobility = database.categoryDao().insertAtEnd(category("Mobility"))
         val stretch = database.exerciseDao().insert(exercise(mobility, "Couch Stretch"))
         val existing = database.exerciseDao().getById(1)!!
         database.exerciseDao().update(existing.copy(name = "Renamed starter exercise"))
         database.categoryDao().deleteById(2)
+        // Category management (schema version 3): a hand-made order of the categories.
+        database.categoryDao().reorder(
+            database
+                .categoryDao()
+                .observeAll()
+                .first()
+                .map { it.id }
+                .reversed(),
+        )
         for (offset in 0L until 30L) {
             database.workoutSetDao().insertAtEnd(set(stretch, date = day.plusDays(offset), weightKg = 40.0 + offset))
             database.workoutSetDao().insertAtEnd(set(1, date = day.plusDays(offset), weightKg = 82.5, reps = 5))
@@ -143,6 +153,7 @@ internal class TestApp(
         settings.setThemeMode(ThemeMode.DARK)
         settings.setUnitSystem(UnitSystem.IMPERIAL)
         settings.setSkipEmptyDays(true)
+        settings.setCategoryOrder(CategoryOrder.MANUAL)
         settings.setWeightIncrement(UnitSystem.METRIC, 1.25)
         settings.setWeightIncrement(UnitSystem.IMPERIAL, 3.0)
         settings.setHomeDisplayOptions(

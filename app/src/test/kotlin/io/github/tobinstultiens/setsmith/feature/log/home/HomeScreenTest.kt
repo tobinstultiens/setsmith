@@ -22,6 +22,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepos
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
@@ -62,16 +63,22 @@ class HomeScreenTest {
                 exercises,
                 categories,
             )
-        val pickerViewModel = ExercisePickerViewModel(SavedStateHandle(), categories, exercises)
+        val pickerViewModel =
+            ExercisePickerViewModel(
+                SavedStateHandle(),
+                ObserveCategoriesInOrderUseCase(categories, FakeSettingsRepository()),
+                exercises,
+            )
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(
                     home = { HomeRoute(onNavigate = it, viewModel = viewModel) },
-                    picker = { key, onChoose, onBack ->
+                    picker = { key, onChoose, onBack, onNavigate ->
                         pickerDate = key.date
                         ExercisePickerRoute(
                             date = key.date,
                             onExerciseChosen = onChoose,
+                            onNavigate = onNavigate,
                             onBack = onBack,
                             viewModel = pickerViewModel,
                         )

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
@@ -164,5 +165,34 @@ class DataStoreSettingsRepositoryTest {
 
             assertEquals(ThemeMode.SYSTEM, DataStoreSettingsRepository(store).themeMode.first())
             scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `categories are ordered alphabetically by default and each choice is stored`() =
+        runBlocking {
+            val scope = newScope()
+            val repository = DataStoreSettingsRepository(scope.dataStore())
+            assertEquals(CategoryOrder.ALPHABETICAL, repository.categoryOrder.first())
+
+            for (order in CategoryOrder.entries) {
+                repository.setCategoryOrder(order)
+                assertEquals(order, repository.categoryOrder.first())
+            }
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `the category order survives reopening and an unknown stored value falls back to alphabetical`() =
+        runBlocking {
+            val firstScope = newScope()
+            DataStoreSettingsRepository(firstScope.dataStore()).setCategoryOrder(CategoryOrder.MANUAL)
+            firstScope.coroutineContext[Job]!!.cancelAndJoin()
+
+            val secondScope = newScope()
+            val store = secondScope.dataStore()
+            assertEquals(CategoryOrder.MANUAL, DataStoreSettingsRepository(store).categoryOrder.first())
+            store.edit { it[stringPreferencesKey("category_order")] = "BY_COLOUR" }
+            assertEquals(CategoryOrder.ALPHABETICAL, DataStoreSettingsRepository(store).categoryOrder.first())
+            secondScope.coroutineContext[Job]!!.cancelAndJoin()
         }
 }

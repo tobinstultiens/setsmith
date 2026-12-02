@@ -175,9 +175,158 @@ class SetsmithDatabaseMigrationTest {
             }
         }
 
+    @Test
+    fun version2WithStarterUserAndBodyTrackerDataMigratesTo3AndKeepsEveryRow() =
+        runTest {
+            val (before, shownOrder) =
+                helper.createDatabase(2).use { connection ->
+                    connection.fillLikeAVersion2Installation()
+                    dataTables.associateWith { connection.dump(it) } to connection.idsInVersion2DisplayOrder()
+                }
+
+            helper.runMigrationsAndValidate(3, ALL_MIGRATIONS).use { connection ->
+                assertEquals(dataTables, connection.tableNames())
+                (dataTables - "category").forEach { table ->
+                    assertEquals(table, before.getValue(table), connection.dump(table))
+                }
+                val categories = connection.dump("category")
+                // Every category keeps id, name and colour; the new last column is its position.
+                assertEquals(before.getValue("category"), categories.map { it.dropLast(1) })
+                assertEquals(
+                    "positions are 0..n-1",
+                    categories.indices.map { it.toString() },
+                    categories.map { it.last() }.sortedBy { it.toInt() },
+                )
+                assertEquals(shownOrder, connection.idsByPosition())
+                assertEquals(
+                    listOf(
+                        "Abs",
+                        "arms",
+                        "Back",
+                        "Biceps",
+                        "Cardio",
+                        "Chest",
+                        "Legs",
+                        "Mobility",
+                        "Shoulders",
+                        "Triceps",
+                    ),
+                    connection.namesByPosition(),
+                )
+                assertEquals(10, connection.count("workout_set"))
+                assertEquals(3, connection.count("measurement_entry"))
+            }
+        }
+
+    @Test
+    fun categoriesWithTheSameNameIgnoringCaseKeepTheirIdOrder() =
+        runTest {
+            helper.createDatabase(2).use { connection ->
+                listOf("chest", "Back", "CHEST", "back").forEach { name ->
+                    connection.execSQL("INSERT INTO category (name, color) VALUES ('$name', 0)")
+                }
+            }
+
+            helper.runMigrationsAndValidate(3, ALL_MIGRATIONS).use { connection ->
+                assertEquals(listOf("Back", "back", "chest", "CHEST"), connection.namesByPosition())
+            }
+        }
+
+    @Test
+    fun aFreshInstallAndAnInstallUpgradedFromVersion2HaveTheSameCategoriesAndSchema() =
+        runTest {
+            helper.createDatabase(2).use { it.insertStarterDataAsVersion1Did() }
+            val upgraded = fileDatabase(databaseName)
+            val fresh = fileDatabase("fresh-install.db")
+            try {
+                val upgradedCategories = upgraded.categoryDao().observeAll().first()
+                val freshCategories = fresh.categoryDao().observeAll().first()
+
+                assertEquals(freshCategories, upgradedCategories)
+                assertEquals(
+                    StarterData.categories.map { it.name },
+                    upgradedCategories.sortedBy { it.position }.map { it.name },
+                )
+                assertEquals(fresh.schema(), upgraded.schema())
+            } finally {
+                upgraded.close()
+                fresh.close()
+            }
+        }
+
+    /**
+     * What a version 2 installation holds: the starter data, a user's own categories (one in lower case, to
+     * check the order ignores case), exercises, sets and a comment, and body tracker measurements with entries.
+     */
+    private fun SQLiteConnection.fillLikeAVersion2Installation() {
+        fillLikeAVersion1Installation()
+        execSQL("INSERT INTO category (name, color) VALUES ('arms', -1)")
+        execSQL(
+            "INSERT INTO exercise (name, category_id, type) " +
+                "SELECT 'Wrist Curl', MAX(id), 'WEIGHT_AND_REPS' FROM category",
+        )
+        execSQL(
+            "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps) " +
+                "SELECT id, '2026-01-17', 1, 12.5, 15 FROM exercise WHERE name = 'Wrist Curl'",
+        )
+        execSQL(
+            "INSERT INTO measurement (name, unit, custom_unit, built_in, is_enabled, position) VALUES " +
+                "('Body Weight', 'weight', '', 'BODY_WEIGHT', 1, 0), ('Body Fat', '%', '', 'BODY_FAT', 1, 1), " +
+                "('Resting pulse', 'custom', 'bpm', NULL, 1, 2)",
+        )
+        execSQL(
+            "INSERT INTO measurement_entry (measurement_id, date_time, value, comment) VALUES " +
+                "(1, '2026-01-15T07:30', 81.5, 'morning'), (1, '2026-01-16T07:30', 81.2, ''), " +
+                "(3, '2026-01-16T07:31', 52, '')",
+        )
+    }
+
+    /** The category ids in the order versions 1 and 2 listed them. */
+    private fun SQLiteConnection.idsInVersion2DisplayOrder(): List<Long> =
+        prepare("SELECT id FROM category ORDER BY name COLLATE NOCASE, id").use { statement ->
+            buildList { while (statement.step()) add(statement.getLong(0)) }
+        }
+
+    private fun SQLiteConnection.idsByPosition(): List<Long> =
+        prepare("SELECT id FROM category ORDER BY position").use { statement ->
+            buildList { while (statement.step()) add(statement.getLong(0)) }
+        }
+
+    private fun SQLiteConnection.namesByPosition(): List<String> =
+        prepare("SELECT name FROM category ORDER BY position").use { statement ->
+            buildList { while (statement.step()) add(statement.getText(0)) }
+        }
+
+    /**
+     * The starter categories and exercises with the SQL versions 1 and 2 seeded them with (categories had no
+     * position yet). The rows come from today's [StarterData] definition, which has not changed since.
+     */
+    private fun SQLiteConnection.insertStarterDataAsVersion1Did() {
+        val insertCategory = prepare("INSERT INTO category (name, color) VALUES (?, ?)")
+        val insertExercise =
+            prepare("INSERT INTO exercise (category_id, name, type) SELECT MAX(id), ?, ? FROM category")
+        try {
+            StarterData.categories.forEach { category ->
+                insertCategory.reset()
+                insertCategory.bindText(1, category.name)
+                insertCategory.bindLong(2, category.color.toLong())
+                insertCategory.step()
+                category.exercises.forEach { exercise ->
+                    insertExercise.reset()
+                    insertExercise.bindText(1, exercise.name)
+                    insertExercise.bindText(2, StorageCodes.of(exercise.type))
+                    insertExercise.step()
+                }
+            }
+        } finally {
+            insertCategory.close()
+            insertExercise.close()
+        }
+    }
+
     /** Starter data as version 1 seeded it, plus a user's own category, sets and comment. */
     private fun SQLiteConnection.fillLikeAVersion1Installation() {
-        StarterData.insertInto(this)
+        insertStarterDataAsVersion1Did()
         execSQL("INSERT INTO category (name, color) VALUES ('Mobility', -16777216)")
         execSQL("INSERT INTO exercise (name, category_id, type) SELECT 'Hip Opener', MAX(id), 'TIME' FROM category")
         for (order in 1..8) {
@@ -214,25 +363,5 @@ class SetsmithDatabaseMigrationTest {
                 "AND name NOT IN ('room_master_table', 'android_metadata') ORDER BY name",
         ).use { statement ->
             buildList { while (statement.step()) add(statement.getText(0)) }
-        }
-
-    /** Every row of [table] ordered by its first column, each column as text (NULL as "null"). */
-    private fun SQLiteConnection.dump(table: String): List<List<String>> =
-        prepare("SELECT * FROM $table ORDER BY 1").use { statement ->
-            buildList {
-                while (statement.step()) {
-                    add(
-                        (0 until statement.getColumnCount()).map {
-                            if (statement.isNull(it)) "null" else statement.getText(it)
-                        },
-                    )
-                }
-            }
-        }
-
-    private fun SQLiteConnection.count(table: String): Int =
-        prepare("SELECT COUNT(*) FROM $table").use { statement ->
-            statement.step()
-            statement.getLong(0).toInt()
         }
 }

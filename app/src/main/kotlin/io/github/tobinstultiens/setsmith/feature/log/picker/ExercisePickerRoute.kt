@@ -6,16 +6,19 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import io.github.tobinstultiens.setsmith.navigation.ManageCategoriesKey
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 
 /**
  * Entry point of the exercise picker: obtains the ViewModel and turns the choice of an exercise into the
  * training key for [date]. Back steps up inside the picker first and leaves it from the category list.
+ * [onNavigate] opens category management on top of the picker.
  */
 @Composable
 fun ExercisePickerRoute(
     date: String,
     onExerciseChosen: (NavKey) -> Unit,
+    onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
     viewModel: ExercisePickerViewModel = hiltViewModel(),
 ) {
@@ -27,5 +30,6 @@ fun ExercisePickerRoute(
         onQueryChange = viewModel::onQueryChange,
         onCategoryClick = viewModel::onCategoryClick,
         onExerciseClick = { exerciseId -> onExerciseChosen(TrainingKey(exerciseId, date)) },
+        onEditCategoriesClick = { onNavigate(ManageCategoriesKey) },
     )
 }

@@ -10,9 +10,9 @@ import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 
-internal fun CategoryEntity.toDomain() = Category(id = id, name = name, color = color)
+internal fun CategoryEntity.toDomain() = Category(id = id, name = name, color = color, position = position)
 
-internal fun Category.toEntity() = CategoryEntity(id = id, name = name, color = color)
+internal fun Category.toEntity() = CategoryEntity(id = id, name = name, color = color, position = position)
 
 internal fun ExerciseEntity.toDomain() =
     Exercise(id = id, name = name, categoryId = categoryId, type = StorageCodes.exerciseType(type))

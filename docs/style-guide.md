@@ -6,7 +6,7 @@ How the app looks. The feel is simple, flat and dense, like a paper training log
 
 - **Flat lists.** Rows sit on the background, separated by a thin divider (`outlineVariant`). No cards, no shadows, no elevation, no tonal surfaces that change colour with elevation.
 - **One accent colour.** Teal marks what is interactive or important (section headers, the active field underline, personal records, selected rows). Everything else is neutral. The only other colours are the exercise category colours (chosen by the user) and the error colour.
-- **No decorative imagery.** No illustrations, photos, gradients or background patterns. Icons only where a word would not fit, and only the few in `SetsmithIcons`.
+- **No decorative imagery.** No illustrations, photos, gradients or background patterns. Icons only where a word would not fit, and only the few in `SetsmithIcons` (add, remove, more, calendar, chevrons, back, and the drag handle of rows that can be reordered).
 - **No animation beyond platform defaults.** Do not add custom transitions or animated values. Navigation, menus and dialogs animate the way Material 3 and Navigation 3 do by default.
 - **Fixed colours.** No dynamic (wallpaper) colours: the app looks the same on every device.
 - **Dense, but touchable.** Rows are compact; everything that can be tapped is at least 48 dp in both directions.
@@ -33,6 +33,28 @@ How the app looks. The feel is simple, flat and dense, like a paper training log
 Contrast ratios (WCAG, text needs 4.5:1): accent on background 6.6 (light) and 7.5 (dark); text 16.6 and 14.6; secondary text 8.1 and 9.7; accent on selected row 5.3 and 4.9; `onPrimary` on accent 6.6 and 7.0.
 
 Colour is never the only carrier of meaning: a category colour is shown next to the category name, a record carries the text "PR".
+
+### Category colours
+
+A category's colour is picked from this fixed palette; there is no free colour picker. It is `CategoryRules.palette` in `:core:domain` (the rule that a chosen colour must come from it lives there too), offered in this order. The first column of names is what TalkBack reads for each swatch. The starter categories keep the colours they were seeded with, which are the eight marked below. A category that has a colour from outside the palette (stored before the palette existed) keeps it until the user picks another; the editor offers it first as "Current colour".
+
+| Name | Colour | Starter category | Contrast on light background (`#FFFFFF`) | Contrast on dark background (`#121515`) |
+|---|---|---|---|---|
+| Red | `#E53935` | Chest | 4.2 | 4.3 |
+| Pink | `#D81B60` | | 4.9 | 3.7 |
+| Purple | `#8E24AA` | Biceps | 7.0 | 2.6 |
+| Indigo | `#5C6BC0` | | 4.9 | 3.8 |
+| Blue | `#1E88E5` | Back | 3.7 | 5.0 |
+| Cyan | `#00ACC1` | Triceps | 2.7 | 6.7 |
+| Green | `#43A047` | Cardio | 3.3 | 5.6 |
+| Olive | `#827717` | | 4.6 | 4.0 |
+| Amber | `#F9A825` | Abs | 2.0 | 9.3 |
+| Orange | `#FB8C00` | Shoulders | 2.4 | 7.7 |
+| Deep orange | `#F4511E` | | 3.5 | 5.3 |
+| Brown | `#6D4C41` | Legs | 7.6 | 2.4 |
+| Blue grey | `#546E7A` | | 5.4 | 3.4 |
+
+The five colours added to the starter ones were chosen to reach at least 3:1 (the WCAG ratio for graphics) on both backgrounds and to stay apart from each other and from the teal accent. The starter colours are kept as they were, so four of them fall below 3:1 on one of the two backgrounds (lowest: amber on white, 2.0). The marker is decoration next to the category's name, never the only way to tell categories apart, so this does not hide information.
 
 ### Type scale
 
@@ -70,5 +92,6 @@ Every component has `@PreviewLightDark` previews in its file, so Android Studio 
 ## Accessibility
 
 - Touch targets are at least 48 dp (`Spacing.MinTouchTarget`). Material icon buttons are drawn 40 dp and extend their touch area to 48 dp; the home screen test checks the touch bounds.
+- Rows that can be dragged into another order also offer "Move up" and "Move down" as TalkBack actions, since dragging needs a finger; the drag handle itself is not announced.
 - Every icon button has a content description; text fields are named by their label. Rows that combine several texts (`SetRow`) are read out as one item. Decorative shapes (`CategoryMarker`) are not announced.
 - Text and the accent colour meet the contrast ratios above in both themes.

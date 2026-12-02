@@ -1,0 +1,243 @@
+package io.github.tobinstultiens.setsmith.feature.exercises
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
+import io.github.tobinstultiens.setsmith.core.domain.model.Category
+import io.github.tobinstultiens.setsmith.core.domain.model.CategoryContents
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
+import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
+import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveCategoryUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SetCategoryOrderUseCase
+import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
+import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
+import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
+import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
+import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
+import io.github.tobinstultiens.setsmith.navigation.CategoryEditorKey
+import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
+import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class ManageCategoriesScreenTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val categories =
+        FakeCategoryRepository(
+            listOf(
+                Category(id = 1, name = "Chest", color = CategoryRules.palette[0], position = 0),
+                Category(id = 2, name = "Legs", color = CategoryRules.palette[11], position = 1),
+            ),
+        )
+    private val exercises = FakeExerciseRepository()
+    private val settings = FakeSettingsRepository()
+    private val orderedCategories = ObserveCategoriesInOrderUseCase(categories, settings)
+
+    /** Category management's real entries, with ViewModels built from fakes instead of Hilt. */
+    private val fakeViewModels =
+        object : CategoryViewModels {
+            @Composable
+            override fun manage() =
+                viewModel {
+                    ManageCategoriesViewModel(
+                        orderedCategories,
+                        categories,
+                        SetCategoryOrderUseCase(categories, settings),
+                    )
+                }
+
+            @Composable
+            override fun editor(key: CategoryEditorKey) =
+                viewModel(key = key.toString()) {
+                    CategoryEditorViewModel(key, categories, SaveCategoryUseCase(categories), createSavedStateHandle())
+                }
+        }
+
+    /** The app's navigation from the home screen, with the real picker and category management on fakes. */
+    private fun openPicker() {
+        val home =
+            HomeViewModel(
+                SavedStateHandle(),
+                CurrentDate(fixedClock("2026-12-02T12:00:00Z")),
+                settings,
+                FakeWorkoutRepository(),
+                exercises,
+                categories,
+            )
+        val picker = ExercisePickerViewModel(SavedStateHandle(), orderedCategories, exercises)
+        composeRule.setContent {
+            SetsmithTheme {
+                SetsmithNavDisplay(
+                    home = { HomeRoute(onNavigate = it, viewModel = home) },
+                    picker = { key, onChoose, onBack, onNavigate ->
+                        ExercisePickerRoute(
+                            date = key.date,
+                            onExerciseChosen = onChoose,
+                            onNavigate = onNavigate,
+                            onBack = onBack,
+                            viewModel = picker,
+                        )
+                    },
+                    // The real training screen needs Hilt; these tests never open it.
+                    training = { _, onBack -> PlaceholderScreen("Training", onBack) },
+                    categories = fakeViewModels,
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription("Add exercise").performClick()
+        composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
+    }
+
+    private fun nameField() = composeRule.onNode(hasSetTextAction() and hasText("Name"))
+
+    @Test
+    fun `create a category from the picker, see it there, rename it and delete it after confirming the counts`() {
+        openPicker()
+        composeRule.onNodeWithText("Edit categories").performClick()
+        composeRule.onNodeWithText("Categories").assertIsDisplayed()
+        composeRule.onNodeWithText("Chest").assertIsDisplayed()
+
+        // Create: a taken name is refused inline, then a new one with a chosen colour is saved.
+        composeRule.onNodeWithContentDescription("Add category").performClick()
+        composeRule.onNodeWithText("New category").assertIsDisplayed()
+        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+        nameField().performTextInput("legs")
+        composeRule.onNodeWithText("A category with this name already exists.").assertIsDisplayed()
+        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+        nameField().performTextReplacement(" Mobility ")
+        composeRule.onNodeWithText("A category with this name already exists.").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Blue").performClick()
+        composeRule.onNodeWithText("Save").performClick()
+
+        composeRule.onNodeWithText("Mobility").assertIsDisplayed()
+        val created = runBlocking { categories.observeCategories().first().single { it.name == "Mobility" } }
+        assertEquals(CategoryRules.palette[4], created.color)
+
+        // The picker lists it.
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
+        composeRule.onNodeWithText("Mobility").assertIsDisplayed()
+
+        // Rename.
+        composeRule.onNodeWithText("Edit categories").performClick()
+        composeRule.onNodeWithText("Mobility").performClick()
+        composeRule.onNodeWithText("Edit category").assertIsDisplayed()
+        nameField().performTextReplacement("Stretching")
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText("Stretching").assertIsDisplayed()
+        composeRule.onNodeWithText("Mobility").assertDoesNotExist()
+
+        // Delete: the confirmation states what goes with it; cancel keeps it, confirm removes it.
+        categories.setContents(created.id, CategoryContents(exerciseCount = 2, setCount = 7))
+        composeRule.onNodeWithText("Stretching").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithText("Delete Stretching?").assertIsDisplayed()
+        composeRule
+            .onNodeWithText("2 exercises and 7 logged sets are deleted with it. This cannot be undone.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithText("Delete Stretching?").assertDoesNotExist()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
+
+        composeRule.onNodeWithText("Categories").assertIsDisplayed()
+        composeRule.onNodeWithText("Stretching").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
+        composeRule.onNodeWithText("Chest").assertIsDisplayed()
+        composeRule.onNodeWithText("Stretching").assertDoesNotExist()
+        assertEquals(listOf("Chest", "Legs"), runBlocking { categories.observeCategories().first().map { it.name } })
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `switching to custom order and dragging a category reorders the picker`() {
+        runBlocking { categories.addCategory(Category(name = "Abs", color = CategoryRules.palette[8])) }
+        openPicker()
+        composeRule.onNodeWithText("Edit categories").performClick()
+        composeRule.onNodeWithText("Custom (drag to reorder)").performClick()
+        assertEquals(CategoryOrder.MANUAL, runBlocking { settings.categoryOrder.first() })
+
+        // Abs is first (the alphabetical order shown); drag it below Chest and Legs.
+        composeRule.onNodeWithTag(dragHandleTag(3), useUnmergedTree = true).performTouchInput {
+            down(center)
+            repeat(25) { moveBy(Offset(0f, 10f)) }
+            up()
+        }
+        composeRule.waitForIdle()
+        assertEquals(
+            listOf("Chest", "Legs", "Abs"),
+            runBlocking { orderedCategories().first().categories.map { it.name } },
+        )
+
+        // TalkBack users move a row with its custom action.
+        composeRule.onNodeWithText("Abs").performCustomAccessibilityActionWithLabel("Move Abs up")
+        composeRule.waitForIdle()
+        assertEquals(
+            listOf("Chest", "Abs", "Legs"),
+            runBlocking { orderedCategories().first().categories.map { it.name } },
+        )
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
+        val shown =
+            composeRule
+                .onNodeWithText("Abs")
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        val chestTop =
+            composeRule
+                .onNodeWithText("Chest")
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        val legsTop =
+            composeRule
+                .onNodeWithText("Legs")
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        assertEquals(
+            "the picker lists Chest, Abs, Legs",
+            listOf(chestTop, shown, legsTop),
+            listOf(chestTop, shown, legsTop).sorted(),
+        )
+    }
+
+    @Test
+    fun `every palette colour has a name for TalkBack`() {
+        assertEquals(CategoryRules.palette.size, paletteColorNames.size)
+        assertEquals(paletteColorNames.size, paletteColorNames.toSet().size)
+    }
+}

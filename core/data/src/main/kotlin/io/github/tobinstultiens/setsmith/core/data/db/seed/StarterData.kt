@@ -119,20 +119,32 @@ internal object StarterData {
         )
 
     /**
+     * The manual-order position of each of [categories], by list index: their alphabetical order, ignoring
+     * case, with list order (that is id order) between equal names. This is the order the categories were
+     * shown in before they could be ordered by hand, and the one `Migration2To3` gives an upgraded database.
+     */
+    val positions: List<Int> =
+        categories
+            .indices
+            .sortedWith(compareBy<Int, String>(String.CASE_INSENSITIVE_ORDER) { categories[it].name }.thenBy { it })
+            .let { sorted -> categories.indices.map { sorted.indexOf(it) } }
+
+    /**
      * Inserts all starter data through [connection]. Runs in Room's creation transaction on empty
      * tables, so the category with the highest id is always the one inserted just before its exercises.
      */
     fun insertInto(connection: SQLiteConnection) {
-        val insertCategory = connection.prepare("INSERT INTO category (name, color) VALUES (?, ?)")
+        val insertCategory = connection.prepare("INSERT INTO category (name, color, position) VALUES (?, ?, ?)")
         val insertExercise =
             connection.prepare(
                 "INSERT INTO exercise (category_id, name, type) SELECT MAX(id), ?, ? FROM category",
             )
         try {
-            categories.forEach { category ->
+            categories.forEachIndexed { index, category ->
                 insertCategory.reset()
                 insertCategory.bindText(1, category.name)
                 insertCategory.bindLong(2, category.color.toLong())
+                insertCategory.bindLong(index = 3, value = positions[index].toLong())
                 insertCategory.step()
 
                 category.exercises.forEach { exercise ->

@@ -12,6 +12,7 @@ import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
@@ -44,8 +45,9 @@ class HistoryScreenTest {
     private val earlier = LocalDate.of(2026, 11, 28)
     private val bench = Exercise(id = 1, name = "Bench Press", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)
     private val running = Exercise(id = 2, name = "Running", categoryId = 2, type = ExerciseType.DISTANCE_AND_TIME)
+    private val pounds = bench.copy(id = 3, name = "Pounds Press", weightUnit = ExerciseWeightUnit.POUNDS)
     private val workouts = FakeWorkoutRepository()
-    private val exercises = FakeExerciseRepository(listOf(bench, running))
+    private val exercises = FakeExerciseRepository(listOf(bench, running, pounds))
     private val navigated = mutableListOf<Any>()
 
     private fun setContent(exercise: Exercise = bench) {
@@ -200,6 +202,20 @@ class HistoryScreenTest {
         composeRule.onNodeWithText("No history yet").assertIsDisplayed()
         composeRule.onNodeWithText("Sets you log for this exercise show up here.").assertIsDisplayed()
         composeRule.onNodeWithText("Select sets").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an exercise set to pounds in a metric app shows rows, totals and details in pounds`() {
+        runBlocking { workouts.addSet(WorkoutSet(exerciseId = 3, date = earlier, weightKg = 80.0, reps = 8)) }
+        setContent(pounds)
+
+        composeRule.onNodeWithText("History").performClick()
+        // 80 kg = 176.37 lb; volume 640 kg = 1410.96 lb.
+        composeRule.onNodeWithText("176.37 lb × 8").assertIsDisplayed()
+        composeRule.onNodeWithText("Nov 28, 2026").performClick()
+        composeRule.onNodeWithText("Volume: 1410.96 lb").assertIsDisplayed()
+        composeRule.onNodeWithText("176.37 lb × 8").performClick()
+        composeRule.onNodeWithText("Weight: 176.37 lb").assertIsDisplayed()
     }
 
     @Test

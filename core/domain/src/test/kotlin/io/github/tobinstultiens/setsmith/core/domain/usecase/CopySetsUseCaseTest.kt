@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.core.domain.usecase
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import kotlinx.coroutines.flow.first
@@ -97,5 +98,16 @@ class CopySetsUseCaseTest {
 
             assertEquals(1, count)
             assertEquals(0.0, sets().single().distanceMetres, 0.0)
+        }
+
+    @Test
+    fun `the weight unit of the exercise plays no part, the stored kilograms are copied`() =
+        runTest {
+            val pounds = bench.copy(weightUnit = ExerciseWeightUnit.POUNDS)
+            val source = log(today.minusDays(1), 102.0582, 5)
+
+            copy(pounds, listOf(source), today)
+
+            assertEquals(102.0582, sets().single().weightKg, 0.0)
         }
 }

@@ -5,11 +5,13 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.PaceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
@@ -383,5 +385,72 @@ class HistoryViewModelTest {
             viewModel.onShown()
 
             assertEquals(setOf(keep.id), viewModel.uiState.value.selectedSetIds)
+        }
+
+    @Test
+    fun `the weight unit is the exercise's own, resolved by WeightUnitRules`() =
+        runTest {
+            val pounds = bench.copy(id = 3, name = "Pounds Press", weightUnit = ExerciseWeightUnit.POUNDS)
+            val kilograms = bench.copy(id = 4, name = "Kilo Press", weightUnit = ExerciseWeightUnit.KILOGRAMS)
+            val imperialApp = FakeSettingsRepository().also { it.setUnitSystem(UnitSystem.IMPERIAL) }
+            val allExercises = FakeExerciseRepository(listOf(bench, pounds, kilograms))
+
+            fun stateOf(
+                exercise: Exercise,
+                settings: FakeSettingsRepository,
+            ): HistoryViewModel {
+                val viewModel =
+                    HistoryViewModel(
+                        key = TrainingKey(exercise.id, today.toString()),
+                        savedState = SavedStateHandle(),
+                        settings = settings,
+                        history = history,
+                        exercises = allExercises,
+                        copySets = CopySetsUseCase(SaveSetUseCase(workouts)),
+                    )
+                viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
+                return viewModel
+            }
+            log(today.minusDays(1), exercise = pounds)
+            val metricApp = FakeSettingsRepository()
+
+            assertEquals(UnitSystem.IMPERIAL, stateOf(pounds, metricApp).uiState.value.unitSystem)
+            assertEquals(UnitSystem.METRIC, stateOf(kilograms, imperialApp).uiState.value.unitSystem)
+            assertEquals(UnitSystem.IMPERIAL, stateOf(bench, imperialApp).uiState.value.unitSystem)
+            assertEquals(UnitSystem.METRIC, stateOf(bench, metricApp).uiState.value.unitSystem)
+        }
+
+    @Test
+    fun `an exercise that no longer exists shows nothing and does not crash`() =
+        runTest {
+            log(today.minusDays(1))
+            val viewModel = viewModel(Exercise(id = 99, name = "Gone", categoryId = 1, type = ExerciseType.REPS))
+
+            viewModel.onShown()
+            viewModel.onSelectToggle()
+            viewModel.onCopyClick()
+
+            assertTrue(
+                viewModel.uiState.value.days
+                    .isEmpty(),
+            )
+            assertTrue(viewModel.uiState.value.isLoading)
+        }
+
+    @Test
+    fun `sets deleted underneath the history are gone when the tab is shown again`() =
+        runTest {
+            val only = log(today.minusDays(1))
+            val viewModel = viewModel()
+            viewModel.onShown()
+            viewModel.onSetClick(only.id)
+            viewModel.onDateClick(today.minusDays(1))
+
+            workouts.deleteSet(only.id)
+            viewModel.onShown()
+
+            assertTrue(viewModel.uiState.value.isEmpty)
+            assertNull(viewModel.uiState.value.details)
+            assertNull(viewModel.uiState.value.totals)
         }
 }

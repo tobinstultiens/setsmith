@@ -9,8 +9,10 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetDetails
+import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTotals
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWorkout
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
@@ -72,8 +74,8 @@ class HistoryViewModel
                 combine(pages, exercises.observeExercises(), unitSystem, ::Triple),
                 combine(isSelecting, selectedIds, totalsDate, detailsSetId, ::Open),
                 exit,
-            ) { (loaded, allExercises, units), open, pendingExit ->
-                stateFor(loaded, allExercises.firstOrNull { it.id == exerciseId }, units, open, pendingExit)
+            ) { (loaded, allExercises, appSystem), open, pendingExit ->
+                stateFor(loaded, allExercises.firstOrNull { it.id == exerciseId }, appSystem, open, pendingExit)
             }.stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -83,11 +85,14 @@ class HistoryViewModel
         private fun stateFor(
             loaded: Pages,
             exercise: Exercise?,
-            units: UnitSystem,
+            appSystem: UnitSystem,
             open: Open,
             pendingExit: HistoryExit?,
         ): HistoryUiState {
             val type = exercise?.type
+            // Weights are shown in the exercise's own unit, resolved in the one place all screens use; the pace of a
+            // distance entered in m or ft follows the app's unit system.
+            val units = WeightUnitRules.resolve(exercise?.weightUnit ?: ExerciseWeightUnit.APP_DEFAULT, appSystem)
             val days = loaded.days.map { workout -> HistoryDay(workout.date, numbered(workout)) }
             val allIds = days.flatMap { day -> day.sets.map { it.set.id } }.toSet()
             val totals =
@@ -98,7 +103,7 @@ class HistoryViewModel
             val details =
                 days.firstNotNullOfOrNull { day ->
                     day.sets.firstOrNull { it.set.id == open.detailsSetId }?.takeIf { type != null }?.let {
-                        HistoryDetails(day.date, it.number, it.set, SetDetails.of(type!!, it.set, units))
+                        HistoryDetails(day.date, it.number, it.set, SetDetails.of(type!!, it.set, appSystem))
                     }
                 }
             return HistoryUiState(

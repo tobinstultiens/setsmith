@@ -26,6 +26,18 @@ Gradle and the Kotlin toolchain are pinned to JDK 17 (`gradle/gradle-daemon-jvm.
 | Fix ktlint formatting | `./gradlew ktlintFormat` |
 | Install on a connected device or running emulator | `./gradlew installDebug` |
 
+### Emulators
+
+Two AVDs (in the default AVD directory, `~/.android/avd`) for checking the app by hand (and for screenshots) are set up on the development machine: `setsmith_api26` (Android 8.0, the minimum SDK) and `setsmith_current` (Android 17, API 37, the target SDK). Both use Google APIs x86_64 images. Start one headless on its own port, then install:
+
+```
+$ANDROID_HOME/emulator/emulator -avd setsmith_api26 -port 5556 -no-window -no-audio -no-snapshot -gpu swiftshader_indirect
+$ANDROID_HOME/emulator/emulator -avd setsmith_current -port 5558 -no-window -no-audio -no-snapshot -gpu swiftshader_indirect
+ANDROID_SERIAL=emulator-5556 ./gradlew installDebug   # or emulator-5558
+```
+
+Drop `-no-window` to see the screen. The images come from `sdkmanager "system-images;android-26;google_apis;x86_64" "system-images;android-37.0;google_apis;x86_64"`.
+
 Modules: `:app`, `:core:domain` (plain Kotlin, no Android), `:core:data`, `:core:ui`. See [docs/architecture.md](docs/architecture.md).
 
 ## Milestones

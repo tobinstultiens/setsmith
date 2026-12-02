@@ -123,19 +123,40 @@ object AutomaticBackupRules {
     /**
      * What the user is told about automatic backup. [currentProblem] is a problem with the folder found just now,
      * which counts even if the last backup succeeded: a lost permission must not wait for the next workout.
+     * [schedule] tells whether a failed backup is still being retried.
      */
     fun health(
         status: AutomaticBackupStatus,
         currentProblem: FolderProblem? = null,
+        schedule: AutomaticBackupSchedule = AutomaticBackupSchedule(),
     ): AutomaticBackupHealth {
         val attempt = status.lastAttempt
         val problem = currentProblem ?: attempt?.outcome?.folderProblem
         return when {
-            status.folder == null -> AutomaticBackupHealth.NotSetUp
-            problem != null -> AutomaticBackupHealth.FolderUnavailable(problem, status.lastSuccessAt)
-            attempt == null -> AutomaticBackupHealth.NoBackupYet
-            attempt.outcome == AutomaticBackupOutcome.WRITTEN -> AutomaticBackupHealth.Succeeded(attempt.at)
-            else -> AutomaticBackupHealth.Failed(attempt.at, status.lastSuccessAt)
+            status.folder == null -> {
+                AutomaticBackupHealth.NotSetUp
+            }
+
+            problem != null -> {
+                AutomaticBackupHealth.FolderUnavailable(problem, status.lastSuccessAt)
+            }
+
+            // The same folder chosen again: no run since, but its last backup is still the latest one.
+            attempt == null -> {
+                status.lastSuccessAt?.let(AutomaticBackupHealth::Succeeded) ?: AutomaticBackupHealth.NoBackupYet
+            }
+
+            attempt.outcome == AutomaticBackupOutcome.WRITTEN -> {
+                AutomaticBackupHealth.Succeeded(attempt.at)
+            }
+
+            else -> {
+                AutomaticBackupHealth.Failed(
+                    at = attempt.at,
+                    lastSuccessAt = status.lastSuccessAt,
+                    willRetry = schedule.running || schedule.nextRunAt != null,
+                )
+            }
         }
     }
 }

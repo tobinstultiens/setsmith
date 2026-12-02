@@ -21,10 +21,23 @@ interface AutomaticBackupStateRepository {
     val status: Flow<AutomaticBackupStatus>
 
     /**
-     * Chooses [folder] for automatic backups, or none to turn them off. Forgets the last run, the record of written
-     * backups and any pending document: they belong to the previous folder, whose files are never touched again.
+     * Chooses [folder] for automatic backups, or none to turn them off. The last run is forgotten either way.
+     *
+     * The record of written backups is kept for the folder being chosen, so choosing the same folder again (as the
+     * app asks after a lost permission) still prunes the backups already in it. Records whose folder is
+     * [folder]'s URI or one of [sameFolderUris] (the same folder under another URI, see
+     * [BackupFolderRepository.isSameFolder]) are kept and moved to [folder]'s URI; records of any other folder are
+     * forgotten, so the files of a folder that is no longer chosen are never touched again. The last successful
+     * backup is kept only if the chosen folder was the same one already. The pending document is kept only under
+     * the same URI.
+     *
+     * Turning automatic backup off (null) keeps the record and the pending document, so choosing the same folder
+     * later still prunes its old backups; choosing another folder then forgets them.
      */
-    suspend fun setFolder(folder: BackupFolder?)
+    suspend fun setFolder(
+        folder: BackupFolder?,
+        sameFolderUris: Set<String> = emptySet(),
+    )
 
     /** The verified backups this app wrote, oldest first. */
     suspend fun writtenBackups(): List<WrittenBackup>

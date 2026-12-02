@@ -53,6 +53,17 @@ class FakeBackupFolderRepository(
         folders[folderUri]?.keys?.removeAll { it.name == name }
     }
 
+    /**
+     * Makes [otherUri] a second URI of the folder [folderUri], as a storage app may hand out for the same folder:
+     * both reach the same documents, and [isSameFolder] is true for them.
+     */
+    fun alias(
+        otherUri: String,
+        folderUri: String,
+    ) {
+        folders[otherUri] = folders.getOrPut(folderUri) { mutableMapOf() }
+    }
+
     /** Removes the folder and everything in it, as if the user deleted it. */
     fun removeFolder(folderUri: String) {
         folders.remove(folderUri)
@@ -67,6 +78,11 @@ class FakeBackupFolderRepository(
     override suspend fun release(folderUri: String) {
         released += folderUri
     }
+
+    override fun isSameFolder(
+        first: String,
+        second: String,
+    ): Boolean = first == second || folders[first].let { it != null && it === folders[second] }
 
     override suspend fun check(folderUri: String): FolderProblem? =
         problem ?: if (folderUri in folders) null else FolderProblem.MISSING

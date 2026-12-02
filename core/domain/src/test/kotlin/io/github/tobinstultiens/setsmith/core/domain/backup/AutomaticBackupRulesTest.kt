@@ -296,7 +296,38 @@ class AutomaticBackupRulesTest {
 
         val failed =
             AutomaticBackupStatus(chosen, AutomaticBackupAttempt(now, AutomaticBackupOutcome.WRITE_FAILED), earlier)
-        assertEquals(AutomaticBackupHealth.Failed(now, earlier), AutomaticBackupRules.health(failed))
+        assertEquals(
+            AutomaticBackupHealth.Failed(now, earlier, willRetry = false),
+            AutomaticBackupRules.health(failed),
+        )
+    }
+
+    @Test
+    fun `a failed backup is reported as retried only while a run is waiting or running`() {
+        val failed =
+            AutomaticBackupStatus(chosen, AutomaticBackupAttempt(now, AutomaticBackupOutcome.WRITE_FAILED), earlier)
+        val retryAt = now.plusSeconds(300)
+        assertEquals(
+            AutomaticBackupHealth.Failed(now, earlier, willRetry = true),
+            AutomaticBackupRules.health(failed, schedule = AutomaticBackupSchedule(nextRunAt = retryAt)),
+        )
+        assertEquals(
+            AutomaticBackupHealth.Failed(now, earlier, willRetry = true),
+            AutomaticBackupRules.health(failed, schedule = AutomaticBackupSchedule(running = true)),
+        )
+        // The worker gave up: nothing waits until the next logged set or "Back up now".
+        assertEquals(
+            AutomaticBackupHealth.Failed(now, earlier, willRetry = false),
+            AutomaticBackupRules.health(failed, schedule = AutomaticBackupSchedule()),
+        )
+    }
+
+    @Test
+    fun `the same folder chosen again still shows its last saved backup`() {
+        assertEquals(
+            AutomaticBackupHealth.Succeeded(earlier),
+            AutomaticBackupRules.health(AutomaticBackupStatus(chosen, lastAttempt = null, lastSuccessAt = earlier)),
+        )
     }
 
     @Test

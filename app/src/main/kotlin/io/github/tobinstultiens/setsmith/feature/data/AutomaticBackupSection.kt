@@ -116,7 +116,9 @@ private fun healthLines(health: AutomaticBackupHealth): List<String> =
         }
 
         is AutomaticBackupHealth.Failed -> {
-            listOf(stringResource(R.string.backup_automatic_failed, format(health.at))) +
+            val failed =
+                if (health.willRetry) R.string.backup_automatic_failed else R.string.backup_automatic_failed_stopped
+            listOf(stringResource(failed, format(health.at))) +
                 lastSaved(health.lastSuccessAt)
         }
 

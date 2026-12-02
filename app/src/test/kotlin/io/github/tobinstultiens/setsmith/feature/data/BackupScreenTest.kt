@@ -5,6 +5,9 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupAttempt
+import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupHealth
 import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupOutcome.PERMISSION_LOST
 import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupOutcome.WRITTEN
 import io.github.tobinstultiens.setsmith.core.domain.backup.FakeAutomaticBackupScheduler
@@ -28,6 +32,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepos
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ChooseBackupFolderUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
@@ -69,7 +74,14 @@ class BackupScreenTest {
                 FakeCategoryRepository(),
             )
         val backupViewModel =
-            BackupViewModel(backups, fixedClock("2026-12-02T12:00:00Z"), automatic, folders, scheduler)
+            BackupViewModel(
+                backups,
+                fixedClock("2026-12-02T12:00:00Z"),
+                automatic,
+                folders,
+                scheduler,
+                ChooseBackupFolderUseCase(automatic, folders),
+            )
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(
@@ -221,5 +233,47 @@ class BackupScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
         composeRule.onNodeWithText("Last saved backup:", substring = true).performScrollTo().assertIsDisplayed()
+    }
+
+    /** A failed backup says it is tried again only while a run waits; after the last attempt it says what starts one. */
+    @Test
+    fun `a failed backup tells whether it is still tried again`() {
+        val at = Instant.parse("2026-12-02T19:45:00Z")
+
+        fun state(willRetry: Boolean) =
+            BackupUiState(
+                automatic =
+                    AutomaticBackupUiState(
+                        folderName = "Backups",
+                        health = AutomaticBackupHealth.Failed(at, lastSuccessAt = null, willRetry = willRetry),
+                    ),
+            )
+        var current by mutableStateOf(state(willRetry = true))
+        composeRule.setContent {
+            SetsmithTheme {
+                BackupScreen(
+                    state = current,
+                    onBack = {},
+                    onBackUpClick = {},
+                    onShareClick = {},
+                    onRestoreClick = {},
+                    onRestoreConfirm = {},
+                    onRestoreDismiss = {},
+                    onChooseFolderClick = {},
+                    onBackUpNowClick = {},
+                    onTurnOffAutomaticClick = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("It could not be written and is tried again.", substring = true).assertIsDisplayed()
+
+        current = state(willRetry = false)
+
+        composeRule
+            .onNodeWithText(
+                "It is tried again after the next change to your workouts, or tap Back up now.",
+                substring = true,
+            ).assertIsDisplayed()
+        composeRule.onNodeWithText("and is tried again.", substring = true).assertDoesNotExist()
     }
 }

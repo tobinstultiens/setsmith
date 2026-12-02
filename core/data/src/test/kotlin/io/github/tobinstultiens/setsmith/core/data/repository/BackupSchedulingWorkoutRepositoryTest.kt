@@ -5,12 +5,19 @@ import io.github.tobinstultiens.setsmith.core.domain.backup.FakeAutomaticBackupS
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
 import java.time.LocalDate
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn
 
 /** Logging, editing or deleting sets and comments reschedules the automatic backup (DAT-02); reading does not. */
 @RunWith(AndroidJUnit4::class)
@@ -38,9 +45,70 @@ class BackupSchedulingWorkoutRepositoryTest {
             val logged = workouts.addSet(set())
             workouts.updateSet(logged.copy(reps = 6))
             workouts.deleteSet(logged.id)
+            workouts.updateSetComment(logged.id, "Felt easy")
             workouts.saveWorkoutComment(WorkoutComment(day, "Good session"))
             workouts.deleteWorkoutComment(day)
-            assertEquals(5, scheduler.scheduled)
+            assertEquals(6, scheduler.scheduled)
+        }
+
+    /**
+     * Every function of [WorkoutRepository] is called on the wrapper. Those not named `get...` or `observe...` change
+     * the log and must push the backup back; reads must not. A write added to the interface but not overridden in
+     * the wrapper is passed through by delegation without scheduling, and fails here.
+     */
+    @Test
+    fun `every write of the workout repository pushes the backup back and no read does`() {
+        val wrong =
+            WorkoutRepository::class.java.methods.sortedBy { it.toGenericString() }.mapNotNull { method ->
+                val stored = FakeWorkoutRepository()
+                val scheduler = FakeAutomaticBackupScheduler()
+                val wrapper = BackupSchedulingWorkoutRepository(stored, scheduler)
+                val logged = runBlocking { stored.addSet(set()) }
+                call(wrapper, method, logged)
+                val isRead = method.name.startsWith("get") || method.name.startsWith("observe")
+                val expected = if (isRead) 0 else 1
+                "${method.name}: scheduled ${scheduler.scheduled}, expected $expected"
+                    .takeIf { scheduler.scheduled != expected }
+            }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    /** Calls [method] on [target] with a sample value per parameter; a suspend function is run to completion. */
+    private fun call(
+        target: WorkoutRepository,
+        method: Method,
+        logged: WorkoutSet,
+    ) {
+        val isSuspend = method.parameterTypes.lastOrNull() == Continuation::class.java
+        val types = if (isSuspend) method.parameterTypes.dropLast(1) else method.parameterTypes.toList()
+        val arguments = types.map { sample(it, logged) ?: fail("Add a sample ${it.simpleName} for ${method.name}") }
+        try {
+            if (isSuspend) {
+                runBlocking {
+                    suspendCoroutineUninterceptedOrReturn<Any?> { continuation ->
+                        method.invoke(target, *arguments.toTypedArray(), continuation)
+                    }
+                }
+            } else {
+                method.invoke(target, *arguments.toTypedArray())
+            }
+        } catch (failure: InvocationTargetException) {
+            throw failure.targetException
+        }
+    }
+
+    private fun sample(
+        type: Class<*>,
+        logged: WorkoutSet,
+    ): Any? =
+        when (type) {
+            java.lang.Long.TYPE, java.lang.Long::class.java -> logged.id
+            java.lang.Integer.TYPE, java.lang.Integer::class.java -> 1
+            String::class.java -> "Felt easy"
+            LocalDate::class.java -> day
+            WorkoutSet::class.java -> logged.copy(reps = 6)
+            WorkoutComment::class.java -> WorkoutComment(day, "Good session")
+            else -> null
         }
 
     @Test

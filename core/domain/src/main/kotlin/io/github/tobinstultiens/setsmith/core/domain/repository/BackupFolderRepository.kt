@@ -19,6 +19,15 @@ interface BackupFolderRepository {
     /** Gives up the kept permission for [folderUri]. Nothing in the folder is changed. */
     suspend fun release(folderUri: String)
 
+    /**
+     * True if [first] and [second] name the same folder of the same storage app, as that app identifies it (for a
+     * tree URI: its authority and tree document id), even if the two strings differ.
+     */
+    fun isSameFolder(
+        first: String,
+        second: String,
+    ): Boolean
+
     /** Null if the folder can be reached with the kept permission, otherwise why not. */
     suspend fun check(folderUri: String): FolderProblem?
 

@@ -14,7 +14,8 @@ import java.time.LocalDate
  * pushes the backup back, so one workout ends in one backup.
  *
  * It wraps the repository where it is bound instead of being called from the use cases, so every way a set is
- * logged, edited or deleted counts, now and later. Reads pass through unchanged. Scheduling never makes a change
+ * logged, edited or deleted counts, now and later. Reads (`get...`, `observe...`) pass through unchanged; a test
+ * fails if a new write of [WorkoutRepository] is not overridden here. Scheduling never makes a change
  * fail: the change is stored first, and a scheduling error is only logged.
  */
 internal class BackupSchedulingWorkoutRepository(
@@ -25,6 +26,14 @@ internal class BackupSchedulingWorkoutRepository(
 
     override suspend fun updateSet(set: WorkoutSet) {
         workouts.updateSet(set)
+        changed()
+    }
+
+    override suspend fun updateSetComment(
+        id: Long,
+        comment: String?,
+    ) {
+        workouts.updateSetComment(id, comment)
         changed()
     }
 

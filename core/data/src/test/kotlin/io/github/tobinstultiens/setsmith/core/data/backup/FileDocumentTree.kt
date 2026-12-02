@@ -31,6 +31,9 @@ internal class FileDocumentTree : DocumentTree {
         permitted += treeUri
     }
 
+    /** A directory is the same folder under any spelling of its path, for example with a trailing `/.`. */
+    override fun folderKey(treeUri: String): String = File(treeUri).canonicalPath
+
     override fun releasePermission(treeUri: String) {
         permitted -= treeUri
     }

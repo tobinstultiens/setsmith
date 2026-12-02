@@ -218,10 +218,6 @@ private fun BackupMessage.text(): Int =
             R.string.backup_message_restore_failed
         }
 
-        BackupMessage.PreviousRestoreFailed -> {
-            R.string.backup_message_previous_restore_failed
-        }
-
         BackupMessage.FolderNotKept -> {
             R.string.backup_message_folder_not_kept
         }

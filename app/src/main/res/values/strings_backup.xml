@@ -42,6 +42,7 @@
   <string name="backup_automatic_none_yet">No automatic backup yet.</string>
   <string name="backup_automatic_succeeded">Last backup: %1$s. Saved.</string>
   <string name="backup_automatic_failed">Last backup: %1$s. It could not be written and is tried again.</string>
+  <string name="backup_automatic_failed_stopped">Last backup: %1$s. It could not be written. It is tried again after the next change to your workouts, or tap Back up now.</string>
   <string name="backup_automatic_last_saved">Last saved backup: %1$s.</string>
   <string name="backup_automatic_next">Next backup around %1$s.</string>
   <string name="backup_automatic_folder_missing">The backup folder can no longer be found. No backups are written until you choose a folder again.</string>

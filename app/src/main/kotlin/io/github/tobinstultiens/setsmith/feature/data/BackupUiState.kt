@@ -58,9 +58,6 @@ sealed interface BackupMessage {
     /** The checked backup could not be scheduled for restore; nothing was changed. */
     data object RestoreFailed : BackupMessage
 
-    /** The restore committed before the last restart could not be put in place; the earlier data was kept. */
-    data object PreviousRestoreFailed : BackupMessage
-
     /** The folder picked for automatic backup cannot be kept; the earlier choice stays. */
     data object FolderNotKept : BackupMessage
 }

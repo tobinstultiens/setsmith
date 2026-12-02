@@ -53,16 +53,30 @@ internal class DataStoreAutomaticBackupStateRepository(
             )
         }
 
-    override suspend fun setFolder(folder: BackupFolder?) {
+    override suspend fun setFolder(
+        folder: BackupFolder?,
+        sameFolderUris: Set<String>,
+    ) {
         dataStore.edit { preferences ->
-            val sequence = preferences[NEXT_SEQUENCE]
-            preferences.clear()
-            // The order of writing only ever grows, also across folders.
-            if (sequence != null) preferences[NEXT_SEQUENCE] = sequence
-            if (folder != null) {
-                preferences[FOLDER_URI] = folder.uri
-                preferences[FOLDER_NAME] = folder.name
+            preferences.remove(LAST_ATTEMPT_AT)
+            preferences.remove(LAST_OUTCOME)
+            if (folder == null) {
+                // The record and the pending document stay for a later choice of the same folder.
+                preferences.remove(FOLDER_URI)
+                preferences.remove(FOLDER_NAME)
+                preferences.remove(LAST_SUCCESS_AT)
+                return@edit
             }
+            val kept = sameFolderUris + folder.uri
+            if (preferences[FOLDER_URI] !in kept) preferences.remove(LAST_SUCCESS_AT)
+            preferences[FOLDER_URI] = folder.uri
+            preferences[FOLDER_NAME] = folder.name
+            preferences.setRecord(
+                decodeRecord(preferences[WRITTEN])
+                    .filter { it.folderUri in kept }
+                    .map { it.copy(folderUri = folder.uri) },
+            )
+            if (preferences[PENDING]?.let(::decodeLine)?.folderUri != folder.uri) preferences.remove(PENDING)
         }
     }
 

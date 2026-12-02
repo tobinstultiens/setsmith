@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestoreRefusal
 import io.github.tobinstultiens.setsmith.core.domain.repository.FolderListing
 import io.github.tobinstultiens.setsmith.core.domain.time.MutableClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ChooseBackupFolderUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RunAutomaticBackupUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +52,7 @@ class AutomaticBackupTest {
     private lateinit var state: DataStoreAutomaticBackupStateRepository
     private lateinit var folders: DocumentTreeBackupFolders
     private lateinit var runBackup: RunAutomaticBackupUseCase
+    private lateinit var chooseFolder: ChooseBackupFolderUseCase
 
     private val folderUri get() = folder.absolutePath
 
@@ -67,6 +69,7 @@ class AutomaticBackupTest {
             state = DataStoreAutomaticBackupStateRepository(store)
             folders = DocumentTreeBackupFolders(tree, app.backups, Dispatchers.IO)
             runBackup = RunAutomaticBackupUseCase(state, folders, clock)
+            chooseFolder = ChooseBackupFolderUseCase(state, folders)
             state.setFolder(checkNotNull(folders.adopt(folderUri)))
         }
 
@@ -138,6 +141,44 @@ class AutomaticBackupTest {
             assertEquals("photo", unrelated.readText())
             assertEquals("copy", copied.readText())
             assertEquals(5, state.writtenBackups().size)
+        }
+
+    @Test
+    fun `five backups, the permission lost, the same folder chosen again, one more backup, exactly five remain`() =
+        runBlocking {
+            val manual = File(folder, "setsmith_backup_2026-11-30_1800.setsmith").apply { writeText("manual") }
+            val unrelated = File(folder, "holiday.jpg").apply { writeText("photo") }
+            runDaily(5)
+            tree.revoke(folderUri)
+            assertEquals(AutomaticBackupOutcome.PERMISSION_LOST, runBackup())
+
+            // What the app asks the user to do: choose the folder again.
+            assertEquals(folderUri, chooseFolder(folderUri)?.uri)
+            runDaily(1)
+
+            assertEquals((3..7).map { "setsmith_autobackup_2026-12-0${it}_194503.setsmith" }, automaticFiles())
+            assertEquals("manual", manual.readText())
+            assertEquals("photo", unrelated.readText())
+            assertEquals(5, state.writtenBackups().size)
+        }
+
+    @Test
+    fun `the same folder under another spelling keeps its record, another folder never loses a file`() =
+        runBlocking {
+            runDaily(5)
+            val sameFolder = "$folderUri/."
+            assertTrue(folders.isSameFolder(folderUri, sameFolder))
+
+            chooseFolder(sameFolder)
+            runDaily(1)
+            assertEquals((3..7).map { "setsmith_autobackup_2026-12-0${it}_194503.setsmith" }, automaticFiles())
+
+            val elsewhere = temporary.newFolder("Elsewhere").absolutePath
+            assertFalse(folders.isSameFolder(sameFolder, elsewhere))
+            chooseFolder(elsewhere)
+            assertEquals(emptyList<Any>(), state.writtenBackups())
+            runDaily(6)
+            assertEquals((3..7).map { "setsmith_autobackup_2026-12-0${it}_194503.setsmith" }, automaticFiles())
         }
 
     @Test

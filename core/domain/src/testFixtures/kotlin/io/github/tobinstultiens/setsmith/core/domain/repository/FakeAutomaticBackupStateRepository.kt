@@ -28,10 +28,23 @@ class FakeAutomaticBackupStateRepository(
     /** The stored status, for assertions. */
     val value: AutomaticBackupStatus get() = current.value
 
-    override suspend fun setFolder(folder: BackupFolder?) {
-        current.value = AutomaticBackupStatus(folder = folder)
+    override suspend fun setFolder(
+        folder: BackupFolder?,
+        sameFolderUris: Set<String>,
+    ) {
+        val previous = current.value
+        if (folder == null) {
+            current.value = AutomaticBackupStatus()
+            return
+        }
+        val kept = sameFolderUris + folder.uri
+        val sameAsBefore = previous.folder?.uri in kept
+        current.value =
+            AutomaticBackupStatus(folder = folder, lastSuccessAt = previous.lastSuccessAt.takeIf { sameAsBefore })
+        val record = written.filter { it.folderUri in kept }.map { it.copy(folderUri = folder.uri) }
         written.clear()
-        pending = null
+        written += record
+        pending = pending?.takeIf { it.folderUri == folder.uri }
     }
 
     override suspend fun writtenBackups(): List<WrittenBackup> = written.toList()

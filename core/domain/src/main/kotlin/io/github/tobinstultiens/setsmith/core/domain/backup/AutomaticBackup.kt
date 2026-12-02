@@ -119,10 +119,15 @@ sealed interface AutomaticBackupHealth {
         val at: Instant,
     ) : AutomaticBackupHealth
 
-    /** The last backup, at [at], could not be written; [lastSuccessAt] is the last one that was. */
+    /**
+     * The last backup, at [at], could not be written; [lastSuccessAt] is the last one that was. [willRetry] is true
+     * while a run is waiting or running; once the retries are used up it is false, and the next try comes only with
+     * the next change to the log or "Back up now".
+     */
     data class Failed(
         val at: Instant,
         val lastSuccessAt: Instant?,
+        val willRetry: Boolean,
     ) : AutomaticBackupHealth
 
     /** The folder cannot be used for [problem]; no backup is written until the user chooses a folder again. */

@@ -13,6 +13,7 @@ import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
 import io.github.tobinstultiens.setsmith.core.domain.repository.AutomaticBackupStateRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.BackupFolderRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.BackupRepository
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ChooseBackupFolderUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,6 +35,8 @@ import javax.inject.Inject
  * check the picked file completely, ask for confirmation, commit, and ask for a restart. Only one action
  * runs at a time; actions arriving while one runs are ignored.
  *
+ * A restore that could not be installed is reported when the app starts (`MainViewModel`), not here.
+ *
  * Automatic backup (DAT-02): choose or turn off the folder, show the last backup and any problem with the folder,
  * and "Back up now", which runs the same background work as the scheduled backup. The folder is checked again
  * whenever the screen opens and after every backup, so a lost permission shows without waiting for a workout.
@@ -47,18 +50,24 @@ class BackupViewModel
         private val automaticBackups: AutomaticBackupStateRepository,
         private val folders: BackupFolderRepository,
         private val scheduler: AutomaticBackupScheduler,
+        private val chooseFolder: ChooseBackupFolderUseCase,
     ) : ViewModel() {
         private val state = MutableStateFlow(BackupUiState())
 
+        /** Counts the folders chosen on this screen: choosing the same folder again changes no status, but is checked. */
+        private val choices = MutableStateFlow(0)
+
         /**
          * A problem found just now with the folder whose URI is paired with it; checked again whenever the folder or
-         * the last run changes. Only counts for that folder, so a new choice never shows the old folder's problem.
+         * the last run changes, and after every choice of a folder. Only counts for that folder, so a new choice never
+         * shows the old folder's problem.
          */
         private val currentProblem: Flow<Pair<String, FolderProblem?>?> =
-            automaticBackups.status
-                .map { it.folder to it.lastAttempt }
-                .distinctUntilChanged()
-                .map { (folder, _) -> folder?.let { it.uri to folders.check(it.uri) } }
+            combine(
+                automaticBackups.status.map { it.folder to it.lastAttempt }.distinctUntilChanged(),
+                choices,
+            ) { (folder, _), _ -> folder }
+                .map { folder -> folder?.let { it.uri to folders.check(it.uri) } }
                 .onStart { emit(null) }
 
         val uiState: StateFlow<BackupUiState> =
@@ -71,14 +80,6 @@ class BackupViewModel
                 val problem = checked?.takeIf { it.first == status.folder?.uri }?.second
                 screen.copy(automatic = automaticState(status, schedule, problem))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), state.value)
-
-        init {
-            viewModelScope.launch {
-                if (backups.takeFailedRestore()) {
-                    state.update { it.copy(message = BackupMessage.PreviousRestoreFailed) }
-                }
-            }
-        }
 
         /** Asks for the place to save a new backup. */
         fun onBackUpClick() {
@@ -171,19 +172,16 @@ class BackupViewModel
             viewModelScope.launch { backups.discardPreparedRestore() }
         }
 
-        /** Keeps the folder the user picked for automatic backups; null if the picker was cancelled. */
+        /**
+         * Keeps the folder the user picked for automatic backups; null if the picker was cancelled. Choosing the same
+         * folder again, as the app asks after a lost permission, keeps the record of its backups.
+         */
         fun onFolderChosen(uri: String?) {
             if (uri == null) return
             state.update { it.copy(message = null) }
             viewModelScope.launch {
-                val previous = automaticBackups.status.first().folder
-                val folder = folders.adopt(uri)
-                if (folder == null) {
-                    state.update { it.copy(message = BackupMessage.FolderNotKept) }
-                    return@launch
-                }
-                automaticBackups.setFolder(folder)
-                if (previous != null && previous.uri != folder.uri) folders.release(previous.uri)
+                if (chooseFolder(uri) == null) state.update { it.copy(message = BackupMessage.FolderNotKept) }
+                choices.update { it + 1 }
             }
         }
 
@@ -209,7 +207,7 @@ class BackupViewModel
             problem: FolderProblem?,
         ) = AutomaticBackupUiState(
             folderName = status.folder?.name,
-            health = AutomaticBackupRules.health(status, problem),
+            health = AutomaticBackupRules.health(status, problem, schedule),
             running = status.folder != null && schedule.running,
             nextRunAt = schedule.nextRunAt.takeIf { status.folder != null },
         )

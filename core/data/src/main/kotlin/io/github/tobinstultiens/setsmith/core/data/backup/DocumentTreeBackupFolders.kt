@@ -39,6 +39,11 @@ internal class DocumentTreeBackupFolders(
         io { guarded("release folder") { tree.releasePermission(folderUri) } }
     }
 
+    override fun isSameFolder(
+        first: String,
+        second: String,
+    ): Boolean = first == second || tree.folderKey(first).let { it != null && it == tree.folderKey(second) }
+
     override suspend fun check(folderUri: String): FolderProblem? = io { problemOf(folderUri) }
 
     override suspend fun list(folderUri: String): FolderListing =

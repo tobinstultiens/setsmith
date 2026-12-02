@@ -25,6 +25,12 @@ internal interface DocumentTree {
 
     fun releasePermission(treeUri: String)
 
+    /**
+     * What identifies the folder [treeUri] to its storage app (its authority and tree document id), equal for two
+     * URIs of the same folder even if they are spelled differently; null if [treeUri] is not a tree URI.
+     */
+    fun folderKey(treeUri: String): String?
+
     /** Null if the folder can be reached with a kept permission, otherwise why not. */
     fun problem(treeUri: String): FolderProblem?
 
@@ -83,6 +89,15 @@ internal class ContentResolverDocumentTree(
             )
         }
     }
+
+    @Suppress("SwallowedException") // Not a tree URI: it has no key, and is only ever the same as itself.
+    override fun folderKey(treeUri: String): String? =
+        try {
+            val uri = treeUri.toUri()
+            uri.authority?.let { authority -> "$authority/${DocumentsContract.getTreeDocumentId(uri)}" }
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
     @Suppress("TooGenericExceptionCaught", "SwallowedException") // Any failure of the storage app means "unreachable".
     override fun problem(treeUri: String): FolderProblem? {

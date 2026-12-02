@@ -46,6 +46,67 @@ class DataStoreAutomaticBackupStateRepositoryTest {
             }
         }
 
+    private val document = FolderDocument("primary:Backups/a", "setsmith_autobackup_2026-12-02_194503.setsmith")
+
+    /** A folder with one recorded backup, a successful last run and an unfinished document. */
+    private suspend fun usedFolder(state: DataStoreAutomaticBackupStateRepository) {
+        state.setFolder(folder)
+        state.addWrittenBackup(folder.uri, document)
+        state.recordAttempt(folder.uri, AutomaticBackupAttempt(at, AutomaticBackupOutcome.WRITTEN))
+        state.setPendingBackup(PendingBackup(folder.uri, FolderDocument("primary:Backups/b", "unfinished")))
+    }
+
+    @Test
+    fun `the same folder chosen again keeps its record and last backup, and forgets the last run`() =
+        withStore { state ->
+            usedFolder(state)
+
+            state.setFolder(folder)
+
+            assertEquals(listOf(WrittenBackup(folder.uri, document, 1)), state.writtenBackups())
+            assertEquals(AutomaticBackupStatus(folder, lastAttempt = null, lastSuccessAt = at), state.status.first())
+            assertEquals(folder.uri, state.pendingBackup()?.folderUri)
+        }
+
+    @Test
+    fun `the same folder under another URI keeps its record under the new URI`() =
+        withStore { state ->
+            usedFolder(state)
+            val sameFolder = BackupFolder("content://tree/primary:Backups", "Backups")
+
+            state.setFolder(sameFolder, setOf(folder.uri))
+
+            assertEquals(listOf(WrittenBackup(sameFolder.uri, document, 1)), state.writtenBackups())
+            assertEquals(at, state.status.first().lastSuccessAt)
+            // A run that was busy under the old URI cannot finish into the new one.
+            assertNull(state.pendingBackup())
+        }
+
+    @Test
+    fun `another folder forgets the record, the last backup and the pending document`() =
+        withStore { state ->
+            usedFolder(state)
+
+            state.setFolder(other)
+
+            assertEquals(emptyList<WrittenBackup>(), state.writtenBackups())
+            assertEquals(AutomaticBackupStatus(other), state.status.first())
+            assertNull(state.pendingBackup())
+        }
+
+    @Test
+    fun `turning off keeps the record for a later choice of the same folder, across a restart`() {
+        withStore { state ->
+            usedFolder(state)
+            state.setFolder(null)
+            assertEquals(AutomaticBackupStatus(), state.status.first())
+        }
+        withStore { state ->
+            state.setFolder(folder)
+            assertEquals(listOf(WrittenBackup(folder.uri, document, 1)), state.writtenBackups())
+        }
+    }
+
     @Test
     fun `nothing is set up at first`() =
         withStore { state ->

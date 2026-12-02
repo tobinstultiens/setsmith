@@ -4,7 +4,7 @@ Every formula and numeric rule of the app. Each one is implemented in `:core:dom
 
 ## Weights: stored in kilograms, shown in the chosen unit
 
-Weights are stored in kilograms (`WorkoutSet.weightKg`). The unit shown is the app-wide unit system (`UnitSystem`): kilograms in metric, pounds in imperial. `UnitConverter` converts with 1 kg = 2.20462262185 lb.
+Weights are stored in kilograms (`WorkoutSet.weightKg`). The unit shown is the exercise's weight unit (see "Weight unit of an exercise" below), which by default is the app-wide unit system (`UnitSystem`): kilograms in metric, pounds in imperial. `UnitConverter` converts with 1 kg = 2.20462262185 lb.
 
 The user must see the number they typed after saving and reloading, although the stored value is a converted kilogram figure. The rule that guarantees it:
 
@@ -16,6 +16,21 @@ Why the round trip is exact: rounding the kilograms to 4 decimals moves the valu
 Tested in `UnitConverterTest` with awkward values (225 lb, 132.5 lb, 2.5 lb, 0.01 lb, 99.99 lb) and with every pounds value from 0.00 to 1000.00 in steps of 0.01, as well as round kilogram values.
 
 Limitation: a weight stored in kilograms with more than 2 decimals (for example imported data) is shown rounded; saving that set from the training screen stores the rounded value.
+
+## Weight unit of an exercise
+
+Every exercise has a weight unit (`Exercise.weightUnit`): app default, kilograms or pounds. It is offered only for types that record weight. `WeightUnitRules.resolve(exerciseUnit, appSystem)` is the one function that decides the unit an exercise's weights are shown and entered in: app default follows the app's unit system, kilograms and pounds override it. Its result is expressed as a `UnitSystem` (metric means kilograms, imperial pounds), so `UnitConverter` and the per-system weight increment apply unchanged: an exercise in pounds steps by the imperial increment (5 lb by default) even in a metric app. Every place that shows or accepts a weight of an exercise uses it: the training screen's field, steps and set rows, the home screen's rows, the pre-filled weight and the CSV export. Distances do not follow it; they keep the app's unit system (`DistanceUnit.defaultFor`) and the unit each set was entered in.
+
+Changing an exercise's weight unit changes the unit its weights are shown in only when the resolved unit changes. Switching between "app default" and the unit it resolves to (for example app default and kilograms in a metric app) asks nothing and rewrites nothing. When the resolved unit changes and the exercise has logged sets with a weight, the user chooses (`WeightUnitChangeMode`), with the worked example `WeightUnitRules.convertedExample`:
+
+- **Convert**: the stored kilograms do not change at all; they are shown converted. 100 kg is then shown as 220.46 lb.
+- **Keep the numbers**: every set of the exercise shows the same number in the new unit: 100 kg becomes 100 lb. The stored kilograms of every set are rewritten in one transaction with `WeightUnitRules.keptNumberKilograms(kg, from, to) = toStoredKilograms(toDisplayWeight(kg, from), to)`: the number shown in the old unit, read as a number typed in the new unit. Only `weight_kg` changes; comments, reps and everything else stay.
+
+Why "keep the numbers" is exact: the number shown before is `toDisplayWeight(kg, from)`, a value with at most 2 decimals. Storing it as if it had been typed in the new unit is the entering rule above, and the round trip of the entering and showing rules returns every 2-decimal number unchanged, so the number shown after is the number shown before. Weights with more than 2 stored decimals are shown rounded before and keep that rounded number after. `WeightUnitRulesTest` checks every value from 0.00 to 1000.00 in steps of 0.01 in both directions (kilograms to pounds and pounds to kilograms), and weights that were converted before.
+
+## Changing an exercise's type
+
+`TypeChangeRules`: the fields removed from the history are those the old type records and the new one does not (`removedFields`). On every set of the exercise they are set to zero (a removed distance also loses its unit), as `SetValues.forType` stores a set of the new type; fields the new type adds start empty (zero). A set that loses a value above zero is *affected*; an affected set that is left with no value above zero under the new type is **deleted**, since `SetValidation` would not let it be saved, and its comment goes with it. Sets that lose nothing are not touched. The confirmation lists the removed fields, the number of affected sets, how many are deleted and how many of those have a comment (`TypeChangeImpact`); a change that affects no set asks nothing. The write counts again in its transaction and changes nothing unless the numbers still match what the user confirmed. Tested for all 90 ordered pairs of types in `TypeChangeRulesTest`.
 
 ## Distances: stored in metres with the unit they were entered in
 
@@ -55,7 +70,7 @@ An exercise type records one or two of weight, reps, distance and time. A field 
 
 Implemented in `core/domain/.../export` (`Csv`, `ExportFormats`, `WorkoutLayout`, `BodyLayout`, `CsvExportWriter`). The files are UTF-8 without a byte order mark, with a header row, CRLF line ends and RFC 4180 quoting: a field is quoted when it holds a comma, a double quote, a carriage return or a line feed (quotes doubled), and also when it starts or ends with a space or tab. Nothing depends on the device's locale.
 
-- **Workout file**, columns `Date, Exercise, Category, Weight, Weight Unit, Reps, Distance, Distance Unit, Time, Set Type, Comment`: one row per set, by date, then the order of the exercises in that day's workout (as first logged), then set order. Which cells are filled is decided by the exercise type: a value the type does not record is an empty cell (its unit cell too), a recorded zero is `0`. Weight is in the app's unit system (`kg` or `lb`) and rounded like the screens (2 decimals, `UnitConverter.toDisplayWeight`); distance is in the unit the set was entered in (`m`, `km`, `mi`, `ft`) with the same rounding as the screens (`DistanceConversion.toDisplay`); time is `h:mm:ss` with the hours unlimited (`26:05:09`); `Set Type` is the set type's name (`Normal`).
+- **Workout file**, columns `Date, Exercise, Category, Weight, Weight Unit, Reps, Distance, Distance Unit, Time, Set Type, Comment`: one row per set, by date, then the order of the exercises in that day's workout (as first logged), then set order. Which cells are filled is decided by the exercise type: a value the type does not record is an empty cell (its unit cell too), a recorded zero is `0`. Weight is in the exercise's resolved weight unit (`WeightUnitRules.resolve`, the unit its screens show; `kg` or `lb`) and rounded like the screens (2 decimals, `UnitConverter.toDisplayWeight`); distance is in the unit the set was entered in (`m`, `km`, `mi`, `ft`) with the same rounding as the screens (`DistanceConversion.toDisplay`); time is `h:mm:ss` with the hours unlimited (`26:05:09`); `Set Type` is the set type's name (`Normal`).
 - **Body tracker file**, columns `Date, Time, Measurement, Value, Unit, Comment`: one row per entry, by date and time, then the order of the measurements in the body tracker. The value is in the unit the body tracker shows (`MeasurementConversion.toShown`, 2 decimals), time is `HH:mm`.
 - Numbers use a decimal point, no thousands separator and no trailing zeros; dates are ISO (`2026-12-02`).
 - **Formulas**: a text cell (exercise, category, measurement name, unit text, comment) that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a single quote in front, so a spreadsheet does not run it. Numeric columns are never changed.

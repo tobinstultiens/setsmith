@@ -28,7 +28,8 @@ data class HomeUiState(
 
 /**
  * One exercise of the day. [categoryName] and [categoryColor] are null when the display options hide them
- * (or the category no longer exists); [sets] are the ones the display options select.
+ * (or the category no longer exists); [sets] are the ones the display options select. [weightUnits] is the unit
+ * system whose weight unit its weights are shown in (`WeightUnitRules.resolve`).
  */
 data class HomeExerciseUi(
     val exerciseId: Long,
@@ -37,6 +38,7 @@ data class HomeExerciseUi(
     val categoryName: String?,
     val categoryColor: Int?,
     val sets: List<NumberedSet>,
+    val weightUnits: UnitSystem = UnitSystem.Default,
 )
 
 /** The dialog to add, change or delete the workout comment: [text] is what is in the field, [canDelete] whether a comment is stored. */

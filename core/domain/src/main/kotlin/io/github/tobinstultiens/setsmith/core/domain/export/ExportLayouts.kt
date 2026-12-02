@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.core.domain.export
 import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
 import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementConversion
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
+import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.Measurement
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementEntry
@@ -26,12 +27,14 @@ object WorkoutLayout {
             "Comment",
         )
 
-    /** The unit system an exercise's weights are written in: the app's, until exercises get a unit of their own. */
-    @Suppress("UnusedParameter") // the exercise's own unit (EXR custom exercises) will be read here
+    /**
+     * The unit system an exercise's weights are written in: the one its screens show them in, its own weight unit
+     * resolved against the app's ([WeightUnitRules.resolve]).
+     */
     private fun weightSystemOf(
         exercise: Exercise,
         appSystem: UnitSystem,
-    ): UnitSystem = appSystem
+    ): UnitSystem = WeightUnitRules.resolve(exercise.weightUnit, appSystem)
 
     /**
      * The cells of [set] of [exercise] in the category named [categoryName]. Which values are filled is decided by

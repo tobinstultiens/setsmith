@@ -32,6 +32,73 @@
         <item quantity="other">%d logged sets</item>
     </plurals>
 
+    <string name="picker_new_exercise">New exercise</string>
+    <string name="picker_exercise_options">More options for %1$s</string>
+    <string name="picker_edit_exercise">Edit exercise</string>
+
+    <string name="exercise_new">New exercise</string>
+    <string name="exercise_edit">Edit exercise</string>
+    <string name="exercise_name">Name</string>
+    <string name="exercise_name_empty">Enter a name.</string>
+    <string name="exercise_name_taken">An exercise with this name already exists.</string>
+    <string name="exercise_notes">Notes</string>
+    <string name="exercise_category">Category</string>
+    <string name="exercise_no_categories">There are no categories. Add a category first.</string>
+    <string name="exercise_type">Type</string>
+    <string name="exercise_weight_unit">Weight unit</string>
+    <string name="exercise_unit_app_default">App default (%1$s)</string>
+    <string name="exercise_save">Save</string>
+    <string name="exercise_save_and_new">Save and new</string>
+    <string name="exercise_saved">Saved %1$s.</string>
+    <string name="exercise_delete">Delete</string>
+    <string name="exercise_cancel">Cancel</string>
+    <string name="exercise_delete_title">Delete %1$s?</string>
+    <string name="exercise_delete_message">%1$s will be deleted with it, together with their set comments. Workout comments stay. This cannot be undone.</string>
+    <string name="exercise_counts_changed">The numbers changed since this was opened.</string>
+    <plurals name="exercise_logged_sets">
+        <item quantity="one">%d logged set</item>
+        <item quantity="other">%d logged sets</item>
+    </plurals>
+
+    <string name="exercise_type_change_title">Change the type to %1$s?</string>
+    <string name="exercise_type_change_removed">%1$s will be removed from %2$s.</string>
+    <string name="exercise_type_change_deleted">%1$s will have no value left and will be deleted.</string>
+    <string name="exercise_type_change_comments">%1$s will be deleted with them.</string>
+    <string name="exercise_type_change_final">This cannot be undone.</string>
+    <string name="exercise_type_change_confirm">Change type</string>
+    <plurals name="exercise_sets">
+        <item quantity="one">%d set</item>
+        <item quantity="other">%d sets</item>
+    </plurals>
+    <plurals name="exercise_set_comments">
+        <item quantity="one">%d set comment</item>
+        <item quantity="other">%d set comments</item>
+    </plurals>
+    <string name="exercise_field_list_two">%1$s and %2$s</string>
+
+    <string name="exercise_unit_change_title">Show weights in %1$s?</string>
+    <string name="exercise_unit_change_message">This exercise has logged weights. Convert them, or keep the numbers?</string>
+    <string name="exercise_unit_change_convert_example">Convert: %1$s %2$s is shown as %3$s %4$s.</string>
+    <string name="exercise_unit_change_keep_example">Keep the numbers: %1$s %2$s becomes %1$s %3$s.</string>
+    <string name="exercise_unit_change_convert">Convert</string>
+    <string name="exercise_unit_change_keep">Keep the numbers</string>
+
+    <string name="exercise_type_weight_and_reps">Weight and reps</string>
+    <string name="exercise_type_distance_and_time">Distance and time</string>
+    <string name="exercise_type_weight_and_distance">Weight and distance</string>
+    <string name="exercise_type_weight_and_time">Weight and time</string>
+    <string name="exercise_type_reps_and_distance">Reps and distance</string>
+    <string name="exercise_type_reps_and_time">Reps and time</string>
+    <string name="exercise_type_weight">Weight</string>
+    <string name="exercise_type_reps">Reps</string>
+    <string name="exercise_type_distance">Distance</string>
+    <string name="exercise_type_time">Time</string>
+
+    <string name="exercise_field_weight">weight</string>
+    <string name="exercise_field_reps">reps</string>
+    <string name="exercise_field_distance">distance</string>
+    <string name="exercise_field_time">time</string>
+
     <string name="colour_current">Current colour</string>
     <string name="colour_red">Red</string>
     <string name="colour_pink">Pink</string>

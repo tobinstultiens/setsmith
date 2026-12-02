@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,6 +47,8 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 /**
  * The exercise picker: the category list with a search field, the exercises of one category, or the search
  * results across all categories. The category list offers "Edit categories", which opens category management.
+ * Every list offers a new exercise (in the open category, if one is open), and every exercise row has a menu with
+ * "Edit exercise"; tapping the row itself still chooses the exercise.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,6 +59,8 @@ fun ExercisePickerScreen(
     onCategoryClick: (categoryId: Long) -> Unit,
     onExerciseClick: (exerciseId: Long) -> Unit,
     onEditCategoriesClick: () -> Unit,
+    onNewExerciseClick: () -> Unit,
+    onEditExerciseClick: (exerciseId: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -68,6 +74,9 @@ fun ExercisePickerScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onNewExerciseClick) {
+                        Icon(SetsmithIcons.Add, contentDescription = stringResource(R.string.picker_new_exercise))
+                    }
                     if (state.mode == PickerMode.CATEGORIES) {
                         TextButton(onClick = onEditCategoriesClick) {
                             Text(stringResource(R.string.picker_edit_categories))
@@ -91,6 +100,7 @@ fun ExercisePickerScreen(
                             emptyText = stringResource(R.string.picker_no_exercises),
                             exercises = state.exercises,
                             onExerciseClick = onExerciseClick,
+                            onEditExerciseClick = onEditExerciseClick,
                         )
                     }
 
@@ -100,6 +110,7 @@ fun ExercisePickerScreen(
                             emptyText = stringResource(R.string.picker_no_results),
                             exercises = state.exercises,
                             onExerciseClick = onExerciseClick,
+                            onEditExerciseClick = onEditExerciseClick,
                         )
                     }
                 }
@@ -174,6 +185,7 @@ private fun ExerciseList(
     emptyText: String,
     exercises: List<PickerExerciseUi>,
     onExerciseClick: (Long) -> Unit,
+    onEditExerciseClick: (Long) -> Unit,
 ) {
     if (exercises.isEmpty()) {
         EmptyMessage(emptyText)
@@ -199,7 +211,31 @@ private fun ExerciseList(
                         }
                     }
                 }
+                ExerciseMenu(exercise.name, onEdit = { onEditExerciseClick(exercise.id) })
             }
+        }
+    }
+}
+
+/** The menu of one exercise row: "Edit exercise". The row's own tap chooses the exercise. */
+@Composable
+private fun ExerciseMenu(
+    name: String,
+    onEdit: () -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(SetsmithIcons.MoreVert, contentDescription = stringResource(R.string.picker_exercise_options, name))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.picker_edit_exercise)) },
+                onClick = {
+                    expanded = false
+                    onEdit()
+                },
+            )
         }
     }
 }
@@ -256,6 +292,8 @@ private fun ExercisePickerCategoriesPreview() {
             onCategoryClick = {},
             onExerciseClick = {},
             onEditCategoriesClick = {},
+            onNewExerciseClick = {},
+            onEditExerciseClick = {},
         )
     }
 }
@@ -277,6 +315,8 @@ private fun ExercisePickerResultsPreview() {
             onCategoryClick = {},
             onExerciseClick = {},
             onEditCategoriesClick = {},
+            onNewExerciseClick = {},
+            onEditExerciseClick = {},
         )
     }
 }

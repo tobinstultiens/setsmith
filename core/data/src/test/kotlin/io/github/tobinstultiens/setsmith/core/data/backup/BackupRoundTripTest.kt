@@ -49,6 +49,13 @@ class BackupRoundTripTest {
             // Both kinds of comment are in the compared data.
             assertTrue(before.tables.getValue("workout_set").any { "comment=Felt easy\nleft shoulder sore" in it })
             assertTrue(before.tables.getValue("workout_comment").any { "comment=Felt strong, slept 8 hours" in it })
+            // An exercise's notes and its own weight unit (schema version 4) are in the compared data.
+            assertTrue(
+                before.tables.getValue("exercise").any {
+                    "name=Renamed starter exercise" in it && "notes=Slow negatives\nno belt" in it &&
+                        "weight_unit=lb" in it
+                },
+            )
             // The latest writes are still in the WAL file: the backup must include them.
             assertTrue(File(original.locations.databaseFile.path + "-wal").length() > 0)
             val backup = folder.newFile("setsmith_backup.setsmith")

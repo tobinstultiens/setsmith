@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
@@ -34,6 +35,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -54,7 +56,15 @@ class TrainingScreenTest {
     private val bench = Exercise(id = 1, name = "Bench Press", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)
     private val running = Exercise(id = 2, name = "Running", categoryId = 2, type = ExerciseType.DISTANCE_AND_TIME)
     private val workouts = FakeWorkoutRepository()
-    private val exercises = FakeExerciseRepository(listOf(bench, running))
+    private val press =
+        Exercise(
+            id = 3,
+            name = "Overhead Press",
+            categoryId = 1,
+            type = ExerciseType.WEIGHT_AND_REPS,
+            weightUnit = ExerciseWeightUnit.POUNDS,
+        )
+    private val exercises = FakeExerciseRepository(listOf(bench, running, press))
     private val day = java.time.LocalDate.of(2026, 12, 2)
     private var backClicks = 0
 
@@ -374,5 +384,22 @@ class TrainingScreenTest {
         composeRule.onNodeWithText("Set comment").assertIsDisplayed()
         commentField().assertTextContains("Felt easy,\nleft shoulder")
         assertEquals("", runBlocking { workouts.getSet(1)?.comment })
+    }
+
+    @Test
+    fun `an exercise set to pounds shows, steps and stores pounds in a metric app`() {
+        runBlocking {
+            workouts.addSet(WorkoutSet(exerciseId = press.id, date = day, weightKg = 45.3592, reps = 5))
+        }
+        setContent(press)
+
+        // The stored 45.3592 kg is shown, and pre-filled, as 100 lb; the field steps by the pound increment.
+        composeRule.onNodeWithText("100 lb × 5").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Increase Weight").performClick()
+        composeRule.onNodeWithText("Save").performClick()
+
+        composeRule.onNodeWithText("105 lb × 5").assertIsDisplayed()
+        val stored = runBlocking { workouts.observeSetsOn(day, press.id).first() }.map { it.weightKg }
+        assertEquals(listOf(45.3592, 47.6272), stored)
     }
 }

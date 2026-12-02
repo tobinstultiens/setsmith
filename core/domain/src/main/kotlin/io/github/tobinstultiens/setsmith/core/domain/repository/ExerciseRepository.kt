@@ -1,9 +1,24 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
+import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseContents
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import kotlinx.coroutines.flow.Flow
 
-/** Stored exercises. All functions are main-safe. */
+/**
+ * Stored exercises. All functions are main-safe.
+ *
+ * Names are unique ignoring case ([ExerciseRules.isNameTaken]): [addExercise] and [updateExercise] check the name
+ * against the stored ones and write in one transaction, so two writes at the same time cannot both store a name.
+ * Changes that rewrite an exercise's history ([updateExercise], [deleteExercise]) count what they change again in
+ * the transaction that writes, and write nothing if that is not what the user confirmed.
+ */
 interface ExerciseRepository {
     /** All exercises ordered by name, ignoring case; emits again whenever they change. */
     fun observeExercises(): Flow<List<Exercise>>
@@ -14,12 +29,79 @@ interface ExerciseRepository {
     /** The exercise with [id], or null if there is none. */
     suspend fun getExercise(id: Long): Exercise?
 
-    /** Stores a new exercise, ignoring [Exercise.id], and returns its new id. */
+    /**
+     * Stores a new exercise, ignoring [Exercise.id], and returns its new id.
+     *
+     * @throws ExerciseNameTakenException if another exercise has the same name, ignoring case; nothing is stored.
+     */
     suspend fun addExercise(exercise: Exercise): Long
 
-    /** Replaces the stored exercise with the same id. */
-    suspend fun updateExercise(exercise: Exercise)
+    /** Every set logged for the exercise [exerciseId], on any date; empty if it has none or does not exist. */
+    suspend fun getLoggedSets(exerciseId: Long): List<WorkoutSet>
 
-    /** Deletes the exercise and its logged sets. */
-    suspend fun deleteExercise(id: Long)
+    /**
+     * Applies [update] in one transaction: the exercise's name, notes, category, type and weight unit, and what
+     * the type and unit change do to its logged sets. See [ExerciseUpdate] for when nothing is written.
+     *
+     * @throws ExerciseNameTakenException if another exercise has the same name, ignoring case; nothing is changed.
+     */
+    suspend fun updateExercise(update: ExerciseUpdate): ExerciseUpdateResult
+
+    /** How many logged sets deleting the exercise [id] would remove; null if there is no such exercise. */
+    suspend fun getExerciseContents(id: Long): ExerciseContents?
+
+    /**
+     * Deletes the exercise [id] with its logged sets, but only if it still holds exactly [confirmed] (what the
+     * user was shown). Counting and deleting happen in one transaction, so what is removed is what was counted.
+     * Workout comments are kept: they belong to the day, not to the exercise.
+     */
+    suspend fun deleteExercise(
+        id: Long,
+        confirmed: ExerciseContents,
+    ): ExerciseDeletion
 }
+
+/**
+ * A change to the stored exercise with the id of [exercise], planned from [basedOn] (the exercise as it was read
+ * when the change was worked out).
+ *
+ * In one transaction the repository checks that the stored exercise still has the type and weight unit of
+ * [basedOn], and, if the type changes, that [TypeChangeRules.impact] on the sets logged now equals [typeChange] (what
+ * the user confirmed, or the impact that needed no confirmation). Then it removes the fields the type no longer
+ * records from every set, deletes the sets [TypeChangeRules.isDeleted] names, rewrites the stored kilograms with
+ * [WeightUnitRules.keptNumberKilograms] when [keepNumbers] is given, and stores the exercise. Otherwise it writes
+ * nothing and reports [ExerciseUpdateResult.Changed].
+ *
+ * @property typeChange required when the type of [exercise] differs from the type of [basedOn].
+ * @property keepNumbers the units the weights were and will be shown in, when the logged numbers are kept
+ *   (`WeightUnitChangeMode.KEEP_NUMBERS`); null when stored kilograms stay as they are.
+ */
+data class ExerciseUpdate(
+    val exercise: Exercise,
+    val basedOn: Exercise,
+    val typeChange: TypeChangeImpact? = null,
+    val keepNumbers: WeightRewrite? = null,
+)
+
+/** The weights of an exercise were shown in [from] and will be shown in [to]; the shown numbers stay. */
+data class WeightRewrite(
+    val from: UnitSystem,
+    val to: UnitSystem,
+)
+
+/** The outcome of [ExerciseRepository.updateExercise]. */
+sealed interface ExerciseUpdateResult {
+    /** Everything in the update was written. */
+    data object Updated : ExerciseUpdateResult
+
+    /** Nothing was written: the exercise or its history is no longer what the update was planned from. */
+    data object Changed : ExerciseUpdateResult
+
+    /** Nothing was written: the exercise does not exist (any more). */
+    data object NotFound : ExerciseUpdateResult
+}
+
+/** Thrown when an exercise would get a name that another exercise already has, ignoring case. */
+class ExerciseNameTakenException(
+    name: String,
+) : IllegalArgumentException("An exercise named \"$name\" already exists")

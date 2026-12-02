@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.core.data.db
 
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.SetType
 
 /**
@@ -38,7 +39,16 @@ internal object StorageCodes {
             SetType.NORMAL -> "NORMAL"
         }
 
+    fun of(unit: ExerciseWeightUnit): String =
+        when (unit) {
+            ExerciseWeightUnit.APP_DEFAULT -> "app"
+            ExerciseWeightUnit.KILOGRAMS -> "kg"
+            ExerciseWeightUnit.POUNDS -> "lb"
+        }
+
     fun exerciseType(code: String): ExerciseType = ExerciseType.entries.decode(code, ::of)
+
+    fun exerciseWeightUnit(code: String): ExerciseWeightUnit = ExerciseWeightUnit.entries.decode(code, ::of)
 
     fun distanceUnit(code: String): DistanceUnit = DistanceUnit.entries.decode(code, ::of)
 

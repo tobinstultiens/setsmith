@@ -1,20 +1,46 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseContents
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /**
- * In-memory [ExerciseRepository] for tests. Keeps the ordering contract of the real one.
- * Deleting an exercise does not reach into a [FakeWorkoutRepository].
+ * In-memory [ExerciseRepository] for tests. Keeps the contracts of the real one: the ordering, names unique
+ * ignoring case, and updates and deletes that only write when the history is what was confirmed.
+ *
+ * The logged sets it rewrites and counts are its own ([loggedSets], given with [initialSets] or [setLoggedSets]);
+ * they are not shared with a [FakeWorkoutRepository].
  */
 class FakeExerciseRepository(
     initial: List<Exercise> = emptyList(),
+    initialSets: List<WorkoutSet> = emptyList(),
 ) : ExerciseRepository {
     private val exercises = MutableStateFlow(initial)
+    private val sets = MutableStateFlow(initialSets)
     private var nextId = (initial.maxOfOrNull { it.id } ?: 0) + 1
+
+    /** Every update that was written, in order. */
+    val writtenUpdates = mutableListOf<ExerciseUpdate>()
+
+    /** The sets this repository holds, of every exercise. */
+    val loggedSets: List<WorkoutSet> get() = sets.value
+
+    /** Replaces the logged sets of the exercise [exerciseId] with [logged]. */
+    fun setLoggedSets(
+        exerciseId: Long,
+        logged: List<WorkoutSet>,
+    ) {
+        sets.update { all -> all.filterNot { it.exerciseId == exerciseId } + logged }
+    }
 
     override fun observeExercises(): Flow<List<Exercise>> = exercises.map { it.sortedByName() }
 
@@ -24,17 +50,75 @@ class FakeExerciseRepository(
     override suspend fun getExercise(id: Long): Exercise? = exercises.value.firstOrNull { it.id == id }
 
     override suspend fun addExercise(exercise: Exercise): Long {
+        checkName(exercise.name, exceptId = null)
         val id = nextId++
         exercises.update { it + exercise.copy(id = id) }
         return id
     }
 
-    override suspend fun updateExercise(exercise: Exercise) {
-        exercises.update { all -> all.map { if (it.id == exercise.id) exercise else it } }
+    override suspend fun getLoggedSets(exerciseId: Long): List<WorkoutSet> =
+        sets.value.filter { it.exerciseId == exerciseId }
+
+    override suspend fun updateExercise(update: ExerciseUpdate): ExerciseUpdateResult {
+        val updated = update.exercise
+        val current = getExercise(updated.id) ?: return ExerciseUpdateResult.NotFound
+        checkName(updated.name, exceptId = updated.id)
+        val unchangedBasis = current.type == update.basedOn.type && current.weightUnit == update.basedOn.weightUnit
+        val history = getLoggedSets(updated.id)
+        val impact =
+            if (updated.type == current.type) {
+                null
+            } else {
+                TypeChangeRules.impact(current.type, updated.type, history)
+            }
+        if (!unchangedBasis || impact != update.typeChange) return ExerciseUpdateResult.Changed
+        val rewritten =
+            history
+                .filterNot { TypeChangeRules.isDeleted(SetValues.of(it), current.type, updated.type) }
+                .map { set -> set.rewritten(current, updated, update.keepNumbers) }
+        setLoggedSets(updated.id, rewritten)
+        exercises.update { all -> all.map { if (it.id == updated.id) updated else it } }
+        writtenUpdates += update
+        return ExerciseUpdateResult.Updated
     }
 
-    override suspend fun deleteExercise(id: Long) {
+    override suspend fun getExerciseContents(id: Long): ExerciseContents? =
+        if (getExercise(id) == null) null else ExerciseContents(getLoggedSets(id).size)
+
+    override suspend fun deleteExercise(
+        id: Long,
+        confirmed: ExerciseContents,
+    ): ExerciseDeletion {
+        val current = getExerciseContents(id) ?: return ExerciseDeletion.NotFound
+        if (current != confirmed) return ExerciseDeletion.Changed(current)
+        sets.update { all -> all.filterNot { it.exerciseId == id } }
         exercises.update { all -> all.filterNot { it.id == id } }
+        return ExerciseDeletion.Deleted(current)
+    }
+
+    private fun WorkoutSet.rewritten(
+        current: Exercise,
+        updated: Exercise,
+        keepNumbers: WeightRewrite?,
+    ): WorkoutSet {
+        val values = if (updated.type == current.type) SetValues.of(this) else SetValues.of(this).forType(updated.type)
+        val weightKg =
+            keepNumbers?.let { WeightUnitRules.keptNumberKilograms(values.weightKg, it.from, it.to) } ?: values.weightKg
+        return copy(
+            weightKg = weightKg,
+            reps = values.reps,
+            distanceMetres = values.distanceMetres,
+            distanceUnit = values.distanceUnit,
+            durationSeconds = values.durationSeconds,
+        )
+    }
+
+    private fun checkName(
+        name: String,
+        exceptId: Long?,
+    ) {
+        val others = exercises.value.filter { it.id != exceptId }.map { it.name }
+        if (ExerciseRules.isNameTaken(name, others)) throw ExerciseNameTakenException(name)
     }
 
     private fun List<Exercise>.sortedByName() = sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })

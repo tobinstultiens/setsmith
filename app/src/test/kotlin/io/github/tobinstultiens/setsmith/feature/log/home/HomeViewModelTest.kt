@@ -5,6 +5,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
@@ -254,6 +255,35 @@ class HomeViewModelTest {
             settings.setUnitSystem(UnitSystem.IMPERIAL)
 
             assertEquals(UnitSystem.IMPERIAL, viewModel.uiState.value.unitSystem)
+        }
+
+    @Test
+    fun `each exercise carries its own resolved weight unit`() =
+        runTest {
+            val pounds = Exercise(4, "Curl", 1, ExerciseType.WEIGHT_AND_REPS, weightUnit = ExerciseWeightUnit.POUNDS)
+            val kilograms =
+                Exercise(5, "Row", 1, ExerciseType.WEIGHT_AND_REPS, weightUnit = ExerciseWeightUnit.KILOGRAMS)
+            exercises.addExercise(pounds)
+            exercises.addExercise(kilograms)
+            log(bench, 80.0, 8)
+            log(pounds, 20.0, 10)
+            log(kilograms, 60.0, 10)
+            val viewModel = viewModel()
+
+            fun units() =
+                viewModel.uiState.value.exercises
+                    .associate { it.name to it.weightUnits }
+            assertEquals(
+                mapOf("Bench Press" to UnitSystem.METRIC, "Curl" to UnitSystem.IMPERIAL, "Row" to UnitSystem.METRIC),
+                units(),
+            )
+
+            settings.setUnitSystem(UnitSystem.IMPERIAL)
+
+            assertEquals(
+                mapOf("Bench Press" to UnitSystem.IMPERIAL, "Curl" to UnitSystem.IMPERIAL, "Row" to UnitSystem.METRIC),
+                units(),
+            )
         }
 
     @Test

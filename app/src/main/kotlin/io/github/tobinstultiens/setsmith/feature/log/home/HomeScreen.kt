@@ -50,6 +50,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
@@ -247,7 +248,9 @@ private fun WorkoutList(
             feet = stringResource(R.string.unit_feet),
             reps = stringResource(R.string.unit_reps),
         )
-    val formatter = remember(state.unitSystem, locale, labels) { SetFormatter(state.unitSystem, locale, labels) }
+    // Each exercise shows its weights in its own resolved unit.
+    val formatters =
+        remember(locale, labels) { UnitSystem.entries.associateWith { SetFormatter(it, locale, labels) } }
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         for (exercise in state.exercises) {
             item(key = "exercise-${exercise.exerciseId}") {
@@ -256,7 +259,7 @@ private fun WorkoutList(
             items(exercise.sets, key = { "set-${exercise.exerciseId}-${it.set.id}" }) { numbered ->
                 SetRow(
                     number = numbered.number,
-                    summary = formatter.format(numbered.set, exercise.type),
+                    summary = formatters.getValue(exercise.weightUnits).format(numbered.set, exercise.type),
                     onClick = { onExerciseClick(exercise.exerciseId) },
                     isPersonalRecord = numbered.set.isPersonalRecord,
                 )

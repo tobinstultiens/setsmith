@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.core.domain.export
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import org.junit.Assert.assertEquals
@@ -76,5 +77,22 @@ class WorkoutLayoutTest(
         assertEquals(if (type.hasWeight) "0" else "", row[3])
         assertEquals(if (type.hasWeight) "kg" else "", row[4])
         assertEquals(if (type.hasDistance) "m" else "", row[7])
+    }
+
+    @Test
+    fun `weights are written in the exercise's own unit, resolved against the app's`() {
+        val inPounds = exercise.copy(weightUnit = ExerciseWeightUnit.POUNDS)
+        val inKilograms = exercise.copy(weightUnit = ExerciseWeightUnit.KILOGRAMS)
+
+        val poundsInMetricApp = WorkoutLayout.row(set, inPounds, "Cat", UnitSystem.METRIC)
+        val kilogramsInImperialApp = WorkoutLayout.row(set, inKilograms, "Cat", UnitSystem.IMPERIAL)
+        val defaultInImperialApp = WorkoutLayout.row(set, exercise, "Cat", UnitSystem.IMPERIAL)
+
+        // 82.5 kg is 181.88 lb, as the training screen shows it.
+        assertEquals(if (type.hasWeight) listOf("181.88", "lb") else listOf("", ""), poundsInMetricApp.subList(3, 5))
+        assertEquals(if (type.hasWeight) listOf("82.5", "kg") else listOf("", ""), kilogramsInImperialApp.subList(3, 5))
+        assertEquals(if (type.hasWeight) listOf("181.88", "lb") else listOf("", ""), defaultInImperialApp.subList(3, 5))
+        // Distances keep the unit they were entered in whatever the weight unit.
+        assertEquals(if (type.hasDistance) listOf("5", "km") else listOf("", ""), poundsInMetricApp.subList(6, 8))
     }
 }

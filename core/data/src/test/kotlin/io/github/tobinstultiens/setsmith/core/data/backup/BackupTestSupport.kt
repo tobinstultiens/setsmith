@@ -107,7 +107,10 @@ internal class TestApp(
         val mobility = database.categoryDao().insertAtEnd(category("Mobility"))
         val stretch = database.exerciseDao().insert(exercise(mobility, "Couch Stretch"))
         val existing = database.exerciseDao().getById(1)!!
-        database.exerciseDao().update(existing.copy(name = "Renamed starter exercise"))
+        // Exercise management (schema version 4): a starter exercise renamed, with notes and pounds.
+        database.exerciseDao().update(
+            existing.copy(name = "Renamed starter exercise", notes = "Slow negatives\nno belt", weightUnit = "lb"),
+        )
         database.categoryDao().deleteById(2)
         // Category management (schema version 3): a hand-made order of the categories.
         database.categoryDao().reorder(
@@ -128,8 +131,28 @@ internal class TestApp(
                 .copy(distanceMetres = 8046.72, distanceUnit = "mi", durationSeconds = 3723),
         )
         populateComments()
-        // The body tracker (schema version 2): a custom measurement, entries on it and on a built-in one,
-        // an edited and a deleted entry, a built-in switched on and the order changed.
+        populateBody()
+        settings.setThemeMode(ThemeMode.DARK)
+        settings.setUnitSystem(UnitSystem.IMPERIAL)
+        settings.setSkipEmptyDays(true)
+        settings.setCategoryOrder(CategoryOrder.MANUAL)
+        settings.setWeightIncrement(UnitSystem.METRIC, 1.25)
+        settings.setWeightIncrement(UnitSystem.IMPERIAL, 3.0)
+        settings.setHomeDisplayOptions(
+            HomeDisplayOptions(
+                maxSets = 3,
+                setsShown = SetsShown.LAST,
+                showCategoryName = false,
+                showCategoryColor = false,
+            ),
+        )
+    }
+
+    /**
+     * The body tracker (schema version 2): a custom measurement, entries on it and on a built-in one, an edited and
+     * a deleted entry, a built-in switched on and the order changed.
+     */
+    private suspend fun populateBody() {
         val measurements = database.measurementDao()
         val entries = database.measurementEntryDao()
         val bodyWeight = measurements.observeAll().first().single { it.builtIn == "BODY_WEIGHT" }
@@ -149,20 +172,6 @@ internal class TestApp(
                 .first()
                 .map { it.id }
                 .reversed(),
-        )
-        settings.setThemeMode(ThemeMode.DARK)
-        settings.setUnitSystem(UnitSystem.IMPERIAL)
-        settings.setSkipEmptyDays(true)
-        settings.setCategoryOrder(CategoryOrder.MANUAL)
-        settings.setWeightIncrement(UnitSystem.METRIC, 1.25)
-        settings.setWeightIncrement(UnitSystem.IMPERIAL, 3.0)
-        settings.setHomeDisplayOptions(
-            HomeDisplayOptions(
-                maxSets = 3,
-                setsShown = SetsShown.LAST,
-                showCategoryName = false,
-                showCategoryColor = false,
-            ),
         )
     }
 

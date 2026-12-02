@@ -3,10 +3,38 @@ package io.github.tobinstultiens.setsmith.core.data.db.dao
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
+import androidx.room3.Transaction
 import androidx.room3.Update
+import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
+import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseNameTakenException
+import io.github.tobinstultiens.setsmith.core.domain.repository.WeightRewrite
 import kotlinx.coroutines.flow.Flow
 
+/** How an [ExerciseDao.updateWithHistory] ended. */
+internal enum class ExerciseWrite {
+    UPDATED,
+
+    /** Nothing written: the exercise's type, unit or history is not what the update was planned from. */
+    CHANGED,
+
+    /** Nothing written: there is no such exercise. */
+    NOT_FOUND,
+}
+
+/**
+ * Exercises, and the writes that change an exercise together with its logged sets. The writes the app makes
+ * ([insertIfNameFree], [updateWithHistory], [deleteIfSetCountIs]) each run in one write transaction; Room runs
+ * write transactions one at a time, so what such a method reads cannot change before it writes.
+ */
 @Dao
 internal interface ExerciseDao {
     @Query("SELECT * FROM exercise ORDER BY name COLLATE NOCASE, id")
@@ -18,13 +46,176 @@ internal interface ExerciseDao {
     @Query("SELECT * FROM exercise WHERE id = :id")
     suspend fun getById(id: Long): ExerciseEntity?
 
+    @Query("SELECT name FROM exercise WHERE id != :id")
+    suspend fun namesExcept(id: Long): List<String>
+
+    /** Stores [exercise] as it is. The app uses [insertIfNameFree]. */
     @Insert
     suspend fun insert(exercise: ExerciseEntity): Long
 
+    /** Replaces the whole row. The app uses [updateWithHistory]. */
     @Update
     suspend fun update(exercise: ExerciseEntity)
 
-    /** Also deletes the exercise's sets, through the foreign key. */
+    /** Every set logged for the exercise [exerciseId], by date, position and id. */
+    @Query("SELECT * FROM workout_set WHERE exercise_id = :exerciseId ORDER BY date, set_order, id")
+    suspend fun setsOf(exerciseId: Long): List<WorkoutSetEntity>
+
+    /** The number of sets logged for the exercise [id], or null if there is no such exercise. */
+    @Query("SELECT (SELECT COUNT(*) FROM workout_set WHERE exercise_id = :id) FROM exercise WHERE id = :id")
+    suspend fun setCountOf(id: Long): Int?
+
+    @Query(
+        """
+        UPDATE workout_set
+        SET weight_kg = :weightKg, reps = :reps, distance_m = :distanceMetres, distance_unit = :distanceUnit,
+            duration_s = :durationSeconds
+        WHERE id = :id
+        """,
+    )
+    suspend fun setValues(
+        id: Long,
+        weightKg: Double,
+        reps: Int,
+        distanceMetres: Double,
+        distanceUnit: String,
+        durationSeconds: Long,
+    )
+
+    @Query("UPDATE workout_set SET weight_kg = :weightKg WHERE id = :id")
+    suspend fun setWeight(
+        id: Long,
+        weightKg: Double,
+    )
+
+    @Query("DELETE FROM workout_set WHERE id = :id")
+    suspend fun deleteSet(id: Long)
+
+    /** Also deletes the exercise's sets, with their comments, through the foreign key. */
     @Query("DELETE FROM exercise WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    /**
+     * Stores [exercise] and returns its id, unless another exercise has the same name ignoring case. Ids start
+     * at 1, so `namesExcept(0)` is every name.
+     *
+     * @throws ExerciseNameTakenException if the name is taken; nothing is stored.
+     */
+    @Transaction
+    suspend fun insertIfNameFree(exercise: ExerciseEntity): Long {
+        if (ExerciseRules.isNameTaken(exercise.name, namesExcept(id = 0))) {
+            throw ExerciseNameTakenException(exercise.name)
+        }
+        return insert(exercise.copy(id = 0))
+    }
+
+    /**
+     * Stores [exercise] over the row with its id and applies the type and unit change to its sets, if the stored
+     * row still has the type and weight unit of [basedOn] and the type change does exactly [typeChange] to the
+     * sets logged now (see `ExerciseUpdate`). Sets that are kept keep everything but the removed values (and
+     * with [keepNumbers] their kilograms): date, position, comment, flags.
+     *
+     * @throws ExerciseNameTakenException if another exercise has the name; nothing is changed.
+     */
+    @Transaction
+    suspend fun updateWithHistory(
+        exercise: ExerciseEntity,
+        basedOn: ExerciseEntity,
+        typeChange: TypeChangeImpact?,
+        keepNumbers: WeightRewrite?,
+    ): ExerciseWrite {
+        val current = getById(exercise.id) ?: return ExerciseWrite.NOT_FOUND
+        if (ExerciseRules.isNameTaken(exercise.name, namesExcept(exercise.id))) {
+            throw ExerciseNameTakenException(exercise.name)
+        }
+        val from = StorageCodes.exerciseType(current.type)
+        val to = StorageCodes.exerciseType(exercise.type)
+        val sets = setsOf(exercise.id).map { it.domainSet() }
+        val impact = if (from == to) null else TypeChangeRules.impact(from, to, sets)
+        val sameBasis = current.type == basedOn.type && current.weightUnit == basedOn.weightUnit
+        // Written only if the user confirmed what this would do to the sets logged now.
+        val confirmed = sameBasis && impact == typeChange
+        if (confirmed) {
+            for (set in sets) rewrite(set, from, to.takeIf { impact != null }, keepNumbers)
+            update(exercise)
+        }
+        return if (confirmed) ExerciseWrite.UPDATED else ExerciseWrite.CHANGED
+    }
+
+    /**
+     * Deletes the exercise [id], and through the foreign key its sets, if it has exactly [confirmedSetCount]
+     * sets. Counting and deleting are one transaction, so the rows removed are the rows counted.
+     *
+     * @return the number of sets the exercise had when this ran: equal to [confirmedSetCount] if it was deleted,
+     * different if it was kept because it changed; null if there is no such exercise.
+     */
+    @Transaction
+    suspend fun deleteIfSetCountIs(
+        id: Long,
+        confirmedSetCount: Int,
+    ): Int? {
+        val current = setCountOf(id)
+        if (current == confirmedSetCount) deleteById(id)
+        return current
+    }
 }
+
+/**
+ * Applies a confirmed change to one logged [set]: with a type change to [to], deletes the set if it is left with
+ * no value, or else stores it as a set of [to]; with [keepNumbers], rewrites its kilograms. Only what changes is
+ * written; a set that only gets new kilograms has nothing else written.
+ */
+private suspend fun ExerciseDao.rewrite(
+    set: WorkoutSet,
+    from: ExerciseType,
+    to: ExerciseType?,
+    keepNumbers: WeightRewrite?,
+) {
+    val values = SetValues.of(set)
+    val kept = if (to == null) values else values.forType(to)
+    val after =
+        kept.copy(
+            weightKg =
+                keepNumbers?.let { WeightUnitRules.keptNumberKilograms(kept.weightKg, it.from, it.to) }
+                    ?: kept.weightKg,
+        )
+    when {
+        to != null && TypeChangeRules.isDeleted(values, from, to) -> {
+            deleteSet(set.id)
+        }
+
+        after == values -> {
+            // Nothing of this set changes: nothing is written.
+        }
+
+        after.copy(weightKg = values.weightKg) == values -> {
+            setWeight(set.id, after.weightKg)
+        }
+
+        else -> {
+            setValues(
+                id = set.id,
+                weightKg = after.weightKg,
+                reps = after.reps,
+                distanceMetres = after.distanceMetres,
+                distanceUnit = StorageCodes.of(after.distanceUnit),
+                durationSeconds = after.durationSeconds,
+            )
+        }
+    }
+}
+
+/** The values the type-change rules work on; the rest of the set is not needed for them. */
+private fun WorkoutSetEntity.domainSet() =
+    WorkoutSet(
+        id = id,
+        exerciseId = exerciseId,
+        date = date,
+        order = order,
+        weightKg = weightKg,
+        reps = reps,
+        distanceMetres = distanceMetres,
+        durationSeconds = durationSeconds,
+        distanceUnit = StorageCodes.distanceUnit(distanceUnit),
+        comment = comment,
+    )

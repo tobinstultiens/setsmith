@@ -43,19 +43,19 @@ object CategoryRules {
         ).map { it.toInt() }
 
     /** [name] as it is stored: without leading and trailing whitespace. */
-    fun normalizedName(name: String): String = name.trim()
+    fun normalizedName(name: String): String = NameRules.normalizedName(name)
 
     /** Whether two names are the same name: equal after trimming, ignoring case. */
     fun isSameName(
         first: String,
         second: String,
-    ): Boolean = normalizedName(first).equals(normalizedName(second), ignoreCase = true)
+    ): Boolean = NameRules.isSameName(first, second)
 
     /** Whether [name] is the same name as any of [otherNames]. */
     fun isNameTaken(
         name: String,
         otherNames: Collection<String>,
-    ): Boolean = otherNames.any { isSameName(it, name) }
+    ): Boolean = NameRules.isNameTaken(name, otherNames)
 
     /**
      * What is wrong with [name] for the category [categoryId] (0 for a new one), given all stored [categories];

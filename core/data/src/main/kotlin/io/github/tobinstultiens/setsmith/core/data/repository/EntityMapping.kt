@@ -21,10 +21,24 @@ internal fun CategoryContentsRow.toDomain() = CategoryContents(exerciseCount = e
 internal fun CategoryContents.toRow() = CategoryContentsRow(exerciseCount = exerciseCount, setCount = setCount)
 
 internal fun ExerciseEntity.toDomain() =
-    Exercise(id = id, name = name, categoryId = categoryId, type = StorageCodes.exerciseType(type))
+    Exercise(
+        id = id,
+        name = name,
+        categoryId = categoryId,
+        type = StorageCodes.exerciseType(type),
+        notes = notes,
+        weightUnit = StorageCodes.exerciseWeightUnit(weightUnit),
+    )
 
 internal fun Exercise.toEntity() =
-    ExerciseEntity(id = id, name = name, categoryId = categoryId, type = StorageCodes.of(type))
+    ExerciseEntity(
+        id = id,
+        name = name,
+        categoryId = categoryId,
+        type = StorageCodes.of(type),
+        notes = notes,
+        weightUnit = StorageCodes.of(weightUnit),
+    )
 
 internal fun WorkoutSetEntity.toDomain() =
     WorkoutSet(

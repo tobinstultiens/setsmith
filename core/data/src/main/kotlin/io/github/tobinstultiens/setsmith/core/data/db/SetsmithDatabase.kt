@@ -6,10 +6,14 @@ import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteDriver
 import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementEntryDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
 import io.github.tobinstultiens.setsmith.core.data.db.entity.CategoryEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntryEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import io.github.tobinstultiens.setsmith.core.data.db.migration.ALL_MIGRATIONS
@@ -21,6 +25,8 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.SeedCallback
         ExerciseEntity::class,
         WorkoutSetEntity::class,
         WorkoutCommentEntity::class,
+        MeasurementEntity::class,
+        MeasurementEntryEntity::class,
     ],
     version = SetsmithDatabase.VERSION,
     exportSchema = true,
@@ -35,8 +41,12 @@ internal abstract class SetsmithDatabase : RoomDatabase() {
 
     abstract fun workoutCommentDao(): WorkoutCommentDao
 
+    abstract fun measurementDao(): MeasurementDao
+
+    abstract fun measurementEntryDao(): MeasurementEntryDao
+
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val FILE_NAME = "setsmith.db"
     }
 }

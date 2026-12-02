@@ -9,6 +9,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.feature.body.BodyTrackerViewModels
+import io.github.tobinstultiens.setsmith.feature.body.HiltBodyTrackerViewModels
+import io.github.tobinstultiens.setsmith.feature.body.bodyTrackerEntries
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 
@@ -18,13 +21,15 @@ import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
  * [home] is the content of the start destination; it receives a function that opens another key.
  * [picker] is the content of the exercise picker; its `onChoose` replaces the picker on the back stack with the
  * chosen key, so back from the training screen returns to the screen the picker was opened from.
- * Tests replace [home] and [picker] to run the shell without Hilt.
+ * [bodyTracker] supplies the ViewModels of the body tracker's screens.
+ * Tests replace [home], [picker] and [bodyTracker] to run the shell without Hilt.
  */
 @Composable
 fun SetsmithNavDisplay(
     home: @Composable (onNavigate: (NavKey) -> Unit) -> Unit = { HomeRoute(onNavigate = it) },
     picker: @Composable (key: AddExerciseKey, onChoose: (NavKey) -> Unit, onBack: () -> Unit) -> Unit =
         { key, onChoose, onBack -> ExercisePickerRoute(date = key.date, onExerciseChosen = onChoose, onBack = onBack) },
+    bodyTracker: BodyTrackerViewModels = HiltBodyTrackerViewModels,
 ) {
     val backStack = rememberNavBackStack(HomeKey)
     val navigate: (NavKey) -> Unit = { backStack.add(it) }
@@ -48,7 +53,7 @@ fun SetsmithNavDisplay(
                 entry<TrainingKey> { PlaceholderScreen(stringResource(R.string.destination_training), back) }
                 entry<AddExerciseKey> { key -> picker(key, replaceTop, back) }
                 entry<RoutinesKey> { PlaceholderScreen(stringResource(R.string.destination_routines), back) }
-                entry<BodyTrackerKey> { PlaceholderScreen(stringResource(R.string.destination_body_tracker), back) }
+                bodyTrackerEntries(onNavigate = navigate, onBack = back, viewModels = bodyTracker)
                 entry<AnalysisKey> { PlaceholderScreen(stringResource(R.string.destination_analysis), back) }
                 entry<ToolsKey> { PlaceholderScreen(stringResource(R.string.destination_tools), back) }
                 entry<SettingsKey> { PlaceholderScreen(stringResource(R.string.destination_settings), back) }

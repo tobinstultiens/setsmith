@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.core.data.db.seed
 import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteConnection
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.tobinstultiens.setsmith.core.data.db.MeasurementStorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.fileDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.inMemoryDatabase
@@ -133,6 +134,44 @@ class SeedTest {
                 assertEquals(StarterData.categories.sumOf { it.exercises.size }, exercises.size)
             } finally {
                 retried.close()
+            }
+        }
+
+    @Test
+    fun firstLaunchHasTheBuiltInMeasurementsWithWeightAndFatEnabled() =
+        runTest {
+            val database = inMemoryDatabase(seeded = true)
+            try {
+                val measurements = database.measurementDao().observeAll().first()
+
+                assertEquals(
+                    StarterMeasurements.measurements.map { MeasurementStorageCodes.of(it.builtIn) },
+                    measurements.map { it.builtIn },
+                )
+                assertEquals(
+                    StarterMeasurements.measurements.map {
+                        Triple(
+                            it.name,
+                            MeasurementStorageCodes.of(it.unit),
+                            it.isEnabled,
+                        )
+                    },
+                    measurements.map { Triple(it.name, it.unit, it.isEnabled) },
+                )
+                assertEquals((0..10).toList(), measurements.map { it.position })
+                assertEquals(
+                    listOf("Body Weight", "Body Fat"),
+                    measurements.filter { it.isEnabled }.map { it.name },
+                )
+                assertEquals(
+                    listOf("Neck", "Shoulders", "Chest", "Upper Arm", "Forearm", "Waist", "Hips", "Thigh", "Calf"),
+                    measurements.filter { !it.isEnabled }.map { it.name },
+                )
+                assertTrue(measurements.filter { !it.isEnabled }.all { it.unit == "length" })
+                assertEquals("weight", measurements.single { it.name == "Body Weight" }.unit)
+                assertEquals("%", measurements.single { it.name == "Body Fat" }.unit)
+            } finally {
+                database.close()
             }
         }
 

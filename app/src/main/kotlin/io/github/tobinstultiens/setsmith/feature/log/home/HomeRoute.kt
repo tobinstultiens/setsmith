@@ -24,7 +24,7 @@ fun HomeRoute(
     HomeScreen(
         state = state,
         onCalendarClick = { onNavigate(CalendarKey) },
-        onAddExerciseClick = { onNavigate(AddExerciseKey) },
+        onAddExerciseClick = { onNavigate(AddExerciseKey(state.date.toString())) },
         onExerciseClick = { exerciseId -> onNavigate(TrainingKey(exerciseId, state.date.toString())) },
         onMenuItemClick = { item ->
             onNavigate(

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
@@ -18,6 +19,8 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsReposi
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
+import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
+import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -34,6 +37,12 @@ class HomeScreenTest {
 
     private val today = LocalDate.of(2026, 12, 2)
     private val workouts = FakeWorkoutRepository()
+    private val exercises =
+        FakeExerciseRepository(
+            listOf(Exercise(id = 1, name = "Bench Press", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)),
+        )
+    private val categories =
+        FakeCategoryRepository(listOf(Category(id = 1, name = "Chest", color = 0xFFD32F2F.toInt())))
 
     private fun setContent() {
         val viewModel =
@@ -41,26 +50,35 @@ class HomeScreenTest {
                 CurrentDate(fixedClock("2026-12-02T12:00:00Z")),
                 FakeSettingsRepository(),
                 workouts,
-                FakeExerciseRepository(
-                    listOf(Exercise(id = 1, name = "Bench Press", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)),
-                ),
-                FakeCategoryRepository(listOf(Category(id = 1, name = "Chest", color = 0xFFD32F2F.toInt()))),
+                exercises,
+                categories,
             )
+        val pickerViewModel = ExercisePickerViewModel(SavedStateHandle(), categories, exercises)
         composeRule.setContent {
             SetsmithTheme {
-                SetsmithNavDisplay(home = { HomeRoute(onNavigate = it, viewModel = viewModel) })
+                SetsmithNavDisplay(
+                    home = { HomeRoute(onNavigate = it, viewModel = viewModel) },
+                    picker = { key, onChoose, onBack ->
+                        ExercisePickerRoute(
+                            date = key.date,
+                            onExerciseChosen = onChoose,
+                            onBack = onBack,
+                            viewModel = pickerViewModel,
+                        )
+                    },
+                )
             }
         }
     }
 
     @Test
-    fun `an empty day offers to start a workout, which opens the add exercise placeholder`() {
+    fun `an empty day offers to start a workout, which opens the exercise picker`() {
         setContent()
 
         composeRule.onNodeWithText("No workout logged for this day.").assertIsDisplayed()
         composeRule.onNodeWithText("Start new workout").performClick()
 
-        composeRule.onNodeWithText("Coming soon.").assertIsDisplayed()
+        composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
     }
 
     @Test
@@ -103,7 +121,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `calendar and add exercise actions open placeholders`() {
+    fun `calendar opens a placeholder and the add exercise action opens the picker`() {
         setContent()
 
         composeRule.onNodeWithContentDescription("Calendar").performClick()
@@ -111,7 +129,7 @@ class HomeScreenTest {
         composeRule.onNodeWithContentDescription("Back").performClick()
 
         composeRule.onNodeWithContentDescription("Add exercise").performClick()
-        composeRule.onNodeWithText("Coming soon.").assertIsDisplayed()
+        composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
     }
 
     @Test

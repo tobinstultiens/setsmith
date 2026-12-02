@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -338,5 +340,39 @@ class TrainingScreenTest {
         composeRule.onNodeWithText("Felt easy", substring = true).assertDoesNotExist()
         assertNull(runBlocking { workouts.getSet(1) })
         composeRule.onAllNodesWithContentDescription("Add comment").assertCountEquals(0)
+    }
+
+    @Test
+    fun `the comment dialog and the typed text survive the screen being recreated`() {
+        logSets(80.0)
+        val savedState = SavedStateHandle()
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            SetsmithTheme {
+                // A new ViewModel on the same saved state, like the activity coming back after rotation.
+                val viewModel =
+                    remember {
+                        TrainingViewModel(
+                            key = TrainingKey(bench.id, "2026-12-02"),
+                            savedState = savedState,
+                            settings = FakeSettingsRepository(),
+                            workouts = workouts,
+                            exercises = exercises,
+                            getInitialValues = GetInitialSetValuesUseCase(workouts),
+                            saveSet = SaveSetUseCase(workouts),
+                            updateSet = UpdateSetUseCase(workouts),
+                        )
+                    }
+                TrainingRoute(key = TrainingKey(bench.id, "2026-12-02"), onBack = {}, viewModel = viewModel)
+            }
+        }
+        composeRule.onNodeWithContentDescription("Add comment").performClick()
+        commentField().performTextInput("Felt easy,\nleft shoulder")
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithText("Set comment").assertIsDisplayed()
+        commentField().assertTextContains("Felt easy,\nleft shoulder")
+        assertEquals("", runBlocking { workouts.getSet(1)?.comment })
     }
 }

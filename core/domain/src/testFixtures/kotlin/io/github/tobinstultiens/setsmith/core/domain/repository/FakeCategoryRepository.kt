@@ -67,13 +67,9 @@ class FakeCategoryRepository(
     ): CategoryDeletion {
         val current = getCategoryContents(id) ?: return CategoryDeletion.NotFound
         if (current != confirmed) return CategoryDeletion.Changed(current)
-        deleteCategory(id)
-        return CategoryDeletion.Deleted(current)
-    }
-
-    override suspend fun deleteCategory(id: Long) {
         contents.remove(id)
         categories.update { all -> all.filterNot { it.id == id } }
+        return CategoryDeletion.Deleted(current)
     }
 
     /** Sets what the category [id] holds, as [getCategoryContents] and [deleteCategory] see it. */

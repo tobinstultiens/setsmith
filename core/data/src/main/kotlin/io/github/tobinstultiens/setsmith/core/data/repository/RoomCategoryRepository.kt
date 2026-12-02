@@ -47,7 +47,7 @@ internal class RoomCategoryRepository
 
         override suspend fun getCategoryContents(id: Long): CategoryContents? =
             withContext(ioDispatcher) {
-                dao.contentsOf(id)
+                dao.contentsOf(id)?.toDomain()
             }
 
         override suspend fun deleteCategory(
@@ -55,11 +55,11 @@ internal class RoomCategoryRepository
             confirmed: CategoryContents,
         ): CategoryDeletion =
             withContext(ioDispatcher) {
-                dao.deleteIfContentsAre(id, confirmed)
-            }
-
-        override suspend fun deleteCategory(id: Long) =
-            withContext(ioDispatcher) {
-                dao.deleteById(id)
+                val current = dao.deleteIfContentsAre(id, confirmed.toRow())?.toDomain()
+                when (current) {
+                    null -> CategoryDeletion.NotFound
+                    confirmed -> CategoryDeletion.Deleted(current)
+                    else -> CategoryDeletion.Changed(current)
+                }
             }
     }

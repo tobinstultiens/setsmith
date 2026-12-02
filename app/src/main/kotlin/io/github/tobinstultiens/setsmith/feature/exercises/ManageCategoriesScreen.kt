@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -115,6 +116,14 @@ private fun CategoryList(
     val currentShown by rememberUpdatedState(rows.map { it.id })
     val currentStored by rememberUpdatedState(storedIds)
     val currentOnReorder by rememberUpdatedState(actions.onReorder)
+    // Scroll while a row is held near the top or bottom edge, so it can go anywhere in a long list.
+    val density = LocalDensity.current
+    val edge = with(density) { Spacing.MinTouchTarget.toPx() }
+    val maxStep = with(density) { Spacing.Sm.toPx() }
+    val draggedId = reorder.draggedId
+    LaunchedEffect(draggedId, edge, maxStep) {
+        if (draggedId != null) reorder.scrollWhileDragging(edge, maxStep)
+    }
 
     LazyColumn(state = listState, modifier = modifier.fillMaxSize()) {
         orderChoices(state.order, actions.onOrderChange)

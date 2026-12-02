@@ -92,6 +92,6 @@ Every component has `@PreviewLightDark` previews in its file, so Android Studio 
 ## Accessibility
 
 - Touch targets are at least 48 dp (`Spacing.MinTouchTarget`). Material icon buttons are drawn 40 dp and extend their touch area to 48 dp; the home screen test checks the touch bounds.
-- Rows that can be dragged into another order also offer "Move up" and "Move down" as TalkBack actions, since dragging needs a finger; the drag handle itself is not announced.
+- Rows that can be dragged into another order also offer "Move up" and "Move down" as TalkBack actions, since dragging needs a finger; the drag handle itself is not announced. Holding a dragged row near the top or bottom edge scrolls the list, so a row can be moved anywhere in a list longer than the screen.
 - Every icon button has a content description; text fields are named by their label. Rows that combine several texts (`SetRow`) are read out as one item. Decorative shapes (`CategoryMarker`) are not announced.
 - Text and the accent colour meet the contrast ratios above in both themes.

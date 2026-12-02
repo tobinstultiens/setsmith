@@ -7,10 +7,14 @@ import androidx.room3.Transaction
 import androidx.room3.Update
 import io.github.tobinstultiens.setsmith.core.data.db.entity.CategoryEntity
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
-import io.github.tobinstultiens.setsmith.core.domain.model.CategoryContents
-import io.github.tobinstultiens.setsmith.core.domain.model.CategoryDeletion
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryNameTakenException
 import kotlinx.coroutines.flow.Flow
+
+/** What a category holds: its exercises and the sets logged for them, counted at one moment. */
+internal data class CategoryContentsRow(
+    val exerciseCount: Int,
+    val setCount: Int,
+)
 
 /**
  * Categories. The writes the app makes ([insertAtEnd], [rename], [reorder], [deleteIfContentsAre]) each run in
@@ -65,7 +69,7 @@ internal interface CategoryDao {
         FROM category WHERE id = :id
         """,
     )
-    suspend fun contentsOf(id: Long): CategoryContents?
+    suspend fun contentsOf(id: Long): CategoryContentsRow?
 
     /** Also deletes the category's exercises and their sets, through the foreign keys. */
     @Query("DELETE FROM category WHERE id = :id")
@@ -110,26 +114,17 @@ internal interface CategoryDao {
     /**
      * Deletes the category [id], and through the foreign keys its exercises and their sets, if it holds exactly
      * [confirmed]. Counting and deleting are one transaction, so the rows removed are the rows counted.
+     *
+     * @return what the category held when this ran: equal to [confirmed] if it was deleted, different if it was
+     * kept because it changed; null if there is no such category.
      */
     @Transaction
     suspend fun deleteIfContentsAre(
         id: Long,
-        confirmed: CategoryContents,
-    ): CategoryDeletion {
+        confirmed: CategoryContentsRow,
+    ): CategoryContentsRow? {
         val current = contentsOf(id)
-        return when {
-            current == null -> {
-                CategoryDeletion.NotFound
-            }
-
-            current != confirmed -> {
-                CategoryDeletion.Changed(current)
-            }
-
-            else -> {
-                deleteById(id)
-                CategoryDeletion.Deleted(current)
-            }
-        }
+        if (current == confirmed) deleteById(id)
+        return current
     }
 }

@@ -212,7 +212,7 @@ class CategoryEditorViewModelTest {
     @Test
     fun `editing a category that no longer exists closes the editor`() =
         runTest {
-            categories.deleteCategory(legs.id)
+            categories.deleteCategory(legs.id, categories.getCategoryContents(legs.id)!!)
 
             assertTrue(viewModel(legs.id).uiState.value.isFinished)
         }

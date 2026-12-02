@@ -52,9 +52,6 @@ interface CategoryRepository {
         id: Long,
         confirmed: CategoryContents,
     ): CategoryDeletion
-
-    /** Deletes the category, its exercises and their logged sets without checking what it holds. */
-    suspend fun deleteCategory(id: Long)
 }
 
 /** Thrown when a category would get a name that another category already has, ignoring case. */

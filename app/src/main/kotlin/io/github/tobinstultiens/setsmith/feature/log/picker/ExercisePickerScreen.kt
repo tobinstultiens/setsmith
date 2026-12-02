@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -60,7 +61,7 @@ fun ExercisePickerScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(state.category?.name ?: stringResource(R.string.picker_title)) },
+                title = { PickerTitle(state.category) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
@@ -104,6 +105,25 @@ fun ExercisePickerScreen(
                 }
             }
         }
+    }
+}
+
+/** Test tag of the colour marker next to the open category's name in the top bar. */
+internal const val PICKER_TITLE_MARKER_TAG = "picker-title-category-marker"
+
+/** "Choose exercise", or the open category's name next to its colour. */
+@Composable
+private fun PickerTitle(category: PickerCategoryUi?) {
+    if (category == null) {
+        Text(stringResource(R.string.picker_title))
+        return
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+    ) {
+        CategoryMarker(color = Color(category.color), modifier = Modifier.testTag(PICKER_TITLE_MARKER_TAG))
+        Text(category.name)
     }
 }
 

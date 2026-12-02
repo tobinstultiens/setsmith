@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.picker
 
 import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
@@ -215,9 +216,24 @@ class ExercisePickerViewModelTest {
             val viewModel = viewModel()
             viewModel.onCategoryClick(back.id)
 
-            categories.deleteCategory(back.id)
+            categories.deleteCategory(back.id, categories.getCategoryContents(back.id)!!)
 
             assertEquals(PickerMode.CATEGORIES, viewModel.uiState.value.mode)
+        }
+
+    @Test
+    fun `the open category's title follows a rename and a recolour`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onCategoryClick(chest.id)
+            assertEquals(PickerCategoryUi(chest.id, "Chest", chest.color), viewModel.uiState.value.category)
+
+            categories.updateCategory(chest.copy(name = "Pecs", color = CategoryRules.palette[4]))
+
+            assertEquals(
+                PickerCategoryUi(chest.id, "Pecs", CategoryRules.palette[4]),
+                viewModel.uiState.value.category,
+            )
         }
 
     @Test

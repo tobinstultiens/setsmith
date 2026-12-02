@@ -76,7 +76,7 @@ class CategoryUseCasesTest {
     @Test
     fun `changing a category that was deleted meanwhile stores nothing`() =
         runTest {
-            categories.deleteCategory(2)
+            categories.deleteCategory(2, categories.getCategoryContents(2)!!)
 
             assertEquals(SaveCategoryResult.NotFound, save(2, "Core", red))
             assertEquals(listOf("Chest", "Legs"), names())

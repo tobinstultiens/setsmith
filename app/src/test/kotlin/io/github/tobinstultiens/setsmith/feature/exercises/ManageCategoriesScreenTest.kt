@@ -2,10 +2,14 @@ package io.github.tobinstultiens.setsmith.feature.exercises
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -15,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -39,6 +44,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
+import io.github.tobinstultiens.setsmith.feature.log.picker.PICKER_TITLE_MARKER_TAG
 import io.github.tobinstultiens.setsmith.navigation.CategoryEditorKey
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
@@ -49,6 +55,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 class ManageCategoriesScreenTest {
@@ -232,6 +239,69 @@ class ManageCategoriesScreenTest {
             "the picker lists Chest, Abs, Legs",
             listOf(chestTop, shown, legsTop),
             listOf(chestTop, shown, legsTop).sorted(),
+        )
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test
+    fun `a recolour shows next to the open category's name in the picker's title`() {
+        openPicker()
+        composeRule.onNodeWithText("Chest").performClick()
+        assertTitleMarker(CategoryRules.palette[0])
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Edit categories").performClick()
+        composeRule.onNodeWithText("Chest").performClick()
+        composeRule.onNodeWithContentDescription("Blue").performClick()
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Chest").performClick()
+
+        assertTitleMarker(CategoryRules.palette[4])
+    }
+
+    /** The marker in the picker's top bar is shown and painted in [color]. */
+    private fun assertTitleMarker(color: Int) {
+        val marker = composeRule.onNodeWithTag(PICKER_TITLE_MARKER_TAG, useUnmergedTree = true)
+        marker.assertIsDisplayed()
+        val pixels = marker.captureToImage().toPixelMap()
+        assertEquals(Color(color), pixels[pixels.width / 2, pixels.height / 2])
+    }
+
+    @Test
+    fun `a row held at the top edge scrolls a list longer than the screen and can be dropped first`() {
+        runBlocking {
+            for (n in 10..27) {
+                categories.addCategory(Category(name = "Group $n", color = CategoryRules.palette[n % 13]))
+            }
+        }
+        openPicker()
+        composeRule.onNodeWithText("Edit categories").performClick()
+        composeRule.onNodeWithText("Custom (drag to reorder)").performClick()
+        val before = runBlocking { orderedCategories().first().categories.map { it.id } }
+        val last = before.last()
+        assertEquals("Legs", runBlocking { categories.getCategory(last)?.name })
+
+        val list = composeRule.onNode(hasScrollToKeyAction())
+        list.performScrollToKey(last)
+        composeRule.onNodeWithText("Chest").assertDoesNotExist()
+        val listTop = list.fetchSemanticsNode().boundsInRoot.top
+        val handle = composeRule.onNodeWithTag(dragHandleTag(last), useUnmergedTree = true)
+        val handleTop = handle.fetchSemanticsNode().boundsInRoot.top
+
+        // Carry the row up to the list's top edge and hold it there while the list scrolls; then let go.
+        handle.performTouchInput {
+            down(center)
+            val step = (listTop + 4f - handleTop - center.y) / 30
+            repeat(30) { moveBy(Offset(0f, step)) }
+        }
+        composeRule.mainClock.advanceTimeBy(10_000)
+        composeRule.onNodeWithTag(dragHandleTag(last), useUnmergedTree = true).performTouchInput { up() }
+        composeRule.waitForIdle()
+
+        assertEquals(
+            listOf(last) + before.dropLast(1),
+            runBlocking { orderedCategories().first().categories.map { it.id } },
         )
     }
 

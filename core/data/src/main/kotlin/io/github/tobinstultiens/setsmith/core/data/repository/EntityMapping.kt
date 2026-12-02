@@ -1,11 +1,13 @@
 package io.github.tobinstultiens.setsmith.core.data.repository
 
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
+import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryContentsRow
 import io.github.tobinstultiens.setsmith.core.data.db.entity.CategoryEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
+import io.github.tobinstultiens.setsmith.core.domain.model.CategoryContents
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -13,6 +15,10 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 internal fun CategoryEntity.toDomain() = Category(id = id, name = name, color = color, position = position)
 
 internal fun Category.toEntity() = CategoryEntity(id = id, name = name, color = color, position = position)
+
+internal fun CategoryContentsRow.toDomain() = CategoryContents(exerciseCount = exerciseCount, setCount = setCount)
+
+internal fun CategoryContents.toRow() = CategoryContentsRow(exerciseCount = exerciseCount, setCount = setCount)
 
 internal fun ExerciseEntity.toDomain() =
     Exercise(id = id, name = name, categoryId = categoryId, type = StorageCodes.exerciseType(type))

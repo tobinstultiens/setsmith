@@ -7,8 +7,6 @@ import io.github.tobinstultiens.setsmith.core.data.db.dumpAll
 import io.github.tobinstultiens.setsmith.core.data.db.exercise
 import io.github.tobinstultiens.setsmith.core.data.db.inMemoryDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.set
-import io.github.tobinstultiens.setsmith.core.domain.model.CategoryContents
-import io.github.tobinstultiens.setsmith.core.domain.model.CategoryDeletion
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryNameTakenException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -115,9 +113,9 @@ class CategoryDaoTest {
             repeat(3) { sets.insert(set(bench, order = it + 1)) }
             sets.insert(set(squat))
 
-            assertEquals(CategoryContents(exerciseCount = 2, setCount = 3), categories.contentsOf(chest))
-            assertEquals(CategoryContents(exerciseCount = 1, setCount = 1), categories.contentsOf(legs))
-            assertEquals(CategoryContents(exerciseCount = 0, setCount = 0), categories.contentsOf(empty))
+            assertEquals(CategoryContentsRow(exerciseCount = 2, setCount = 3), categories.contentsOf(chest))
+            assertEquals(CategoryContentsRow(exerciseCount = 1, setCount = 1), categories.contentsOf(legs))
+            assertEquals(CategoryContentsRow(exerciseCount = 0, setCount = 0), categories.contentsOf(empty))
             assertNull(categories.contentsOf(999))
         }
 
@@ -137,12 +135,12 @@ class CategoryDaoTest {
 
             val changed = categories.deleteIfContentsAre(chest, shown)
 
-            assertEquals(CategoryDeletion.Changed(CategoryContents(1, 2)), changed)
+            assertEquals(CategoryContentsRow(1, 2), changed)
             assertEquals(before, database.dumpAll())
 
-            val deleted = categories.deleteIfContentsAre(chest, CategoryContents(1, 2))
+            val deleted = categories.deleteIfContentsAre(chest, CategoryContentsRow(1, 2))
 
-            assertEquals(CategoryDeletion.Deleted(CategoryContents(1, 2)), deleted)
+            assertEquals(CategoryContentsRow(1, 2), deleted)
             assertNull(categories.getById(chest))
             assertEquals(
                 listOf(squat),
@@ -152,7 +150,7 @@ class CategoryDaoTest {
                     .first()
                     .map { it.id },
             )
-            assertEquals(CategoryContents(1, 1), categories.contentsOf(legs))
-            assertEquals(CategoryDeletion.NotFound, categories.deleteIfContentsAre(chest, CategoryContents(1, 2)))
+            assertEquals(CategoryContentsRow(1, 1), categories.contentsOf(legs))
+            assertNull(categories.deleteIfContentsAre(chest, CategoryContentsRow(1, 2)))
         }
 }

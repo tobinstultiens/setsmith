@@ -72,7 +72,7 @@ class ExercisePickerScreenTest {
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(
-                    home = { HomeRoute(onNavigate = it, viewModel = home) },
+                    home = { _, onNavigate -> HomeRoute(onNavigate = onNavigate, viewModel = home) },
                     picker = { key, onChoose, onBack, onNavigate ->
                         ExercisePickerRoute(
                             date = key.date,

@@ -1,0 +1,105 @@
+package io.github.tobinstultiens.setsmith.feature.progress.calendar
+
+import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryMatch
+import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
+import java.time.LocalDate
+import java.time.YearMonth
+
+/**
+ * What the calendar shows.
+ *
+ * @property isPicker true when the calendar was opened to pick a date: no panel, no filter, month view only.
+ * @property month the month the month view shows.
+ * @property selectedDate the day marked in the grid and shown in [panel], or null.
+ * @property workoutCount the workouts of [month] in the month view (the days with a set that pass the filter), or
+ *   the number of workouts the list shows in the list view.
+ * @property dots the dots of every workout day in the loaded range that passes the filter.
+ * @property entries the list view's workouts, newest first.
+ * @property hasEarlier whether the list view could load an earlier year.
+ * @property pickedDate the day tapped in the picker; the route hands it on and calls `onPickHandled`.
+ */
+data class CalendarUiState(
+    val isPicker: Boolean,
+    val month: YearMonth,
+    val today: LocalDate,
+    val selectedDate: LocalDate?,
+    val isLoading: Boolean = true,
+    val weekStart: WeekStart = WeekStart.Default,
+    val options: CalendarDisplayOptions = CalendarDisplayOptions.Default,
+    val workoutCount: Int = 0,
+    val dots: Map<LocalDate, DayDotsUi> = emptyMap(),
+    val entries: List<CalendarEntryUi> = emptyList(),
+    val hasEarlier: Boolean = false,
+    val panel: DayPanelUi? = null,
+    val filter: CalendarFilterUi = CalendarFilterUi(),
+    val pickedDate: LocalDate? = null,
+) {
+    val view: CalendarView get() = options.view
+}
+
+/** The dots of one day: a colour per dot, how many categories did not fit, and all category names for TalkBack. */
+data class DayDotsUi(
+    val colors: List<Int>,
+    val hidden: Int,
+    val categoryNames: List<String>,
+)
+
+/** One exercise of a day; [weightUnit] is the unit system its weight is shown in. */
+data class CalendarExerciseUi(
+    val exerciseId: Long,
+    val name: String,
+    val type: ExerciseType,
+    val weightUnit: UnitSystem,
+    val sets: List<NumberedSet>,
+)
+
+/** A workout in the list view. */
+data class CalendarEntryUi(
+    val date: LocalDate,
+    val dots: DayDotsUi,
+    val exercises: List<CalendarExerciseUi>,
+)
+
+/** The panel of the tapped day. [comment] is the workout comment, which can exist without any sets. */
+data class DayPanelUi(
+    val date: LocalDate,
+    val exercises: List<CalendarExerciseUi>,
+    val comment: String?,
+)
+
+data class FilterCategoryUi(
+    val id: Long,
+    val name: String,
+    val color: Int,
+    val isSelected: Boolean,
+)
+
+data class FilterExerciseUi(
+    val id: Long,
+    val name: String,
+)
+
+/**
+ * The filter: what is chosen, what is offered, and whether the dialog is open. [weightUnit] is the unit the weight
+ * criterion is typed in; [showWeight] and [showReps] say whether the chosen exercise records them.
+ */
+data class CalendarFilterUi(
+    val isActive: Boolean = false,
+    val isDialogOpen: Boolean = false,
+    val categories: List<FilterCategoryUi> = emptyList(),
+    val categoryMatch: CategoryMatch = CategoryMatch.ALL,
+    val exercises: List<FilterExerciseUi> = emptyList(),
+    val selectedExercise: FilterExerciseUi? = null,
+    val showWeight: Boolean = false,
+    val showReps: Boolean = false,
+    val weightText: String = "",
+    val repsText: String = "",
+    val weightUnit: UnitSystem = UnitSystem.Default,
+) {
+    val selectedCategoryNames: List<String> get() = categories.filter { it.isSelected }.map { it.name }
+}

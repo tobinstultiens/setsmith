@@ -43,4 +43,14 @@ interface SettingsRepository {
     val categoryOrder: Flow<CategoryOrder>
 
     suspend fun setCategoryOrder(order: CategoryOrder)
+
+    /** The weekday calendar weeks start on; [WeekStart.Default] until one is stored. */
+    val weekStart: Flow<WeekStart>
+
+    suspend fun setWeekStart(weekStart: WeekStart)
+
+    /** How the calendar looks; [CalendarDisplayOptions.Default] until options are stored. */
+    val calendarDisplayOptions: Flow<CalendarDisplayOptions>
+
+    suspend fun setCalendarDisplayOptions(options: CalendarDisplayOptions)
 }

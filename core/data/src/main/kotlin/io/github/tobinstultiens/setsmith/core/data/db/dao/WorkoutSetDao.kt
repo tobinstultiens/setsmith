@@ -34,6 +34,13 @@ internal abstract class WorkoutSetDao {
         exerciseId: Long,
     ): Flow<List<WorkoutSetEntity>>
 
+    /** The sets from [from] to [to], both included. Dates are stored as ISO text, which sorts by date. */
+    @Query("SELECT * FROM workout_set WHERE date BETWEEN :from AND :to ORDER BY date, id")
+    abstract fun observeBetween(
+        from: LocalDate,
+        to: LocalDate,
+    ): Flow<List<WorkoutSetEntity>>
+
     @Query("SELECT DISTINCT date FROM workout_set")
     abstract suspend fun getDates(): List<LocalDate>
 

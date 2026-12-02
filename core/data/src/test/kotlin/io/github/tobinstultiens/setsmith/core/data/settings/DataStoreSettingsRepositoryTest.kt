@@ -5,11 +5,14 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -194,5 +197,35 @@ class DataStoreSettingsRepositoryTest {
             store.edit { it[stringPreferencesKey("category_order")] = "BY_COLOUR" }
             assertEquals(CategoryOrder.ALPHABETICAL, DataStoreSettingsRepository(store).categoryOrder.first())
             secondScope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `the week start is monday by default, each choice is stored and an unknown value falls back`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(WeekStart.MONDAY, repository.weekStart.first())
+
+            for (start in WeekStart.entries) {
+                repository.setWeekStart(start)
+                assertEquals(start, repository.weekStart.first())
+            }
+            store.edit { it[stringPreferencesKey("week_start")] = "WEDNESDAY" }
+            assertEquals(WeekStart.MONDAY, repository.weekStart.first())
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `the calendar options have defaults and every field is stored`() =
+        runBlocking {
+            val scope = newScope()
+            val repository = DataStoreSettingsRepository(scope.dataStore())
+            assertEquals(CalendarDisplayOptions.Default, repository.calendarDisplayOptions.first())
+
+            val changed = CalendarDisplayOptions(CalendarView.LIST, true, false, false, false)
+            repository.setCalendarDisplayOptions(changed)
+            assertEquals(changed, repository.calendarDisplayOptions.first())
+            scope.coroutineContext[Job]!!.cancelAndJoin()
         }
 }

@@ -7,12 +7,15 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -97,7 +100,45 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[CATEGORY_ORDER] = order.name }
     }
 
+    override val weekStart: Flow<WeekStart> =
+        dataStore.data.map { preferences ->
+            WeekStart.entries.firstOrNull { it.name == preferences[WEEK_START] } ?: WeekStart.Default
+        }
+
+    override suspend fun setWeekStart(weekStart: WeekStart) {
+        dataStore.edit { it[WEEK_START] = weekStart.name }
+    }
+
+    override val calendarDisplayOptions: Flow<CalendarDisplayOptions> =
+        dataStore.data.map { preferences ->
+            val default = CalendarDisplayOptions.Default
+            CalendarDisplayOptions(
+                view = CalendarView.entries.firstOrNull { it.name == preferences[CALENDAR_VIEW] } ?: default.view,
+                oneDot = preferences[CALENDAR_ONE_DOT] ?: default.oneDot,
+                listShowDots = preferences[CALENDAR_LIST_DOTS] ?: default.listShowDots,
+                listShowCategoryNames = preferences[CALENDAR_LIST_CATEGORY_NAMES] ?: default.listShowCategoryNames,
+                listShowSets = preferences[CALENDAR_LIST_SETS] ?: default.listShowSets,
+            )
+        }
+
+    override suspend fun setCalendarDisplayOptions(options: CalendarDisplayOptions) {
+        dataStore.edit {
+            it[CALENDAR_VIEW] = options.view.name
+            it[CALENDAR_ONE_DOT] = options.oneDot
+            it[CALENDAR_LIST_DOTS] = options.listShowDots
+            it[CALENDAR_LIST_CATEGORY_NAMES] = options.listShowCategoryNames
+            it[CALENDAR_LIST_SETS] = options.listShowSets
+        }
+    }
+
     private companion object {
+        val WEEK_START = stringPreferencesKey("week_start")
+        val CALENDAR_VIEW = stringPreferencesKey("calendar_view")
+        val CALENDAR_ONE_DOT = booleanPreferencesKey("calendar_one_dot")
+        val CALENDAR_LIST_DOTS = booleanPreferencesKey("calendar_list_dots")
+        val CALENDAR_LIST_CATEGORY_NAMES = booleanPreferencesKey("calendar_list_category_names")
+        val CALENDAR_LIST_SETS = booleanPreferencesKey("calendar_list_sets")
+
         fun weightIncrementKey(system: UnitSystem) = doublePreferencesKey("weight_increment_${system.name.lowercase()}")
 
         val THEME_MODE = stringPreferencesKey("theme_mode")

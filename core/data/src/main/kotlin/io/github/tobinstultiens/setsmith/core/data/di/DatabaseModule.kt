@@ -27,6 +27,7 @@ import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupSched
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRangeRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import javax.inject.Singleton
 
@@ -39,6 +40,10 @@ internal abstract class DatabaseModule {
 
     @Binds
     abstract fun bindExerciseHistoryRepository(repository: RoomExerciseHistoryRepository): ExerciseHistoryRepository
+
+    /** The calendar's range reads; reads never change the data, so they skip the backup wrapper. */
+    @Binds
+    abstract fun bindWorkoutRangeRepository(repository: RoomWorkoutRepository): WorkoutRangeRepository
 
     companion object {
         /** Every change to the logged workouts reschedules the automatic backup (DAT-02). */

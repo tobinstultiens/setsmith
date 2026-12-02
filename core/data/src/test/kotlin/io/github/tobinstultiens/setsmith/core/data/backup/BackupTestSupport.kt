@@ -112,6 +112,11 @@ internal class TestApp(
             database.workoutSetDao().insertAtEnd(set(stretch, date = day.plusDays(offset), weightKg = 40.0 + offset))
             database.workoutSetDao().insertAtEnd(set(1, date = day.plusDays(offset), weightKg = 82.5, reps = 5))
         }
+        // A run entered in miles: distance, its unit and a duration must survive a backup too.
+        database.workoutSetDao().insertAtEnd(
+            set(stretch, date = day, weightKg = 0.0, reps = 0)
+                .copy(distanceMetres = 8046.72, distanceUnit = "mi", durationSeconds = 3723),
+        )
         database.workoutCommentDao().upsert(WorkoutCommentEntity(day, "Felt strong, slept 8 hours"))
         // The body tracker (schema version 2): a custom measurement, entries on it and on a built-in one,
         // an edited and a deleted entry, a built-in switched on and the order changed.

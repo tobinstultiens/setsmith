@@ -18,7 +18,15 @@ class UpdateSetUseCase
             values: SetValues,
         ): SaveSetResult {
             val existing = workouts.getSet(setId) ?: return SaveSetResult.NotFound
-            val updated = existing.copy(weightKg = values.weightKg, reps = values.reps)
+            val stored = values.forType(exercise.type)
+            val updated =
+                existing.copy(
+                    weightKg = stored.weightKg,
+                    reps = stored.reps,
+                    distanceMetres = stored.distanceMetres,
+                    distanceUnit = stored.distanceUnit,
+                    durationSeconds = stored.durationSeconds,
+                )
             val error = SetValidation.validate(exercise.type, updated)
             if (error == null) workouts.updateSet(updated)
             return if (error == null) SaveSetResult.Saved(updated) else SaveSetResult.Invalid(error)

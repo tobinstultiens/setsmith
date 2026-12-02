@@ -19,6 +19,10 @@ complexity:
     # A repository interface lists everything the app asks of storage, and its implementation has to override all of it.
     ignoreOverridden: true
     thresholdInInterfaces: 15
+    # A DAO lists one function per query, and a ViewModel has one function per event the screen can send.
+    ignoreAnnotated:
+      - "Dao"
+      - "HiltViewModel"
   LongParameterList:
     # Composables and Hilt-injected constructors take many parameters by design.
     functionThreshold: 8

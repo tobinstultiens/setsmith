@@ -24,6 +24,24 @@ class NumberStepperLogicTest {
     }
 
     @Test
+    fun `typing a digit into a field showing zero replaces the zero`() {
+        assertEquals("5", NumberStepperLogic.sanitize("05", english))
+        assertEquals("0", NumberStepperLogic.sanitize("00", english))
+        assertEquals("7.5", NumberStepperLogic.sanitize("007.5", english))
+        assertEquals("0", NumberStepperLogic.sanitize("0", english))
+        assertEquals("", NumberStepperLogic.sanitize("", english))
+    }
+
+    @Test
+    fun `decimals starting with zero are kept`() {
+        assertEquals("0.", NumberStepperLogic.sanitize("0.", english))
+        assertEquals("0.5", NumberStepperLogic.sanitize("0.5", english))
+        assertEquals("0.05", NumberStepperLogic.sanitize("0.05", english))
+        assertEquals(".5", NumberStepperLogic.sanitize(".5", english))
+        assertEquals(0.5, NumberStepperLogic.parse("0.5", english)!!, 0.0)
+    }
+
+    @Test
     fun `typing sanitizes the text to digits and one separator`() {
         assertEquals("12.5", NumberStepperLogic.sanitize("1a2.5", english))
         assertEquals("1.23", NumberStepperLogic.sanitize("1.2.3", english))

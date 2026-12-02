@@ -55,6 +55,17 @@ internal abstract class WorkoutSetDao {
         date: LocalDate,
     ): WorkoutSetEntity?
 
+    /** The last set of the latest date on which [exerciseId] was logged, or null. */
+    @Query(
+        """
+        SELECT * FROM workout_set
+        WHERE exercise_id = :exerciseId
+        ORDER BY date DESC, set_order DESC, id DESC
+        LIMIT 1
+        """,
+    )
+    abstract suspend fun getLatest(exerciseId: Long): WorkoutSetEntity?
+
     @Query("SELECT MAX(set_order) FROM workout_set WHERE exercise_id = :exerciseId AND date = :date")
     abstract suspend fun lastOrder(
         exerciseId: Long,

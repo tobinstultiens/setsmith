@@ -59,6 +59,11 @@ internal class RoomWorkoutRepository
                 setDao.getFirstOfPreviousWorkout(exerciseId, date)?.toDomain()
             }
 
+        override suspend fun getLatestSet(exerciseId: Long): WorkoutSet? =
+            withContext(ioDispatcher) {
+                setDao.getLatest(exerciseId)?.toDomain()
+            }
+
         override suspend fun updateSet(set: WorkoutSet) =
             withContext(ioDispatcher) {
                 setDao.update(set.toEntity())

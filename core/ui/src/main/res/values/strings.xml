@@ -2,6 +2,12 @@
 <resources>
     <string name="stepper_decrease">Decrease %1$s</string>
     <string name="stepper_increase">Increase %1$s</string>
+    <string name="time_entry_hours">Hours</string>
+    <string name="time_entry_minutes">Minutes</string>
+    <string name="time_entry_seconds">Seconds</string>
+    <string name="time_entry_hours_short">h</string>
+    <string name="time_entry_minutes_short">min</string>
+    <string name="time_entry_seconds_short">s</string>
     <string name="set_row_record">Personal record</string>
     <string name="set_row_record_short">PR</string>
 </resources>

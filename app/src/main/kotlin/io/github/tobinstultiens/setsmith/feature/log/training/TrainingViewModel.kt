@@ -7,9 +7,11 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
+import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -22,10 +24,10 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -35,8 +37,8 @@ import kotlin.math.roundToInt
 /**
  * Drives the training screen of one exercise on one day. Every change to the sets is written at once; the
  * typed-but-unsaved field values and the selected set are kept in [SavedStateHandle] so they survive rotation
- * and the app being killed. Weights are held in kilograms and converted for the fields, so a unit switch never
- * changes what was typed.
+ * and the app being killed, as is whether the delete dialog is open. Weights are held in kilograms and distances in
+ * metres and converted for the fields, so a unit switch never changes what was typed.
  */
 @HiltViewModel(assistedFactory = TrainingViewModel.Factory::class)
 class TrainingViewModel
@@ -62,8 +64,11 @@ class TrainingViewModel
         // Null until the fields have been pre-filled (or restored).
         private val weightKg = savedState.getStateFlow<Double?>(KEY_WEIGHT_KG, null)
         private val reps = savedState.getStateFlow<Int?>(KEY_REPS, null)
+        private val distanceMetres = savedState.getStateFlow(KEY_DISTANCE_METRES, 0.0)
+        private val distanceUnitName = savedState.getStateFlow(KEY_DISTANCE_UNIT, DistanceUnit.METRES.name)
+        private val durationSeconds = savedState.getStateFlow(KEY_DURATION_SECONDS, 0L)
         private val selectedSetId = savedState.getStateFlow<Long?>(KEY_SELECTED_SET, null)
-        private val isConfirmingDelete = MutableStateFlow(false)
+        private val isConfirmingDelete = savedState.getStateFlow(KEY_CONFIRMING_DELETE, false)
 
         private val unitSystem =
             settings.unitSystem.stateIn(viewModelScope, SharingStarted.Eagerly, UnitSystem.Default)
@@ -71,7 +76,7 @@ class TrainingViewModel
         init {
             if (savedState.get<Double>(KEY_WEIGHT_KG) == null) {
                 viewModelScope.launch {
-                    val initial = getInitialValues(exerciseId, date)
+                    val initial = getInitialValues(exerciseId, date, settings.unitSystem.first())
                     // Do not overwrite what the user managed to type meanwhile.
                     if (savedState.get<Double>(KEY_WEIGHT_KG) == null) setFields(initial)
                 }
@@ -83,16 +88,41 @@ class TrainingViewModel
             combine(
                 combine(exercises.observeExercises(), workouts.observeSetsOn(date, exerciseId), ::Pair),
                 combine(unitSystem, unitSystem.flatMapLatest { settings.weightIncrement(it) }, ::Pair),
-                combine(weightKg, reps, selectedSetId, isConfirmingDelete, ::FieldState),
-            ) { (allExercises, sets), (units, increment), fields ->
-                stateFor(allExercises.firstOrNull { it.id == exerciseId }, date, sets, units, increment, fields)
+                combine(
+                    combine(weightKg, reps, distanceMetres, distanceUnitName, durationSeconds, ::Entry),
+                    combine(selectedSetId, isConfirmingDelete, ::Selection),
+                    ::Pair,
+                ),
+            ) { (allExercises, sets), (units, increment), (entry, selection) ->
+                stateFor(
+                    allExercises.firstOrNull { it.id == exerciseId },
+                    date,
+                    sets,
+                    units,
+                    increment,
+                    entry,
+                    selection,
+                )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrainingUiState())
 
-        private val currentValues: SetValues get() = SetValues(weightKg.value ?: 0.0, reps.value ?: 0)
+        private val currentUnit: DistanceUnit get() = DistanceUnit.valueOf(distanceUnitName.value)
+
+        private val currentValues: SetValues
+            get() =
+                SetValues(
+                    weightKg = weightKg.value ?: 0.0,
+                    reps = reps.value ?: 0,
+                    distanceMetres = distanceMetres.value,
+                    distanceUnit = currentUnit,
+                    durationSeconds = durationSeconds.value,
+                )
 
         private fun setFields(values: SetValues) {
             savedState[KEY_WEIGHT_KG] = values.weightKg
             savedState[KEY_REPS] = values.reps
+            savedState[KEY_DISTANCE_METRES] = values.distanceMetres
+            savedState[KEY_DISTANCE_UNIT] = values.distanceUnit.name
+            savedState[KEY_DURATION_SECONDS] = values.durationSeconds
         }
 
         /** The weight field changed to [weight], in the unit the screen shows. */
@@ -104,6 +134,24 @@ class TrainingViewModel
         /** The reps field changed to [value]; reps are whole numbers. */
         fun onRepsChange(value: Double) {
             savedState[KEY_REPS] = value.roundToInt().coerceAtLeast(0)
+        }
+
+        /** The distance field changed to [distance], in the distance unit the screen shows. */
+        fun onDistanceChange(distance: Double) {
+            savedState[KEY_DISTANCE_METRES] =
+                DistanceConversion.storedAfterEdit(distanceMetres.value, distance, currentUnit)
+        }
+
+        /** The distance unit changed to [unit]; the number in the field stays, it now means [unit]. */
+        fun onDistanceUnitChange(unit: DistanceUnit) {
+            val shown = DistanceConversion.toDisplay(distanceMetres.value, currentUnit)
+            savedState[KEY_DISTANCE_UNIT] = unit.name
+            savedState[KEY_DISTANCE_METRES] = DistanceConversion.toStoredMetres(shown, unit)
+        }
+
+        /** The time entry changed to [seconds]. */
+        fun onDurationChange(seconds: Long) {
+            savedState[KEY_DURATION_SECONDS] = seconds.coerceAtLeast(0)
         }
 
         /** Adds the field values as a new set after the day's sets; the fields keep their values. */
@@ -126,8 +174,8 @@ class TrainingViewModel
             }
         }
 
-        /** Empties the fields. */
-        fun onClearClick() = setFields(SetValues.Empty)
+        /** Empties the fields; the distance unit stays as chosen. */
+        fun onClearClick() = setFields(SetValues.Empty.copy(distanceUnit = currentUnit))
 
         /** Selects the set and loads its values into the fields, or deselects it if it already is selected. */
         fun onSetClick(setId: Long) {
@@ -137,23 +185,23 @@ class TrainingViewModel
             }
             viewModelScope.launch {
                 val set = workouts.getSet(setId) ?: return@launch
-                setFields(SetValues(set.weightKg, set.reps))
+                setFields(SetValues.of(set))
                 savedState[KEY_SELECTED_SET] = setId
             }
         }
 
         /** Asks to confirm deleting the selected set. */
         fun onDeleteClick() {
-            if (selectedSetId.value != null) isConfirmingDelete.value = true
+            if (selectedSetId.value != null) savedState[KEY_CONFIRMING_DELETE] = true
         }
 
         fun onDeleteDismiss() {
-            isConfirmingDelete.value = false
+            savedState[KEY_CONFIRMING_DELETE] = false
         }
 
         /** Deletes the selected set; the fields keep their values. */
         fun onDeleteConfirm() {
-            isConfirmingDelete.value = false
+            savedState[KEY_CONFIRMING_DELETE] = false
             val id = selectedSetId.value ?: return
             savedState[KEY_SELECTED_SET] = null
             viewModelScope.launch { workouts.deleteSet(id) }
@@ -162,13 +210,23 @@ class TrainingViewModel
         private companion object {
             const val KEY_WEIGHT_KG = "weightKg"
             const val KEY_REPS = "reps"
+            const val KEY_DISTANCE_METRES = "distanceMetres"
+            const val KEY_DISTANCE_UNIT = "distanceUnit"
+            const val KEY_DURATION_SECONDS = "durationSeconds"
             const val KEY_SELECTED_SET = "selectedSet"
+            const val KEY_CONFIRMING_DELETE = "confirmingDelete"
         }
     }
 
-private data class FieldState(
+private data class Entry(
     val weightKg: Double?,
     val reps: Int?,
+    val distanceMetres: Double,
+    val distanceUnitName: String,
+    val durationSeconds: Long,
+)
+
+private data class Selection(
     val selectedSetId: Long?,
     val isConfirmingDelete: Boolean,
 )
@@ -180,33 +238,50 @@ private fun stateFor(
     sets: List<WorkoutSet>,
     units: UnitSystem,
     increment: Double,
-    fields: FieldState,
+    entry: Entry,
+    selection: Selection,
 ): TrainingUiState {
     val numbered = sets.mapIndexed { index, set -> NumberedSet(index + 1, set) }
-    val selected = fields.selectedSetId?.takeIf { id -> sets.any { it.id == id } }
-    val values = SetValues(fields.weightKg ?: 0.0, fields.reps ?: 0)
-    val canSave =
-        exercise != null &&
+    val selected = selection.selectedSetId?.takeIf { id -> sets.any { it.id == id } }
+    val unit = DistanceUnit.valueOf(entry.distanceUnitName)
+    val values =
+        SetValues(
+            weightKg = entry.weightKg ?: 0.0,
+            reps = entry.reps ?: 0,
+            distanceMetres = entry.distanceMetres,
+            distanceUnit = unit,
+            durationSeconds = entry.durationSeconds,
+        )
+    val error =
+        exercise?.let {
+            val stored = values.forType(it.type)
             SetValidation.validate(
-                exercise.type,
+                it.type,
                 WorkoutSet(
-                    exerciseId = exercise.id,
+                    exerciseId = it.id,
                     date = date,
-                    weightKg = values.weightKg,
-                    reps = values.reps,
+                    weightKg = stored.weightKg,
+                    reps = stored.reps,
+                    distanceMetres = stored.distanceMetres,
+                    durationSeconds = stored.durationSeconds,
                 ),
-            ) == null
+            )
+        }
     return TrainingUiState(
-        isLoading = fields.weightKg == null || exercise == null,
+        isLoading = entry.weightKg == null || exercise == null,
         exerciseName = exercise?.name.orEmpty(),
         exerciseType = exercise?.type,
         unitSystem = units,
         weightIncrement = increment,
         weight = UnitConverter.toDisplayWeight(values.weightKg, units),
         reps = values.reps,
+        distance = DistanceConversion.toDisplay(values.distanceMetres, unit),
+        distanceUnit = unit,
+        durationSeconds = values.durationSeconds,
         sets = numbered,
         selectedSetId = selected,
-        canSave = canSave,
-        isConfirmingDelete = fields.isConfirmingDelete && selected != null,
+        canSave = exercise != null && error == null,
+        saveError = error,
+        isConfirmingDelete = selection.isConfirmingDelete && selected != null,
     )
 }

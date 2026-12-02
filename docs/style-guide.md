@@ -61,6 +61,7 @@ Every component has `@PreviewLightDark` previews in its file, so Android Studio 
 | Component | Use |
 |---|---|
 | `NumberStepper` | A number with minus, an editable field and plus. Steps by `increment`, never below zero, up to two decimals, shows the locale's decimal separator and accepts "." or "," when typing. Rules in `NumberStepperLogic`. `label` names it for TalkBack ("Weight"). |
+| `TimeEntry` | A duration as three digit fields, hours, minutes and seconds, each announced by its name. Minutes and seconds above 59 are carried over as they are typed (rules in `TimeEntryLogic` and `Durations`). No plus and minus. |
 | `SetRow` | One logged set: number, summary, optional comment, a "PR" mark, selected state. Takes plain text and flags; the caller formats weights and reps. |
 | `CategoryMarker` | A 12 dp dot in a category colour, always next to the category name. |
 | `SectionHeader` | A heading for a group of rows, announced as a heading. |

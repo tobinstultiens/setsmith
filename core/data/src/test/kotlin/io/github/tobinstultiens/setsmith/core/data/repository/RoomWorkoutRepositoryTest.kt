@@ -171,6 +171,28 @@ class RoomWorkoutRepositoryTest {
         }
 
     @Test
+    fun latestSetIsTheLastSetOfTheLatestDateOfTheExercise() =
+        runTest(dispatcher) {
+            assertNull(repository.getLatestSet(running))
+            repository.addSet(WorkoutSet(exerciseId = running, date = day.minusDays(8), distanceMetres = 100.0))
+            repository.addSet(WorkoutSet(exerciseId = running, date = day.minusDays(2), distanceMetres = 200.0))
+            val expected =
+                repository.addSet(
+                    WorkoutSet(
+                        exerciseId = running,
+                        date = day.minusDays(2),
+                        distanceMetres = 1609.344,
+                        distanceUnit = DistanceUnit.MILES,
+                        durationSeconds = 1500,
+                    ),
+                )
+            repository.addSet(WorkoutSet(exerciseId = bench, date = day))
+
+            assertEquals(expected, repository.getLatestSet(running))
+            assertEquals(DistanceUnit.MILES, repository.getLatestSet(running)?.distanceUnit)
+        }
+
+    @Test
     fun workoutCommentIsSavedReplacedAndDeleted() =
         runTest(dispatcher) {
             val emissions = backgroundScope.emissionsOf(repository.observeWorkoutComment(day))

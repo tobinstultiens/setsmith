@@ -1,6 +1,10 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
 import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
+import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
+import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -327,11 +331,176 @@ class TrainingViewModelTest {
         }
 
     @Test
-    fun `an exercise of another type is reported so the screen can say it is not available`() =
+    fun `the delete dialog and the selected set survive the screen being recreated`() =
+        runTest {
+            val first = log(80.0, 8)
+            val savedState = SavedStateHandle()
+            val before = viewModel(savedState = savedState)
+            before.onSetClick(first.id)
+            before.onDeleteClick()
+
+            val after = viewModel(savedState = savedState).uiState.value
+
+            assertTrue(after.isConfirmingDelete)
+            assertEquals(first.id, after.selectedSetId)
+        }
+
+    @Test
+    fun `an exercise of another type shows its own fields and name`() =
         runTest {
             val state = viewModel(running).uiState.value
 
             assertEquals(ExerciseType.DISTANCE_AND_TIME, state.exerciseType)
             assertEquals("Running", state.exerciseName)
+        }
+
+    private suspend fun logRun(
+        metres: Double,
+        unit: DistanceUnit,
+        seconds: Long = 1500,
+        date: LocalDate = today,
+    ) = workouts.addSet(
+        WorkoutSet(
+            exerciseId = running.id,
+            date = date,
+            distanceMetres = metres,
+            distanceUnit = unit,
+            durationSeconds = seconds,
+        ),
+    )
+
+    private suspend fun storedRuns() = workouts.observeSetsOn(today, running.id).first()
+
+    @Test
+    fun `a new distance exercise offers kilometres in metric and miles in imperial`() =
+        runTest {
+            assertEquals(DistanceUnit.KILOMETRES, viewModel(running).uiState.value.distanceUnit)
+
+            settings.setUnitSystem(UnitSystem.IMPERIAL)
+            assertEquals(DistanceUnit.MILES, viewModel(running).uiState.value.distanceUnit)
+        }
+
+    @Test
+    fun `a pre-filled distance is shown in the unit it was entered in`() =
+        runTest {
+            logRun(3.048, DistanceUnit.FEET, date = today.minusDays(5))
+            logRun(5000.0, DistanceUnit.KILOMETRES, date = today.minusDays(2))
+            logRun(1609.344, DistanceUnit.MILES, date = today.minusDays(2))
+
+            val state = viewModel(running).uiState.value
+
+            // The first set of that workout was 5 km, so it comes back as 5 km although a later set used miles.
+            assertEquals(DistanceUnit.KILOMETRES, state.distanceUnit)
+            assertEquals(5.0, state.distance, 0.0)
+            assertEquals(1500L, state.durationSeconds)
+        }
+
+    @Test
+    fun `saving an untouched pre-fill stores the same metres in the same unit`() =
+        runTest {
+            logRun(8046.7213, DistanceUnit.MILES, date = today.minusDays(1))
+            val viewModel = viewModel(running)
+
+            assertEquals(DistanceUnit.MILES, viewModel.uiState.value.distanceUnit)
+            viewModel.onSaveClick()
+
+            assertEquals(8046.7213, storedRuns().single().distanceMetres, 0.0)
+            assertEquals(DistanceUnit.MILES, storedRuns().single().distanceUnit)
+        }
+
+    @Test
+    fun `a distance typed in miles comes back as the same number after saving and reloading`() =
+        runTest {
+            val viewModel = viewModel(running)
+            viewModel.onDistanceUnitChange(DistanceUnit.MILES)
+
+            for (miles in listOf(3.1, 26.22, 0.01, 13.11, 100.0)) {
+                viewModel.onDistanceChange(miles)
+                viewModel.onDurationChange(1800)
+                viewModel.onSaveClick()
+            }
+
+            val shown =
+                storedRuns().map { set ->
+                    val reloaded = viewModel(running)
+                    reloaded.onSetClick(set.id)
+                    reloaded.uiState.value.let { it.distance to it.distanceUnit }
+                }
+            assertEquals(listOf(3.1, 26.22, 0.01, 13.11, 100.0), shown.map { it.first })
+            assertTrue(shown.all { it.second == DistanceUnit.MILES })
+            assertEquals(DistanceUnit.MILES, storedRuns().first().distanceUnit)
+        }
+
+    @Test
+    fun `updating only the time of a set leaves its stored metres bit for bit`() =
+        runTest {
+            val set = logRun(8046.7213, DistanceUnit.MILES)
+            val viewModel = viewModel(running)
+            viewModel.onSetClick(set.id)
+
+            viewModel.onDurationChange(1700)
+            viewModel.onUpdateClick()
+
+            assertEquals(8046.7213, workouts.getSet(set.id)!!.distanceMetres, 0.0)
+            assertEquals(1700L, workouts.getSet(set.id)!!.durationSeconds)
+            assertEquals(DistanceUnit.MILES, workouts.getSet(set.id)!!.distanceUnit)
+        }
+
+    @Test
+    fun `changing the unit keeps the number in the field and stores it in the new unit`() =
+        runTest {
+            val viewModel = viewModel(running)
+            viewModel.onDistanceChange(5.0)
+            assertEquals(5000.0, storedFieldMetres(viewModel), 0.0)
+
+            viewModel.onDistanceUnitChange(DistanceUnit.MILES)
+            viewModel.onDurationChange(1500)
+            viewModel.onSaveClick()
+
+            assertEquals(5.0, viewModel.uiState.value.distance, 0.0)
+            assertEquals(8046.72, storedRuns().single().distanceMetres, 0.0)
+            assertEquals(DistanceUnit.MILES, storedRuns().single().distanceUnit)
+        }
+
+    private fun storedFieldMetres(viewModel: TrainingViewModel): Double =
+        DistanceConversion.toStoredMetres(viewModel.uiState.value.distance, viewModel.uiState.value.distanceUnit)
+
+    @Test
+    fun `a distance and time exercise saves with either field alone but not with both empty`() =
+        runTest {
+            val viewModel = viewModel(running)
+            viewModel.onSaveClick()
+            assertTrue(storedRuns().isEmpty())
+            assertEquals(SetError.EMPTY, viewModel.uiState.value.saveError)
+
+            viewModel.onDurationChange(600)
+            assertTrue(viewModel.uiState.value.canSave)
+            viewModel.onSaveClick()
+
+            assertEquals(0.0, storedRuns().single().distanceMetres, 0.0)
+            assertEquals(600L, storedRuns().single().durationSeconds)
+        }
+
+    @Test
+    fun `a time-only and a reps-only exercise keep the other fields at zero`() =
+        runTest {
+            val plank = Exercise(id = 3, name = "Plank", categoryId = 3, type = ExerciseType.TIME)
+            val pullUps = Exercise(id = 4, name = "Pull-up", categoryId = 1, type = ExerciseType.REPS)
+            exercises.addExercise(plank)
+            exercises.addExercise(pullUps)
+
+            val plankModel = viewModel(plank)
+            plankModel.onDurationChange(90)
+            plankModel.onSaveClick()
+            val pullUpModel = viewModel(pullUps)
+            pullUpModel.onRepsChange(12.0)
+            pullUpModel.onSaveClick()
+
+            val plankSet = workouts.observeSetsOn(today, plank.id).first().single()
+            val pullUpSet = workouts.observeSetsOn(today, pullUps.id).first().single()
+            assertEquals(90L, plankSet.durationSeconds)
+            assertEquals(0, plankSet.reps)
+            assertEquals(12, pullUpSet.reps)
+            assertEquals(0L, pullUpSet.durationSeconds)
         }
 }

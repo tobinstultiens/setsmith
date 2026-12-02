@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="backup_title">Backup and restore</string>
+
+  <string name="backup_section_backup">Backup</string>
+  <string name="backup_section_restore">Restore</string>
+
+  <string name="backup_action_save">Back up to file</string>
+  <string name="backup_action_save_summary">Saves all workouts, exercises and settings in one file you choose.</string>
+  <string name="backup_action_share">Share backup</string>
+  <string name="backup_action_share_summary">Sends a backup file to another app, for example email or cloud storage.</string>
+  <string name="backup_action_restore">Restore from file</string>
+  <string name="backup_action_restore_summary">Replaces all current data with the data in a backup file.</string>
+  <string name="backup_share_title">Share backup</string>
+
+  <string name="backup_working_backing_up">Backing up…</string>
+  <string name="backup_working_checking">Checking the backup file…</string>
+  <string name="backup_working_restoring">Restoring. The app restarts when it is done.</string>
+
+  <string name="backup_message_saved">Backup saved.</string>
+  <string name="backup_message_failed">The backup could not be written. Try another location.</string>
+  <string name="backup_message_not_a_backup">This file is not a Setsmith backup. Nothing was changed.</string>
+  <string name="backup_message_damaged">This backup file is damaged or incomplete. Nothing was changed.</string>
+  <string name="backup_message_newer_schema">This backup was made with a newer version of Setsmith. Update the app to restore it. Nothing was changed.</string>
+  <string name="backup_message_newer_format">This backup was made with a newer version of Setsmith. Update the app to restore it. Nothing was changed.</string>
+  <string name="backup_message_unreadable">The file could not be read completely. Nothing was changed.</string>
+  <string name="backup_message_no_space">There is not enough free storage to check this backup. Nothing was changed.</string>
+  <string name="backup_message_restore_failed">The restore could not be started. Nothing was changed.</string>
+  <string name="backup_message_previous_restore_failed">The last restore could not be completed. Your data from before it was kept.</string>
+
+  <string name="backup_confirm_title">Replace all data?</string>
+  <string name="backup_confirm_message">All current workouts, exercises and settings on this phone are replaced by the backup from %1$s (Setsmith %2$s). This cannot be undone.</string>
+  <string name="backup_confirm_message_migration">The backup comes from an older version of the app and is updated while it is restored.</string>
+  <string name="backup_confirm_action">Replace</string>
+  <string name="backup_confirm_cancel">Cancel</string>
+</resources>

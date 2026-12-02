@@ -9,6 +9,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.tobinstultiens.setsmith.core.data.backup.RestoreInstaller
 import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.applySetsmithConfiguration
 import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryDao
@@ -41,11 +42,15 @@ internal abstract class DatabaseModule {
         @Singleton
         fun provideDatabase(
             @ApplicationContext context: Context,
-        ): SetsmithDatabase =
-            Room
+            restoreInstaller: RestoreInstaller,
+        ): SetsmithDatabase {
+            // A committed restore replaces the database file before anything opens it (DAT-01).
+            restoreInstaller.installPendingRestore()
+            return Room
                 .databaseBuilder(context, SetsmithDatabase::class.java, SetsmithDatabase.FILE_NAME)
                 .applySetsmithConfiguration(BundledSQLiteDriver())
                 .build()
+        }
 
         @Provides
         fun provideCategoryDao(database: SetsmithDatabase): CategoryDao = database.categoryDao()

@@ -1,29 +1,40 @@
 package io.github.tobinstultiens.setsmith.core.data.di
 
 import android.content.Context
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.tobinstultiens.setsmith.core.data.backup.RestoreInstaller
 import io.github.tobinstultiens.setsmith.core.data.settings.DataStoreSettingsRepository
+import io.github.tobinstultiens.setsmith.core.data.settings.SETTINGS_STORE_NAME
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import javax.inject.Singleton
 
-/** Binds the settings repository to its DataStore implementation. */
+/** The settings DataStore and the settings repository backed by it. */
 @Module
 @InstallIn(SingletonComponent::class)
-object SettingsModule {
+internal object SettingsModule {
+    /** The one DataStore of the settings file; backup reads it. A committed restore is installed before it opens. */
     @Provides
     @Singleton
-    fun provideSettingsRepository(
+    fun provideSettingsDataStore(
         @ApplicationContext context: Context,
-    ): SettingsRepository =
-        DataStoreSettingsRepository(
-            PreferenceDataStoreFactory.create(
-                produceFile = { context.preferencesDataStoreFile("settings") },
-            ),
+        restoreInstaller: RestoreInstaller,
+    ): DataStore<Preferences> {
+        restoreInstaller.installPendingRestore()
+        return PreferenceDataStoreFactory.create(
+            produceFile = { context.preferencesDataStoreFile(SETTINGS_STORE_NAME) },
         )
+    }
+
+    @Provides
+    @Singleton
+    fun provideSettingsRepository(dataStore: DataStore<Preferences>): SettingsRepository =
+        DataStoreSettingsRepository(dataStore)
 }

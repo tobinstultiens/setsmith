@@ -71,17 +71,19 @@ Conventions used throughout:
 
 #### Requirement
 
-Set up the Android project so every later issue has a place to put code and a way to build and test it: Kotlin, Jetpack Compose with Material 3, Hilt, Room, Navigation Compose and DataStore, in a single `app` module with `data`, `domain` and `ui` packages.
+Set up the Android project so every later issue has a place to put code and a way to build and test it: Kotlin, Jetpack Compose with Material 3, Hilt, Room, Navigation 3 and DataStore, in the four modules `app`, `core:domain`, `core:data` and `core:ui` described in [architecture.md](architecture.md).
 
 #### Acceptance criteria
 
 - [ ] `./gradlew assembleDebug` succeeds on a clean clone using only the Gradle wrapper.
+- [ ] The four modules exist with the dependency directions of `docs/architecture.md`; `core:domain` is a plain Kotlin (JVM) module with no Android dependency, and it offers test fixtures to the other modules.
+- [ ] Hilt is wired across the modules and a single activity hosts Navigation 3.
 - [ ] The application id is `io.github.tobinstultiens.setsmith`, min SDK is 26 and target SDK is the current stable release.
 - [ ] The debug app installs on an API 26 emulator and on a current one and shows an empty home screen with the app name.
 - [ ] All dependency versions live in `gradle/libs.versions.toml`.
-- [ ] `./gradlew test` passes with at least one sample unit test and one Compose UI test; Compose UI tests run on the JVM with Robolectric so no emulator is needed.
+- [ ] `./gradlew test` passes with at least one sample unit test in `core:domain` and one Compose UI test in `app`; Compose UI tests run on the JVM with Robolectric so no emulator is needed.
 - [ ] ktlint and detekt are configured and `./gradlew lint ktlintCheck detekt` passes.
-- [ ] `README.md` documents how to build, test and install the app.
+- [ ] `README.md` documents how to build, test and install the app, and `docs/architecture.md` records the Room major version chosen.
 
 #### Out of scope
 

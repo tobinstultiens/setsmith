@@ -22,6 +22,7 @@ An issue is done when its own acceptance criteria are met **and** all of the fol
 
 ## Process
 
+- The change follows [architecture.md](architecture.md): rules and formulas in `core:domain`, storage in `core:data`, screen state in ViewModels.
 - Build, unit tests, Android lint, ktlint and detekt pass in GitHub Actions.
 - The change is merged through a pull request that closes the issue.
 - Nothing listed under "Out of scope" was built; anything discovered along the way is raised as a new issue.

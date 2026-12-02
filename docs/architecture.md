@@ -1,0 +1,138 @@
+# Architecture
+
+How the code is organised and where each kind of logic lives. It follows Google's [architecture recommendations](https://developer.android.com/topic/architecture/recommendations), with one deliberate difference: the domain layer owns the repository interfaces, so the build can enforce that business logic never touches Android or the database.
+
+## Modules
+
+```
+:app            screens, ViewModels, navigation, Android services
+:core:domain    pure Kotlin: models, rules, calculations, repository interfaces
+:core:data      Room, DataStore, files: implements the repository interfaces
+:core:ui        theme and shared Compose components
+```
+
+Allowed dependencies:
+
+| Module | May depend on |
+|---|---|
+| `:core:domain` | nothing in this project; Kotlin, coroutines, `javax.inject` only |
+| `:core:data` | `:core:domain` |
+| `:core:ui` | `:core:domain` (to display domain models) |
+| `:app` | `:core:domain`, `:core:ui`, and `:core:data` for dependency-injection wiring only |
+
+- `:core:domain` is a plain Kotlin (JVM) Gradle module. It cannot import `android.*`, Room or Compose because they are not on its classpath.
+- Everything in `:core:data` is `internal` except its Hilt modules. Code in `:app` therefore cannot use an entity or a DAO even though the module is on its classpath.
+- Features are packages inside `:app`. If build times or the number of people grow, a feature package can be moved into its own module without redesign.
+
+## Layers and what belongs where
+
+### Domain (`:core:domain`)
+
+```
+domain/
+  model/        Exercise, Category, WorkoutSet, ExerciseType, SetType, Routine, ...
+  repository/   interface ExerciseRepository, interface WorkoutRepository, ...
+  calc/         OneRepMax, PersonalRecords, PlateCalculator, GraphMetrics, UnitConverter, ...
+  usecase/      SaveSetUseCase, LogRoutineDayUseCase, CopyWorkoutUseCase, ...
+```
+
+- **Models** are immutable data classes. Weights are in kilograms, distances in metres, durations in seconds; `UnitConverter` converts for display.
+- **Calculations** (`calc`) are pure functions or stateless classes: same input, same output, no storage, no clock. Every formula in `docs/calculations.md` is implemented here and nowhere else.
+- **Use cases** hold one business action that carries a rule or touches more than one repository. They are named verb + noun + `UseCase`, expose a single `operator fun invoke`, hold no mutable state, and are main-safe.
+- **Repository interfaces** describe what the app needs from storage in domain terms. Reads that can change return `Flow`; one-off reads and writes are `suspend` functions.
+- Anything that depends on the current time takes a `java.time.Clock`, so tests can fix the date.
+
+A use case is added only where there is a rule. A ViewModel that only displays data reads from a repository directly; there are no use cases that merely forward a call.
+
+### Data (`:core:data`)
+
+```
+data/
+  db/           SetsmithDatabase, entities, DAOs, migrations, seed
+  repository/   RoomExerciseRepository, RoomWorkoutRepository, ... (internal)
+  settings/     DataStore-backed settings repository
+  backup/       backup, restore and CSV file handling
+  di/           Hilt modules binding the implementations to the domain interfaces
+```
+
+- Room is the single source of truth. Screens update because repositories expose `Flow`s of database queries.
+- Repositories map between Room entities and domain models. Entities never leave this module.
+- Repositories store and query. They may filter, sort and sum in SQL; any formula or rule (estimated 1RM, what counts as a record, how a blank routine field is resolved) lives in domain.
+- Blocking work switches to an injected `CoroutineDispatcher`; every public function is main-safe.
+
+### UI (`:app` and `:core:ui`)
+
+```
+app/
+  navigation/               keys and the root navigation display
+  feature/log/home/         HomeRoute, HomeScreen, HomeViewModel, HomeUiState
+  feature/log/training/
+  feature/exercises/
+  feature/routines/
+  feature/progress/
+  feature/tools/
+  feature/body/
+  feature/data/
+  feature/settings/
+```
+
+- One activity, Jetpack Compose, Navigation 3.
+- Each screen has four parts: a `Route` composable that obtains the ViewModel, a stateless `Screen` composable that takes state and lambdas, a `ViewModel`, and an immutable `UiState`.
+- State flows down, events flow up as ViewModel function calls. The ViewModel exposes one `StateFlow<UiState>` built with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)` and the screen collects it with `collectAsStateWithLifecycle`.
+- The ViewModel does not send one-off events to the UI. A result such as "new record" becomes part of the state and is cleared by a ViewModel call once shown.
+- ViewModels hold no `Context`, `Activity` or `Resources`, contain no business rules, and are not passed down to child composables.
+- Formatting for the user (strings, locale, number formats) is UI work; the numbers being formatted come from domain.
+- Feature packages do not import each other. A screen reaches another feature through a navigation key.
+- `:core:ui` holds the theme and the shared components from the style guide. It has no ViewModels and no navigation.
+- Android-bound mechanisms that are not storage (timer service, notifications, share sheet) live in `:app`. Where a use case needs one, domain declares a small interface and `:app` implements it.
+
+## Three kinds of model
+
+| Kind | Lives in | Example | Purpose |
+|---|---|---|---|
+| Entity | `:core:data` | `WorkoutSetEntity` | Shape of a database row |
+| Domain model | `:core:domain` | `WorkoutSet` | What rules and calculations work on |
+| UI state | `:app` | `TrainingUiState` | Exactly what one screen shows |
+
+Mapping happens at the boundary: entity to domain model in the repository, domain model to UI state in the ViewModel.
+
+## Where does this go?
+
+| I am writing... | It goes in |
+|---|---|
+| A formula, a validation rule, a decision ("is this a record?") | `domain/calc` |
+| An action that applies a rule and stores the result, or spans repositories | `domain/usecase` |
+| A new question to ask the database | repository interface in domain, query in `data/db`, mapping in `data/repository` |
+| A table or column | `data/db`, with a migration and a migration test |
+| What a screen shows and how it reacts to taps | `ViewModel` and `UiState` in the feature package |
+| Layout, text, colours | `Screen` composable, or `:core:ui` if shared |
+| A background job, service or notification | `:app`, behind a domain interface if a use case triggers it |
+
+## Dependency injection and concurrency
+
+- Hilt with constructor injection everywhere. Use cases and calculations get `@Inject` constructors; repository bindings are in `core:data`'s Hilt modules.
+- Coroutines and `Flow` between all layers. Dispatchers and the `Clock` are injected, never referenced directly.
+- WorkManager for deferred work (automatic backup); a foreground service for running timers.
+
+## Testing
+
+| Layer | How it is tested |
+|---|---|
+| Domain | Plain JUnit, no Android, no Robolectric. Calculations are tested against the fixture dataset. |
+| Data | DAO and repository tests against an in-memory Room database; migration tests with the exported schemas. |
+| ViewModel | Unit tests with fake repositories, asserting on `uiState.value`. |
+| Screens | One Compose test per screen for its main flow, on the JVM with Robolectric. |
+
+Fakes are preferred to mocks. Fake repositories and the fixture dataset live in the test fixtures of `:core:domain` so every module can use them.
+
+## Libraries
+
+Kotlin, Jetpack Compose with Material 3, Navigation 3, Hilt, Room, DataStore, WorkManager, kotlinx.coroutines, kotlinx.serialization, `java.time`. Versions are pinned in `gradle/libs.versions.toml` to the latest stable releases when the project is scaffolded (FND-01). Room has a new major version (`androidx.room3`); FND-01 uses it if it is stable at that point and otherwise Room 2, and records the choice here.
+
+## Sources
+
+- [Recommendations for Android architecture](https://developer.android.com/topic/architecture/recommendations)
+- [Domain layer](https://developer.android.com/topic/architecture/domain-layer), [Data layer](https://developer.android.com/topic/architecture/data-layer), [UI layer](https://developer.android.com/topic/architecture/ui-layer)
+- [Common modularization patterns](https://developer.android.com/topic/modularization/patterns)
+- [Navigation 3](https://developer.android.com/guide/navigation/navigation-3)
+- [Now in Android architecture learning journey](https://github.com/android/nowinandroid/blob/main/docs/ArchitectureLearningJourney.md)

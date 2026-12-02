@@ -9,6 +9,7 @@ The goal is a log that stays out of the way: pick an exercise, enter weight and 
 Planning. There is no app code yet.
 
 - [docs/requirements.md](docs/requirements.md): every requirement with its acceptance criteria. Each one is a GitHub issue.
+- [docs/architecture.md](docs/architecture.md): modules, layers and where each kind of logic belongs.
 - [docs/definition-of-done.md](docs/definition-of-done.md): the rules every issue has to meet on top of its own criteria.
 
 ## Milestones

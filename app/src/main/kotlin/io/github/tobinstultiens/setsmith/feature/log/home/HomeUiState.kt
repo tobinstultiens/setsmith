@@ -1,10 +1,36 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import java.time.LocalDate
 
-/** What the home screen shows: the day in the top bar and the theme choice listed in the overflow menu. */
+/**
+ * What the home screen shows: the selected day, the exercises logged on it and the theme choice listed in the
+ * overflow menu. [isLoading] is true until the first workout has been read, so the empty state does not flash.
+ */
 data class HomeUiState(
     val date: LocalDate,
+    val relativeDay: RelativeDay = RelativeDay.OTHER,
+    val isLoading: Boolean = true,
+    val exercises: List<HomeExerciseUi> = emptyList(),
+    val unitSystem: UnitSystem = UnitSystem.Default,
     val themeMode: ThemeMode = ThemeMode.Default,
+) {
+    val isEmpty: Boolean get() = !isLoading && exercises.isEmpty()
+}
+
+/**
+ * One exercise of the day. [categoryName] and [categoryColor] are null when the display options hide them
+ * (or the category no longer exists); [sets] are the ones the display options select.
+ */
+data class HomeExerciseUi(
+    val exerciseId: Long,
+    val name: String,
+    val type: ExerciseType,
+    val categoryName: String?,
+    val categoryColor: Int?,
+    val sets: List<NumberedSet>,
 )

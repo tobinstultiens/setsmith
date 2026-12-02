@@ -2,8 +2,12 @@ package io.github.tobinstultiens.setsmith.core.data.settings
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -57,6 +61,57 @@ class DataStoreSettingsRepositoryTest {
             val secondScope = newScope()
             assertEquals(ThemeMode.DARK, DataStoreSettingsRepository(secondScope.dataStore()).themeMode.first())
             secondScope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `unit system defaults to metric and stores each choice`() =
+        runBlocking {
+            val scope = newScope()
+            val repository = DataStoreSettingsRepository(scope.dataStore())
+            assertEquals(UnitSystem.METRIC, repository.unitSystem.first())
+            for (system in UnitSystem.entries) {
+                repository.setUnitSystem(system)
+                assertEquals(system, repository.unitSystem.first())
+            }
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `home display options default to all sets, first, with category name and colour`() =
+        runBlocking {
+            val scope = newScope()
+            val options = DataStoreSettingsRepository(scope.dataStore()).homeDisplayOptions.first()
+            assertEquals(
+                HomeDisplayOptions(null, SetsShown.FIRST, showCategoryName = true, showCategoryColor = true),
+                options,
+            )
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `home display options are stored and read back, including going back to all sets`() =
+        runBlocking {
+            val scope = newScope()
+            val repository = DataStoreSettingsRepository(scope.dataStore())
+            val custom = HomeDisplayOptions(3, SetsShown.LAST, showCategoryName = false, showCategoryColor = false)
+
+            repository.setHomeDisplayOptions(custom)
+            assertEquals(custom, repository.homeDisplayOptions.first())
+
+            repository.setHomeDisplayOptions(custom.copy(maxSets = null))
+            assertEquals(null, repository.homeDisplayOptions.first().maxSets)
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `an out of range stored limit falls back to all sets`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            store.edit { it[intPreferencesKey("home_max_sets")] = 42 }
+
+            assertEquals(null, DataStoreSettingsRepository(store).homeDisplayOptions.first().maxSets)
+            scope.coroutineContext[Job]!!.cancelAndJoin()
         }
 
     @Test

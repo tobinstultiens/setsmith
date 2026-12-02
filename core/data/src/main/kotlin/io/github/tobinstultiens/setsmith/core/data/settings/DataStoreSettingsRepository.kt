@@ -2,10 +2,15 @@ package io.github.tobinstultiens.setsmith.core.data.settings
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -23,7 +28,44 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[THEME_MODE] = mode.name }
     }
 
+    override val unitSystem: Flow<UnitSystem> =
+        dataStore.data.map { preferences ->
+            UnitSystem.entries.firstOrNull { it.name == preferences[UNIT_SYSTEM] } ?: UnitSystem.Default
+        }
+
+    override suspend fun setUnitSystem(unitSystem: UnitSystem) {
+        dataStore.edit { it[UNIT_SYSTEM] = unitSystem.name }
+    }
+
+    override val homeDisplayOptions: Flow<HomeDisplayOptions> =
+        dataStore.data.map { preferences ->
+            val default = HomeDisplayOptions.Default
+            HomeDisplayOptions(
+                maxSets = preferences[HOME_MAX_SETS]?.takeIf { it in 1..HomeDisplayOptions.MAX_SETS_LIMIT },
+                setsShown =
+                    SetsShown.entries.firstOrNull { it.name == preferences[HOME_SETS_SHOWN] } ?: default.setsShown,
+                showCategoryName = preferences[HOME_SHOW_CATEGORY_NAME] ?: default.showCategoryName,
+                showCategoryColor = preferences[HOME_SHOW_CATEGORY_COLOR] ?: default.showCategoryColor,
+            )
+        }
+
+    override suspend fun setHomeDisplayOptions(options: HomeDisplayOptions) {
+        dataStore.edit {
+            // No stored limit means "all sets".
+            val maxSets = options.maxSets
+            if (maxSets == null) it.remove(HOME_MAX_SETS) else it[HOME_MAX_SETS] = maxSets
+            it[HOME_SETS_SHOWN] = options.setsShown.name
+            it[HOME_SHOW_CATEGORY_NAME] = options.showCategoryName
+            it[HOME_SHOW_CATEGORY_COLOR] = options.showCategoryColor
+        }
+    }
+
     private companion object {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val UNIT_SYSTEM = stringPreferencesKey("unit_system")
+        val HOME_MAX_SETS = intPreferencesKey("home_max_sets")
+        val HOME_SETS_SHOWN = stringPreferencesKey("home_sets_shown")
+        val HOME_SHOW_CATEGORY_NAME = booleanPreferencesKey("home_show_category_name")
+        val HOME_SHOW_CATEGORY_COLOR = booleanPreferencesKey("home_show_category_color")
     }
 }

@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">Setsmith</string>
 
-    <string name="home_empty">Nothing logged yet.</string>
     <string name="placeholder_coming_soon">Coming soon.</string>
 
     <string name="action_back">Back</string>

@@ -8,4 +8,14 @@ interface SettingsRepository {
     val themeMode: Flow<ThemeMode>
 
     suspend fun setThemeMode(mode: ThemeMode)
+
+    /** The stored unit system; [UnitSystem.Default] until one is stored. */
+    val unitSystem: Flow<UnitSystem>
+
+    suspend fun setUnitSystem(unitSystem: UnitSystem)
+
+    /** How the home screen lists a workout; [HomeDisplayOptions.Default] until options are stored. */
+    val homeDisplayOptions: Flow<HomeDisplayOptions>
+
+    suspend fun setHomeDisplayOptions(options: HomeDisplayOptions)
 }

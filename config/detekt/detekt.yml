@@ -15,6 +15,10 @@ style:
     excludeCommentStatements: true
 
 complexity:
+  TooManyFunctions:
+    # A repository interface lists everything the app asks of storage, and its implementation has to override all of it.
+    ignoreOverridden: true
+    thresholdInInterfaces: 15
   LongParameterList:
     # Composables and Hilt-injected constructors take many parameters by design.
     functionThreshold: 8

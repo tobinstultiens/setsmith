@@ -16,9 +16,6 @@ data object HomeKey : NavKey
 data object CalendarKey : NavKey
 
 @Serializable
-data object AddExerciseKey : NavKey
-
-@Serializable
 data object RoutinesKey : NavKey
 
 @Serializable

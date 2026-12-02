@@ -10,12 +10,20 @@
     <string name="action_more_options">More options</string>
 
     <string name="destination_calendar">Calendar</string>
-    <string name="destination_add_exercise">Add exercise</string>
     <string name="destination_routines">Routines</string>
     <string name="destination_body_tracker">Body tracker</string>
     <string name="destination_analysis">Analysis</string>
     <string name="destination_tools">Tools</string>
     <string name="destination_settings">Settings</string>
+
+    <string name="picker_title">Choose exercise</string>
+    <string name="picker_search_label">Search exercises</string>
+    <string name="picker_categories">Categories</string>
+    <string name="picker_exercises">Exercises</string>
+    <string name="picker_results">Search results</string>
+    <string name="picker_no_categories">No categories.</string>
+    <string name="picker_no_exercises">No exercises in this category.</string>
+    <string name="picker_no_results">No exercises found.</string>
 
     <string name="menu_theme">Theme: %1$s</string>
     <string name="theme_system">Follow system</string>

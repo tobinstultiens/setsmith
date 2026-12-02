@@ -20,10 +20,12 @@ import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
 import io.github.tobinstultiens.setsmith.core.data.repository.BackupSchedulingExerciseRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.BackupSchedulingWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomCategoryRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupScheduler
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import javax.inject.Singleton
@@ -34,6 +36,9 @@ import javax.inject.Singleton
 internal abstract class DatabaseModule {
     @Binds
     abstract fun bindCategoryRepository(repository: RoomCategoryRepository): CategoryRepository
+
+    @Binds
+    abstract fun bindExerciseHistoryRepository(repository: RoomExerciseHistoryRepository): ExerciseHistoryRepository
 
     companion object {
         /** Every change to the logged workouts reschedules the automatic backup (DAT-02). */

@@ -66,6 +66,25 @@ An exercise type records one or two of weight, reps, distance and time. A field 
 
 `GetInitialSetValuesUseCase`: when the training screen opens, the fields take the values of the last set the exercise already has on that day; with no sets that day, the first set of the exercise's most recent earlier workout; with no earlier workout, they are empty. After saving, the fields keep the saved values. This holds for every exercise type; the distance unit is pre-filled with the distance (see Distances).
 
+## History: paging, totals and set details
+
+Implemented in `calc/WorkoutTotals.kt` and `calc/SetDetails.kt`; the History tab of the training screen (PRG-01) shows them.
+
+- **A workout** in the history is one day on which the exercise has at least one set; the day open in the Track tab is listed like any other. Workouts are listed newest first, a day's sets in set order, numbered from 1 within the day.
+- **Paging**: by date. A page is the sets of the next 30 dates before the last date already loaded (`ExerciseHistoryRepository.getHistoryPage`, a keyset on `(exercise_id, date)`), so a set added between two loads never repeats or skips a day, and a page costs the same however long the history is. A page with fewer workouts than asked for is the last one; a page that is exactly full is followed by an empty one.
+- **Totals of a workout** (tap its date): the number of sets always, plus what the exercise type records.
+  - weight and reps: **volume** = the sum of weight times reps (kilograms, rounded to 4 decimals, shown in the unit system's weight unit with 2 decimals), and the sum of the reps;
+  - types with a weight but no reps (weight, weight and distance, weight and time): the sum of the weights;
+  - types with reps (without a weight): the sum of the reps;
+  - types with a distance: the **total distance**, summed in metres and shown in **one unit: the unit of the most recent set of that workout** (highest set order), whatever units the other sets were entered in; shown with the 2-decimal rule of distances;
+  - types with a time: the total duration (`h:mm:ss`).
+- **Details of a set** (tap it): the values the type records, and
+  - weight and reps: **volume** = weight times reps;
+  - distance and time: **speed** = distance in the unit / (time in hours), rounded to 2 decimals, and **pace** = time / distance in the unit, rounded to whole seconds and shown as `m:ss` (minutes may exceed 59). The unit follows the unit the distance was entered in when that is km (km/h, min/km) or mi (mph, min/mi); a distance entered in m or ft uses the app's unit system (metric: km, imperial: mi);
+  - a zero distance or zero time gives no speed and no pace (the screen says so) rather than infinity;
+  - the other types show just their values. There is no estimated 1RM and no record marker (PRG-02).
+- **Copying sets** (`CopySetsUseCase`): the selected sets are saved to the open day through `SaveSetUseCase`, in the order they had (oldest date first, then set order), after the sets the exercise already has that day. A copy carries the values only (weight, reps, distance with its unit, time), not the comment.
+
 ## CSV export
 
 Implemented in `core/domain/.../export` (`Csv`, `ExportFormats`, `WorkoutLayout`, `BodyLayout`, `CsvExportWriter`). The files are UTF-8 without a byte order mark, with a header row, CRLF line ends and RFC 4180 quoting: a field is quoted when it holds a comma, a double quote, a carriage return or a line feed (quotes doubled), and also when it starts or ends with a space or tab. Nothing depends on the device's locale.

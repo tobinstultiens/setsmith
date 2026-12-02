@@ -77,6 +77,22 @@ class TrainingViewModelTest {
         date: LocalDate = today,
     ) = workouts.addSet(WorkoutSet(exerciseId = bench.id, date = date, weightKg = weightKg, reps = reps))
 
+    private fun TestScope.viewModelWithKey(key: TrainingKey): TrainingViewModel {
+        val viewModel =
+            TrainingViewModel(
+                key = key,
+                savedState = SavedStateHandle(),
+                settings = settings,
+                workouts = workouts,
+                exercises = exercises,
+                getInitialValues = GetInitialSetValuesUseCase(workouts),
+                saveSet = SaveSetUseCase(workouts),
+                updateSet = UpdateSetUseCase(workouts),
+            )
+        viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        return viewModel
+    }
+
     private suspend fun storedSets() = workouts.observeSetsOn(today, bench.id).first()
 
     @Test
@@ -673,5 +689,43 @@ class TrainingViewModelTest {
             assertEquals(0, plankSet.reps)
             assertEquals(12, pullUpSet.reps)
             assertEquals(0L, pullUpSet.durationSeconds)
+        }
+
+    @Test
+    fun `a key with a selected set opens the screen with that set selected and its values in the fields`() =
+        runTest {
+            log(50.0, 10)
+            val chosen = log(90.0, 3)
+
+            val state = viewModelWithKey(TrainingKey(bench.id, today.toString(), chosen.id)).uiState.value
+
+            assertEquals(chosen.id, state.selectedSetId)
+            assertEquals(90.0, state.weight, 0.0)
+            assertEquals(3, state.reps)
+            assertTrue(state.isEditing)
+        }
+
+    @Test
+    fun `a selected set that is not on the day of the key is ignored`() =
+        runTest {
+            val other = log(90.0, 3, today.minusDays(1))
+
+            val state = viewModelWithKey(TrainingKey(bench.id, today.toString(), other.id)).uiState.value
+
+            assertNull(state.selectedSetId)
+        }
+
+    @Test
+    fun `editing a set from the history selects it and tapping it again in the history keeps it selected`() =
+        runTest {
+            val first = log(50.0, 10)
+            log(60.0, 8)
+            val viewModel = viewModel()
+
+            viewModel.onEditSet(first.id)
+            viewModel.onEditSet(first.id)
+
+            assertEquals(first.id, viewModel.uiState.value.selectedSetId)
+            assertEquals(50.0, viewModel.uiState.value.weight, 0.0)
         }
 }

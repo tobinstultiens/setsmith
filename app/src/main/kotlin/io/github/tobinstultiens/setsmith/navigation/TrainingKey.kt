@@ -5,9 +5,11 @@ import kotlinx.serialization.Serializable
 
 /**
  * Navigation key of the training screen of one exercise on one day. [date] is an ISO date (`2026-12-02`).
+ * With [selectedSetId] the Track tab opens with that set of the day selected for editing (from the history).
  */
 @Serializable
 data class TrainingKey(
     val exerciseId: Long,
     val date: String,
+    val selectedSetId: Long? = null,
 ) : NavKey

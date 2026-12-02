@@ -122,7 +122,7 @@ class ExerciseEditorScreenTest {
                             viewModel = picker,
                         )
                     },
-                    training = { _, onBack -> PlaceholderScreen("Training", onBack) },
+                    training = { _, onBack, _ -> PlaceholderScreen("Training", onBack) },
                     exercises = fakeViewModels,
                 )
             }

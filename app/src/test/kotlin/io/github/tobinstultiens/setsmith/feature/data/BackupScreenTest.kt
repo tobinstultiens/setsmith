@@ -86,7 +86,7 @@ class BackupScreenTest {
             SetsmithTheme {
                 SetsmithNavDisplay(
                     home = { HomeRoute(onNavigate = it, viewModel = home) },
-                    training = { _, onBack -> PlaceholderScreen("Training", onBack) },
+                    training = { _, onBack, _ -> PlaceholderScreen("Training", onBack) },
                     backup = { onBack ->
                         BackupRoute(onBack = onBack, viewModel = backupViewModel, restartApp = { restarts++ })
                     },

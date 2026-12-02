@@ -34,7 +34,8 @@ import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
  * `onNavigate` opens a key on top of the picker (category management, the exercise editor), so back returns to the
  * picker.
  * [bodyTracker] supplies the ViewModels of the body tracker's screens.
- * [training] is the content of the training screen of one exercise on one day.
+ * [training] is the content of the training screen of one exercise on one day; it can open another key (the history
+ * opens a set on its own day).
  * [backup] is the content of the backup and restore screen.
  * [categories] supplies the ViewModels of category management.
  * [export] is the content of the CSV export screen.
@@ -55,8 +56,8 @@ fun SetsmithNavDisplay(
             ExercisePickerRoute(date = key.date, onExerciseChosen = onChoose, onNavigate = onNavigate, onBack = onBack)
         },
     bodyTracker: BodyTrackerViewModels = HiltBodyTrackerViewModels,
-    training: @Composable (key: TrainingKey, onBack: () -> Unit) -> Unit =
-        { key, onBack -> TrainingRoute(key = key, onBack = onBack) },
+    training: @Composable (key: TrainingKey, onBack: () -> Unit, onNavigate: (NavKey) -> Unit) -> Unit =
+        { key, onBack, onNavigate -> TrainingRoute(key = key, onBack = onBack, onNavigate = onNavigate) },
     backup: @Composable (onBack: () -> Unit) -> Unit = { BackupRoute(onBack = it) },
     categories: CategoryViewModels = HiltCategoryViewModels,
     export: @Composable (onBack: () -> Unit) -> Unit = { ExportRoute(onBack = it) },
@@ -81,7 +82,7 @@ fun SetsmithNavDisplay(
             entryProvider {
                 entry<HomeKey> { home(navigate) }
                 entry<CalendarKey> { PlaceholderScreen(stringResource(R.string.destination_calendar), back) }
-                entry<TrainingKey> { key -> training(key, back) }
+                entry<TrainingKey> { key -> training(key, back, navigate) }
                 entry<AddExerciseKey> { key -> picker(key, replaceTop, back, navigate) }
                 categoryEntries(onNavigate = navigate, onBack = back, viewModels = categories)
                 exerciseEntries(onBack = back, viewModels = exercises)

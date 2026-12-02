@@ -61,7 +61,7 @@ class ExportScreenTest {
             SetsmithTheme {
                 SetsmithNavDisplay(
                     home = { HomeRoute(onNavigate = it, viewModel = home) },
-                    training = { _, onBack -> PlaceholderScreen("Training", onBack) },
+                    training = { _, onBack, _ -> PlaceholderScreen("Training", onBack) },
                     export = { onBack -> ExportRoute(onBack = onBack, viewModel = viewModel) },
                 )
             }

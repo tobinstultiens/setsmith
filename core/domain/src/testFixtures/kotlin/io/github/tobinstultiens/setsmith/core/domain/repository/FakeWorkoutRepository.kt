@@ -15,6 +15,10 @@ class FakeWorkoutRepository(
 ) : WorkoutRepository {
     private val sets = MutableStateFlow(initialSets)
     private val comments = MutableStateFlow(initialComments.associateBy { it.date })
+
+    /** Every stored set, in the order they were added. */
+    val allSets: List<WorkoutSet> get() = sets.value
+
     private var nextId = (initialSets.maxOfOrNull { it.id } ?: 0) + 1
 
     override fun observeSetsOn(date: LocalDate): Flow<List<WorkoutSet>> =

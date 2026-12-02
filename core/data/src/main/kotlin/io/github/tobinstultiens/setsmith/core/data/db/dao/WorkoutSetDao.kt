@@ -66,6 +66,33 @@ internal abstract class WorkoutSetDao {
     )
     abstract suspend fun getLatest(exerciseId: Long): WorkoutSetEntity?
 
+    /**
+     * The sets of the [limit] latest dates before [before] on which [exerciseId] has sets, newest date first and in
+     * set order within a date. The inner query walks the (exercise_id, date) index, so a page costs the same however
+     * much history lies behind it.
+     */
+    @Query(
+        """
+        SELECT * FROM workout_set
+        WHERE exercise_id = :exerciseId
+            AND date < :before
+            AND date >= (
+                SELECT MIN(page_date) FROM (
+                    SELECT DISTINCT date AS page_date FROM workout_set
+                    WHERE exercise_id = :exerciseId AND date < :before
+                    ORDER BY date DESC
+                    LIMIT :limit
+                )
+            )
+        ORDER BY date DESC, set_order, id
+        """,
+    )
+    abstract suspend fun getHistoryPage(
+        exerciseId: Long,
+        before: LocalDate,
+        limit: Int,
+    ): List<WorkoutSetEntity>
+
     @Query("SELECT MAX(set_order) FROM workout_set WHERE exercise_id = :exerciseId AND date = :date")
     abstract suspend fun lastOrder(
         exerciseId: Long,

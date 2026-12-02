@@ -95,7 +95,7 @@ class HomeScreenTest {
                         )
                     },
                     // The real training screen needs Hilt; these tests only check that it is opened.
-                    training = { _, onBack -> PlaceholderScreen("Training", onBack) },
+                    training = { _, onBack, _ -> PlaceholderScreen("Training", onBack) },
                 )
             }
         }

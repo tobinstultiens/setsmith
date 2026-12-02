@@ -17,6 +17,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
+import io.github.tobinstultiens.setsmith.core.data.repository.BackupSchedulingExerciseRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.BackupSchedulingWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomCategoryRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
@@ -34,9 +35,6 @@ internal abstract class DatabaseModule {
     @Binds
     abstract fun bindCategoryRepository(repository: RoomCategoryRepository): CategoryRepository
 
-    @Binds
-    abstract fun bindExerciseRepository(repository: RoomExerciseRepository): ExerciseRepository
-
     companion object {
         /** Every change to the logged workouts reschedules the automatic backup (DAT-02). */
         @Provides
@@ -44,6 +42,13 @@ internal abstract class DatabaseModule {
             repository: RoomWorkoutRepository,
             scheduler: AutomaticBackupScheduler,
         ): WorkoutRepository = BackupSchedulingWorkoutRepository(repository, scheduler)
+
+        /** Exercise management rewrites logged sets too, so its writes reschedule the backup as well. */
+        @Provides
+        fun provideExerciseRepository(
+            repository: RoomExerciseRepository,
+            scheduler: AutomaticBackupScheduler,
+        ): ExerciseRepository = BackupSchedulingExerciseRepository(repository, scheduler)
 
         @Provides
         @Singleton

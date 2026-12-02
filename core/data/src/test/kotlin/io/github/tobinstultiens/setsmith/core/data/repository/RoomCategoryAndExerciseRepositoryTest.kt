@@ -8,8 +8,10 @@ import io.github.tobinstultiens.setsmith.core.data.db.inMemoryDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.receiveUntil
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseContents
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseUpdate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -85,7 +87,8 @@ class RoomCategoryAndExerciseRepositoryTest {
             val fly = addExercise("Fly", chest)
             assertEquals(listOf(fly), exerciseEmissions.receiveUntil { it.isNotEmpty() }.map { it.id })
 
-            exercises.updateExercise(Exercise(fly, "Dumbbell Fly", chest, ExerciseType.WEIGHT_AND_REPS))
+            val stored = exercises.getExercise(fly)!!
+            exercises.updateExercise(ExerciseUpdate(stored.copy(name = "Dumbbell Fly"), basedOn = stored))
             assertEquals(
                 "Dumbbell Fly",
                 exerciseEmissions.receiveUntil { it.single().name == "Dumbbell Fly" }.single().name,
@@ -119,7 +122,7 @@ class RoomCategoryAndExerciseRepositoryTest {
             val bench = addExercise("Bench", chest)
             val set = workouts.addSet(WorkoutSet(exerciseId = bench, date = day))
 
-            exercises.deleteExercise(bench)
+            exercises.deleteExercise(bench, ExerciseContents(setCount = 1))
 
             assertNull(workouts.getSet(set.id))
             assertTrue(workouts.observeSetsOn(day).first().isEmpty())

@@ -11,6 +11,9 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
  * What the training screen shows for one exercise on one day. Only the fields of [exerciseType] are shown; the
  * values of the others stay zero.
  *
+ * @property unitSystem the unit system whose weight unit this exercise's weights are shown and entered in: the
+ *   exercise's own weight unit resolved against the app's (`WeightUnitRules.resolve`). Distances do not use it.
+ * @property weightIncrement the step of the weight field, in that unit.
  * @property weight the weight field, in the weight unit of [unitSystem].
  * @property distance the distance field, in [distanceUnit].
  * @property durationSeconds the time entry, in seconds.

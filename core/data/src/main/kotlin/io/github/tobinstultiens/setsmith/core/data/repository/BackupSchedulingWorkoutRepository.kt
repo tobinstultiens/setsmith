@@ -1,11 +1,9 @@
 package io.github.tobinstultiens.setsmith.core.data.repository
 
-import android.util.Log
 import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupScheduler
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
-import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
 
 /**
@@ -52,18 +50,5 @@ internal class BackupSchedulingWorkoutRepository(
         changed()
     }
 
-    @Suppress("TooGenericExceptionCaught")
-    private suspend fun changed() {
-        try {
-            scheduler.scheduleAfterChange()
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (failure: Exception) {
-            Log.w(TAG, "Automatic backup could not be scheduled", failure)
-        }
-    }
-
-    private companion object {
-        const val TAG = "AutomaticBackup"
-    }
+    private suspend fun changed() = scheduler.scheduleAfterChangeQuietly()
 }

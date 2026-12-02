@@ -254,6 +254,115 @@ class SetsmithDatabaseMigrationTest {
             }
         }
 
+    @Test
+    fun version3WithStarterUserAndBodyTrackerDataMigratesTo4AndKeepsEveryRow() =
+        runTest {
+            val before =
+                helper.createDatabase(3).use { connection ->
+                    connection.fillLikeAVersion3Installation()
+                    dataTables.associateWith { connection.dump(it) }
+                }
+
+            helper.runMigrationsAndValidate(4, ALL_MIGRATIONS).use { connection ->
+                assertEquals(dataTables, connection.tableNames())
+                (dataTables - "exercise").forEach { table ->
+                    assertEquals(table, before.getValue(table), connection.dump(table))
+                }
+                // Every exercise keeps id, name, category and type; it gets empty notes and follows the app's unit.
+                assertEquals(
+                    before.getValue("exercise").map { it + listOf("", "app") },
+                    connection.dump("exercise"),
+                )
+                assertEquals(StarterData.categories.sumOf { it.exercises.size } + 2, connection.count("exercise"))
+                assertEquals(10, connection.count("workout_set"))
+                assertEquals(3, connection.count("measurement_entry"))
+            }
+        }
+
+    @Test
+    fun aFreshInstallAndAnInstallUpgradedFromVersion3HaveTheSameExercisesAndSchema() =
+        runTest {
+            helper.createDatabase(3).use { it.insertStarterDataAsVersion3Did() }
+            val upgraded = fileDatabase(databaseName)
+            val fresh = fileDatabase("fresh-install.db")
+            try {
+                val upgradedExercises = upgraded.exerciseDao().observeAll().first()
+                val freshExercises = fresh.exerciseDao().observeAll().first()
+
+                assertEquals(freshExercises, upgradedExercises)
+                assertTrue(upgradedExercises.all { it.notes == "" && it.weightUnit == "app" })
+                assertEquals(fresh.categoryDao().observeAll().first(), upgraded.categoryDao().observeAll().first())
+                assertEquals(fresh.schema(), upgraded.schema())
+            } finally {
+                upgraded.close()
+                fresh.close()
+            }
+        }
+
+    @Test
+    fun deletedAndChangedStarterExercisesStayThatWayThroughTheUpgradeAndAppStarts() =
+        runTest {
+            helper.createDatabase(3).use { connection ->
+                connection.insertStarterDataAsVersion3Did()
+                // Changed and deleted at version 3, before the upgrade.
+                connection.execSQL("UPDATE exercise SET name = 'Bench (paused)' WHERE name = 'Barbell Bench Press'")
+                connection.execSQL("DELETE FROM exercise WHERE name = 'Running'")
+            }
+            val upgraded = fileDatabase(databaseName)
+            // Changed and deleted at version 4, after the upgrade, the way the app does it.
+            val squat =
+                upgraded
+                    .exerciseDao()
+                    .observeAll()
+                    .first()
+                    .single { it.name == "Barbell Squat" }
+            upgraded.exerciseDao().update(squat.copy(name = "High-Bar Squat", notes = "Belt", weightUnit = "lb"))
+            val plank =
+                upgraded
+                    .exerciseDao()
+                    .observeAll()
+                    .first()
+                    .single { it.name == "Plank" }
+            assertEquals(0, upgraded.exerciseDao().deleteIfSetCountIs(plank.id, confirmedSetCount = 0))
+            val stored = upgraded.exerciseDao().observeAll().first()
+            upgraded.close()
+
+            // Two more app starts: neither the seed nor a migration runs again.
+            repeat(2) {
+                val reopened = fileDatabase(databaseName)
+                try {
+                    val names =
+                        reopened
+                            .exerciseDao()
+                            .observeAll()
+                            .first()
+                            .map { it.name }
+                    assertEquals(stored, reopened.exerciseDao().observeAll().first())
+                    assertTrue(names.containsAll(listOf("Bench (paused)", "High-Bar Squat")))
+                    assertTrue(names.none { it in listOf("Barbell Bench Press", "Running", "Barbell Squat", "Plank") })
+                    assertEquals(StarterData.categories.sumOf { it.exercises.size } - 2, names.size)
+                } finally {
+                    reopened.close()
+                }
+            }
+        }
+
+    /** What a version 3 installation holds: version 2's data, its categories ordered, and sets with comments. */
+    private fun SQLiteConnection.fillLikeAVersion3Installation() {
+        fillLikeAVersion2Installation()
+        execSQL(
+            "UPDATE category SET position = (SELECT COUNT(*) FROM category AS earlier WHERE earlier.id < category.id)",
+        )
+    }
+
+    /** The starter categories and exercises with the SQL version 3 seeded them with. */
+    private fun SQLiteConnection.insertStarterDataAsVersion3Did() {
+        insertStarterDataAsVersion1Did()
+        StarterData.categories.forEachIndexed { index, category ->
+            execSQL("UPDATE category SET position = ${StarterData.positions[index]} WHERE name = '${category.name}'")
+        }
+    }
+
     /**
      * What a version 2 installation holds: the starter data, a user's own categories (one in lower case, to
      * check the order ignores case), exercises, sets and a comment, and body tracker measurements with entries.

@@ -8,8 +8,16 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntit
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterMeasurements
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomCategoryRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
+import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
 import io.github.tobinstultiens.setsmith.core.domain.model.CategoryContents
 import io.github.tobinstultiens.setsmith.core.domain.model.CategoryDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseContents
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseUpdate
+import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseUpdateResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -185,6 +193,82 @@ class BundledDriverForeignKeyTest {
                 assertEquals(table, before.getValue(table) - removed.getValue(table).toSet(), after.getValue(table))
             }
             assertEquals(4, after.getValue("workout_set").size)
+        }
+
+    @Test
+    fun deletingAnExerciseRemovesExactlyItsCountedSetsAndNothingOfAnyOtherExercise() =
+        runTest {
+            val exercises = database.exerciseDao().observeAll().first()
+            val bench = exercises.single { it.name == "Barbell Bench Press" }
+            val others = exercises.filter { it.id != bench.id }
+            // Three bench sets (one with a comment) on two days, and one set on each of five other exercises,
+            // one of them on the same day as the bench sets.
+            repeat(3) { order ->
+                database.workoutSetDao().insert(
+                    set(bench.id, date = day.plusDays(order % 2L), order = order + 1)
+                        .copy(comment = if (order == 0) "felt easy" else ""),
+                )
+            }
+            others.take(5).forEach { database.workoutSetDao().insert(set(it.id).copy(comment = "other ${it.id}")) }
+            database.workoutCommentDao().upsert(WorkoutCommentEntity(date = day, comment = "heavy day"))
+            database.workoutCommentDao().upsert(WorkoutCommentEntity(date = day.plusDays(1), comment = "bench only"))
+            val repository = RoomExerciseRepository(database.exerciseDao(), Dispatchers.IO)
+            val before = database.dumpAll()
+
+            val shown = repository.getExerciseContents(bench.id)!!
+            val result = repository.deleteExercise(bench.id, shown)
+            val after = database.dumpAll()
+
+            assertEquals(ExerciseContents(setCount = 3), shown)
+            assertEquals(ExerciseDeletion.Deleted(shown), result)
+            val removed = dataTables.associateWith { table -> before.getValue(table) - after.getValue(table).toSet() }
+            assertEquals(listOf(bench.id.toString()), removed.getValue("exercise").map { it[0] })
+            assertEquals(shown.setCount, removed.getValue("workout_set").size)
+            assertTrue(removed.getValue("workout_set").all { it[1] == bench.id.toString() })
+            // Nothing else was removed or changed: other exercises, their sets and comments, and both workout
+            // comments, including the one of the day that has no sets left.
+            dataTables.forEach { table ->
+                assertEquals(table, before.getValue(table) - removed.getValue(table).toSet(), after.getValue(table))
+            }
+            assertEquals(5, after.getValue("workout_set").size)
+            assertEquals(2, after.getValue("workout_comment").size)
+        }
+
+    @Test
+    fun aTypeChangeRewritesOnlyTheSetsOfThatExercise() =
+        runTest {
+            val exercises = database.exerciseDao().observeAll().first()
+            val bench = exercises.single { it.name == "Barbell Bench Press" }
+            database.workoutSetDao().insert(set(bench.id, weightKg = 100.0, reps = 5).copy(comment = "kept"))
+            database.workoutSetDao().insert(set(bench.id, order = 2, weightKg = 20.0, reps = 0).copy(comment = "gone"))
+            exercises.filter { it.id != bench.id }.take(5).forEach { database.workoutSetDao().insert(set(it.id)) }
+            val repository = RoomExerciseRepository(database.exerciseDao(), Dispatchers.IO)
+            val domainBench = repository.getExercise(bench.id)!!
+            val before = database.dumpAll()
+
+            val impact =
+                TypeChangeRules.impact(domainBench.type, ExerciseType.REPS, repository.getLoggedSets(bench.id))
+            val result =
+                repository.updateExercise(
+                    ExerciseUpdate(domainBench.copy(type = ExerciseType.REPS), domainBench, typeChange = impact),
+                )
+            val after = database.dumpAll()
+
+            assertEquals(ExerciseUpdateResult.Updated, result)
+            assertEquals(TypeChangeImpact(domainBench.type, ExerciseType.REPS, 2, 1, 1), impact)
+            val benchId = bench.id.toString()
+            assertEquals(
+                before.getValue("workout_set").filter { it[1] != benchId },
+                after.getValue("workout_set").filter { it[1] != benchId },
+            )
+            assertEquals(listOf("kept"), repository.getLoggedSets(bench.id).map { it.comment })
+            assertEquals(
+                before.getValue("exercise").filter { it[0] != benchId },
+                after.getValue("exercise").filter { it[0] != benchId },
+            )
+            listOf("category", "measurement", "measurement_entry", "workout_comment").forEach {
+                assertEquals(it, before.getValue(it), after.getValue(it))
+            }
         }
 
     @Test

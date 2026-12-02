@@ -29,4 +29,13 @@ internal data class ExerciseEntity(
     /** Storage code of the exercise type, see `StorageCodes`. */
     @ColumnInfo(name = "type")
     val type: String,
+    /** Free text; empty when the exercise has none (added in version 4). */
+    @ColumnInfo(name = "notes", defaultValue = "")
+    val notes: String = "",
+    /**
+     * Storage code of the unit its weights are shown in, see `StorageCodes` (added in version 4). Existing
+     * exercises and the starter exercises follow the app's unit system.
+     */
+    @ColumnInfo(name = "weight_unit", defaultValue = "app")
+    val weightUnit: String = "app",
 )

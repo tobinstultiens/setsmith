@@ -9,6 +9,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.DayDirection
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayNavigation
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetSelection
+import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
@@ -19,6 +20,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepositor
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -109,7 +111,7 @@ class HomeViewModel
                     date = date,
                     relativeDay = RelativeDay.of(date, today),
                     isLoading = false,
-                    exercises = exerciseList(sets, allExercises, allCategories, options),
+                    exercises = exerciseList(sets, allExercises, allCategories, options, unitSystem),
                     unitSystem = unitSystem,
                     themeMode = themeMode,
                     workoutComment = comment.stored?.text,
@@ -225,6 +227,7 @@ private fun exerciseList(
     allExercises: List<Exercise>,
     allCategories: List<Category>,
     options: HomeDisplayOptions,
+    appSystem: UnitSystem,
 ): List<HomeExerciseUi> {
     val exercisesById = allExercises.associateBy { it.id }
     val categoriesById = allCategories.associateBy { it.id }
@@ -240,6 +243,7 @@ private fun exerciseList(
                 categoryName = category?.name?.takeIf { options.showCategoryName },
                 categoryColor = category?.color?.takeIf { options.showCategoryColor },
                 sets = SetSelection.select(exerciseSets, options),
+                weightUnits = WeightUnitRules.resolve(exercise.weightUnit, appSystem),
             )
         }
 }

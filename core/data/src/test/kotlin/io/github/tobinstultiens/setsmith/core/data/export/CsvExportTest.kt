@@ -14,8 +14,10 @@ import io.github.tobinstultiens.setsmith.core.domain.export.ExportResult
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementEntry
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseUpdate
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -128,6 +130,9 @@ class CsvExportTest {
         )
     }
 
+    private suspend fun exportAll(name: String): String =
+        (repository.exportTo(ExportKind.WORKOUTS, ExportDateRange.All, documents.newUri(name)) as ExportResult.Done).uri
+
     private fun parsed(uri: String): List<List<String>> = Rfc4180.parse(File(uri).readBytes())
 
     @Test
@@ -197,6 +202,66 @@ class CsvExportTest {
             assertEquals(
                 listOf("2026-12-01", "132.28", "lb", "10"),
                 table[1].let { listOf(it[0], it[3], it[4], it[5]) },
+            )
+        }
+
+    @Test
+    fun `weights follow each exercise's own unit, and changed or deleted exercises export as they are now`() =
+        runTest(dispatcher) {
+            val categories = RoomCategoryRepository(database.categoryDao(), dispatcher)
+            val exercises = RoomExerciseRepository(database.exerciseDao(), dispatcher)
+            val (chest, legs) = categories.observeCategories().first().let { all -> all.first() to all.last() }
+
+            suspend fun add(
+                name: String,
+                unit: ExerciseWeightUnit,
+            ): Exercise {
+                val id =
+                    exercises.addExercise(
+                        Exercise(
+                            name = name,
+                            categoryId = chest.id,
+                            type = ExerciseType.WEIGHT_AND_REPS,
+                            weightUnit = unit,
+                        ),
+                    )
+                workouts.addSet(WorkoutSet(exerciseId = id, date = day2, weightKg = 100.0, reps = 5))
+                return exercises.getExercise(id)!!
+            }
+            add("Pounds Press", ExerciseWeightUnit.POUNDS)
+            add("Kilo Press", ExerciseWeightUnit.KILOGRAMS)
+            val following = add("Default Press", ExerciseWeightUnit.APP_DEFAULT)
+            val doomed = add("Gone Press", ExerciseWeightUnit.APP_DEFAULT)
+            // Renamed, moved and given notes; the other one deleted with its set.
+            exercises.updateExercise(
+                ExerciseUpdate(
+                    following.copy(name = "Renamed Press", categoryId = legs.id, notes = "secret"),
+                    following,
+                ),
+            )
+            exercises.deleteExercise(doomed.id, exercises.getExerciseContents(doomed.id)!!)
+
+            fun rows(table: List<List<String>>) = table.drop(1).associate { it[1] to listOf(it[2], it[3], it[4]) }
+            settings.setUnitSystem(UnitSystem.METRIC)
+            val metric = rows(parsed(exportAll("m.csv")))
+            settings.setUnitSystem(UnitSystem.IMPERIAL)
+            val imperial = rows(parsed(exportAll("i.csv")))
+
+            assertEquals(
+                mapOf(
+                    "Pounds Press" to listOf(chest.name, "220.46", "lb"),
+                    "Kilo Press" to listOf(chest.name, "100", "kg"),
+                    "Renamed Press" to listOf(legs.name, "100", "kg"),
+                ),
+                metric,
+            )
+            assertEquals(
+                mapOf(
+                    "Pounds Press" to listOf(chest.name, "220.46", "lb"),
+                    "Kilo Press" to listOf(chest.name, "100", "kg"),
+                    "Renamed Press" to listOf(legs.name, "220.46", "lb"),
+                ),
+                imperial,
             )
         }
 

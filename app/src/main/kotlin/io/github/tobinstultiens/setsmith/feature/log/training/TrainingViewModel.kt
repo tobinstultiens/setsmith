@@ -12,8 +12,10 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
+import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
@@ -74,8 +76,12 @@ class TrainingViewModel
         private val commentSetId = savedState.getStateFlow<Long?>(KEY_COMMENT_SET, null)
         private val commentDraft = savedState.getStateFlow(KEY_COMMENT_DRAFT, "")
 
+        // The unit this exercise's weights are shown and entered in: its own setting resolved against the app's.
         private val unitSystem =
-            settings.unitSystem.stateIn(viewModelScope, SharingStarted.Eagerly, UnitSystem.Default)
+            combine(exercises.observeExercises(), settings.unitSystem) { all, appSystem ->
+                val setting = all.firstOrNull { it.id == exerciseId }?.weightUnit ?: ExerciseWeightUnit.APP_DEFAULT
+                WeightUnitRules.resolve(setting, appSystem)
+            }.stateIn(viewModelScope, SharingStarted.Eagerly, UnitSystem.Default)
 
         init {
             if (savedState.get<Double>(KEY_WEIGHT_KG) == null) {

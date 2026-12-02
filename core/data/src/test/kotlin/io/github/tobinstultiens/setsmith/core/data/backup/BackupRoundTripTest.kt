@@ -77,6 +77,7 @@ class BackupRoundTripTest {
             assertEquals(before, restored.snapshot())
             assertEquals(ThemeMode.DARK, restored.settings.themeMode.first())
             assertEquals(UnitSystem.IMPERIAL, restored.settings.unitSystem.first())
+            assertEquals(true, restored.settings.skipEmptyDays.first())
             assertEquals(
                 HomeDisplayOptions(3, SetsShown.LAST, showCategoryName = false, showCategoryColor = false),
                 restored.settings.homeDisplayOptions.first(),

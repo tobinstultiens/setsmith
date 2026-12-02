@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestoreRefusal
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeBackupRepository
@@ -45,6 +46,7 @@ class BackupScreenTest {
     private fun setContent() {
         val home =
             HomeViewModel(
+                SavedStateHandle(),
                 CurrentDate(fixedClock("2026-12-02T12:00:00Z")),
                 FakeSettingsRepository(),
                 FakeWorkoutRepository(),

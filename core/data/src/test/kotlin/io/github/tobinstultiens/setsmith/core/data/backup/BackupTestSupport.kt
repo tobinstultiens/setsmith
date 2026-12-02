@@ -112,6 +112,7 @@ internal class TestApp(
         database.workoutCommentDao().upsert(WorkoutCommentEntity(day, "Felt strong, slept 8 hours"))
         settings.setThemeMode(ThemeMode.DARK)
         settings.setUnitSystem(UnitSystem.IMPERIAL)
+        settings.setSkipEmptyDays(true)
         settings.setHomeDisplayOptions(
             HomeDisplayOptions(
                 maxSets = 3,

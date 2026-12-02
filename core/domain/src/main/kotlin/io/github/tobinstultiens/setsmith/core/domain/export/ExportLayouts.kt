@@ -26,6 +26,13 @@ object WorkoutLayout {
             "Comment",
         )
 
+    /** The unit system an exercise's weights are written in: the app's, until exercises get a unit of their own. */
+    @Suppress("UnusedParameter") // the exercise's own unit (EXR custom exercises) will be read here
+    private fun weightSystemOf(
+        exercise: Exercise,
+        appSystem: UnitSystem,
+    ): UnitSystem = appSystem
+
     /**
      * The cells of [set] of [exercise] in the category named [categoryName]. Which values are filled is decided by
      * the exercise's type, not by the stored value: a value the type does not record is an empty cell, a recorded
@@ -40,19 +47,20 @@ object WorkoutLayout {
     ): List<String> {
         val type = exercise.type
         val decimals = UnitConverter.DISPLAY_DECIMALS
+        val weightSystem = weightSystemOf(exercise, system)
         return listOf(
             ExportFormats.date(set.date),
             Csv.text(exercise.name),
             Csv.text(categoryName),
             if (type.hasWeight) {
                 ExportFormats.number(
-                    UnitConverter.toDisplayWeight(set.weightKg, system),
+                    UnitConverter.toDisplayWeight(set.weightKg, weightSystem),
                     decimals,
                 )
             } else {
                 ""
             },
-            if (type.hasWeight) ExportFormats.weightUnit(system) else "",
+            if (type.hasWeight) ExportFormats.weightUnit(weightSystem) else "",
             if (type.hasReps) set.reps.toString() else "",
             if (type.hasDistance) {
                 ExportFormats.number(DistanceConversion.toDisplay(set.distanceMetres, set.distanceUnit), decimals)

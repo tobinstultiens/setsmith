@@ -162,6 +162,8 @@ class CsvExportTest {
             assertTrue(table.all { it.size == 11 })
             // Earliest day first although it was logged last.
             assertEquals("2026-12-01", table[1][0])
+            // A set without a comment is an empty cell.
+            assertEquals("", table[1][10])
             assertEquals(
                 listOf("2026-12-01", "Test WEIGHT_AND_REPS, \"x\"", "60", "kg", "10"),
                 table[1].let {

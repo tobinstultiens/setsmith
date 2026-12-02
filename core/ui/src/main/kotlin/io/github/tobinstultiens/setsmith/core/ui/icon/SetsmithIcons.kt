@@ -1,0 +1,97 @@
+package io.github.tobinstultiens.setsmith.core.ui.icon
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.unit.dp
+
+/*
+ * The few icons the app uses, as simple filled shapes on a 24 x 24 grid (drawn for this app).
+ * They are drawn here so the app does not need the extended Material icon library.
+ */
+private fun icon(
+    name: String,
+    pathBuilder: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit,
+): ImageVector =
+    ImageVector
+        .Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .path(fill = SolidColor(Color.Black), pathBuilder = pathBuilder)
+        .build()
+
+object SetsmithIcons {
+    /** Plus sign. */
+    val Add: ImageVector =
+        icon("Add") {
+            moveTo(11f, 5f)
+            horizontalLineTo(13f)
+            verticalLineTo(11f)
+            horizontalLineTo(19f)
+            verticalLineTo(13f)
+            horizontalLineTo(13f)
+            verticalLineTo(19f)
+            horizontalLineTo(11f)
+            verticalLineTo(13f)
+            horizontalLineTo(5f)
+            verticalLineTo(11f)
+            horizontalLineTo(11f)
+            close()
+        }
+
+    /** Minus sign. */
+    val Remove: ImageVector =
+        icon("Remove") {
+            moveTo(5f, 11f)
+            horizontalLineTo(19f)
+            verticalLineTo(13f)
+            horizontalLineTo(5f)
+            close()
+        }
+
+    /** Three dots, one above the other. */
+    val MoreVert: ImageVector =
+        icon("MoreVert") {
+            for (cy in listOf(5f, 12f, 19f)) {
+                moveTo(12f, cy - 2f)
+                arcToRelative(2f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = true, dx1 = 0f, dy1 = 4f)
+                arcToRelative(2f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = true, dx1 = 0f, dy1 = -4f)
+                close()
+            }
+        }
+
+    /** A calendar page: outline with a header bar. */
+    val Calendar: ImageVector =
+        icon("Calendar") {
+            // Outer frame with the inner area cut out (even-odd fill is not needed: the inner path winds the other way).
+            moveTo(5f, 4f)
+            horizontalLineTo(19f)
+            quadTo(20f, 4f, 20f, 5f)
+            verticalLineTo(19f)
+            quadTo(20f, 20f, 19f, 20f)
+            horizontalLineTo(5f)
+            quadTo(4f, 20f, 4f, 19f)
+            verticalLineTo(5f)
+            quadTo(4f, 4f, 5f, 4f)
+            close()
+            moveTo(6f, 10f)
+            verticalLineTo(18f)
+            horizontalLineTo(18f)
+            verticalLineTo(10f)
+            close()
+        }
+
+    /** Arrow pointing left, for "back". */
+    val ArrowBack: ImageVector =
+        icon("ArrowBack") {
+            moveTo(20f, 11f)
+            horizontalLineTo(7.8f)
+            lineToRelative(5.6f, -5.6f)
+            lineTo(12f, 4f)
+            lineToRelative(-8f, 8f)
+            lineToRelative(8f, 8f)
+            lineToRelative(1.4f, -1.4f)
+            lineTo(7.8f, 13f)
+            horizontalLineTo(20f)
+            close()
+        }
+}

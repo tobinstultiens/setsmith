@@ -6,7 +6,7 @@ The goal is a log that stays out of the way: pick an exercise, enter weight and 
 
 ## Status
 
-Foundation work (M0). The project scaffold is in place: four Gradle modules, Hilt, Navigation 3 and an empty home screen. There are no real screens or tables yet.
+Foundation work (M0). The project scaffold is in place: four Gradle modules, Hilt, Navigation 3, the theme and shared components ([docs/style-guide.md](docs/style-guide.md)) and a home screen shell with placeholder destinations. There are no real screens or tables yet.
 
 - [docs/requirements.md](docs/requirements.md): every requirement with its acceptance criteria. Each one is a GitHub issue.
 - [docs/architecture.md](docs/architecture.md): modules, layers and where each kind of logic belongs.

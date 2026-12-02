@@ -153,6 +153,56 @@ class EntryEditorViewModelTest {
         }
 
     @Test
+    fun `changing only the comment in pounds keeps the stored kilograms bit for bit`() =
+        runTest {
+            settings.setUnitSystem(UnitSystem.IMPERIAL)
+            val id =
+                repository.saveEntry(
+                    MeasurementEntry(measurementId = 1, dateTime = now.minusDays(1), value = 82.4, comment = "old"),
+                )
+            val edit = viewModel(MeasurementEntryKey(1, id))
+            assertEquals(181.6609, edit.uiState.value.value, 1e-4)
+
+            // What the number field reports back on opening: the shown value rounded to two decimals.
+            edit.onValueChange(181.66)
+            edit.onCommentChange("new")
+            edit.save()
+
+            val saved = repository.getEntry(id)!!
+            assertEquals("new", saved.comment)
+            assertEquals(82.4.toRawBits(), saved.value.toRawBits())
+        }
+
+    @Test
+    fun `changing the value in pounds by one step stores the converted value`() =
+        runTest {
+            settings.setUnitSystem(UnitSystem.IMPERIAL)
+            val id = repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = now, value = 82.4))
+            val edit = viewModel(MeasurementEntryKey(1, id))
+
+            edit.onValueChange(181.67)
+            edit.save()
+
+            assertEquals(181.67 * 0.45359237, repository.getEntry(id)!!.value, 1e-9)
+        }
+
+    @Test
+    fun `an entry deleted meanwhile closes the editor and is not written back`() =
+        runTest {
+            val missing = viewModel(MeasurementEntryKey(1, 99))
+            assertTrue(missing.uiState.value.isFinished)
+
+            val id = repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = now, value = 82.0))
+            val edit = viewModel(MeasurementEntryKey(1, id))
+            repository.deleteEntry(id)
+            edit.onValueChange(81.0)
+            edit.save()
+
+            assertTrue(edit.uiState.value.isFinished)
+            assertTrue(repository.observeEntries(1).first().isEmpty())
+        }
+
+    @Test
     fun `the draft survives the process being killed`() =
         runTest {
             val savedState = SavedStateHandle()

@@ -64,4 +64,44 @@ class MeasurementConversionTest {
             }
         }
     }
+
+    @Test
+    fun `an edit that reports the rounded shown value keeps the stored value exactly`() {
+        val weight = MeasurementUnit.SYSTEM_WEIGHT
+        // 82.4 kg shows as 181.6609 lb, which the editor reports back as 181.66.
+        assertEquals(
+            82.4.toRawBits(),
+            MeasurementConversion.storedAfterEdit(82.4, 181.66, weight, IMPERIAL).toRawBits(),
+        )
+        // 50.8 cm is exactly 20 in.
+        val length = MeasurementUnit.SYSTEM_LENGTH
+        assertEquals(50.8.toRawBits(), MeasurementConversion.storedAfterEdit(50.8, 20.0, length, IMPERIAL).toRawBits())
+        // A stored value with more decimals than are shown, in its own unit.
+        assertEquals(
+            82.123.toRawBits(),
+            MeasurementConversion.storedAfterEdit(82.123, 82.12, weight, METRIC).toRawBits(),
+        )
+    }
+
+    @Test
+    fun `an edit that changes the shown value stores the converted value`() {
+        val weight = MeasurementUnit.SYSTEM_WEIGHT
+        assertEquals(
+            MeasurementConversion.toStored(181.67, weight, IMPERIAL),
+            MeasurementConversion.storedAfterEdit(82.4, 181.67, weight, IMPERIAL),
+            0.0,
+        )
+        assertEquals(82.13, MeasurementConversion.storedAfterEdit(82.123, 82.13, weight, METRIC), 0.0)
+        assertEquals(15.5, MeasurementConversion.storedAfterEdit(15.0, 15.5, MeasurementUnit.PERCENT, METRIC), 0.0)
+    }
+
+    @Test
+    fun `a new entry is always converted`() {
+        val weight = MeasurementUnit.SYSTEM_WEIGHT
+        assertEquals(
+            MeasurementConversion.toStored(181.66, weight, IMPERIAL),
+            MeasurementConversion.storedAfterEdit(null, 181.66, weight, IMPERIAL),
+            0.0,
+        )
+    }
 }

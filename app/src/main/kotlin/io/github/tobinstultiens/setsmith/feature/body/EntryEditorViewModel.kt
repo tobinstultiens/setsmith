@@ -109,6 +109,11 @@ class EntryEditorViewModel
             val measurement = measurement.first() ?: return
             val system = settings.unitSystem.first()
             val existing = if (isNew) null else repository.getEntry(key.entryId)
+            if (!isNew && existing == null) {
+                // The entry was deleted meanwhile (a stale back stack): there is nothing to edit.
+                savedState[KEY_FINISHED] = true
+                return
+            }
             val startValue =
                 existing?.value ?: repository
                     .observeEntries(measurement.id)
@@ -143,20 +148,29 @@ class EntryEditorViewModel
             savedState[KEY_DATE_TIME] = change(LocalDateTime.parse(current)).toString()
         }
 
-        /** Stores the entry and finishes. Ignored while the value is not valid or a write is running. */
+        /**
+         * Stores the entry and finishes. Ignored while the value is not valid or a write is running. An
+         * unchanged value keeps its stored number exactly (see [MeasurementConversion.storedAfterEdit]);
+         * an entry deleted meanwhile is not written back.
+         */
         fun save() {
             write {
                 val measurement = measurement.first() ?: return@write
                 val value = savedState.get<Double>(KEY_VALUE) ?: return@write
                 val dateTime = savedState.get<String>(KEY_DATE_TIME)?.let(LocalDateTime::parse) ?: return@write
                 if (!MeasurementRules.isValidEntryValue(value)) return@write
+                val original = if (isNew) null else repository.getEntry(key.entryId)
+                if (!isNew && original == null) {
+                    savedState[KEY_FINISHED] = true
+                    return@write
+                }
                 val system = settings.unitSystem.first()
                 repository.saveEntry(
                     MeasurementEntry(
                         id = key.entryId,
                         measurementId = measurement.id,
                         dateTime = dateTime,
-                        value = MeasurementConversion.toStored(value, measurement.unit, system),
+                        value = MeasurementConversion.storedAfterEdit(original?.value, value, measurement.unit, system),
                         comment = savedState.get<String>(KEY_COMMENT).orEmpty().trim(),
                     ),
                 )

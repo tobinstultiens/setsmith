@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.core.data.settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -11,6 +12,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -67,7 +69,24 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[SKIP_EMPTY_DAYS] = skip }
     }
 
+    override fun weightIncrement(system: UnitSystem): Flow<Double> =
+        dataStore.data.map { preferences ->
+            // A missing or unusable value (zero, negative, not a number) falls back to the default.
+            preferences[weightIncrementKey(system)]?.takeIf { it.isFinite() && it > 0.0 }
+                ?: WeightIncrement.default(system)
+        }
+
+    override suspend fun setWeightIncrement(
+        system: UnitSystem,
+        increment: Double,
+    ) {
+        require(increment.isFinite() && increment > 0.0) { "increment must be above zero" }
+        dataStore.edit { it[weightIncrementKey(system)] = increment }
+    }
+
     private companion object {
+        fun weightIncrementKey(system: UnitSystem) = doublePreferencesKey("weight_increment_${system.name.lowercase()}")
+
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val UNIT_SYSTEM = stringPreferencesKey("unit_system")
         val HOME_MAX_SETS = intPreferencesKey("home_max_sets")

@@ -25,6 +25,7 @@ import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
+import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -75,6 +76,8 @@ class HomeScreenTest {
                             viewModel = pickerViewModel,
                         )
                     },
+                    // The real training screen needs Hilt; these tests only check that it is opened.
+                    training = { _, onBack -> PlaceholderScreen("Training", onBack) },
                 )
             }
         }

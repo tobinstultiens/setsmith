@@ -56,6 +56,8 @@ import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.shared.SetFormatter
+import io.github.tobinstultiens.setsmith.shared.UnitLabels
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle

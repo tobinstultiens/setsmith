@@ -1,4 +1,4 @@
-package io.github.tobinstultiens.setsmith.feature.log.home
+package io.github.tobinstultiens.setsmith.shared
 
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType

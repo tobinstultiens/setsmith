@@ -1,4 +1,4 @@
-package io.github.tobinstultiens.setsmith.feature.log.home
+package io.github.tobinstultiens.setsmith.shared
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
@@ -48,11 +48,10 @@ class SetFormatter(
         return parts.joinToString(separator)
     }
 
-    private fun weight(kilograms: Double): String =
-        when (unitSystem) {
-            UnitSystem.METRIC -> "${numberFormat.format(kilograms)} ${labels.kilograms}"
-            UnitSystem.IMPERIAL -> "${numberFormat.format(UnitConverter.kilogramsToPounds(kilograms))} ${labels.pounds}"
-        }
+    private fun weight(kilograms: Double): String {
+        val label = if (unitSystem == UnitSystem.METRIC) labels.kilograms else labels.pounds
+        return "${numberFormat.format(UnitConverter.toDisplayWeight(kilograms, unitSystem))} $label"
+    }
 
     private fun reps(
         reps: Int,

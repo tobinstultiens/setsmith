@@ -26,4 +26,16 @@ interface SettingsRepository {
     val skipEmptyDays: Flow<Boolean>
 
     suspend fun setSkipEmptyDays(skip: Boolean)
+
+    /**
+     * The step of the weight plus and minus buttons, in the weight unit of [system];
+     * [WeightIncrement.default] until one is stored. Kept per system because 2.5 kg and 2.5 lb differ.
+     */
+    fun weightIncrement(system: UnitSystem): Flow<Double>
+
+    /** Stores the weight [increment] for [system]; it must be above zero. */
+    suspend fun setWeightIncrement(
+        system: UnitSystem,
+        increment: Double,
+    )
 }

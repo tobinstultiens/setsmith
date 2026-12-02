@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_cancel">Cancel</string>
+
+    <string name="training_tab_track">Track</string>
+    <string name="training_tab_history">History</string>
+    <string name="training_tab_graph">Graph</string>
+    <string name="training_weight_label">Weight (%1$s)</string>
+    <string name="training_reps_label">Reps</string>
+    <string name="training_weight">Weight</string>
+    <string name="training_reps">Reps</string>
+    <string name="training_save">Save</string>
+    <string name="training_clear">Clear</string>
+    <string name="training_update">Update</string>
+    <string name="training_delete">Delete</string>
+    <string name="training_delete_title">Delete set?</string>
+    <string name="training_delete_message">This set will be removed from the workout.</string>
+    <string name="training_sets_header">Sets</string>
+    <string name="training_type_unavailable">Logging for this type of exercise is not available yet.</string>
+</resources>

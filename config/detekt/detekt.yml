@@ -23,6 +23,7 @@ complexity:
     ignoreAnnotated:
       - "Composable"
       - "Inject"
+      - "AssistedInject"
 
 naming:
   FunctionNaming:

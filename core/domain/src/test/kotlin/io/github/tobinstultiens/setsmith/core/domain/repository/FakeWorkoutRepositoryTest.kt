@@ -47,6 +47,19 @@ class FakeWorkoutRepositoryTest {
         }
 
     @Test
+    fun `first set of the previous workout is the first set of the latest earlier day`() =
+        runTest {
+            repository.addSet(WorkoutSet(exerciseId = 1, date = day.minusDays(8), weightKg = 50.0))
+            val expected = repository.addSet(WorkoutSet(exerciseId = 1, date = day.minusDays(2), weightKg = 80.0))
+            repository.addSet(WorkoutSet(exerciseId = 1, date = day.minusDays(2), weightKg = 90.0))
+            repository.addSet(WorkoutSet(exerciseId = 1, date = day, weightKg = 70.0))
+            repository.addSet(WorkoutSet(exerciseId = 2, date = day.minusDays(1), weightKg = 20.0))
+
+            assertEquals(expected, repository.getFirstSetOfPreviousWorkout(1, day))
+            assertNull(repository.getFirstSetOfPreviousWorkout(1, day.minusDays(8)))
+        }
+
+    @Test
     fun `workout comment is saved, replaced and deleted`() =
         runTest {
             repository.saveWorkoutComment(WorkoutComment(day, "short on time"))

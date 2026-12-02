@@ -14,4 +14,10 @@ internal data class CategoryEntity(
     /** ARGB colour, `0xAARRGGBB`. */
     @ColumnInfo(name = "color")
     val color: Int,
+    /**
+     * Place in the manual order, from 0 (added in version 3). The default only exists because SQLite needs one
+     * to add a NOT NULL column; every insert sets the position.
+     */
+    @ColumnInfo(name = "position", defaultValue = "0")
+    val position: Int = 0,
 )

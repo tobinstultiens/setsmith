@@ -38,4 +38,9 @@ interface SettingsRepository {
         system: UnitSystem,
         increment: Double,
     )
+
+    /** How exercise categories are listed; [CategoryOrder.Default] until one is stored. */
+    val categoryOrder: Flow<CategoryOrder>
+
+    suspend fun setCategoryOrder(order: CategoryOrder)
 }

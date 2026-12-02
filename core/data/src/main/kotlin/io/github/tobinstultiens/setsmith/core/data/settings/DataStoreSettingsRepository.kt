@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
@@ -87,6 +88,15 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[weightIncrementKey(system)] = increment }
     }
 
+    override val categoryOrder: Flow<CategoryOrder> =
+        dataStore.data.map { preferences ->
+            CategoryOrder.entries.firstOrNull { it.name == preferences[CATEGORY_ORDER] } ?: CategoryOrder.Default
+        }
+
+    override suspend fun setCategoryOrder(order: CategoryOrder) {
+        dataStore.edit { it[CATEGORY_ORDER] = order.name }
+    }
+
     private companion object {
         fun weightIncrementKey(system: UnitSystem) = doublePreferencesKey("weight_increment_${system.name.lowercase()}")
 
@@ -97,5 +107,6 @@ internal class DataStoreSettingsRepository(
         val HOME_SHOW_CATEGORY_NAME = booleanPreferencesKey("home_show_category_name")
         val SKIP_EMPTY_DAYS = booleanPreferencesKey("skip_empty_days")
         val HOME_SHOW_CATEGORY_COLOR = booleanPreferencesKey("home_show_category_color")
+        val CATEGORY_ORDER = stringPreferencesKey("category_order")
     }
 }

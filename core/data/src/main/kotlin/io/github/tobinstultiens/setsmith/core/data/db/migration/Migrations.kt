@@ -14,4 +14,4 @@ import androidx.room3.migration.Migration
  * The app never falls back to a destructive migration, so a missing migration fails loudly
  * instead of deleting the user's data.
  */
-internal val ALL_MIGRATIONS: List<Migration> = listOf(Migration1To2)
+internal val ALL_MIGRATIONS: List<Migration> = listOf(Migration1To2, Migration2To3)

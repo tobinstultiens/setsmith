@@ -6,6 +6,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.category
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
+import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
@@ -243,6 +244,7 @@ class BackupRoundTripTest {
         assertEquals(ThemeMode.DARK, app.settings.themeMode.first())
         assertEquals(UnitSystem.IMPERIAL, app.settings.unitSystem.first())
         assertEquals(true, app.settings.skipEmptyDays.first())
+        assertEquals(CategoryOrder.MANUAL, app.settings.categoryOrder.first())
         assertEquals(1.25, app.settings.weightIncrement(UnitSystem.METRIC).first(), 0.0)
         assertEquals(3.0, app.settings.weightIncrement(UnitSystem.IMPERIAL).first(), 0.0)
         assertEquals(
@@ -260,6 +262,7 @@ class BackupRoundTripTest {
                 "home_show_category_color",
                 "weight_increment_metric",
                 "weight_increment_imperial",
+                "category_order",
             ),
             app.snapshot().settings.keys,
         )

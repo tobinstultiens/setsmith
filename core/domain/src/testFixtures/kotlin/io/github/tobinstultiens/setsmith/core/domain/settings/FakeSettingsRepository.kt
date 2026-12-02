@@ -11,6 +11,7 @@ class FakeSettingsRepository(
     initialUnitSystem: UnitSystem = UnitSystem.Default,
     initialHomeDisplayOptions: HomeDisplayOptions = HomeDisplayOptions.Default,
     initialSkipEmptyDays: Boolean = false,
+    initialCategoryOrder: CategoryOrder = CategoryOrder.Default,
 ) : SettingsRepository {
     private val theme = MutableStateFlow(initialThemeMode)
     private val units = MutableStateFlow(initialUnitSystem)
@@ -51,5 +52,13 @@ class FakeSettingsRepository(
     ) {
         require(increment > 0.0) { "increment must be above zero" }
         increments.update { it + (system to increment) }
+    }
+
+    private val categoryOrderState = MutableStateFlow(initialCategoryOrder)
+
+    override val categoryOrder: Flow<CategoryOrder> = categoryOrderState
+
+    override suspend fun setCategoryOrder(order: CategoryOrder) {
+        categoryOrderState.value = order
     }
 }

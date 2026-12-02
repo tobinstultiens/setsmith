@@ -3,6 +3,8 @@ package io.github.tobinstultiens.setsmith.core.data.repository
 import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryDao
 import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
+import io.github.tobinstultiens.setsmith.core.domain.model.CategoryContents
+import io.github.tobinstultiens.setsmith.core.domain.model.CategoryDeletion
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -30,16 +32,34 @@ internal class RoomCategoryRepository
 
         override suspend fun addCategory(category: Category): Long =
             withContext(ioDispatcher) {
-                dao.insert(category.toEntity().copy(id = 0))
+                dao.insertAtEnd(category.toEntity())
             }
 
         override suspend fun updateCategory(category: Category) =
             withContext(ioDispatcher) {
-                dao.update(category.toEntity())
+                dao.rename(category.id, category.name, category.color)
             }
 
-        override suspend fun deleteCategory(id: Long) =
+        override suspend fun reorderCategories(ids: List<Long>) =
             withContext(ioDispatcher) {
-                dao.deleteById(id)
+                dao.reorder(ids)
+            }
+
+        override suspend fun getCategoryContents(id: Long): CategoryContents? =
+            withContext(ioDispatcher) {
+                dao.contentsOf(id)?.toDomain()
+            }
+
+        override suspend fun deleteCategory(
+            id: Long,
+            confirmed: CategoryContents,
+        ): CategoryDeletion =
+            withContext(ioDispatcher) {
+                val current = dao.deleteIfContentsAre(id, confirmed.toRow())?.toDomain()
+                when (current) {
+                    null -> CategoryDeletion.NotFound
+                    confirmed -> CategoryDeletion.Deleted(current)
+                    else -> CategoryDeletion.Changed(current)
+                }
             }
     }

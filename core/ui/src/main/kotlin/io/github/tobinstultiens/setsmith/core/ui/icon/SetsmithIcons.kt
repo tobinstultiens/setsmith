@@ -104,6 +104,18 @@ object SetsmithIcons {
             close()
         }
 
+    /** Two horizontal bars, the handle a row is dragged by. */
+    val DragHandle: ImageVector =
+        icon("DragHandle") {
+            for (top in listOf(9f, 13f)) {
+                moveTo(4f, top)
+                horizontalLineTo(20f)
+                verticalLineTo(top + 2f)
+                horizontalLineTo(4f)
+                close()
+            }
+        }
+
     /** Arrow pointing left, for "back". */
     val ArrowBack: ImageVector =
         icon("ArrowBack") {

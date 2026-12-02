@@ -6,8 +6,8 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseSearch
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
-import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,16 +20,18 @@ import javax.inject.Inject
 
 /**
  * Drives the exercise picker. Which category is open and the search text are kept in [SavedStateHandle], so
- * they survive the app being killed; the lists come from the repositories and update when they change.
+ * they survive the app being killed; the lists come from the repositories and update when they change. Categories
+ * are listed in the order the user chose (alphabetical or by hand).
  */
 @HiltViewModel
 class ExercisePickerViewModel
     @Inject
     constructor(
         private val savedState: SavedStateHandle,
-        private val categories: CategoryRepository,
+        orderedCategories: ObserveCategoriesInOrderUseCase,
         private val exercises: ExerciseRepository,
     ) : ViewModel() {
+        private val categories: Flow<List<Category>> = orderedCategories().map { it.categories }
         private val openCategoryId = savedState.getStateFlow<Long?>(KEY_CATEGORY, null)
         private val query = savedState.getStateFlow(KEY_QUERY, "")
 
@@ -49,7 +51,7 @@ class ExercisePickerViewModel
         ): Flow<ExercisePickerUiState> =
             when {
                 text.isNotBlank() -> {
-                    combine(categories.observeCategories(), exercises.observeExercises()) { allCategories, all ->
+                    combine(categories, exercises.observeExercises()) { allCategories, all ->
                         val categoriesById = allCategories.associateBy { it.id }
                         ExercisePickerUiState(
                             mode = PickerMode.SEARCH_RESULTS,
@@ -66,7 +68,7 @@ class ExercisePickerViewModel
 
                 categoryId != null -> {
                     combine(
-                        categories.observeCategories(),
+                        categories,
                         exercises.observeExercisesInCategory(categoryId),
                     ) { allCategories, inCategory ->
                         val open = allCategories.firstOrNull { it.id == categoryId }
@@ -85,7 +87,7 @@ class ExercisePickerViewModel
                 }
 
                 else -> {
-                    categories.observeCategories().map { categoryList(it, text) }
+                    categories.map { categoryList(it, text) }
                 }
             }
 

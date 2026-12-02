@@ -104,7 +104,7 @@ class RoomCategoryAndExerciseRepositoryTest {
             val setEmissions = backgroundScope.emissionsOf(workouts.observeSetsOn(day))
             assertEquals(2, setEmissions.receive().size)
 
-            categories.deleteCategory(chest)
+            categories.deleteCategory(chest, categories.getCategoryContents(chest)!!)
 
             assertEquals(listOf(squatSet), setEmissions.receiveUntil { it.size == 1 })
             assertEquals(listOf("Legs"), categories.observeCategories().first().map { it.name })

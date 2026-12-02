@@ -3,6 +3,9 @@ package io.github.tobinstultiens.setsmith.core.data.db
 import android.content.Context
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import androidx.room3.useReaderConnection
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import io.github.tobinstultiens.setsmith.core.data.db.entity.CategoryEntity
@@ -57,7 +60,35 @@ internal suspend fun <T> Channel<T>.receiveUntil(predicate: (T) -> Boolean): T {
 
 internal val day: LocalDate = LocalDate.of(2026, 1, 15)
 
-internal fun category(name: String = "Chest") = CategoryEntity(name = name, color = 0xFFE53935.toInt())
+internal fun category(
+    name: String = "Chest",
+    position: Int = 0,
+) = CategoryEntity(name = name, color = 0xFFE53935.toInt(), position = position)
+
+/** Every row of [table] ordered by its first column, each column as text (NULL as "null"). */
+internal fun SQLiteConnection.dump(table: String): List<List<String>> =
+    prepare("SELECT * FROM $table ORDER BY 1").use { it.rows() }
+
+internal fun SQLiteConnection.count(table: String): Int =
+    prepare("SELECT COUNT(*) FROM $table").use { statement ->
+        statement.step()
+        statement.getLong(0).toInt()
+    }
+
+/** The tables that hold the user's data, every one but Room's own. */
+internal val dataTables =
+    listOf("category", "exercise", "measurement", "measurement_entry", "workout_comment", "workout_set")
+
+/** Every row of every table in [dataTables], as [dump] gives them. */
+internal suspend fun SetsmithDatabase.dumpAll(): Map<String, List<List<String>>> =
+    useReaderConnection { connection ->
+        dataTables.associateWith { table -> connection.usePrepared("SELECT * FROM $table ORDER BY 1") { it.rows() } }
+    }
+
+private fun SQLiteStatement.rows(): List<List<String>> =
+    buildList {
+        while (step()) add((0 until getColumnCount()).map { if (isNull(it)) "null" else getText(it) })
+    }
 
 internal fun exercise(
     categoryId: Long,

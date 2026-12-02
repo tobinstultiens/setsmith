@@ -1,11 +1,16 @@
 package io.github.tobinstultiens.setsmith.feature.log.picker
 
 import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
+import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SetCategoryOrderUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
@@ -29,6 +34,7 @@ class ExercisePickerViewModelTest {
     private val back = Category(id = 3, name = "Back", color = 0xFF388E3C.toInt())
 
     private val categories = FakeCategoryRepository(listOf(legs, chest, back))
+    private val settings = FakeSettingsRepository()
     private val exercises =
         FakeExerciseRepository(
             listOf(
@@ -53,7 +59,8 @@ class ExercisePickerViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.viewModel(savedState: SavedStateHandle = SavedStateHandle()): ExercisePickerViewModel {
-        val viewModel = ExercisePickerViewModel(savedState, categories, exercises)
+        val viewModel =
+            ExercisePickerViewModel(savedState, ObserveCategoriesInOrderUseCase(categories, settings), exercises)
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
     }
@@ -209,8 +216,50 @@ class ExercisePickerViewModelTest {
             val viewModel = viewModel()
             viewModel.onCategoryClick(back.id)
 
-            categories.deleteCategory(back.id)
+            categories.deleteCategory(back.id, categories.getCategoryContents(back.id)!!)
 
             assertEquals(PickerMode.CATEGORIES, viewModel.uiState.value.mode)
+        }
+
+    @Test
+    fun `the open category's title follows a rename and a recolour`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onCategoryClick(chest.id)
+            assertEquals(PickerCategoryUi(chest.id, "Chest", chest.color), viewModel.uiState.value.category)
+
+            categories.updateCategory(chest.copy(name = "Pecs", color = CategoryRules.palette[4]))
+
+            assertEquals(
+                PickerCategoryUi(chest.id, "Pecs", CategoryRules.palette[4]),
+                viewModel.uiState.value.category,
+            )
+        }
+
+    @Test
+    fun `the category list follows the chosen order and a reorder`() =
+        runTest {
+            val viewModel = viewModel()
+            assertEquals(
+                listOf("Back", "Chest", "Legs"),
+                viewModel.uiState.value.categories
+                    .map { it.name },
+            )
+
+            // Manual order starts from the order shown, then follows the positions.
+            SetCategoryOrderUseCase(categories, settings)(CategoryOrder.MANUAL)
+            categories.reorderCategories(listOf(legs.id, back.id, chest.id))
+            assertEquals(
+                listOf("Legs", "Back", "Chest"),
+                viewModel.uiState.value.categories
+                    .map { it.name },
+            )
+
+            settings.setCategoryOrder(CategoryOrder.ALPHABETICAL)
+            assertEquals(
+                listOf("Back", "Chest", "Legs"),
+                viewModel.uiState.value.categories
+                    .map { it.name },
+            )
         }
 }

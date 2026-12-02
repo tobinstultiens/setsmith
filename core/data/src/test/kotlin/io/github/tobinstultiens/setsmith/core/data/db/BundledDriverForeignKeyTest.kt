@@ -4,8 +4,13 @@ import androidx.room3.Room
 import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterMeasurements
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomCategoryRepository
+import io.github.tobinstultiens.setsmith.core.domain.model.CategoryContents
+import io.github.tobinstultiens.setsmith.core.domain.model.CategoryDeletion
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -127,6 +132,59 @@ class BundledDriverForeignKeyTest {
                     .first()
                     .isEmpty(),
             )
+        }
+
+    @Test
+    fun deletingACategoryRemovesExactlyTheCountedRowsAndNothingOfOtherCategories() =
+        runTest {
+            val chest =
+                database
+                    .categoryDao()
+                    .observeAll()
+                    .first()
+                    .single { it.name == "Chest" }
+            val exercises = database.exerciseDao().observeAll().first()
+            val chestExercises = exercises.filter { it.categoryId == chest.id }
+            val otherExercises = exercises.filter { it.categoryId != chest.id }
+            // 1 + 2 + 3 sets on three chest exercises, on two days; one set on each of four other exercises.
+            chestExercises.take(3).forEachIndexed { index, exercise ->
+                repeat(index + 1) { order ->
+                    database.workoutSetDao().insert(
+                        set(exercise.id, date = day.plusDays(order % 2L), order = order + 1),
+                    )
+                }
+            }
+            otherExercises.take(4).forEach { database.workoutSetDao().insert(set(it.id)) }
+            database.workoutCommentDao().upsert(WorkoutCommentEntity(date = day, comment = "heavy day"))
+            val bodyWeight =
+                database
+                    .measurementDao()
+                    .observeAll()
+                    .first()
+                    .first()
+            database.measurementEntryDao().insert(entry(bodyWeight.id))
+            val repository = RoomCategoryRepository(database.categoryDao(), Dispatchers.IO)
+            val before = database.dumpAll()
+
+            val shown = repository.getCategoryContents(chest.id)!!
+            val result = repository.deleteCategory(chest.id, shown)
+            val after = database.dumpAll()
+
+            assertEquals(CategoryContents(exerciseCount = chestExercises.size, setCount = 6), shown)
+            assertEquals(CategoryDeletion.Deleted(shown), result)
+            val removed = dataTables.associateWith { table -> before.getValue(table) - after.getValue(table).toSet() }
+            // The counts shown are exactly the rows removed, and every removed row belonged to the category.
+            assertEquals(listOf(chest.id.toString()), removed.getValue("category").map { it[0] })
+            assertEquals(shown.exerciseCount, removed.getValue("exercise").size)
+            assertTrue(removed.getValue("exercise").all { it[2] == chest.id.toString() })
+            assertEquals(shown.setCount, removed.getValue("workout_set").size)
+            val chestExerciseIds = chestExercises.map { it.id.toString() }.toSet()
+            assertTrue(removed.getValue("workout_set").all { it[1] in chestExerciseIds })
+            // Nothing else was removed or changed.
+            dataTables.forEach { table ->
+                assertEquals(table, before.getValue(table) - removed.getValue(table).toSet(), after.getValue(table))
+            }
+            assertEquals(4, after.getValue("workout_set").size)
         }
 
     @Test

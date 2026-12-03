@@ -69,6 +69,7 @@ app/
   navigation/               keys and the root navigation display
   feature/log/home/         HomeRoute, HomeScreen, HomeViewModel, HomeUiState
   feature/log/training/
+  feature/log/copy/         the copy screen of "Copy workout"
   feature/exercises/
   feature/routines/
   feature/progress/

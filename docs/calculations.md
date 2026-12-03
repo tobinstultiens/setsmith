@@ -100,6 +100,28 @@ Implemented in `calc/WorkoutOrder.kt` (LOG-07). Every list of a day's exercises 
 
 **Record marks.** Replace and delete rebuild the marks of every exercise whose sets changed (both exercises of a replace), right after their write: a record set moved away hands the trophy to the next best set of the old exercise, and the moved sets are judged against the new exercise's history. Reordering sets rebuilds the exercise's marks too, because ties go to the earlier set within a day (see below); reordering exercises changes no mark. As with saving and deleting a set, the rebuild is its own transaction after the write.
 
+## Copying and moving a workout
+
+Implemented in `calc/WorkoutTransfer.kt` and `calc/WorkoutMove.kt` (LOG-08); written by `WorkoutTransferDao`.
+
+- **Copy workout** copies the sets ticked on the copy screen from a source day (picked in the calendar; a day without sets is refused, and so is the selected day itself) to the selected day. A copy is a new set: the values and units of the source set bit for bit (or the values changed for the copy, checked like the Track tab checks them; a value changed back to what was logged carries the logged bits again), and its set type. It is not ticked, has no comment and no record mark of its own, and no link to the source set. The workout comment is not copied.
+- **Copy previous workout** copies all sets of the latest day with sets strictly before the selected day, the same way, in one step.
+- **Where copies land.** An exercise the target day already has keeps its place, and the copies follow its own sets, numbered on from its last set. Exercises the target day does not have go after its exercises, in the order they had on the source day. Sets keep their relative order. The day's order is then read as described in "Order of a day's workout".
+- **Move workout** moves all sets of the selected day to another date, with their values, comments, ticks, set types and ids, and the workout comment; only their date, set order and exercise position change, landing as above. Moving to the same date is refused. A target day with sets or a workout comment is asked about first: the question states what is there and that the moved workout is added after it.
+- **Comments on a move.** When both days have a workout comment they are joined, the target day's first, with a line break. No text is ever dropped: if the joined comment would be longer than the 1,000 characters a comment may have, the move is refused and the question says so (exactly 1,000 is allowed).
+- **One transaction each.** Every copy and move reads the source again inside its transaction and compares it with what the user saw (for a copy: the same sets, exercises, values, set types and order; for a move: the same set ids and comment on both days). If anything changed, nothing is written and the screen shows the new state (a move asks again with the new numbers). The record marks of every exercise that got or lost sets are rebuilt in the same transaction, so a copy that only ties a record does not take the trophy; the stamp of the marks stays valid.
+
+## Sharing a workout
+
+Implemented in `calc/WorkoutSharing.kt` (what is shared) and `WorkoutShareText` in `:app` (the words and layout, from string resources). The text is plain, handed to the system share sheet, and has no app name, advertising line or emoji:
+
+- the date written out in full, then the workout comment;
+- every exercise in the day's order after an empty line: its name, then its sets numbered from 1 in the units the screens show (weights in the exercise's unit, distances in the unit they were entered in, at most 2 decimals), each set comment indented below its set;
+- with "Include set counts": the number of sets under each exercise, and the day's total at the end;
+- with "Include total volume": the volume (weight x reps) of each weight-and-reps exercise in its own unit, and the day's volume at the end in the app's unit system, converted once from the exact kilograms.
+
+Both options are remembered in the settings (and in a backup). `WorkoutShareTextTest` pins the exact text.
+
 ## Estimated one-rep max
 
 Implemented in `calc/OneRepMax.kt`. The estimated one-rep maximum (1RM) of `reps` repetitions of `weight` is

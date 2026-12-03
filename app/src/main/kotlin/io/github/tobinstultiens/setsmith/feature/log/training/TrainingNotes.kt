@@ -26,7 +26,8 @@ data class NotesPanelUi(
 
 /**
  * The callbacks of the notes action and its panel. [onOpenLink] is the Route's: it asks the system to show the
- * address and returns false when nothing on the device can, so the panel can say so.
+ * address and returns false when nothing on the device can, so the panel can say so. The panel calls it only for a
+ * link that may be opened ([TrainingUiState.canOpenExerciseLink]).
  */
 data class TrainingNotesActions(
     val onOpen: () -> Unit = {},

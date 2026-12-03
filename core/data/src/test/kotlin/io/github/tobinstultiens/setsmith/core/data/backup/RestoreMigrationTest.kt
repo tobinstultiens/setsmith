@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.data.backup
 
 import androidx.room3.testing.MigrationTestHelper
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -11,10 +12,13 @@ import io.github.tobinstultiens.setsmith.core.data.db.day
 import io.github.tobinstultiens.setsmith.core.data.db.marksAreCurrent
 import io.github.tobinstultiens.setsmith.core.data.db.recordRule
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterMeasurements
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupManifest
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.model.BuiltInMeasurement
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -217,10 +221,55 @@ class RestoreMigrationTest {
             restored.stop()
         }
 
-    /** A backup file whose database was created from the exported schema of [version]. */
+    @Test
+    fun `a backup with links the link rule refuses restores and keeps them as stored`() =
+        runBlocking {
+            // A hand-made backup: links no screen would store, put into the file's database directly (#73).
+            val links =
+                mapOf(
+                    7L to "javascript:alert(document.cookie)",
+                    8L to "intent://scan/#Intent;scheme=zxing;package=com.example;end",
+                    9L to "content://com.android.contacts/contacts",
+                    10L to "file:///sdcard/Download/video.mp4",
+                )
+            val backup =
+                backupAtVersion(SetsmithDatabase.VERSION) { connection ->
+                    for ((id, link) in links) {
+                        if (id != 7L) {
+                            connection.execSQL(
+                                "INSERT INTO exercise (id, name, category_id, type) " +
+                                    "VALUES ($id, 'Legacy $id', 3, 'WEIGHT_AND_REPS')",
+                            )
+                        }
+                        connection.execSQL("UPDATE exercise SET link = '$link' WHERE id = $id")
+                    }
+                }
+            wipeAppData()
+            val app = TestApp()
+            assertTrue(app.backups.prepareRestore(backup.absolutePath) is RestorePreparation.Ready)
+            assertTrue(app.backups.commitRestore())
+            app.stop()
+
+            val restored = TestApp()
+            assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
+            // Neither rewritten nor dropped: the app reads each one back exactly as the file held it.
+            val exercises = RoomExerciseRepository(restored.database.exerciseDao(), Dispatchers.IO)
+            for ((id, link) in links) {
+                assertEquals(link, exercises.getExercise(id)!!.link)
+                assertFalse(link, ExerciseLink.canOpen(exercises.getExercise(id)!!.link))
+            }
+            assertEquals("Legacy Bench", exercises.getExercise(7)!!.name)
+            restored.stop()
+        }
+
+    /**
+     * A backup file whose database was created from the exported schema of [version]; [extra] writes more rows into
+     * it before it is packed.
+     */
     private suspend fun backupAtVersion(
         version: Int,
         wrongMarks: Boolean = false,
+        extra: (SQLiteConnection) -> Unit = {},
     ): File {
         val databaseFile = folder.root.resolve("v$version.db")
         val helper =
@@ -254,6 +303,7 @@ class RestoreMigrationTest {
                 connection.execSQL("UPDATE workout_set SET is_personal_record = 0 WHERE set_order = 1")
             }
             connection.execSQL("INSERT INTO workout_comment (date, comment) VALUES ('$day', 'Old comment')")
+            extra(connection)
             // Everything into the main file, so the file alone is the whole database.
             connection.execSQL("PRAGMA wal_checkpoint(TRUNCATE)")
         }

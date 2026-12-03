@@ -43,6 +43,7 @@
     <string name="training_notes_close">Close</string>
     <string name="training_notes_open_link">Open link</string>
     <string name="training_notes_link_failed">No app on this device can open this link.</string>
+    <string name="training_notes_link_cannot_open">This link cannot be opened: only complete web addresses starting with http:// or https:// can. Use Edit to correct or remove it.</string>
 
     <string name="picker_favourites">Favourites</string>
     <string name="picker_favourite_add">Add %1$s to favourites</string>

@@ -6,6 +6,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.CategoryEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
+import io.github.tobinstultiens.setsmith.core.domain.calc.GraphMetric
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.CategoryContents
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -28,6 +29,12 @@ internal fun ExerciseEntity.toDomain() =
         type = StorageCodes.exerciseType(type),
         notes = notes,
         weightUnit = StorageCodes.exerciseWeightUnit(weightUnit),
+        link = link,
+        weightIncrementKg = weightIncrementKg,
+        restSeconds = restSeconds,
+        // A code this version does not know (from a newer one) reads as no default graph.
+        defaultGraph = GraphMetric.fromCode(defaultGraph),
+        isFavourite = isFavourite,
     )
 
 internal fun Exercise.toEntity() =
@@ -38,6 +45,11 @@ internal fun Exercise.toEntity() =
         type = StorageCodes.of(type),
         notes = notes,
         weightUnit = StorageCodes.of(weightUnit),
+        link = link,
+        weightIncrementKg = weightIncrementKg,
+        restSeconds = restSeconds,
+        defaultGraph = defaultGraph?.code,
+        isFavourite = isFavourite,
     )
 
 internal fun WorkoutSetEntity.toDomain() =

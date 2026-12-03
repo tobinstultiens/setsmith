@@ -38,4 +38,19 @@ internal data class ExerciseEntity(
      */
     @ColumnInfo(name = "weight_unit", defaultValue = "app")
     val weightUnit: String = "app",
+    /** A web address, trimmed as typed; empty when the exercise has none (added in version 7). */
+    @ColumnInfo(name = "link", defaultValue = "")
+    val link: String = "",
+    /** The exercise's own weight increment in kilograms; null means the app's (added in version 7). */
+    @ColumnInfo(name = "weight_increment_kg")
+    val weightIncrementKg: Double? = null,
+    /** The default rest time in whole seconds; null means the app's default (added in version 7). */
+    @ColumnInfo(name = "rest_seconds")
+    val restSeconds: Long? = null,
+    /** Stored code of the default graph (`GraphMetric.code`); null when none (added in version 7). */
+    @ColumnInfo(name = "default_graph")
+    val defaultGraph: String? = null,
+    /** Starred in the picker (added in version 7). */
+    @ColumnInfo(name = "is_favourite", defaultValue = "0")
+    val isFavourite: Boolean = false,
 )

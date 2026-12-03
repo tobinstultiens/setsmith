@@ -9,6 +9,25 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 // the one before. The SQL is frozen at the version it describes.
 
 /**
+ * What a version 6 installation holds: version 5's data, a day whose exercises were put in another order by hand
+ * (LOG-07), notes on a starter exercise and the record stamp in the file header.
+ */
+internal fun SQLiteConnection.fillLikeAVersion6Installation() {
+    fillLikeAVersion5Installation()
+    // Version 5 sets get the positions Migration5To6 gave them; then the user reversed the order of 2026-02-03.
+    execSQL(
+        "UPDATE workout_set SET exercise_position = (" +
+            "SELECT COUNT(DISTINCT other.exercise_id) FROM workout_set AS other " +
+            "WHERE other.date = workout_set.date AND other.exercise_id != workout_set.exercise_id " +
+            "AND other.id < (SELECT MIN(mine.id) FROM workout_set AS mine " +
+            "WHERE mine.date = workout_set.date AND mine.exercise_id = workout_set.exercise_id))",
+    )
+    execSQL("UPDATE workout_set SET exercise_position = 2 - exercise_position WHERE date = '2026-02-03'")
+    execSQL("UPDATE exercise SET notes = 'Knees out\nbrace' WHERE name = 'Barbell Squat'")
+    execSQL("PRAGMA application_id = 1397052417")
+}
+
+/**
  * What a version 5 installation holds: version 4's data, a routine, and workouts logged the way people log:
  * exercises interleaved, a day continued later, a set deleted (so an exercise's first set moves), set orders
  * with a gap, comments and ticks.

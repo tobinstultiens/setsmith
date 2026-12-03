@@ -19,6 +19,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseNameTakenException
 import io.github.tobinstultiens.setsmith.core.domain.repository.WeightRewrite
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 /** How an [ExerciseDao.updateWithHistory] ended. */
 internal enum class ExerciseWrite {
@@ -31,10 +32,24 @@ internal enum class ExerciseWrite {
     NOT_FOUND,
 }
 
+/** What deleting an exercise removes with it: its logged sets and its places in the days of that many routines. */
+internal data class ExerciseContentsRow(
+    val setCount: Int,
+    val routineCount: Int,
+)
+
+/** How much one exercise was used: the days with a set of it and the latest of them (EXR-03). */
+internal data class ExerciseUsageRow(
+    val exerciseId: Long,
+    val workoutCount: Int,
+    val lastDate: LocalDate,
+)
+
 /**
  * Exercises, and the writes that change an exercise together with its logged sets. The writes the app makes
- * ([insertIfNameFree], [updateWithHistory], [deleteIfSetCountIs]) each run in one write transaction; Room runs
- * write transactions one at a time, so what such a method reads cannot change before it writes.
+ * ([insertIfNameFree], [updateWithHistory], [deleteIfContentsAre], [setFavourite], [updateNotes]) each run in one
+ * write transaction; Room runs write transactions one at a time, so what such a method reads cannot change before
+ * it writes.
  */
 @Dao
 internal interface ExerciseDao {
@@ -62,9 +77,47 @@ internal interface ExerciseDao {
     @Query("SELECT * FROM workout_set WHERE exercise_id = :exerciseId ORDER BY date, set_order, id")
     suspend fun setsOf(exerciseId: Long): List<WorkoutSetEntity>
 
-    /** The number of sets logged for the exercise [id], or null if there is no such exercise. */
-    @Query("SELECT (SELECT COUNT(*) FROM workout_set WHERE exercise_id = :id) FROM exercise WHERE id = :id")
-    suspend fun setCountOf(id: Long): Int?
+    /**
+     * The number of sets logged for the exercise [id] and of the routines it is in (in any of their days), or null
+     * if there is no such exercise.
+     */
+    @Query(
+        """
+        SELECT (SELECT COUNT(*) FROM workout_set WHERE exercise_id = :id) AS setCount,
+            (SELECT COUNT(DISTINCT routine_day.routine_id) FROM routine_exercise
+                JOIN routine_day ON routine_day.id = routine_exercise.routine_day_id
+                WHERE routine_exercise.exercise_id = :id) AS routineCount
+        FROM exercise WHERE id = :id
+        """,
+    )
+    suspend fun contentsOf(id: Long): ExerciseContentsRow?
+
+    /** Stars or unstars the exercise [id]; nothing else of it changes. */
+    @Query("UPDATE exercise SET is_favourite = :isFavourite WHERE id = :id")
+    suspend fun setFavourite(
+        id: Long,
+        isFavourite: Boolean,
+    )
+
+    /** Writes only the notes and the link of the exercise [id]; the number of rows written (0 if it is gone). */
+    @Query("UPDATE exercise SET notes = :notes, link = :link WHERE id = :id")
+    suspend fun updateNotes(
+        id: Long,
+        notes: String,
+        link: String,
+    ): Int
+
+    /**
+     * Per exercise with at least one set: the number of distinct dates with a set of it and the latest date, for every
+     * exercise in one query (the index on `exercise_id, date` covers it). Emits again whenever sets change.
+     */
+    @Query(
+        """
+        SELECT exercise_id AS exerciseId, COUNT(DISTINCT date) AS workoutCount, MAX(date) AS lastDate
+        FROM workout_set GROUP BY exercise_id
+        """,
+    )
+    fun observeUsage(): Flow<List<ExerciseUsageRow>>
 
     @Query(
         """
@@ -158,19 +211,19 @@ internal interface ExerciseDao {
     }
 
     /**
-     * Deletes the exercise [id], and through the foreign key its sets, if it has exactly [confirmedSetCount]
-     * sets. Counting and deleting are one transaction, so the rows removed are the rows counted.
+     * Deletes the exercise [id], and through the foreign keys its sets and its routine day entries, if it holds
+     * exactly [confirmed]. Counting and deleting are one transaction, so the rows removed are the rows counted.
      *
-     * @return the number of sets the exercise had when this ran: equal to [confirmedSetCount] if it was deleted,
-     * different if it was kept because it changed; null if there is no such exercise.
+     * @return what the exercise held when this ran: equal to [confirmed] if it was deleted, different if it was kept
+     * because it changed; null if there is no such exercise.
      */
     @Transaction
-    suspend fun deleteIfSetCountIs(
+    suspend fun deleteIfContentsAre(
         id: Long,
-        confirmedSetCount: Int,
-    ): Int? {
-        val current = setCountOf(id)
-        if (current == confirmedSetCount) deleteById(id)
+        confirmed: ExerciseContentsRow,
+    ): ExerciseContentsRow? {
+        val current = contentsOf(id)
+        if (current == confirmed) deleteById(id)
         return current
     }
 }

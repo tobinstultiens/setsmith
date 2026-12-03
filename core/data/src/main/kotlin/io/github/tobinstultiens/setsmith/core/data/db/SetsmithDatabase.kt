@@ -55,7 +55,7 @@ internal abstract class SetsmithDatabase : RoomDatabase() {
     abstract fun routineDao(): RoutineDao
 
     companion object {
-        const val VERSION = 6
+        const val VERSION = 7
         const val FILE_NAME = "setsmith.db"
     }
 }

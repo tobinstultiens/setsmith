@@ -138,9 +138,19 @@ internal class TestApp(
         val mobility = database.categoryDao().insertAtEnd(category("Mobility"))
         val stretch = database.exerciseDao().insert(exercise(mobility, "Couch Stretch"))
         val existing = database.exerciseDao().getById(1)!!
-        // Exercise management (schema version 4): a starter exercise renamed, with notes and pounds.
+        // Exercise management (schema version 4): a starter exercise renamed, with notes and pounds; and its
+        // permanent extras (schema version 7, EXR-03): a link, its own increment, a rest time, a default graph, a star.
         database.exerciseDao().update(
-            existing.copy(name = "Renamed starter exercise", notes = "Slow negatives\nno belt", weightUnit = "lb"),
+            existing.copy(
+                name = "Renamed starter exercise",
+                notes = "Slow negatives\nno belt",
+                weightUnit = "lb",
+                link = "https://example.com/watch?v=bench&t=42",
+                weightIncrementKg = 1.134,
+                restSeconds = 150,
+                defaultGraph = "estimated_1rm",
+                isFavourite = true,
+            ),
         )
         database.categoryDao().deleteById(2)
         // Category management (schema version 3): a hand-made order of the categories.
@@ -178,6 +188,7 @@ internal class TestApp(
         settings.setTrackPersonalRecords(false)
         settings.setRecordRepCap(8)
         settings.setCalculatorRounding(RoundingStep.FIVE)
+        settings.setShowExerciseUsage(true)
         settings.setWeightIncrement(UnitSystem.METRIC, 1.25)
         settings.setWeightIncrement(UnitSystem.IMPERIAL, 3.0)
         settings.setHomeDisplayOptions(

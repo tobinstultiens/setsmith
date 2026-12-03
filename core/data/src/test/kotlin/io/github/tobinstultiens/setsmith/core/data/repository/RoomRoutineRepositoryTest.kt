@@ -8,6 +8,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.dumpAll
 import io.github.tobinstultiens.setsmith.core.data.db.exercise
 import io.github.tobinstultiens.setsmith.core.data.db.inMemoryDatabase
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseContents
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineContents
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineDay
@@ -382,7 +383,10 @@ class RoomRoutineRepositoryTest {
             routines.addExercisesToDay(a, listOf(bench, squat, bench))
             routines.addExercisesToDay(b, listOf(bench, row))
 
-            exercises.deleteExercise(bench, ExerciseContents(setCount = 0))
+            // The confirmation counts the two routines the exercise is taken out of (EXR-03 wording).
+            val contents = ExerciseContents(setCount = 0, routineCount = 2)
+            assertEquals(contents, exercises.getExerciseContents(bench))
+            assertEquals(ExerciseDeletion.Deleted(contents), exercises.deleteExercise(bench, contents))
 
             assertEquals(listOf(squat), exercisesOf(a))
             assertEquals(listOf(row), exercisesOf(b))

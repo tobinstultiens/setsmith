@@ -1,11 +1,14 @@
 package io.github.tobinstultiens.setsmith.core.data.repository
 
+import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseContentsRow
 import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseWrite
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseContents
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseUsage
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseUpdate
@@ -68,7 +71,7 @@ internal class RoomExerciseRepository
 
         override suspend fun getExerciseContents(id: Long): ExerciseContents? =
             withContext(ioDispatcher) {
-                dao.setCountOf(id)?.let(::ExerciseContents)
+                dao.contentsOf(id)?.toDomain()
             }
 
         override suspend fun deleteExercise(
@@ -76,11 +79,37 @@ internal class RoomExerciseRepository
             confirmed: ExerciseContents,
         ): ExerciseDeletion =
             withContext(ioDispatcher) {
-                val current = dao.deleteIfSetCountIs(id, confirmed.setCount)?.let(::ExerciseContents)
-                when (current) {
+                val row = ExerciseContentsRow(confirmed.setCount, confirmed.routineCount)
+                when (val current = dao.deleteIfContentsAre(id, row)?.toDomain()) {
                     null -> ExerciseDeletion.NotFound
                     confirmed -> ExerciseDeletion.Deleted(current)
                     else -> ExerciseDeletion.Changed(current)
                 }
             }
+
+        override suspend fun setFavourite(
+            id: Long,
+            isFavourite: Boolean,
+        ) = withContext(ioDispatcher) {
+            dao.setFavourite(id, isFavourite)
+        }
+
+        override suspend fun updateNotes(
+            id: Long,
+            notes: String,
+            link: String,
+        ): Boolean {
+            require(ExerciseLink.isValid(link)) { "not an http or https address" }
+            return withContext(ioDispatcher) {
+                dao.updateNotes(id, notes.trim(), ExerciseLink.normalize(link)) > 0
+            }
+        }
+
+        override fun observeExerciseUsage(): Flow<Map<Long, ExerciseUsage>> =
+            dao
+                .observeUsage()
+                .map { rows -> rows.associate { it.exerciseId to ExerciseUsage(it.workoutCount, it.lastDate) } }
+                .flowOn(ioDispatcher)
+
+        private fun ExerciseContentsRow.toDomain() = ExerciseContents(setCount, routineCount)
     }

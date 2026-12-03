@@ -36,8 +36,8 @@ import kotlin.coroutines.Continuation
 import kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn
 
 /**
- * Exercise management's writes (create, change with its history rewrites, delete with the sets) reschedule the
- * automatic backup (DAT-02); reading does not.
+ * Exercise management's writes (create, change with its history rewrites, delete with the sets, star, notes and
+ * link from the training screen) reschedule the automatic backup (DAT-02); reading does not.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -101,6 +101,31 @@ class BackupSchedulingExerciseRepositoryTest {
             val deletion = exercises.deleteExercise(starter.id, exercises.getExerciseContents(starter.id)!!)
             assertEquals(ExerciseDeletion.Deleted(ExerciseContents(1)), deletion)
             assertEquals(3, scheduler.scheduled)
+        }
+
+    @Test
+    fun `starring an exercise and changing its notes from the training screen each push the backup back once`() =
+        runTest(dispatcher) {
+            val (room, starter) = roomRepository()
+            val scheduler = FakeAutomaticBackupScheduler()
+            val exercises = BackupSchedulingExerciseRepository(room, scheduler)
+
+            exercises.setFavourite(starter.id, true)
+            assertEquals(1, scheduler.scheduled)
+            assertEquals(true, exercises.getExercise(starter.id)!!.isFavourite)
+
+            assertEquals(true, exercises.updateNotes(starter.id, "Arch", "https://example.com/bench"))
+            assertEquals(2, scheduler.scheduled)
+
+            // A refused link stores nothing and schedules nothing.
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking { exercises.updateNotes(starter.id, "Changed", "javascript:alert(1)") }
+            }
+            assertEquals(2, scheduler.scheduled)
+            assertEquals("Arch", exercises.getExercise(starter.id)!!.notes)
+            // Reading the usage schedules nothing.
+            exercises.observeExerciseUsage().first()
+            assertEquals(2, scheduler.scheduled)
         }
 
     @Test
@@ -176,6 +201,8 @@ class BackupSchedulingExerciseRepositoryTest {
             Exercise::class.java -> bench.copy(id = 0, name = "Squat")
             ExerciseUpdate::class.java -> ExerciseUpdate(bench.copy(name = "Flat Bench Press"), bench)
             ExerciseContents::class.java -> ExerciseContents(0)
+            java.lang.Boolean.TYPE -> true
+            String::class.java -> ""
             else -> null
         }
 }

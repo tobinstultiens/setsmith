@@ -335,11 +335,20 @@ class DataStoreSettingsRepositoryTest {
             val scope = newScope()
             val store = scope.dataStore()
             val repository = DataStoreSettingsRepository(store)
-            assertEquals(GraphOptions(showPoints = true, showTrendLine = false, startAtZero = false), repository.graphOptions.first())
+            assertEquals(
+                GraphOptions(showPoints = true, showTrendLine = false, startAtZero = false),
+                repository.graphOptions.first(),
+            )
             repository.setGraphOptions(GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true))
-            assertEquals(GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true), repository.graphOptions.first())
+            assertEquals(
+                GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true),
+                repository.graphOptions.first(),
+            )
             store.edit { it.remove(booleanPreferencesKey("graph_show_points")) }
-            assertEquals(GraphOptions(showPoints = true, showTrendLine = true, startAtZero = true), repository.graphOptions.first())
+            assertEquals(
+                GraphOptions(showPoints = true, showTrendLine = true, startAtZero = true),
+                repository.graphOptions.first(),
+            )
             scope.coroutineContext[Job]!!.cancelAndJoin()
         }
 }

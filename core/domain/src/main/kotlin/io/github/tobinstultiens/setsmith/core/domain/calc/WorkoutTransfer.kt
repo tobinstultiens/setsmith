@@ -1,0 +1,116 @@
+package io.github.tobinstultiens.setsmith.core.domain.calc
+
+import io.github.tobinstultiens.setsmith.core.domain.model.CopyPick
+import io.github.tobinstultiens.setsmith.core.domain.model.SetType
+import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import java.time.LocalDate
+
+/** Where a set copied or moved to another day lands there: its set [order] and its exercise's [exercisePosition]. */
+data class SetLanding(
+    val order: Int,
+    val exercisePosition: Int,
+)
+
+/**
+ * Copying sets of one day to another (LOG-08: "Copy workout" and "Copy previous workout"), and where copied or moved
+ * sets land in the target day's order. See `docs/calculations.md`, "Copying and moving a workout".
+ */
+object WorkoutTransfer {
+    /**
+     * Where [incoming] (sets of one source day, in that day's workout order) land on a day that holds [targetDay]:
+     *
+     * - An exercise the target day already has keeps its place there; its incoming sets follow its own sets, numbered
+     *   on from its last set (the rule a replace follows).
+     * - Exercises the target day does not have go after the target day's exercises, in the order they had on the
+     *   source day, numbered from 1.
+     * - Sets keep their relative order.
+     *
+     * The result has one landing per incoming set, in the same order.
+     */
+    fun landings(
+        incoming: List<WorkoutSet>,
+        targetDay: List<WorkoutSet>,
+    ): List<SetLanding> {
+        val existingPositions = targetDay.associate { it.exerciseId to it.exercisePosition }
+        val lastOrders =
+            targetDay
+                .groupBy {
+                    it.exerciseId
+                }.mapValuesTo(mutableMapOf()) { (_, sets) -> sets.maxOf { it.order } }
+        val newPositions = mutableMapOf<Long, Int>()
+        var nextPosition = (targetDay.maxOfOrNull { it.exercisePosition } ?: -1) + 1
+        return incoming.map { set ->
+            val position =
+                existingPositions[set.exerciseId] ?: newPositions.getOrPut(set.exerciseId) { nextPosition++ }
+            val order = (lastOrders[set.exerciseId] ?: 0) + 1
+            lastOrders[set.exerciseId] = order
+            SetLanding(order, position)
+        }
+    }
+
+    /**
+     * The new sets "Copy workout" stores on [target], which holds [targetDay], for the [picks] among the sets of
+     * the source day [sourceDay]. A copy is a new set with the pick's values and the source set's set type; it is not
+     * completed, has no comment and no record mark of its own, and no link to the source ([WorkoutSet.parentSetId] is
+     * null). Copies are in the source day's workout order and land as [landings] says. Picks of sets that are not in
+     * [sourceDay] are left out.
+     */
+    fun copies(
+        sourceDay: List<WorkoutSet>,
+        picks: List<CopyPick>,
+        targetDay: List<WorkoutSet>,
+        target: LocalDate,
+    ): List<WorkoutSet> {
+        val values = picks.associate { it.setId to it.values }
+        val incoming = WorkoutOrder.sort(sourceDay).filter { it.id in values }
+        return incoming.zip(landings(incoming, targetDay)) { source, landing ->
+            val copied = values.getValue(source.id)
+            WorkoutSet(
+                id = 0,
+                exerciseId = source.exerciseId,
+                date = target,
+                order = landing.order,
+                weightKg = copied.weightKg,
+                reps = copied.reps,
+                distanceMetres = copied.distanceMetres,
+                distanceUnit = copied.distanceUnit,
+                durationSeconds = copied.durationSeconds,
+                comment = "",
+                isCompleted = false,
+                isPersonalRecord = false,
+                setType = source.setType,
+                parentSetId = null,
+                exercisePosition = landing.exercisePosition,
+            )
+        }
+    }
+
+    /** Every set of [sourceDay] picked with its own values, as "Copy previous workout" copies a whole day. */
+    fun wholeDay(sourceDay: List<WorkoutSet>): List<CopyPick> = sourceDay.map { CopyPick(it.id, SetValues.of(it)) }
+
+    /** The day "Copy previous workout" copies to [date]: the latest of [workoutDates] strictly before it, or null. */
+    fun previousWorkoutDate(
+        workoutDates: Collection<LocalDate>,
+        date: LocalDate,
+    ): LocalDate? = workoutDates.filter { it < date }.maxOrNull()
+
+    /**
+     * Whether the source day of a copy still holds what the user saw: the same sets, of the same exercises, with the
+     * same values and set types, in the same order. Ticks, comments and record marks do not matter to a copy.
+     */
+    fun sourceIsUnchanged(
+        seen: List<WorkoutSet>,
+        now: List<WorkoutSet>,
+    ): Boolean = copiedContent(seen) == copiedContent(now)
+
+    private fun copiedContent(day: List<WorkoutSet>): List<CopiedContent> =
+        WorkoutOrder.sort(day).map { CopiedContent(it.id, it.exerciseId, SetValues.of(it), it.setType) }
+
+    private data class CopiedContent(
+        val id: Long,
+        val exerciseId: Long,
+        val values: SetValues,
+        val setType: SetType,
+    )
+}

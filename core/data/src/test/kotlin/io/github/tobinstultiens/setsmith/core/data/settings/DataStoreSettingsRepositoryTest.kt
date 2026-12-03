@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.data.settings
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -14,6 +15,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -285,6 +287,29 @@ class DataStoreSettingsRepositoryTest {
             assertEquals(RoundingStep.TWO_AND_A_HALF, repository.calculatorRounding.first())
             store.edit { it[stringPreferencesKey("calculator_rounding")] = "SEVEN" }
             assertEquals(RoundingStep.NONE, repository.calculatorRounding.first())
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `share options are both off by default, stored together, and a missing one falls back on its own`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(
+                WorkoutShareOptions(includeVolume = false, includeSetCounts = false),
+                repository.workoutShareOptions.first(),
+            )
+            repository.setWorkoutShareOptions(WorkoutShareOptions(includeVolume = true, includeSetCounts = true))
+            assertEquals(
+                WorkoutShareOptions(includeVolume = true, includeSetCounts = true),
+                repository.workoutShareOptions.first(),
+            )
+            store.edit { it.remove(booleanPreferencesKey("share_include_volume")) }
+            assertEquals(
+                WorkoutShareOptions(includeVolume = false, includeSetCounts = true),
+                repository.workoutShareOptions.first(),
+            )
             scope.coroutineContext[Job]!!.cancelAndJoin()
         }
 }

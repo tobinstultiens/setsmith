@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseReplacement
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetMove
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutRemoval
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
@@ -40,6 +41,36 @@ class FakeWorkoutRepository(
     ) {
         sets.update { all -> all.filterNot(set) }
         comments.update { byDate -> byDate.filterValues { !comment(it) } }
+    }
+
+    /**
+     * Stores [copies] as new sets with the places they carry (order and exercise position), in one update, and
+     * returns them with their new ids. Used by [FakeWorkoutTransferRepository].
+     */
+    fun insertAsGiven(copies: List<WorkoutSet>): List<WorkoutSet> {
+        lateinit var stored: List<WorkoutSet>
+        sets.update { all ->
+            stored = copies.map { it.copy(id = nextId++) }
+            all + stored
+        }
+        return stored
+    }
+
+    /**
+     * Gives every set named in [moves] the date [date] and the order and exercise position of its move, in one
+     * update; nothing else of a set changes. Used by [FakeWorkoutTransferRepository].
+     */
+    fun relocate(
+        moves: List<SetMove>,
+        date: LocalDate,
+    ) {
+        val byId = moves.associateBy { it.setId }
+        sets.update { all ->
+            all.map { set ->
+                byId[set.id]?.let { set.copy(date = date, order = it.order, exercisePosition = it.exercisePosition) }
+                    ?: set
+            }
+        }
     }
 
     private var nextId = (initialSets.maxOfOrNull { it.id } ?: 0) + 1

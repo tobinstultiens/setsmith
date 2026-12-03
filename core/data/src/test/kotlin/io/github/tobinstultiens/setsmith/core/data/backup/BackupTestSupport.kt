@@ -23,6 +23,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
+import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
@@ -197,6 +198,7 @@ internal class TestApp(
         settings.setCalculatorRounding(RoundingStep.FIVE)
         settings.setShowExerciseUsage(true)
         settings.setWorkoutShareOptions(WorkoutShareOptions(includeVolume = true, includeSetCounts = false))
+        settings.setGraphOptions(GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true))
         settings.setWeightIncrement(UnitSystem.METRIC, 1.25)
         settings.setWeightIncrement(UnitSystem.IMPERIAL, 3.0)
         settings.setHomeDisplayOptions(

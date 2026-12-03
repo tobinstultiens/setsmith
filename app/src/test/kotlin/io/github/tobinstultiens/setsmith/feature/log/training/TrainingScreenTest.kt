@@ -32,6 +32,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
@@ -106,6 +107,17 @@ class TrainingScreenTest {
                             )
                         }
                     },
+                    graphViewModel = {
+                        remember {
+                            GraphViewModel(
+                                key = TrainingKey(exercise.id, "2026-12-02"),
+                                savedState = SavedStateHandle(),
+                                settings = FakeSettingsRepository(),
+                                exercises = exercises,
+                                clock = fixedClock("2026-12-02T12:00:00Z"),
+                            )
+                        }
+                    },
                 )
             }
         }
@@ -171,13 +183,16 @@ class TrainingScreenTest {
     }
 
     @Test
-    fun `graph is a placeholder and back leaves the screen`() {
+    fun `the graph tab says there is nothing to draw yet and back leaves the screen`() {
         setContent()
 
         composeRule.onNodeWithText("History").performClick()
         composeRule.onNodeWithText("No history yet").assertIsDisplayed()
         composeRule.onNodeWithText("Graph").performClick()
-        composeRule.onNodeWithText("Coming soon.").assertIsDisplayed()
+        composeRule
+            .onNodeWithText(
+                "Nothing logged for this exercise yet, so there is nothing to draw.",
+            ).assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Back").performClick()
         assert(backClicks == 1)

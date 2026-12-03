@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Graph tab of the training screen (PRG-03). The names of the metrics are in strings_exercise_extras.xml. -->
+<resources>
+    <string name="graph_section_metric">Metric</string>
+    <string name="graph_section_range">Range</string>
+    <string name="graph_section_rep_count">Rep count</string>
+    <string name="graph_range_1_month">1 month</string>
+    <string name="graph_range_3_months">3 months</string>
+    <string name="graph_range_6_months">6 months</string>
+    <string name="graph_range_1_year">1 year</string>
+    <string name="graph_range_all">All</string>
+    <string name="graph_range_custom">Custom</string>
+    <string name="graph_range_from">From</string>
+    <string name="graph_range_to">To</string>
+    <string name="graph_range_any">Any date</string>
+    <string name="graph_date_ok">OK</string>
+    <string name="graph_option_points">Show points</string>
+    <string name="graph_option_trend">Trend line</string>
+    <string name="graph_option_zero">Start the y-axis at zero</string>
+    <string name="graph_share">Share graph</string>
+    <string name="graph_share_chooser">Share graph</string>
+    <string name="graph_share_subtitle">%1$s, %2$s</string>
+    <string name="graph_hint_tap">Tap a point to see its value and date.</string>
+    <string name="graph_selected">%1$s on %2$s</string>
+    <string name="graph_selected_reps">%1$s for %2$s, lifted on %3$s</string>
+    <string name="graph_point_description">%1$s, %2$s</string>
+    <string name="graph_chart_description">Graph of %1$s</string>
+    <string name="graph_dates_range">%1$s to %2$s</string>
+    <string name="graph_title_with_unit_inverted">%1$s (%2$s, faster is higher)</string>
+    <string name="graph_title_with_unit">%1$s (%2$s)</string>
+    <plurals name="graph_weight_for_reps">
+        <item quantity="one">Weight for %d rep</item>
+        <item quantity="other">Weight for %d reps</item>
+    </plurals>
+    <plurals name="graph_reps_count">
+        <item quantity="one">%d rep</item>
+        <item quantity="other">%d reps</item>
+    </plurals>
+    <string name="graph_x_reps">Reps</string>
+    <string name="graph_empty_no_metrics">There is no graph for this type of exercise.</string>
+    <string name="graph_empty_no_sets">Nothing logged for this exercise yet, so there is nothing to draw.</string>
+    <string name="graph_empty_no_points">No data for this metric in this range.</string>
+    <string name="graph_empty_inverted">The first date is after the last date, so no data is drawn.</string>
+    <string name="graph_unit_hours_minutes_seconds">h:mm:ss</string>
+    <string name="graph_unit_kmh">km/h</string>
+    <string name="graph_unit_mph">mph</string>
+    <string name="graph_unit_min_per_km">min/km</string>
+    <string name="graph_unit_min_per_mile">min/mi</string>
+</resources>

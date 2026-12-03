@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.core.ui.chart
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.Density
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -86,6 +87,14 @@ class LineChartLayout private constructor(
         private const val Y_MARGIN_FRACTION = 0.08
         private const val FLAT_MARGIN_FRACTION = 0.1
         private const val TARGET_TICKS = 4
+
+        /** The layout of [spec] on a chart of [width] by [height] pixels at [density], with the chart's own margins. */
+        fun forScreen(
+            spec: LineChartSpec,
+            width: Float,
+            height: Float,
+            density: Density,
+        ): LineChartLayout = of(spec, width, height, ChartDimensions.margins(density))
 
         fun of(
             spec: LineChartSpec,

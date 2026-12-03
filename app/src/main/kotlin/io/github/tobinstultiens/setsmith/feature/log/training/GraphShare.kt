@@ -18,7 +18,7 @@ import java.io.File
  * (`res/xml/graph_share_paths.xml`) reach one directory of the cache and nothing else; it is not exported, so a
  * receiver gets a read permission for the one file it is handed, and only for that share.
  */
-class GraphShareProvider : FileProvider(R.xml.graph_share_paths)
+class GraphShareProvider : FileProvider()
 
 /** Renders the graph to a PNG in the cache and builds the share sheet intent for it. */
 internal object GraphShare {

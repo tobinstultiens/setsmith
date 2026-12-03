@@ -98,7 +98,7 @@ fun LineChart(
     var size by remember { mutableStateOf(IntSize.Zero) }
     val layout =
         remember(spec, size, density) {
-            LineChartLayout.of(spec, size.width.toFloat(), size.height.toFloat(), ChartDimensions.margins(density))
+            LineChartLayout.forScreen(spec, size.width.toFloat(), size.height.toFloat(), density)
         }
     val actions =
         spec.points.indices.map { index ->

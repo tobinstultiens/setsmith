@@ -5,7 +5,7 @@
   when the app was stopped mid-write) and the settings. Everything else stays out, in particular:
   - no_backup/ (never backed up by Android): the restore staging, the install journal and previous/ of DAT-01, the
     automatic backup state and its outgoing file of DAT-02;
-  - cache/: caches and the share folder of DAT-01 (shared_backups/);
+  - cache/: caches and the share folder of DAT-01 (shared_backups/) and the picture of a shared graph (shared_graphs/);
   - the database's shared-memory index (-shm), which SQLite rebuilds.
 -->
 <full-backup-content>

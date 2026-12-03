@@ -41,7 +41,11 @@
             android:name=".feature.log.training.GraphShareProvider"
             android:authorities="${applicationId}.graphshare"
             android:exported="false"
-            android:grantUriPermissions="true" />
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/graph_share_paths" />
+        </provider>
         <!--
           WorkManager (DAT-02) is initialised on demand with the configuration SetsmithApplication provides (its
           worker factory, main process only), so its own startup initializer is removed.

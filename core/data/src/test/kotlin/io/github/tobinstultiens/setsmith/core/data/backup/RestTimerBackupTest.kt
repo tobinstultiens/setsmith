@@ -85,7 +85,12 @@ class RestTimerBackupTest {
                 restored.settings.restTimerOptions.first(),
             )
             assertEquals(100L, restored.settings.lastRestSeconds.first())
-            assertFalse(restored.snapshot().settings.keys.any { it in setOf("kind", "end_ms", "remaining_ms") })
+            assertFalse(
+                restored
+                    .snapshot()
+                    .settings.keys
+                    .any { it in setOf("kind", "end_ms", "remaining_ms") },
+            )
             restored.stop()
             assertEquals(RestTimerState.Idle, withTimer { it.state.first() })
         }

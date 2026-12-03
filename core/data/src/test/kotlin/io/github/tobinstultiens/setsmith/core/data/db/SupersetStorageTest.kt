@@ -44,6 +44,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyPreviousWorkout
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySupersetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteWorkoutHistoryUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.MoveWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetResult
@@ -59,7 +60,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
-import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * Supersets (LOG-11) on the real repositories: on the bundled SQLite driver the app ships ([BundledDriverSupersetTest])

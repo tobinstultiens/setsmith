@@ -38,6 +38,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyPreviousWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyWorkoutUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.MoveWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetResult
@@ -53,7 +54,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
 import java.time.ZoneOffset
-import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * "Copy workout", "Copy previous workout" and "Move workout" (LOG-08) on the real repositories, on a seeded database:

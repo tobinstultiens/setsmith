@@ -13,6 +13,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.navigation.SetCalculatorKey
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +33,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
-import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /** The set calculator's state (TLS-02) over the fixture dataset, with the fakes and the real use case. */
 @OptIn(ExperimentalCoroutinesApi::class)

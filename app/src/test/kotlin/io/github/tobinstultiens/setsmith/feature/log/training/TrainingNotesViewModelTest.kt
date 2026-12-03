@@ -1,6 +1,5 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
-import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.calc.LinkError
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
@@ -14,7 +13,9 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepos
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
@@ -37,7 +38,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
-import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /** The training screen's notes action and panel, and the stepper's per-exercise increment (EXR-03). */
 @OptIn(ExperimentalCoroutinesApi::class)

@@ -94,6 +94,9 @@ internal class TrainingRestTimer(
     exercises: ExerciseRepository,
     private val scope: CoroutineScope,
 ) {
+    /** The notification permission question, offered after the first start or turning on the automatic start. */
+    val permission = RestTimerPermissionQuestion(savedState, tools.permission)
+
     private val exerciseRest: Flow<Long?> =
         exercises.observeExercises().map { all -> all.firstOrNull { it.id == exerciseId }?.restSeconds }
 
@@ -109,7 +112,7 @@ internal class TrainingRestTimer(
             },
             combine(settings.restTimerOptions, settings.markSetsComplete, ::Pair),
             savedState.getStateFlow(KEY_OPEN, false),
-            savedState.getStateFlow<String?>(KEY_PERMISSION, null),
+            permission.step,
         ) { timer, (rest, duration, _), (options, markSetsComplete), open, permission ->
             RestTimerUi(
                 timer = timer,
@@ -119,7 +122,7 @@ internal class TrainingRestTimer(
                 isPanelOpen = open,
                 options = options,
                 markSetsComplete = markSetsComplete,
-                permission = RestTimerPermissionStep.entries.firstOrNull { it.name == permission },
+                permission = permission,
             )
         }
 
@@ -144,7 +147,7 @@ internal class TrainingRestTimer(
             val duration = state.first().durationSeconds
             if (!RestTimerRules.isValidDuration(duration)) return@launch
             tools.control(RestTimerCommand.Start(duration))
-            offerPermission()
+            permission.offer()
         }
     }
 
@@ -161,29 +164,8 @@ internal class TrainingRestTimer(
             // A slider reports every move, also within one stop: only a change is written.
             if (options == before) return@launch
             settings.setRestTimerOptions(options)
-            if (options.autoStart && !before.autoStart) offerPermission()
+            if (options.autoStart && !before.autoStart) permission.offer()
         }
-    }
-
-    /** "Continue" after the reason: the system's question follows. */
-    fun onPermissionContinue() {
-        tools.permission.markAsked()
-        savedState[KEY_PERMISSION] = RestTimerPermissionStep.REQUEST.name
-    }
-
-    /** "Not now" after the reason. */
-    fun onPermissionNotNow() {
-        tools.permission.markAsked()
-        savedState[KEY_PERMISSION] = null
-    }
-
-    /** The system's question was shown; its answer needs nothing more here. */
-    fun onPermissionRequestShown() {
-        savedState[KEY_PERMISSION] = null
-    }
-
-    private fun offerPermission() {
-        if (tools.permission.shouldAsk()) savedState[KEY_PERMISSION] = RestTimerPermissionStep.REASON.name
     }
 
     private fun command(command: RestTimerCommand) {
@@ -193,6 +175,45 @@ internal class TrainingRestTimer(
     private companion object {
         const val KEY_OPEN = "restTimerOpen"
         const val KEY_DURATION = "restTimerDuration"
-        const val KEY_PERMISSION = "restTimerPermission"
+    }
+}
+
+/**
+ * The rest timer's notification permission question (TLS-01), the same one-time question as the workout timer's: the
+ * reason first, then the system's question; the step is kept in [savedState] so it survives rotation.
+ */
+internal class RestTimerPermissionQuestion(
+    private val savedState: SavedStateHandle,
+    private val prompt: NotificationPermissionPrompt,
+) {
+    val step: Flow<RestTimerPermissionStep?> =
+        savedState.getStateFlow<String?>(KEY_STEP, null).map { name ->
+            RestTimerPermissionStep.entries.firstOrNull { it.name == name }
+        }
+
+    /** Shows the reason, unless the question was asked before or the permission is there. */
+    fun offer() {
+        if (prompt.shouldAsk()) savedState[KEY_STEP] = RestTimerPermissionStep.REASON.name
+    }
+
+    /** "Continue" after the reason: the system's question follows. */
+    fun onContinue() {
+        prompt.markAsked()
+        savedState[KEY_STEP] = RestTimerPermissionStep.REQUEST.name
+    }
+
+    /** "Not now" after the reason. */
+    fun onNotNow() {
+        prompt.markAsked()
+        savedState[KEY_STEP] = null
+    }
+
+    /** The system's question was shown; its answer needs nothing more here. */
+    fun onRequestShown() {
+        savedState[KEY_STEP] = null
+    }
+
+    private companion object {
+        const val KEY_STEP = "restTimerPermission"
     }
 }

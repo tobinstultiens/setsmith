@@ -171,7 +171,7 @@ class TrainingViewModelRestTimerTest {
         }
 
     @Test
-    fun `one timer for the app: another exercise's screen shows and controls the same one`() =
+    fun `one timer for the app, another exercise's screen shows and controls the same one`() =
         runTest {
             viewModel(curl).restTimer.start()
             val other = viewModel(pushdown)
@@ -220,9 +220,9 @@ class TrainingViewModelRestTimerTest {
             assertNull(viewModel.rest().permission)
             viewModel.restTimer.start()
             assertEquals(RestTimerPermissionStep.REASON, viewModel.rest().permission)
-            viewModel.restTimer.onPermissionContinue()
+            viewModel.restTimer.permission.onContinue()
             assertEquals(RestTimerPermissionStep.REQUEST, viewModel.rest().permission)
-            viewModel.restTimer.onPermissionRequestShown()
+            viewModel.restTimer.permission.onRequestShown()
             assertNull(viewModel.rest().permission)
 
             viewModel.restTimer.start()
@@ -237,7 +237,7 @@ class TrainingViewModelRestTimerTest {
             val viewModel = viewModel()
             viewModel.restTimer.onOptionsChange(RestTimerOptions(autoStart = true))
             assertEquals(RestTimerPermissionStep.REASON, viewModel.rest().permission)
-            viewModel.restTimer.onPermissionNotNow()
+            viewModel.restTimer.permission.onNotNow()
             assertNull(viewModel.rest().permission)
 
             viewModel.restTimer.start()
@@ -259,7 +259,13 @@ class TrainingViewModelRestTimerTest {
 
             // Updating a set does not start it again.
             viewModel.restTimer.reset()
-            viewModel.onSetClick(workouts.observeSetsOn(today, pushdown.id).first().first().id)
+            viewModel.onSetClick(
+                workouts
+                    .observeSetsOn(today, pushdown.id)
+                    .first()
+                    .first()
+                    .id,
+            )
             viewModel.onRepsChange(8.0)
             viewModel.onUpdateClick()
             assertEquals(RestTimerState.Idle, timer.current)

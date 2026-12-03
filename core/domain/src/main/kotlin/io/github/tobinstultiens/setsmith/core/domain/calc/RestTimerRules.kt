@@ -6,7 +6,6 @@ import io.github.tobinstultiens.setsmith.core.domain.model.RestTimerView
 import io.github.tobinstultiens.setsmith.core.domain.model.RestTrigger
 import io.github.tobinstultiens.setsmith.core.domain.model.SetOrigin
 import io.github.tobinstultiens.setsmith.core.domain.model.Superset
-import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import java.time.Duration
 import java.time.Instant
 
@@ -202,17 +201,5 @@ object RestTimerRules {
             }
         val roundRuleHolds = superset == null || !superset.restAfterFullRound || roundComplete
         return enabled && origin == SetOrigin.LOGGED && triggered && roundRuleHolds
-    }
-
-    /**
-     * A stored beep volume as the timer uses it: rounded to the nearest step of [RestTimerOptions.BEEP_VOLUME_STEP]
-     * and kept between [RestTimerOptions.MIN_BEEP_VOLUME] and [RestTimerOptions.MAX_BEEP_VOLUME]; none stored is
-     * [RestTimerOptions.DEFAULT_BEEP_VOLUME].
-     */
-    fun beepVolume(stored: Int?): Int {
-        val step = RestTimerOptions.BEEP_VOLUME_STEP
-        val percent = stored ?: return RestTimerOptions.DEFAULT_BEEP_VOLUME
-        val rounded = (percent.coerceAtLeast(0) + step / 2) / step * step
-        return rounded.coerceIn(RestTimerOptions.MIN_BEEP_VOLUME, RestTimerOptions.MAX_BEEP_VOLUME)
     }
 }

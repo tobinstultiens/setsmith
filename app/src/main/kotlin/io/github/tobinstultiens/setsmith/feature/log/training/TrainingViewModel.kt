@@ -190,10 +190,10 @@ class TrainingViewModel
                 (units, appIncrement),
                 completion,
                 (entry, selection),
-                (display, panel, jumpAndNotice, rest),
+                panels,
                 ->
-                val (trackRecords, notice, reorder) = display
-                val (jumpTo, noticeFor) = jumpAndNotice
+                val (trackRecords, notice, reorder) = panels.display
+                val (jumpTo, noticeFor) = panels.jump
                 val exercise = allExercises.firstOrNull { it.id == exerciseId }
                 stateFor(
                     exercise,
@@ -211,8 +211,8 @@ class TrainingViewModel
                     exerciseNotes = exercise?.notes.orEmpty(),
                     exerciseLink = exercise?.link.orEmpty(),
                     canOpenExerciseLink = ExerciseLink.canOpen(exercise?.link.orEmpty()),
-                    notesPanel = panel,
-                    restTimer = rest,
+                    notesPanel = panels.notesPanel,
+                    restTimer = panels.restTimer,
                     jump = jumpTo?.let { SupersetJumpUi(exerciseId = it[0], carriesRecordNotice = it[1] == 1L) },
                     recordNoticeExerciseName =
                         noticeFor?.takeIf { it != exerciseId }?.let { id ->

@@ -1,7 +1,5 @@
 package io.github.tobinstultiens.setsmith.navigation
 
-import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
-import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.remember
@@ -30,8 +28,10 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
@@ -49,6 +49,7 @@ import io.github.tobinstultiens.setsmith.feature.log.training.HistoryViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.chartSpec
+import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -64,7 +65,6 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 import java.util.Locale
-import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * PRG-03 end to end through the real training screen on the fixture dataset: open the Graph tab, see the exercise's
@@ -125,7 +125,10 @@ class GraphFlowTest {
                                 settings = settings,
                                 history = FakeExerciseHistoryRepository(workouts),
                                 exercises = exercises,
-                                copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())),
+                                copySets =
+                                    CopySetsUseCase(
+                                        SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
+                                    ),
                             )
                         }
                     },

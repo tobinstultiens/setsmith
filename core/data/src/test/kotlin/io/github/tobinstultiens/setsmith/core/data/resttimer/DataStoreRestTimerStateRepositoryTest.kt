@@ -96,12 +96,12 @@ class DataStoreRestTimerStateRepositoryTest {
             timer.update { RestTimerState.Paused(0, 1) }
             coroutineScope {
                 List(50) {
-                async(Dispatchers.IO) {
-                    timer.update { before ->
-                        val paused = before as RestTimerState.Paused
-                        paused.copy(remainingMillis = paused.remainingMillis + 1)
+                    async(Dispatchers.IO) {
+                        timer.update { before ->
+                            val paused = before as RestTimerState.Paused
+                            paused.copy(remainingMillis = paused.remainingMillis + 1)
+                        }
                     }
-                }
                 }.awaitAll()
             }
             assertEquals(RestTimerState.Paused(50, 1), timer.state.first())

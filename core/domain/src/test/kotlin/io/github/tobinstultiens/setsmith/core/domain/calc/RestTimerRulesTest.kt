@@ -203,13 +203,13 @@ class RestTimerRulesTest {
 
     @Test
     fun `the beep volume is a step of ten from 10 to 100 percent`() {
-        assertEquals(RestTimerOptions.DEFAULT_BEEP_VOLUME, RestTimerRules.beepVolume(null))
+        assertEquals(RestTimerOptions.DEFAULT_BEEP_VOLUME, RestTimerOptions.beepVolume(null))
         assertEquals(80, RestTimerOptions.DEFAULT_BEEP_VOLUME)
-        assertEquals(10, RestTimerRules.beepVolume(0))
-        assertEquals(10, RestTimerRules.beepVolume(-20))
-        assertEquals(50, RestTimerRules.beepVolume(46))
-        assertEquals(40, RestTimerRules.beepVolume(44))
-        assertEquals(100, RestTimerRules.beepVolume(100))
-        assertEquals(100, RestTimerRules.beepVolume(250))
+        assertEquals(10, RestTimerOptions.beepVolume(0))
+        assertEquals(10, RestTimerOptions.beepVolume(-20))
+        assertEquals(50, RestTimerOptions.beepVolume(46))
+        assertEquals(40, RestTimerOptions.beepVolume(44))
+        assertEquals(100, RestTimerOptions.beepVolume(100))
+        assertEquals(100, RestTimerOptions.beepVolume(250))
     }
 }

@@ -95,20 +95,23 @@ fun TrainingRoute(
             onNavigate(TrainingKey(exerciseId, key.date))
         },
         onNextExerciseStay = viewModel::onNextExerciseAnswered,
-        reordering =
-            TrainingReorderActions(
-                onReorderSetsClick = viewModel::onReorderSetsClick,
-                onSetsReorder = viewModel::onSetsReorder,
-                onSetMove = viewModel::onSetMove,
-                onExercisesReorder = viewModel::onExercisesReorder,
-                onExerciseMove = viewModel::onExerciseMove,
-                onSupersetMove = viewModel::onSupersetMove,
-            ),
+        reordering = reorderActions(viewModel),
         notes = notesActions(viewModel, onOpenLink = { link -> openLink(context, link) }),
         restTimer = restTimerActions(viewModel.restTimer),
     )
-    RestTimerPermissionRequest(state.restTimer.permission, viewModel.restTimer::onPermissionRequestShown)
+    RestTimerPermissionRequest(state.restTimer.permission, viewModel.restTimer.permission::onRequestShown)
 }
+
+/** Reordering sets and exercises (LOG-07). */
+private fun reorderActions(viewModel: TrainingViewModel) =
+    TrainingReorderActions(
+        onReorderSetsClick = viewModel::onReorderSetsClick,
+        onSetsReorder = viewModel::onSetsReorder,
+        onSetMove = viewModel::onSetMove,
+        onExercisesReorder = viewModel::onExercisesReorder,
+        onExerciseMove = viewModel::onExerciseMove,
+        onSupersetMove = viewModel::onSupersetMove,
+    )
 
 /** The rest timer's action, panel and permission question (TLS-01) go to the rest timer part of the ViewModel. */
 private fun restTimerActions(timer: TrainingRestTimer) =
@@ -121,8 +124,8 @@ private fun restTimerActions(timer: TrainingRestTimer) =
         onResume = timer::resume,
         onReset = timer::reset,
         onOptionsChange = timer::onOptionsChange,
-        onPermissionContinue = timer::onPermissionContinue,
-        onPermissionNotNow = timer::onPermissionNotNow,
+        onPermissionContinue = timer.permission::onContinue,
+        onPermissionNotNow = timer.permission::onNotNow,
     )
 
 /**

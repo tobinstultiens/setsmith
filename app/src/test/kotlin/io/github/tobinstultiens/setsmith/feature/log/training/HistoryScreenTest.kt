@@ -1,6 +1,5 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
-import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -21,8 +20,10 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
@@ -38,7 +39,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
-import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 // A tall screen so the lists are composed without scrolling.
 @Config(qualifiers = "w400dp-h900dp")
@@ -89,7 +89,10 @@ class HistoryScreenTest {
                                 settings = FakeSettingsRepository(),
                                 history = FakeExerciseHistoryRepository(workouts),
                                 exercises = exercises,
-                                copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())),
+                                copySets =
+                                    CopySetsUseCase(
+                                        SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
+                                    ),
                             )
                         }
                     },
@@ -270,7 +273,10 @@ class HistoryScreenTest {
                                 settings = FakeSettingsRepository(),
                                 history = FakeExerciseHistoryRepository(workouts),
                                 exercises = exercises,
-                                copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())),
+                                copySets =
+                                    CopySetsUseCase(
+                                        SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
+                                    ),
                             )
                         }
                     },

@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
 import io.github.tobinstultiens.setsmith.core.domain.model.Superset
+import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.shared.SupersetLabel
 
 /**
@@ -40,6 +41,9 @@ data class SupersetEditorUi(
     val restAfterFullRound: Boolean = false,
 ) {
     val canSave: Boolean get() = name.isNotBlank()
+
+    /** What "Save" stores. */
+    val settings: SupersetSettings get() = SupersetSettings(name, color, jumpBetweenExercises, restAfterFullRound)
 }
 
 /** A member of a superset in the editor. */

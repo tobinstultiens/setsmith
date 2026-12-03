@@ -131,7 +131,7 @@ class RestTimerRunnerTest {
         }
 
     @Test
-    fun `pause lets the device sleep and shows the time left; resume counts on and alerts at the new end`() =
+    fun `pause lets the device sleep and shows the time left, resume counts on and alerts at the new end`() =
         runTest {
             val setup = Setup(this, RestTimerState.Running(start.plusSeconds(90), 90))
             advanceTimeBy(30_000)

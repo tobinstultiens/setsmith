@@ -93,13 +93,14 @@ class AutoStartRestTimerUseCase
                     superset = superset,
                     roundComplete = roundComplete,
                 )
-            if (!starts) return false
-            val duration =
-                RestTimerRules.durationFor(
-                    exercises.getExercise(set.exerciseId)?.restSeconds,
-                    settings.lastRestSeconds.first(),
-                )
-            timer.update { RestTimerRules.apply(it, RestTimerCommand.Start(duration), clock.instant()) }
-            return true
+            if (starts) {
+                val duration =
+                    RestTimerRules.durationFor(
+                        exercises.getExercise(set.exerciseId)?.restSeconds,
+                        settings.lastRestSeconds.first(),
+                    )
+                timer.update { RestTimerRules.apply(it, RestTimerCommand.Start(duration), clock.instant()) }
+            }
+            return starts
         }
     }

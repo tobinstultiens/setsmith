@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
  * @property vibrate the phone vibrates when the rest is over; on by default.
  * @property beep a tone sounds when the rest is over; on by default.
  * @property beepVolumePercent the loudness of that tone, [MIN_BEEP_VOLUME] to [MAX_BEEP_VOLUME] percent of the
- *   alarm volume, in steps of [BEEP_VOLUME_STEP] (`RestTimerRules.beepVolume`).
+ *   alarm volume, in steps of [BEEP_VOLUME_STEP] ([beepVolume]).
  */
 data class RestTimerOptions(
     val autoStart: Boolean = false,
@@ -25,6 +25,18 @@ data class RestTimerOptions(
         const val DEFAULT_BEEP_VOLUME = 80
 
         val Default = RestTimerOptions()
+
+        /**
+         * A stored beep volume as the timer uses it: rounded to the nearest step of [BEEP_VOLUME_STEP]
+         * and kept between [MIN_BEEP_VOLUME] and [MAX_BEEP_VOLUME]; none stored is
+         * [DEFAULT_BEEP_VOLUME].
+         */
+        fun beepVolume(stored: Int?): Int {
+            val step = BEEP_VOLUME_STEP
+            val percent = stored ?: return DEFAULT_BEEP_VOLUME
+            val rounded = (percent.coerceAtLeast(0) + step / 2) / step * step
+            return rounded.coerceIn(MIN_BEEP_VOLUME, MAX_BEEP_VOLUME)
+        }
     }
 }
 

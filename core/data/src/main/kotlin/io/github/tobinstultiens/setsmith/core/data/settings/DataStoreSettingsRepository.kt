@@ -244,7 +244,7 @@ internal class DataStoreSettingsRepository(
                 vibrate = preferences[REST_VIBRATE] ?: default.vibrate,
                 beep = preferences[REST_BEEP] ?: default.beep,
                 // A stored volume outside the range or between steps is read as the nearest one the timer offers.
-                beepVolumePercent = RestTimerRules.beepVolume(preferences[REST_BEEP_VOLUME]),
+                beepVolumePercent = RestTimerOptions.beepVolume(preferences[REST_BEEP_VOLUME]),
             )
         }
 
@@ -253,7 +253,7 @@ internal class DataStoreSettingsRepository(
             it[REST_AUTO_START] = options.autoStart
             it[REST_VIBRATE] = options.vibrate
             it[REST_BEEP] = options.beep
-            it[REST_BEEP_VOLUME] = RestTimerRules.beepVolume(options.beepVolumePercent)
+            it[REST_BEEP_VOLUME] = RestTimerOptions.beepVolume(options.beepVolumePercent)
         }
     }
 

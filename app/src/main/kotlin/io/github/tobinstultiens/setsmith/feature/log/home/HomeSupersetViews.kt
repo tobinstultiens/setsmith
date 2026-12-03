@@ -1,7 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
-import androidx.annotation.StringRes
 import android.content.res.Resources
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -198,16 +198,7 @@ internal fun SupersetEditorDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = {
-                    actions.onEditorSave(
-                        SupersetSettings(
-                            editor.name,
-                            editor.color,
-                            editor.jumpBetweenExercises,
-                            editor.restAfterFullRound,
-                        ),
-                    )
-                },
+                onClick = { actions.onEditorSave(editor.settings) },
                 enabled = editor.canSave,
             ) {
                 Text(stringResource(R.string.superset_save))

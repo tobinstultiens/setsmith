@@ -9,11 +9,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -44,7 +41,6 @@ import io.github.tobinstultiens.setsmith.core.domain.model.RestTimerView
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.component.TimeEntry
-import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.LocalClock
@@ -55,48 +51,6 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.math.roundToInt
-
-/**
- * The rest timer's action in the top bar (TLS-01): an hourglass while the timer is idle; the time left while it runs or
- * is paused, read out with what it is ("Rest timer, 1:05 left"). The time left ticks from the stored end.
- */
-@Composable
-internal fun RestTimerAction(
-    timer: RestTimerState,
-    onClick: () -> Unit,
-) {
-    val locale = LocalConfiguration.current.locales[0]
-    when (val view = rememberRestTimerView(timer)) {
-        RestTimerView.Idle -> {
-            IconButton(onClick = onClick) {
-                Icon(SetsmithIcons.Hourglass, contentDescription = stringResource(R.string.rest_timer_action))
-            }
-        }
-
-        is RestTimerView.Running -> {
-            RemainingButton(formatRestRemaining(view.remaining, locale), R.string.rest_timer_action_running, onClick)
-        }
-
-        is RestTimerView.Paused -> {
-            RemainingButton(formatRestRemaining(view.remaining, locale), R.string.rest_timer_action_paused, onClick)
-        }
-    }
-}
-
-@Composable
-private fun RemainingButton(
-    remaining: String,
-    description: Int,
-    onClick: () -> Unit,
-) {
-    val spoken = stringResource(description, remaining)
-    TextButton(
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = Spacing.MinTouchTarget).semantics { contentDescription = spoken },
-    ) {
-        Text(remaining, style = MaterialTheme.typography.titleMedium)
-    }
-}
 
 /**
  * The rest timer's panel (a bottom sheet): the time left (or the duration while idle), the duration to start with,
@@ -326,26 +280,6 @@ private fun VolumeSlider(
 // The slider's stops between its ends: 20, 30, ... 90.
 private const val VOLUME_STEPS =
     (RestTimerOptions.MAX_BEEP_VOLUME - RestTimerOptions.MIN_BEEP_VOLUME) / RestTimerOptions.BEEP_VOLUME_STEP - 1
-
-/** Why the notification permission is wanted, before the system asks (once, Android 13 and later). */
-@Composable
-internal fun RestTimerPermissionDialog(actions: RestTimerActions) {
-    AlertDialog(
-        onDismissRequest = actions.onPermissionNotNow,
-        title = { Text(stringResource(R.string.rest_timer_permission_title)) },
-        text = { Text(stringResource(R.string.rest_timer_permission_text)) },
-        confirmButton = {
-            TextButton(onClick = actions.onPermissionContinue) {
-                Text(stringResource(R.string.rest_timer_permission_continue))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = actions.onPermissionNotNow) {
-                Text(stringResource(R.string.rest_timer_permission_not_now))
-            }
-        },
-    )
-}
 
 @PreviewLightDark
 @Composable

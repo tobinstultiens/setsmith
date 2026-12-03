@@ -204,8 +204,6 @@ internal object RestTimerNotification {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(open(context))
 
-    private fun locale(context: Context) = context.resources.configuration.locales[0]
-
     /** A tap opens the app where the user left it, as the launcher does. */
     private fun open(context: Context): PendingIntent =
         PendingIntent.getActivity(
@@ -237,3 +235,5 @@ internal object RestTimerNotification {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 }
+
+private fun locale(context: Context) = context.resources.configuration.locales[0]

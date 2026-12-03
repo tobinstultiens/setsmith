@@ -1,7 +1,5 @@
 package io.github.tobinstultiens.setsmith.navigation
 
-import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
-import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
@@ -27,8 +25,10 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
@@ -37,6 +37,7 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.training.HistoryViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
+import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import io.github.tobinstultiens.setsmith.feature.tools.OneRepMaxCalculatorRoute
 import io.github.tobinstultiens.setsmith.feature.tools.OneRepMaxCalculatorViewModel
 import io.github.tobinstultiens.setsmith.feature.tools.SetCalculatorRoute
@@ -46,7 +47,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * The main flows of the calculators (TLS-02) across screens: log a set on the Track tab, open a calculator from the
@@ -90,7 +90,14 @@ class CalculatorsFlowTest {
                                         settings = settings,
                                         history = FakeExerciseHistoryRepository(workouts),
                                         exercises = exercises,
-                                        copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())),
+                                        copySets =
+                                            CopySetsUseCase(
+                                                SaveSetUseCase(
+                                                    workouts,
+                                                    workouts.rebuildRecords(),
+                                                    FakeSetAutomation(),
+                                                ),
+                                            ),
                                     )
                                 }
                             },

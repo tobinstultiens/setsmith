@@ -16,6 +16,10 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.MutableClock
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ControlRestTimerUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.FinishRestTimerUseCase
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,6 +53,9 @@ class RestTimerServiceTest {
     private val settings =
         FakeSettingsRepository(initialRestTimerOptions = RestTimerOptions(vibrate = false, beep = false))
 
+    /** Until completed, the service cannot read the stored timer yet: what it does before that is what it does first. */
+    private var storeReady = CompletableDeferred(Unit)
+
     /** The service with the test's fakes instead of Hilt's. */
     class TestRestTimerService : RestTimerService() {
         override fun dependencies(): RestTimerDependencies = checkNotNull(deps)
@@ -58,7 +65,14 @@ class RestTimerServiceTest {
     fun setUp() {
         deps =
             object : RestTimerDependencies {
-                override fun restTimerState(): RestTimerStateRepository = timer
+                override fun restTimerState(): RestTimerStateRepository =
+                    object : RestTimerStateRepository by timer {
+                        override val state: Flow<RestTimerState> =
+                            flow {
+                                storeReady.await()
+                                emitAll(timer.state)
+                            }
+                    }
 
                 override fun controlRestTimer() = ControlRestTimerUseCase(timer, clock)
 
@@ -93,11 +107,14 @@ class RestTimerServiceTest {
 
     @Test
     fun `a null intent goes to the foreground first and then stops, as the timer is idle`() {
+        storeReady = CompletableDeferred()
         val controller = controller(null)
         controller.startCommand(0, 1)
 
         assertNotNull("in the foreground before anything else", shadowOf(controller.get()).lastForegroundNotification)
         assertEquals(RestTimerNotification.NOTIFICATION_ID, shadowOf(controller.get()).lastForegroundNotificationId)
+        assertFalse(shadowOf(controller.get()).isStoppedBySelf)
+        storeReady.complete(Unit)
         idle()
         assertTrue(shadowOf(controller.get()).isStoppedBySelf)
         assertTrue(shadowOf(controller.get()).isForegroundStopped)
@@ -106,9 +123,11 @@ class RestTimerServiceTest {
     @Test
     fun `an empty intent and an action on an idle timer do the same`() {
         for (intent in listOf(Intent(), Intent(RestTimerNotification.ACTION_PAUSE))) {
+            storeReady = CompletableDeferred()
             val controller = controller(intent)
             controller.startCommand(0, 1)
             assertNotNull(shadowOf(controller.get()).lastForegroundNotification)
+            storeReady.complete(Unit)
             idle()
             assertTrue(shadowOf(controller.get()).isStoppedBySelf)
             controller.destroy()

@@ -30,7 +30,8 @@ class RestTimerSyncTest {
     @Test
     fun `a running or paused timer starts the service with its state`() =
         runBlocking {
-            val states = listOf(RestTimerState.Running(clock.instant().plusSeconds(90), 90), RestTimerState.Paused(5_000, 90))
+            val states =
+                listOf(RestTimerState.Running(clock.instant().plusSeconds(90), 90), RestTimerState.Paused(5_000, 90))
             for (state in states) {
                 val timer = FakeRestTimerStateRepository(state)
                 sync(timer).show(state)

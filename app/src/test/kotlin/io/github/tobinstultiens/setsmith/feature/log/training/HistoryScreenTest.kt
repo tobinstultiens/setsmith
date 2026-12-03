@@ -16,6 +16,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -67,6 +68,7 @@ class HistoryScreenTest {
                 updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                 reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
+                supersets = FakeSupersetRepository(workouts),
             )
         composeRule.setContent {
             SetsmithTheme {
@@ -246,6 +248,7 @@ class HistoryScreenTest {
                             updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                             deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                             reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
+                            supersets = FakeSupersetRepository(workouts),
                         )
                     }
                 TrainingRoute(

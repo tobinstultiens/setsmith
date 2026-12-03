@@ -21,7 +21,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
@@ -30,12 +32,17 @@ import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.ProgressCount
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
+import io.github.tobinstultiens.setsmith.shared.SupersetHeader
+import io.github.tobinstultiens.setsmith.shared.supersetBar
+import io.github.tobinstultiens.setsmith.shared.supersetBarTag
+import io.github.tobinstultiens.setsmith.shared.supersetMembership
 import io.github.tobinstultiens.setsmith.shared.UnitLabels
 import java.util.Locale
 
 /**
  * The day's exercises with their sets on the home screen, in the day's order. A tap opens an exercise, or in
- * selection mode (LOG-07) selects or deselects it; a long press selects it.
+ * selection mode (LOG-07) selects or deselects it; a long press selects it. The exercises of a superset (LOG-11) have a
+ * bar in its colour beside them and its name above the first one; a tap on the name opens [onSupersetClick].
  */
 @Composable
 internal fun WorkoutList(
@@ -43,6 +50,7 @@ internal fun WorkoutList(
     locale: Locale,
     onExerciseClick: (Long) -> Unit,
     selection: HomeSelectionActions,
+    onSupersetClick: (supersetId: Long) -> Unit = {},
 ) {
     val labels =
         UnitLabels(
@@ -64,6 +72,12 @@ internal fun WorkoutList(
             // In selection mode a tap selects or deselects the exercise; otherwise it opens it.
             val onClick = { if (state.isSelecting) selection.onToggle(id) else onExerciseClick(id) }
             val onLongClick = { selection.onLongClick(id) }
+            val superset = exercise.superset
+            if (superset != null && superset.exerciseIds.firstOrNull() == id) {
+                item(key = "superset-${superset.id}") {
+                    SupersetHeader(superset, onClick = { onSupersetClick(superset.id) })
+                }
+            }
             item(key = "exercise-$id") {
                 ExerciseHeader(
                     exercise,
@@ -75,6 +89,7 @@ internal fun WorkoutList(
             }
             items(exercise.sets, key = { "set-$id-${it.set.id}" }) { numbered ->
                 SetRow(
+                    modifier = Modifier.supersetBar(superset?.color),
                     number = numbered.number,
                     summary = formatters.getValue(exercise.weightUnits).format(numbered.set, exercise.type),
                     onClick = onClick,
@@ -97,17 +112,24 @@ private fun ExerciseHeader(
     longClickLabel: String,
 ) {
     val colors = MaterialTheme.colorScheme
+    // The superset is said as well as shown: colour is never the only sign.
+    val membership = supersetMembership(exercise.superset)
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .background(if (exercise.isSelected) colors.primaryContainer else Color.Transparent)
+                .supersetBar(exercise.superset?.color)
+                .let { if (exercise.superset != null) it.testTag(supersetBarTag(exercise.exerciseId)) else it }
                 .combinedClickable(
                     role = Role.Button,
                     onClick = onClick,
                     onLongClick = onLongClick,
                     onLongClickLabel = longClickLabel,
-                ).semantics { selected = exercise.isSelected },
+                ).semantics {
+                    selected = exercise.isSelected
+                    if (membership != null) stateDescription = membership
+                },
     ) {
         Box {
             SectionHeader(title = exercise.name)

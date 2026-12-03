@@ -157,6 +157,7 @@ fun TrainingScreen(
             },
             onExercisesReorder = reordering.onExercisesReorder,
             onExerciseMove = reordering.onExerciseMove,
+            onSupersetMove = reordering.onSupersetMove,
         )
     }
     state.nextExerciseQuestion?.let { question ->
@@ -236,7 +237,7 @@ private fun TrainingContent(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val weightAndReps = state.exerciseType == ExerciseType.WEIGHT_AND_REPS
-    RecordNotice(state.recordNotice, snackbarHostState, onRecordNoticeShown)
+    RecordNotice(state.recordNotice, state.recordNoticeExerciseName, snackbarHostState, onRecordNoticeShown)
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -427,6 +428,7 @@ data class TrainingReorderActions(
     val onSetMove: (setId: Long, by: Int) -> Unit = { _, _ -> },
     val onExercisesReorder: (exerciseIds: List<Long>) -> Unit = {},
     val onExerciseMove: (exerciseId: Long, by: Int) -> Unit = { _, _ -> },
+    val onSupersetMove: (memberId: Long, by: Int) -> Unit = { _, _ -> },
 )
 
 @Composable

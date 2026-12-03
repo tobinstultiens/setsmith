@@ -7,6 +7,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
+import io.github.tobinstultiens.setsmith.shared.SupersetLabel
 
 /**
  * What the training screen shows for one exercise on one day. Only the fields of [exerciseType] are shown; the
@@ -38,6 +39,10 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
  * @property canOpenExerciseLink whether [exerciseLink] may be opened (`ExerciseLink.canOpen`): false for an empty one
  *   and for one the link rule refuses, such as a `file:` address from a restored backup, which is shown as text only.
  * @property notesPanel the notes panel while it is open, or null; it only opens from the notes action.
+ * @property jump the member of the superset to show next after a new set was saved (LOG-11), or null; the screen calls
+ *   `onJumpDone` and switches to it, replacing this screen.
+ * @property recordNoticeExerciseName the exercise the waiting [recordNotice] is about when it is not this one (the
+ *   record was set just before a superset jump brought the user here), else null.
  */
 data class TrainingUiState(
     val isLoading: Boolean = true,
@@ -66,6 +71,8 @@ data class TrainingUiState(
     val exerciseLink: String = "",
     val canOpenExerciseLink: Boolean = false,
     val notesPanel: NotesPanelUi? = null,
+    val jump: SupersetJumpUi? = null,
+    val recordNoticeExerciseName: String? = null,
 ) {
     val isEditing: Boolean get() = selectedSetId != null
 
@@ -86,6 +93,7 @@ data class SetCommentDialogUi(
 /**
  * One entry of the exercise list: an exercise of the day with its [progress], and whether it is the one shown.
  * [canMove] is false for the shown exercise before its first set, which is listed last and not part of the order.
+ * [superset] is the superset it is in (LOG-11), or null.
  */
 data class DayExerciseUi(
     val exerciseId: Long,
@@ -93,6 +101,16 @@ data class DayExerciseUi(
     val progress: CompletionProgress,
     val isCurrent: Boolean,
     val canMove: Boolean = true,
+    val superset: SupersetLabel? = null,
+)
+
+/**
+ * "Jump between exercises" (LOG-11): show [exerciseId] next. [carriesRecordNotice] is whether the set just saved was a
+ * new record whose notice is to be shown there.
+ */
+data class SupersetJumpUi(
+    val exerciseId: Long,
+    val carriesRecordNotice: Boolean,
 )
 
 /** The question "go to the next exercise?": [exerciseId] is the exercise that would be opened. */

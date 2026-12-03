@@ -41,6 +41,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesIn
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveCategoryUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SetCategoryOrderUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
+import io.github.tobinstultiens.setsmith.shared.paletteColorNames
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn

@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
@@ -21,7 +22,8 @@ import io.github.tobinstultiens.setsmith.navigation.TrainingKey
  * Entry point of the training feature: obtains the ViewModel for [key] and connects it to the screen.
  * [onNavigate] opens another key (a set of another day, from the history). [historyViewModel] is only called when
  * the History tab is shown.
- * Another exercise of the same day (from the exercise list or the "next exercise" question) is opened through [onNavigate].
+ * Another exercise of the same day (from the exercise list, the "next exercise" question or a superset jump) is opened
+ * through [onNavigate] too; the navigation replaces this screen with it rather than stacking it.
  */
 @Composable
 fun TrainingRoute(
@@ -40,6 +42,21 @@ fun TrainingRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // "Jump between exercises" (LOG-11): after a new set of a superset member the next member is shown, once per
+    // save; [onNavigate] replaces this screen with it (see SetsmithNavDisplay), so Back still leaves in one step.
+    val jump = state.jump
+    LaunchedEffect(jump) {
+        if (jump != null) {
+            viewModel.onJumpDone()
+            onNavigate(
+                TrainingKey(
+                    exerciseId = jump.exerciseId,
+                    date = key.date,
+                    recordNoticeExerciseId = key.exerciseId.takeIf { jump.carriesRecordNotice },
+                ),
+            )
+        }
+    }
     TrainingScreen(
         state = state,
         onBackClick = onBack,
@@ -88,6 +105,7 @@ fun TrainingRoute(
                 onSetMove = viewModel::onSetMove,
                 onExercisesReorder = viewModel::onExercisesReorder,
                 onExerciseMove = viewModel::onExerciseMove,
+                onSupersetMove = viewModel::onSupersetMove,
             ),
         notes = notesActions(viewModel, onOpenLink = { link -> openLink(context, link) }),
     )

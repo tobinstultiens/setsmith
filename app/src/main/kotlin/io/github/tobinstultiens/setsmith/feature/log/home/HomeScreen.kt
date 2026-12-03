@@ -96,10 +96,12 @@ fun HomeScreen(
     onCommentDismiss: () -> Unit = {},
     selection: HomeSelectionActions = HomeSelectionActions(),
     transfer: HomeTransferActions = HomeTransferActions(),
+    supersets: HomeSupersetActions = HomeSupersetActions(),
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val dateText = dayTitle(state, locale)
     val snackbar = rememberTransferMessages(state.transfer.message, transfer.onMessageShown)
+    SupersetMessages(snackbar, state.supersets.message, supersets.onMessageShown)
     // Back leaves selection mode before it leaves the screen.
     BackHandler(enabled = state.isSelecting, onBack = selection.onClose)
     Scaffold(
@@ -121,6 +123,7 @@ fun HomeScreen(
                     onThemeClick = onThemeClick,
                     onCommentWorkoutClick = onCommentWorkoutClick,
                     transfer = transfer,
+                    onCopySupersetClick = supersets.onCopyClick,
                 )
             }
         },
@@ -136,7 +139,7 @@ fun HomeScreen(
         ) {
             state.workoutComment?.let { WorkoutCommentRow(text = it, onClick = onCommentWorkoutClick) }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                DayBody(state, locale, onAddExerciseClick, onExerciseClick, selection, transfer)
+                DayBody(state, locale, onAddExerciseClick, onExerciseClick, selection, transfer, supersets.onEdit)
             }
         }
     }
@@ -154,6 +157,7 @@ fun HomeScreen(
         selected.deletion?.let { DeleteExercisesDialog(it, selection) }
     }
     TransferDialogs(state.transfer, transfer)
+    SupersetDialogs(state.supersets, supersets)
 }
 
 /** The day's workout, or the empty state, which offers "Copy previous workout" when there is one to copy. */
@@ -165,6 +169,7 @@ private fun DayBody(
     onExerciseClick: (exerciseId: Long) -> Unit,
     selection: HomeSelectionActions,
     transfer: HomeTransferActions,
+    onSupersetClick: (Long) -> Unit,
 ) {
     if (state.isLoading) return
 
@@ -177,7 +182,7 @@ private fun DayBody(
         }
 
         else -> {
-            WorkoutList(state, locale, onExerciseClick, selection)
+            WorkoutList(state, locale, onExerciseClick, selection, onSupersetClick)
         }
     }
 }
@@ -185,7 +190,9 @@ private fun DayBody(
 /**
  * What selection mode on the home screen does (LOG-07). [onLongClick] starts it with an exercise (or adds one),
  * [onToggle] selects or deselects one with a tap, [onClose] leaves it. The action bar offers Reorder, Replace (with
- * exactly one exercise selected; [onReplaceClick] gets it) and Delete; it has room for Superset (LOG-11) later.
+ * exactly one exercise selected; [onReplaceClick] gets it), Delete and Superset (LOG-11, [onSupersetClick]: create a
+ * superset or add to one, as `HomeSelectionUi.supersetAction` says). [onSupersetMove] moves a whole superset in the
+ * reorder list (TalkBack).
  */
 data class HomeSelectionActions(
     val onLongClick: (exerciseId: Long) -> Unit = {},
@@ -199,6 +206,8 @@ data class HomeSelectionActions(
     val onDeleteClick: () -> Unit = {},
     val onDeleteConfirm: () -> Unit = {},
     val onDeleteDismiss: () -> Unit = {},
+    val onSupersetClick: () -> Unit = {},
+    val onSupersetMove: (memberId: Long, by: Int) -> Unit = { _, _ -> },
 )
 
 /** The usual top bar: the app's actions and below them the day with its arrows. */
@@ -216,6 +225,7 @@ private fun DayTopBar(
     onThemeClick: () -> Unit,
     onCommentWorkoutClick: () -> Unit,
     transfer: HomeTransferActions,
+    onCopySupersetClick: () -> Unit,
 ) {
     Column {
         TopAppBar(
@@ -233,6 +243,7 @@ private fun DayTopBar(
                     onThemeClick = onThemeClick,
                     onCommentWorkoutClick = onCommentWorkoutClick,
                     transfer = transfer,
+                    onCopySupersetClick = onCopySupersetClick,
                 )
             },
         )
@@ -353,6 +364,7 @@ private fun OverflowMenu(
     onThemeClick: () -> Unit,
     onCommentWorkoutClick: () -> Unit,
     transfer: HomeTransferActions,
+    onCopySupersetClick: () -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
 
@@ -376,6 +388,8 @@ private fun OverflowMenu(
             // Copy, move and share (LOG-08): move and share need sets on this day, copy previous an earlier workout.
             Item(R.string.menu_copy_workout, transfer.onCopyWorkoutClick)
             if (state.transfer.hasPrevious) Item(R.string.menu_copy_previous_workout, transfer.onCopyPreviousClick)
+            // Supersets of earlier workouts (LOG-11); the list says when there are none.
+            Item(R.string.home_menu_copy_superset, onCopySupersetClick)
             if (state.hasSets) {
                 Item(R.string.menu_move_workout, transfer.onMoveWorkoutClick)
                 Item(R.string.menu_share_workout, transfer.onShareWorkoutClick)

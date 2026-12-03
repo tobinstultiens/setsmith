@@ -30,6 +30,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -138,6 +139,7 @@ class WorkoutOrderFlowTest {
                                 updateSet = UpdateSetUseCase(workouts, rebuild),
                                 deleteSet = DeleteSetUseCase(workouts, rebuild),
                                 reorderSets = ReorderSetsUseCase(workouts, rebuild),
+                                supersets = FakeSupersetRepository(workouts),
                             )
                         }
                     },
@@ -187,8 +189,11 @@ class WorkoutOrderFlowTest {
         date: LocalDate = day,
     ) = runBlocking { workouts.observeSetsOn(date, exercise.id).first().map { it.id } }
 
-    private fun dayOrder(date: LocalDate = day) =
-        runBlocking { WorkoutOrder.exerciseIds(workouts.observeSetsOn(date).first()) }
+    private fun dayOrder(date: LocalDate = day): List<Long> {
+        // A move reads the day's supersets before it writes; let it finish.
+        composeRule.waitForIdle()
+        return runBlocking { WorkoutOrder.exerciseIds(workouts.observeSetsOn(date).first()) }
+    }
 
     /** The exercise names on the home screen, top to bottom. */
     private fun homeOrder(vararg names: String): List<String> =
@@ -257,7 +262,7 @@ class WorkoutOrderFlowTest {
         composeRule.onNodeWithContentDescription("1, 100 kg × 5", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Reorder").assertDoesNotExist() // One set: nothing to reorder.
 
-        composeRule.onNodeWithContentDescription("Back").performClick()
+        // The switch replaced the bench press's screen (LOG-11), so one Back leaves training.
         composeRule.onNodeWithContentDescription("Back").performClick()
         assertEquals(
             listOf("Incline Press", "Squat", "Bench Press"),

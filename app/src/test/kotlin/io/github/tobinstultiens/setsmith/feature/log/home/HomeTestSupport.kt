@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.feature.log.home
 
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTransferRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
@@ -9,6 +10,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsReposi
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.BuildWorkoutShareUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyPreviousWorkoutUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySupersetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteExercisesFromWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.MoveWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReplaceExerciseInWorkoutUseCase
@@ -30,7 +32,7 @@ internal fun deleteExercisesIn(workouts: FakeWorkoutRepository = FakeWorkoutRepo
 /**
  * The home screen's copy, move and share (LOG-08) on [workouts]: copies and moves go through [transfers], a fake
  * transfer repository on the same fake (marks rebuilt by exercise type from [exercises]); shares read [exercises] and
- * [settings]. Tests of other screens that only need a home screen leave them all out.
+ * [settings]; supersets (LOG-11) live in [supersets] on the same fake. Tests of other screens that only need a home screen leave them all out.
  */
 internal fun workoutTransfersIn(
     workouts: FakeWorkoutRepository = FakeWorkoutRepository(),
@@ -38,9 +40,12 @@ internal fun workoutTransfersIn(
     settings: SettingsRepository = FakeSettingsRepository(),
     transfers: FakeWorkoutTransferRepository =
         FakeWorkoutTransferRepository(workouts) { id -> runBlocking { exercises.getExercise(id)?.type } },
+    supersets: FakeSupersetRepository =
+        FakeSupersetRepository(workouts) { id -> runBlocking { exercises.getExercise(id)?.type } },
 ) = HomeWorkoutTransfers(
     repository = transfers,
     copyPrevious = CopyPreviousWorkoutUseCase(transfers),
-    move = MoveWorkoutUseCase(workouts, transfers),
+    move = MoveWorkoutUseCase(workouts, transfers, supersets),
     share = BuildWorkoutShareUseCase(workouts, exercises, settings),
+    supersets = HomeSupersetTools(supersets, CopySupersetUseCase(supersets)),
 )

@@ -17,7 +17,8 @@ import io.github.tobinstultiens.setsmith.shared.WorkoutExerciseOrderList
  * The navigation panel (a bottom sheet): the day's exercises in workout order, the current one marked, each with its
  * completed and total sets while "Mark sets complete" is on. Tapping one calls [onExerciseClick]; dragging one by its
  * handle (or TalkBack's "Move up" and "Move down") changes the day's order (LOG-07), which the home screen, the
- * calendar and the export follow.
+ * calendar and the export follow. A superset (LOG-11) is one block with its name and bar; it moves as a whole, and its
+ * members only within it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,6 +28,7 @@ internal fun DayExercisesSheet(
     onExerciseClick: (exerciseId: Long) -> Unit,
     onExercisesReorder: (exerciseIds: List<Long>) -> Unit = {},
     onExerciseMove: (exerciseId: Long, by: Int) -> Unit = { _, _ -> },
+    onSupersetMove: (memberId: Long, by: Int) -> Unit = { _, _ -> },
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         SectionHeader(stringResource(R.string.training_exercises_title))
@@ -39,10 +41,12 @@ internal fun DayExercisesSheet(
                         progress = it.progress.takeIf { state.markSetsComplete },
                         isCurrent = it.isCurrent,
                         canMove = it.canMove,
+                        superset = it.superset,
                     )
                 },
             onReorder = onExercisesReorder,
             onMove = onExerciseMove,
+            onMoveSuperset = onSupersetMove,
             onClick = onExerciseClick,
         )
     }

@@ -25,9 +25,11 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
@@ -99,8 +101,9 @@ class CompleteSetsFlowTest {
                                 workouts = workouts,
                                 exercises = exercises,
                                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                                saveSet = SaveSetUseCase(workouts),
-                                updateSet = UpdateSetUseCase(workouts),
+                                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                                updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
+                                deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                             )
                         }
                     },
@@ -108,7 +111,13 @@ class CompleteSetsFlowTest {
                         SettingsRoute(
                             onNavigate = onNavigate,
                             onBack = onBack,
-                            viewModel = remember { SettingsViewModel(settings) },
+                            viewModel =
+                                remember {
+                                    SettingsViewModel(
+                                        settings,
+                                        FakeWorkoutRepository().rebuildRecords(),
+                                    )
+                                },
                         )
                     },
                 )
@@ -266,8 +275,9 @@ class CompleteSetsFlowTest {
                             workouts = workouts,
                             exercises = exercises,
                             getInitialValues = GetInitialSetValuesUseCase(workouts),
-                            saveSet = SaveSetUseCase(workouts),
-                            updateSet = UpdateSetUseCase(workouts),
+                            saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                            updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
+                            deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                         )
                     }
                 TrainingRoute(

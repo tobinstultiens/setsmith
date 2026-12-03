@@ -6,6 +6,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation3.runtime.NavKey
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
@@ -25,7 +27,8 @@ class SettingsScreenTest {
     val composeRule = createComposeRule()
 
     private val settings = FakeSettingsRepository()
-    private val viewModel = SettingsViewModel(settings)
+    private val workouts = FakeWorkoutRepository()
+    private val viewModel = SettingsViewModel(settings, workouts.rebuildRecords())
 
     @Test
     fun `the week start is chosen from the row and stored`() {

@@ -120,6 +120,48 @@ object SetsmithIcons {
             close()
         }
 
+    /** A trophy cup with two handles: a personal record. */
+    val Trophy: ImageVector =
+        icon("Trophy") {
+            // The bowl.
+            moveTo(7f, 4f)
+            horizontalLineTo(17f)
+            verticalLineTo(9f)
+            curveTo(17f, 11.76f, 14.76f, 14f, 12f, 14f)
+            curveTo(9.24f, 14f, 7f, 11.76f, 7f, 9f)
+            close()
+            // The left handle, a ring open to the bowl, and the right one mirrored.
+            moveTo(7f, 6f)
+            horizontalLineTo(4f)
+            verticalLineTo(9f)
+            curveTo(4f, 10.5f, 5.2f, 11.5f, 7.2f, 11.8f)
+            verticalLineTo(10.2f)
+            curveTo(6.2f, 10f, 5.5f, 9.6f, 5.5f, 9f)
+            verticalLineTo(7.5f)
+            horizontalLineTo(7f)
+            close()
+            moveTo(17f, 6f)
+            horizontalLineTo(20f)
+            verticalLineTo(9f)
+            curveTo(20f, 10.5f, 18.8f, 11.5f, 16.8f, 11.8f)
+            verticalLineTo(10.2f)
+            curveTo(17.8f, 10f, 18.5f, 9.6f, 18.5f, 9f)
+            verticalLineTo(7.5f)
+            horizontalLineTo(17f)
+            close()
+            // The stem and the base.
+            moveTo(11f, 14f)
+            horizontalLineTo(13f)
+            verticalLineTo(17f)
+            horizontalLineTo(11f)
+            close()
+            moveTo(8f, 18f)
+            horizontalLineTo(16f)
+            verticalLineTo(20f)
+            horizontalLineTo(8f)
+            close()
+        }
+
     /** Chevron pointing left, for "previous". */
     val ChevronLeft: ImageVector =
         icon("ChevronLeft") {

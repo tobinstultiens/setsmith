@@ -33,7 +33,7 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
  * One logged set in a flat list: its number, the summary text ("82.5 kg x 8"), an optional comment and a
- * mark when it is a personal record. The caller formats [summary]; the row only lays it out.
+ * trophy when it is a personal record. The caller formats [summary]; the row only lays it out.
  * The row is one tap target, at least 48 dp high, and is read out as a single item.
  *
  * With [onCommentClick] the row also has a comment icon at its end, a second 48 dp tap target that does not
@@ -96,10 +96,10 @@ fun SetRow(
                 )
                 SummaryAndComment(summary = summary, comment = comment, modifier = Modifier.weight(1f))
                 if (isPersonalRecord) {
-                    Text(
-                        text = stringResource(R.string.set_row_record_short),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                    Icon(
+                        imageVector = SetsmithIcons.Trophy,
+                        contentDescription = recordDescription,
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
             }

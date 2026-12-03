@@ -7,6 +7,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -19,8 +20,8 @@ class SetUseCasesTest {
     private val today = LocalDate.of(2026, 12, 2)
     private val bench = Exercise(id = 1, name = "Bench Press", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)
     private val workouts = FakeWorkoutRepository()
-    private val save = SaveSetUseCase(workouts)
-    private val update = UpdateSetUseCase(workouts)
+    private val save = SaveSetUseCase(workouts, workouts.rebuildRecords())
+    private val update = UpdateSetUseCase(workouts, workouts.rebuildRecords())
     private val initialValues = GetInitialSetValuesUseCase(workouts)
 
     private suspend fun setsToday() = workouts.observeSetsOn(today, bench.id).first()
@@ -60,7 +61,7 @@ class SetUseCasesTest {
 
             update(bench, first.id, SetValues(82.5, 6))
 
-            assertEquals(first.copy(weightKg = 82.5, reps = 6), workouts.getSet(first.id))
+            assertEquals(first.copy(weightKg = 82.5, reps = 6, isPersonalRecord = true), workouts.getSet(first.id))
         }
 
     @Test

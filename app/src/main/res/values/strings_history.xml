@@ -34,4 +34,6 @@
     <string name="history_speed_mph">%1$s mph</string>
     <string name="history_pace_km">%1$s min/km</string>
     <string name="history_pace_mi">%1$s min/mi</string>
+  <string name="history_totals_best_one_rep_max">Best estimated 1RM: %1$s</string>
+  <string name="history_detail_one_rep_max">Estimated 1RM: %1$s</string>
 </resources>

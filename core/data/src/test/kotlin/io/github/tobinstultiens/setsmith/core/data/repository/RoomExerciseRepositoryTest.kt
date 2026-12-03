@@ -227,7 +227,8 @@ class RoomExerciseRepositoryTest {
             assertEquals(to, exercises.getExercise(bench.id)?.type)
             val left = exercises.getLoggedSets(bench.id)
             assertEquals(listOf(heavy.id, bodyweight.id), left.map { it.id })
-            assertEquals(listOf(heavy.copy(weightKg = 0.0), bodyweight), left)
+            // The marks are rebuilt under the new type and checked in RoomPersonalRecordMarksTest.
+            assertEquals(listOf(heavy.copy(weightKg = 0.0), bodyweight), left.map { it.copy(isPersonalRecord = false) })
             assertNull(workouts.getSet(loadedOnly.id))
             assertEquals(WorkoutComment(otherDay, "short session"), workouts.observeWorkoutComment(otherDay).first())
             assertTrue(workouts.observeSetsOn(otherDay).first().isEmpty())
@@ -257,7 +258,10 @@ class RoomExerciseRepositoryTest {
 
             exercises.updateExercise(ExerciseUpdate(sled.copy(type = to), sled, typeChange = impact))
 
-            assertEquals(set.copy(distanceMetres = 0.0, distanceUnit = DistanceUnit.METRES), workouts.getSet(set.id))
+            assertEquals(
+                set.copy(distanceMetres = 0.0, distanceUnit = DistanceUnit.METRES, isPersonalRecord = true),
+                workouts.getSet(set.id),
+            )
         }
 
     @Test
@@ -337,7 +341,11 @@ class RoomExerciseRepositoryTest {
             assertEquals(ExerciseUpdateResult.Updated, result)
             val after = exercises.getLoggedSets(bench.id)
             // Only the weight changed, and it shows the same number in pounds as before in kilograms.
-            assertEquals(sets.map { it.copy(weightKg = 0.0) }, after.map { it.copy(weightKg = 0.0) })
+            // The personal record marks are rebuilt by the change and checked in RoomPersonalRecordMarksTest.
+            assertEquals(
+                sets.map { it.copy(weightKg = 0.0, isPersonalRecord = false) },
+                after.map { it.copy(weightKg = 0.0, isPersonalRecord = false) },
+            )
             assertEquals(
                 listOf(100.0, 0.0, 82.55),
                 after.map { UnitConverter.toDisplayWeight(it.weightKg, UnitSystem.IMPERIAL) },

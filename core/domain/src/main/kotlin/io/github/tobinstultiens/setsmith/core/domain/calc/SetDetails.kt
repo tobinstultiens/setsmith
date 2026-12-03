@@ -23,11 +23,13 @@ data class SpeedAndPace(
 )
 
 /**
- * What the history shows when a set is opened. Both values are null when they do not apply to the exercise type;
- * [speedAndPace] is also null when the distance or the time is zero.
+ * What the history shows when a set is opened. The values are null when they do not apply to the exercise type;
+ * [speedAndPace] is also null when the distance or the time is zero, and [oneRepMaxKg] (the estimated 1RM, see
+ * [OneRepMax]) when the weight or the reps are zero.
  */
 data class SetDetails(
     val volumeKg: Double? = null,
+    val oneRepMaxKg: Double? = null,
     val speedAndPace: SpeedAndPace? = null,
 ) {
     companion object {
@@ -42,7 +44,10 @@ data class SetDetails(
         ): SetDetails =
             when (type) {
                 ExerciseType.WEIGHT_AND_REPS -> {
-                    SetDetails(volumeKg = (set.weightKg * set.reps).roundedTo(UnitConverter.STORED_DECIMALS))
+                    SetDetails(
+                        volumeKg = (set.weightKg * set.reps).roundedTo(UnitConverter.STORED_DECIMALS),
+                        oneRepMaxKg = OneRepMax.estimate(set.weightKg, set.reps),
+                    )
                 }
 
                 ExerciseType.DISTANCE_AND_TIME -> {

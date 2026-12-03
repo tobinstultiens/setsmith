@@ -6,7 +6,7 @@ How the app looks. The feel is simple, flat and dense, like a paper training log
 
 - **Flat lists.** Rows sit on the background, separated by a thin divider (`outlineVariant`). No cards, no shadows, no elevation, no tonal surfaces that change colour with elevation.
 - **One accent colour.** Teal marks what is interactive or important (section headers, the active field underline, personal records, selected rows). Everything else is neutral. The only other colours are the exercise category colours (chosen by the user) and the error colour.
-- **No decorative imagery.** No illustrations, photos, gradients or background patterns. Icons only where a word would not fit, and only the few in `SetsmithIcons` (add, remove, more, calendar, chevrons, back, and the drag handle of rows that can be reordered).
+- **No decorative imagery.** No illustrations, photos, gradients or background patterns. Icons only where a word would not fit, and only the few in `SetsmithIcons` (add, remove, more, calendar, chevrons, back, the trophy of a personal record, and the drag handle of rows that can be reordered).
 - **No animation beyond platform defaults.** Do not add custom transitions or animated values. Navigation, menus and dialogs animate the way Material 3 and Navigation 3 do by default.
 - **Fixed colours.** No dynamic (wallpaper) colours: the app looks the same on every device.
 - **Dense, but touchable.** Rows are compact; everything that can be tapped is at least 48 dp in both directions.
@@ -32,7 +32,7 @@ How the app looks. The feel is simple, flat and dense, like a paper training log
 
 Contrast ratios (WCAG, text needs 4.5:1): accent on background 6.6 (light) and 7.5 (dark); text 16.6 and 14.6; secondary text 8.1 and 9.7; accent on selected row 5.3 and 4.9; `onPrimary` on accent 6.6 and 7.0.
 
-Colour is never the only carrier of meaning: a category colour is shown next to the category name, a record carries the text "PR".
+Colour is never the only carrier of meaning: a category colour is shown next to the category name, a record carries the trophy icon with its content description "Personal record".
 
 ### Category colours
 

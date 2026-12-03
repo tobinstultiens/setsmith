@@ -3,14 +3,19 @@ package io.github.tobinstultiens.setsmith.core.domain.usecase
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import javax.inject.Inject
 
-/** Replaces the values of a stored set, if the new values are valid; its position, comment and other fields stay. */
+/**
+ * Replaces the values of a stored set, if the new values are valid, and rebuilds the personal record marks of the
+ * exercise; its position, comment and other fields stay.
+ */
 class UpdateSetUseCase
     @Inject
     constructor(
         private val workouts: WorkoutRepository,
+        private val rebuildRecords: RebuildPersonalRecordsUseCase,
     ) {
         suspend operator fun invoke(
             exercise: Exercise,
@@ -28,7 +33,17 @@ class UpdateSetUseCase
                     durationSeconds = stored.durationSeconds,
                 )
             val error = SetValidation.validate(exercise.type, updated)
-            if (error == null) workouts.updateSet(updated)
-            return if (error == null) SaveSetResult.Saved(updated) else SaveSetResult.Invalid(error)
+            return if (error != null) SaveSetResult.Invalid(error) else save(exercise, existing, updated)
+        }
+
+        private suspend fun save(
+            exercise: Exercise,
+            existing: WorkoutSet,
+            updated: WorkoutSet,
+        ): SaveSetResult {
+            workouts.updateSet(updated)
+            rebuildRecords(exercise.id)
+            val marked = workouts.getSet(updated.id) ?: updated
+            return SaveSetResult.Saved(marked, isNewRecord = marked.isPersonalRecord && !existing.isPersonalRecord)
         }
     }

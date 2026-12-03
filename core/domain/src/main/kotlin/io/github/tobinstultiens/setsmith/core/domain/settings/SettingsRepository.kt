@@ -69,4 +69,18 @@ interface SettingsRepository {
     val autoSelectNextSet: Flow<Boolean>
 
     suspend fun setAutoSelectNextSet(enabled: Boolean)
+
+    /** Whether trophies and the "New personal record" notice are shown (PRG-02); true until stored. */
+    val trackPersonalRecords: Flow<Boolean>
+
+    suspend fun setTrackPersonalRecords(track: Boolean)
+
+    /**
+     * The most reps a set may have to count towards the best estimated one-rep max, 1 to 15; 15 until stored.
+     * A stored value outside the range is clamped into it.
+     */
+    val recordRepCap: Flow<Int>
+
+    /** Stores the rep cap; it must be from 1 to 15. */
+    suspend fun setRecordRepCap(cap: Int)
 }

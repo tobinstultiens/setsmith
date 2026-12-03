@@ -31,6 +31,9 @@ fun TotalsPanel(
 ) {
     Panel(modifier) {
         totals.volumeKg?.let { Line(stringResource(R.string.history_totals_volume, formatter.weight(it))) }
+        totals.bestOneRepMaxKg?.let {
+            Line(stringResource(R.string.history_totals_best_one_rep_max, formatter.weight(it)))
+        }
         totals.weightKg?.let { Line(stringResource(R.string.history_totals_weight, formatter.weight(it))) }
         totals.reps?.let { Line(stringResource(R.string.history_totals_reps, it)) }
         totals.distanceMetres?.let { metres ->
@@ -70,6 +73,9 @@ fun DetailsPanel(
         }
         if (type.hasTime) Line(stringResource(R.string.history_detail_time, formatter.duration(set.durationSeconds)))
         details.details.volumeKg?.let { Line(stringResource(R.string.history_detail_volume, formatter.weight(it))) }
+        details.details.oneRepMaxKg?.let {
+            Line(stringResource(R.string.history_detail_one_rep_max, formatter.weight(it)))
+        }
         if (type == ExerciseType.DISTANCE_AND_TIME) {
             val speedAndPace = details.details.speedAndPace
             if (speedAndPace == null) {

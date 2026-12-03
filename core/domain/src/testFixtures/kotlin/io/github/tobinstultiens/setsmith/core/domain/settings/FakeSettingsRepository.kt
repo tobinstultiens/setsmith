@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.domain.settings
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -94,5 +95,22 @@ class FakeSettingsRepository(
 
     override suspend fun setAutoSelectNextSet(enabled: Boolean) {
         autoSelect.value = enabled
+    }
+
+    private val trackRecords = MutableStateFlow(true)
+
+    override val trackPersonalRecords: Flow<Boolean> = trackRecords
+
+    override suspend fun setTrackPersonalRecords(track: Boolean) {
+        trackRecords.value = track
+    }
+
+    private val repCap = MutableStateFlow(OneRepMax.DEFAULT_REP_CAP)
+
+    override val recordRepCap: Flow<Int> = repCap
+
+    override suspend fun setRecordRepCap(cap: Int) {
+        require(cap in 1..OneRepMax.MAX_RECORD_REPS) { "cap must be from 1 to ${OneRepMax.MAX_RECORD_REPS}" }
+        repCap.value = cap
     }
 }

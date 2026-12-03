@@ -8,6 +8,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.tobinstultiens.setsmith.core.data.db.MeasurementStorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.day
+import io.github.tobinstultiens.setsmith.core.data.db.marksAreCurrent
+import io.github.tobinstultiens.setsmith.core.data.db.recordRule
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterMeasurements
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupManifest
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
@@ -75,6 +77,10 @@ class RestoreMigrationTest {
                 assertEquals("Legacy Bench", database.exerciseDao().getById(7)!!.name)
                 val sets = database.workoutSetDao().observeByDate(day).first()
                 assertEquals(listOf(80.0, 85.0), sets.map { it.weightKg })
+                // No backup of any version has marks of this app's rule; the restore rebuilt them before installing:
+                // 80 x 8 and 85 x 6 are each the heaviest at their rep count and neither is beaten at more reps.
+                assertEquals("version $version", listOf(true, true), sets.map { it.isPersonalRecord })
+                assertTrue(database.marksAreCurrent())
                 assertEquals(
                     "Old comment",
                     database
@@ -171,8 +177,37 @@ class RestoreMigrationTest {
             restored.stop()
         }
 
+    @Test
+    fun `a backup with deliberately wrong marks is corrected before the restored data is seen`() =
+        runBlocking {
+            val backup = backupAtVersion(SetsmithDatabase.VERSION, wrongMarks = true)
+            wipeAppData()
+            val app = TestApp()
+            assertTrue(app.backups.prepareRestore(backup.absolutePath) is RestorePreparation.Ready)
+            assertTrue(app.backups.commitRestore())
+            app.stop()
+
+            val restored = TestApp()
+            assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
+            val sets =
+                restored.database
+                    .workoutSetDao()
+                    .observeByDate(day)
+                    .first()
+            // 85 x 6 was marked wrong (no trophy) and 60 x 8 too (it is beaten by 80 x 8); both are put right.
+            assertEquals(listOf(80.0, 85.0, 60.0), sets.map { it.weightKg })
+            assertEquals(listOf(true, true, false), sets.map { it.isPersonalRecord })
+            // Nothing is left to rebuild when the app starts: the stamp came along in the installed file.
+            assertTrue(restored.database.marksAreCurrent())
+            assertEquals(0, restored.database.workoutSetDao().rebuildAllMarks(recordRule))
+            restored.stop()
+        }
+
     /** A backup file whose database was created from the exported schema of [version]. */
-    private suspend fun backupAtVersion(version: Int): File {
+    private suspend fun backupAtVersion(
+        version: Int,
+        wrongMarks: Boolean = false,
+    ): File {
         val databaseFile = folder.root.resolve("v$version.db")
         val helper =
             MigrationTestHelper(
@@ -190,6 +225,14 @@ class RestoreMigrationTest {
                 "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps) VALUES " +
                     "(7, '$day', 1, 80, 8), (7, '$day', 2, 85, 6)",
             )
+            if (wrongMarks) {
+                connection.execSQL(
+                    "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps, is_personal_record) " +
+                        "VALUES (7, '$day', 3, 60, 8, 1)",
+                )
+                connection.execSQL("UPDATE workout_set SET is_personal_record = 0 WHERE set_order = 2")
+                connection.execSQL("UPDATE workout_set SET is_personal_record = 0 WHERE set_order = 1")
+            }
             connection.execSQL("INSERT INTO workout_comment (date, comment) VALUES ('$day', 'Old comment')")
             // Everything into the main file, so the file alone is the whole database.
             connection.execSQL("PRAGMA wal_checkpoint(TRUNCATE)")

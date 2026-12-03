@@ -6,4 +6,18 @@
   <string name="settings_mark_sets_complete_summary">Add a checkbox to every set and show how many sets are done</string>
   <string name="settings_auto_select_next_set">Auto-select next set</string>
   <string name="settings_auto_select_next_set_summary">After ticking a set, select the next one that is not done</string>
+  <string name="settings_records_header">Personal records</string>
+  <string name="settings_track_records">Track personal records</string>
+  <string name="settings_track_records_summary">Show a trophy on record sets and tell me when I set one</string>
+  <string name="settings_rep_cap">Most reps for the estimated 1RM</string>
+  <plurals name="settings_rep_cap_value">
+    <item quantity="one">%1$d rep</item>
+    <item quantity="other">%1$d reps</item>
+  </plurals>
+  <string name="settings_rep_cap_decrease">Decrease the rep cap</string>
+  <string name="settings_rep_cap_increase">Increase the rep cap</string>
+  <string name="settings_recalculate_records">Recalculate personal records</string>
+  <string name="settings_recalculate_records_summary">Rebuild the record marks of every exercise from the logged sets</string>
+  <string name="settings_recalculating_records">Recalculating...</string>
+  <string name="settings_recalculated_records">Personal records recalculated (%1$d marks changed)</string>
 </resources>

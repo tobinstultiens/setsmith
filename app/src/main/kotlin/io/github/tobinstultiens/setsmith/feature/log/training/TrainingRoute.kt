@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import io.github.tobinstultiens.setsmith.navigation.RecordsKey
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 
 /**
@@ -49,6 +50,8 @@ fun TrainingRoute(
         onCommentSave = viewModel::onCommentSave,
         onCommentDelete = viewModel::onCommentDelete,
         onCommentDismiss = viewModel::onCommentDismiss,
+        onRecordNoticeShown = viewModel::onRecordNoticeShown,
+        onRecordsClick = { onNavigate(RecordsKey(key.exerciseId)) },
         historyTab = { showTrack ->
             HistoryRoute(
                 key = key,

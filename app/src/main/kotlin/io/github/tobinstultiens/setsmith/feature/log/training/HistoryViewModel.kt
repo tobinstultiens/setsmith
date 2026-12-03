@@ -68,14 +68,26 @@ class HistoryViewModel
         private val detailsSetId = savedState.getStateFlow<Long?>(KEY_DETAILS_SET, null)
 
         private val unitSystem = settings.unitSystem.stateIn(viewModelScope, SharingStarted.Eagerly, UnitSystem.Default)
+        private val showRecords =
+            settings.trackPersonalRecords.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+        // True from the tap that starts a copy until it has finished: a second tap in between does nothing.
+        private var isCopying = false
 
         val uiState: StateFlow<HistoryUiState> =
             combine(
                 combine(pages, exercises.observeExercises(), unitSystem, ::Triple),
                 combine(isSelecting, selectedIds, totalsDate, detailsSetId, ::Open),
-                exit,
-            ) { (loaded, allExercises, appSystem), open, pendingExit ->
-                stateFor(loaded, allExercises.firstOrNull { it.id == exerciseId }, appSystem, open, pendingExit)
+                combine(exit, showRecords, ::Pair),
+            ) { (loaded, allExercises, appSystem), open, (pendingExit, records) ->
+                stateFor(
+                    loaded,
+                    allExercises.firstOrNull { it.id == exerciseId },
+                    appSystem,
+                    open,
+                    pendingExit,
+                    records,
+                )
             }.stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -88,6 +100,7 @@ class HistoryViewModel
             appSystem: UnitSystem,
             open: Open,
             pendingExit: HistoryExit?,
+            records: Boolean,
         ): HistoryUiState {
             val type = exercise?.type
             // Weights are shown in the exercise's own unit, resolved in the one place all screens use; the pace of a
@@ -119,6 +132,7 @@ class HistoryViewModel
                 details = details,
                 copyDate = copyDate,
                 exit = pendingExit,
+                showRecords = records,
             )
         }
 
@@ -189,20 +203,28 @@ class HistoryViewModel
             savedState[KEY_DETAILS_SET] = null
         }
 
-        /** Copies the selected sets to the day of the training screen (values only) and asks to show the Track tab. */
+        /**
+         * Copies the selected sets to the day of the training screen (values only) and asks to show the Track tab.
+         * While a copy is running a second tap does nothing, so the sets are never copied twice.
+         */
         fun onCopyClick() {
             val ids = selectedIds.value.toSet()
             val sets =
                 pages.value.days
                     .flatMap { it.sets }
                     .filter { it.id in ids }
-            if (sets.isEmpty()) return
+            if (sets.isEmpty() || isCopying) return
+            isCopying = true
             viewModelScope.launch {
-                val exercise = exercises.getExercise(exerciseId) ?: return@launch
-                copySets(exercise, sets, copyDate)
-                savedState[KEY_SELECTING] = false
-                savedState[KEY_SELECTED] = arrayListOf<Long>()
-                exit.value = HistoryExit.ShowTrack
+                try {
+                    val exercise = exercises.getExercise(exerciseId) ?: return@launch
+                    copySets(exercise, sets, copyDate)
+                    savedState[KEY_SELECTING] = false
+                    savedState[KEY_SELECTED] = arrayListOf<Long>()
+                    exit.value = HistoryExit.ShowTrack
+                } finally {
+                    isCopying = false
+                }
             }
         }
 

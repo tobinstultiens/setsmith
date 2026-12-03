@@ -29,6 +29,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeBackupReposi
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
@@ -84,7 +85,7 @@ class BackupScreenTest {
                 scheduler,
                 ChooseBackupFolderUseCase(automatic, folders),
             )
-        val settingsViewModel = SettingsViewModel(FakeSettingsRepository())
+        val settingsViewModel = SettingsViewModel(FakeSettingsRepository(), FakeWorkoutRepository().rebuildRecords())
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(

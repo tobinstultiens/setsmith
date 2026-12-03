@@ -6,6 +6,8 @@ import io.github.tobinstultiens.setsmith.core.data.db.category
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
+import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
+import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
@@ -99,6 +101,7 @@ class BackupRoundTripTest {
             val restored = TestApp()
             assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
             assertEquals(before, restored.snapshot())
+            assertPersonalRecordMarksSurvived(before.tables.getValue("workout_set"), restored)
             assertSettingsOfPopulatedApp(restored)
             assertNoRestoreFilesLeft(restored.locations)
             assertFalse(restored.backups.takeFailedRestore())
@@ -266,6 +269,15 @@ class BackupRoundTripTest {
             restarted.stop()
         }
 
+    /** The personal record marks travel in the backup and are still what the rule says after the restore. */
+    private suspend fun assertPersonalRecordMarksSurvived(
+        workoutSetRows: Collection<*>,
+        restored: TestApp,
+    ) {
+        assertTrue(workoutSetRows.any { "is_personal_record=1" in it.toString() })
+        assertEquals(0, restored.database.workoutSetDao().rebuildAllMarks(RecordRule(PersonalRecords::recordSetIds)))
+    }
+
     /** The settings `TestApp.populate` wrote, read back through the repository, and every key the app has today. */
     private suspend fun assertSettingsOfPopulatedApp(app: TestApp) {
         assertEquals(ThemeMode.DARK, app.settings.themeMode.first())
@@ -279,6 +291,8 @@ class BackupRoundTripTest {
             CalendarDisplayOptions(CalendarView.LIST, true, false, false, false),
             app.settings.calendarDisplayOptions.first(),
         )
+        assertEquals(false, app.settings.trackPersonalRecords.first())
+        assertEquals(8, app.settings.recordRepCap.first())
         assertEquals(1.25, app.settings.weightIncrement(UnitSystem.METRIC).first(), 0.0)
         assertEquals(3.0, app.settings.weightIncrement(UnitSystem.IMPERIAL).first(), 0.0)
         assertEquals(
@@ -305,6 +319,8 @@ class BackupRoundTripTest {
                 "calendar_list_dots",
                 "calendar_list_category_names",
                 "calendar_list_sets",
+                "track_personal_records",
+                "record_rep_cap",
             ),
             app.snapshot().settings.keys,
         )

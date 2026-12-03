@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="records_title">Records: %1$s</string>
+  <string name="records_tab_actual">Actual</string>
+  <string name="records_tab_estimated">Estimated</string>
+  <string name="records_date_ok">OK</string>
+  <string name="records_range_from">From</string>
+  <string name="records_range_to">To</string>
+  <string name="records_range_any">Any date</string>
+  <string name="records_range_clear">Clear dates</string>
+  <string name="records_range_pick_from">Choose the first date</string>
+  <string name="records_range_pick_to">Choose the last date</string>
+  <string name="records_empty">No records yet. Log a set with weight and reps to start.</string>
+  <string name="records_empty_estimated">No estimate yet. Log a set with weight and reps within the rep cap.</string>
+  <plurals name="records_actual_row">
+    <item quantity="one">%1$d rep</item>
+    <item quantity="other">%1$d reps</item>
+  </plurals>
+  <string name="records_actual_value">%1$s on %2$s</string>
+  <string name="records_faded">Beaten by the same or more weight at more reps</string>
+  <string name="records_estimated_row">%1$dRM</string>
+  <string name="records_estimated_source">Best estimated 1RM from %1$s on %2$s</string>
+  <plurals name="records_cap_note">
+    <item quantity="one">Counting sets of up to %1$d rep</item>
+    <item quantity="other">Counting sets of up to %1$d reps</item>
+  </plurals>
+  <string name="records_loading">Loading records</string>
+  <string name="records_actual_row_description">%1$s, %2$s</string>
+</resources>

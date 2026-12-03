@@ -18,6 +18,8 @@ import io.github.tobinstultiens.setsmith.core.data.db.morning
 import io.github.tobinstultiens.setsmith.core.data.db.routine
 import io.github.tobinstultiens.setsmith.core.data.db.set
 import io.github.tobinstultiens.setsmith.core.data.settings.DataStoreSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
+import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
@@ -135,6 +137,9 @@ internal class TestApp(
                 .copy(distanceMetres = 8046.72, distanceUnit = "mi", durationSeconds = 3723),
         )
         populateComments()
+        // Personal record marks (PRG-02) are stored data: they must come back exactly as they were.
+        val marked = database.workoutSetDao().rebuildAllMarks(RecordRule(PersonalRecords::recordSetIds))
+        check(marked > 0) { "the populated database should have record marks" }
         populateBody()
         populateRoutines(stretch)
         settings.setThemeMode(ThemeMode.DARK)
@@ -153,6 +158,8 @@ internal class TestApp(
                 listShowSets = false,
             ),
         )
+        settings.setTrackPersonalRecords(false)
+        settings.setRecordRepCap(8)
         settings.setWeightIncrement(UnitSystem.METRIC, 1.25)
         settings.setWeightIncrement(UnitSystem.IMPERIAL, 3.0)
         settings.setHomeDisplayOptions(

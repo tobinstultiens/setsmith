@@ -9,6 +9,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
@@ -91,6 +92,13 @@ internal interface ExerciseDao {
     @Query("DELETE FROM workout_set WHERE id = :id")
     suspend fun deleteSet(id: Long)
 
+    /** Writes only the personal record column of the sets [ids]. */
+    @Query("UPDATE workout_set SET is_personal_record = :marked WHERE id IN (:ids)")
+    suspend fun setMarked(
+        ids: List<Long>,
+        marked: Boolean,
+    )
+
     /** Also deletes the exercise's sets, with their comments, through the foreign key. */
     @Query("DELETE FROM exercise WHERE id = :id")
     suspend fun deleteById(id: Long)
@@ -138,6 +146,13 @@ internal interface ExerciseDao {
         if (confirmed) {
             for (set in sets) rewrite(set, from, to.takeIf { impact != null }, keepNumbers)
             update(exercise)
+            if (impact != null || keepNumbers != null) {
+                // The sets changed, so the marks are rebuilt under the type the exercise has now. An update that
+                // only renames or moves the exercise touches no set.
+                val after = setsOf(exercise.id)
+                val wanted = PersonalRecords.recordSetIds(to, after.map { it.domainSet() })
+                applyRecordMarks(after, wanted, ::setMarked)
+            }
         }
         return if (confirmed) ExerciseWrite.UPDATED else ExerciseWrite.CHANGED
     }

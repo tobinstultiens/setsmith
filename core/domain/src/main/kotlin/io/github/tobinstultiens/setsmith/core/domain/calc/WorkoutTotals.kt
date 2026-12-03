@@ -10,6 +10,8 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
  *
  * @property setCount the number of sets.
  * @property volumeKg the sum of weight times reps in kilograms; only for types with weight and reps.
+ * @property bestOneRepMaxKg the best estimated 1RM of the sets ([OneRepMax]); only for types with weight and reps,
+ *   and null when no set has both a weight and reps.
  * @property weightKg the sum of the weights in kilograms; only for types with weight but no reps.
  * @property reps the sum of the reps; for types with reps.
  * @property distanceMetres the sum of the distances in metres; for types with distance.
@@ -19,6 +21,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 data class WorkoutTotals(
     val setCount: Int,
     val volumeKg: Double? = null,
+    val bestOneRepMaxKg: Double? = null,
     val weightKg: Double? = null,
     val reps: Int? = null,
     val distanceMetres: Double? = null,
@@ -37,6 +40,12 @@ data class WorkoutTotals(
                 volumeKg =
                     if (type.hasWeight && type.hasReps) {
                         sets.sumOf { it.weightKg * it.reps }.roundedTo(UnitConverter.STORED_DECIMALS)
+                    } else {
+                        null
+                    },
+                bestOneRepMaxKg =
+                    if (type.hasWeight && type.hasReps) {
+                        sets.mapNotNull { OneRepMax.estimate(it.weightKg, it.reps) }.maxOrNull()
                     } else {
                         null
                     },

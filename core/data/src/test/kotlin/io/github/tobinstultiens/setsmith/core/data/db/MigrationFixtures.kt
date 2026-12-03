@@ -3,10 +3,30 @@ package io.github.tobinstultiens.setsmith.core.data.db
 import androidx.room3.useReaderConnection
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import io.github.tobinstultiens.setsmith.core.data.db.migration.Migration7To8
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 
 // What installations of earlier schema versions hold, for the migration tests: each version's data builds on
 // the one before. The SQL is frozen at the version it describes.
+
+/**
+ * What a version 8 installation holds: version 7's data, the triggers version 8 created (the exported schema the
+ * test helper builds from has none) and a superset (LOG-11) of the first two exercises of 3 February 2026, with its
+ * jump option turned off.
+ */
+internal fun SQLiteConnection.fillLikeAVersion8Installation() {
+    fillLikeAVersion7Installation()
+    Migration7To8.triggers.forEach { execSQL(it) }
+    execSQL(
+        "INSERT INTO superset (id, date, name, color, jump_between_exercises) " +
+            "VALUES (1, '2026-02-03', 'Superset 1', -1739917, 0)",
+    )
+    execSQL(
+        "INSERT INTO superset_exercise (superset_id, date, exercise_id) " +
+            "SELECT 1, date, exercise_id FROM (SELECT DISTINCT date, exercise_id FROM workout_set " +
+            "WHERE date = '2026-02-03' ORDER BY exercise_id LIMIT 2)",
+    )
+}
 
 /**
  * What a version 7 installation holds: version 6's data and the permanent extras of an exercise (EXR-03): a link, an

@@ -33,6 +33,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.SupersetReposito
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
@@ -80,6 +81,8 @@ class TrainingViewModel
         private val deleteSet: DeleteSetUseCase,
         private val reorderSets: ReorderSetsUseCase,
         private val supersets: SupersetRepository,
+        // Ticks go through the use case that may also stop the workout timer (LOG-10, auto-stop).
+        private val completeSet: CompleteSetUseCase = CompleteSetUseCase(workouts),
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -364,8 +367,9 @@ class TrainingViewModel
         /**
          * The checkbox of set [setId] was ticked or unticked. Only the completed flag is written. A tick may also
          * select the next incomplete set ("Auto-select next set") and, when it completes the exercise, open the
-         * question whether to go on to the next exercise that still has incomplete sets. Unticking does neither.
-         * Does nothing while "Mark sets complete" is off.
+         * question whether to go on to the next exercise that still has incomplete sets, and a tick that completes
+         * today's workout may stop the workout timer (auto-stop, LOG-10, in [CompleteSetUseCase]). Unticking does
+         * none of these. Does nothing while "Mark sets complete" is off.
          */
         fun onSetCompletedChange(
             setId: Long,
@@ -373,7 +377,7 @@ class TrainingViewModel
         ) {
             viewModelScope.launch {
                 if (!settings.markSetsComplete.first()) return@launch
-                workouts.updateSetCompleted(setId, isCompleted)
+                completeSet(setId, isCompleted)
                 if (!isCompleted) return@launch
                 val sets = workouts.observeSetsOn(date, exerciseId).first()
                 if (settings.autoSelectNextSet.first()) {

@@ -73,7 +73,7 @@ class DeleteHistoryScreenTest {
         dialogNode("Delete these workouts?").assertIsDisplayed()
         dialogNode("4 sets").assertIsDisplayed()
         dialogNode("2 days will be left without sets").assertIsDisplayed()
-        dialogNode("Workout comments are kept").assertIsDisplayed()
+        dialogNode("Workout comments and workout times are kept").assertIsDisplayed()
         dialogNode("This cannot be undone.").assertIsDisplayed()
         dialogNode("Delete 4 sets").assertIsEnabled().performClick()
 

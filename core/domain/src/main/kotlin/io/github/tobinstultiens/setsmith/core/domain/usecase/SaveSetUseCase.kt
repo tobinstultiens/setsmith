@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.core.domain.usecase
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.SetOrigin
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
@@ -32,18 +33,23 @@ sealed interface SaveSetResult {
 
 /**
  * Adds a new set after the exercise's sets of that day, if its values are valid, and rebuilds the personal record
- * marks of the exercise. Values the exercise's type does not record are stored as zero.
+ * marks of the exercise. Values the exercise's type does not record are stored as zero. The first set of today may
+ * then start the workout timer ([AutoStartWorkoutTimerUseCase], LOG-10) when the set comes from the user
+ * ([SetOrigin.LOGGED]: the Track tab or a calculator); copied sets never do. [autoStartTimer] is null only where
+ * there is no timer (tests of other features).
  */
 class SaveSetUseCase
     @Inject
     constructor(
         private val workouts: WorkoutRepository,
         private val rebuildRecords: RebuildPersonalRecordsUseCase,
+        private val autoStartTimer: AutoStartWorkoutTimerUseCase? = null,
     ) {
         suspend operator fun invoke(
             exercise: Exercise,
             date: LocalDate,
             values: SetValues,
+            origin: SetOrigin = SetOrigin.LOGGED,
         ): SaveSetResult {
             val stored = values.forType(exercise.type)
             val set =
@@ -60,6 +66,7 @@ class SaveSetUseCase
             val added = workouts.addSet(set)
             rebuildRecords(exercise.id)
             val marked = workouts.getSet(added.id) ?: added
+            autoStartTimer?.invoke(added, origin)
             return SaveSetResult.Saved(marked, isNewRecord = marked.isPersonalRecord)
         }
     }

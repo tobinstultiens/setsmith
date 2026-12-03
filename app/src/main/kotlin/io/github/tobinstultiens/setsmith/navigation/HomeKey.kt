@@ -16,6 +16,15 @@ data class HomeKey(
     val request: Int = 0,
 ) : NavKey
 
+/**
+ * A request to open the home screen on [date] (an ISO date), numbered so that each one is applied once: the timer
+ * notification's tap opens today (LOG-10).
+ */
+data class DayRequest(
+    val number: Int,
+    val date: String,
+)
+
 /*
  * Keys of the destinations reachable from the home screen. Until their issues are built each one
  * opens a placeholder screen.

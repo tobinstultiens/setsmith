@@ -2,8 +2,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Tells the user when the automatic backup folder cannot be used (DAT-02); asked for when a folder is chosen. -->
+    <!--
+      Tells the user when the automatic backup folder cannot be used (DAT-02), asked for when a folder is chosen; and
+      shows a running workout timer (LOG-10), asked for when the user first starts one.
+    -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
+      The running workout timer's notification is kept up by a foreground service (LOG-10). It is started only by the
+      user (a tap, or a set saved while the app is open) and only displays the stored start. No other type fits a
+      user-started workout timer, hence "special use".
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Android's own backup holds the database and the settings only (DAT-02); see the two rule files. -->
     <application
@@ -32,6 +42,23 @@
             android:noHistory="true"
             android:process=":restart"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!--
+          The ongoing notification of a running workout timer (LOG-10). Main process, like everything that reads or
+          writes stored data; not exported. It does not come back by itself after a reboot: the app starts it again
+          when it is opened while a timer runs.
+        -->
+        <service
+            android:name=".feature.log.timer.WorkoutTimerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows the elapsed time of a workout timer the user started, with a Stop action, until the user stops it." />
+        </service>
+        <!-- The notification's "Stop" (LOG-10); only its own pending intent reaches it. Main process. -->
+        <receiver
+            android:name=".feature.log.timer.WorkoutTimerStopReceiver"
+            android:exported="false" />
         <!--
           Hands the picture of a graph (PRG-03) to the share sheet with a read permission for that one share. Not
           exported; its paths reach only cache/shared_graphs/ (res/xml/graph_share_paths.xml), a directory that the

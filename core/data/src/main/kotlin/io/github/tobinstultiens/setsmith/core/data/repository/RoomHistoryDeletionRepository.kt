@@ -65,6 +65,7 @@ private fun HistoryCountsRow.toDomain() =
         setsWithComments = setsWithComments,
         emptiedDays = emptiedDays,
         workoutComments = workoutComments,
+        workoutTimes = workoutTimes,
     )
 
 private fun HistoryCounts.toRow() =
@@ -73,4 +74,5 @@ private fun HistoryCounts.toRow() =
         setsWithComments = setsWithComments,
         emptiedDays = emptiedDays,
         workoutComments = workoutComments,
+        workoutTimes = workoutTimes,
     )

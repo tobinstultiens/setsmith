@@ -14,6 +14,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import java.time.LocalDate
 
 /**
@@ -105,6 +106,8 @@ class FakeWorkoutTransferRepository(
                 comment(confirmed.to),
                 fromSupersets,
                 toSupersets,
+                workouts.workoutTimes.value[confirmed.from],
+                workouts.workoutTimes.value[confirmed.to],
             )
         if (current != confirmed) return WorkoutMoveResult.Changed(current)
         WorkoutMove.refusal(current)?.let { return WorkoutMoveResult.Refused(it) }
@@ -125,6 +128,11 @@ class FakeWorkoutTransferRepository(
         supersets.carry(emptyList(), emptySet(), confirmed.to)
         WorkoutMove.joinedComment(current)?.let { workouts.saveWorkoutComment(WorkoutComment(confirmed.to, it)) }
         workouts.deleteWorkoutComment(confirmed.from)
+        // The workout time goes along unless the target day keeps its own (WorkoutTimeRules.afterMove).
+        val time = WorkoutMove.timeAfter(current)
+        workouts.workoutTimes.update { byDate ->
+            (byDate - confirmed.from - confirmed.to) + listOfNotNull(time).associateBy { it.date }
+        }
         rebuild(fromSets.map { it.exerciseId }, rule)
         return WorkoutMoveResult.Moved(current)
     }

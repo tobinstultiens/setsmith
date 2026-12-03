@@ -26,8 +26,10 @@ import io.github.tobinstultiens.setsmith.core.domain.backup.BackupFolder
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeAutomaticBackupStateRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
@@ -62,7 +64,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 /**
  * DAT-04 end to end in the app's navigation, from the home screen's menu through Settings, with the real delete
@@ -265,11 +269,11 @@ class DeleteHistoryFlowTest {
         composeRule.onNodeWithText("Bench Press").performClick()
 
         text("Bench Press").assertIsDisplayed()
-        text("Workout comments stay, also on days that are left without sets.", substring = true)
+        text("Workout comments and workout times stay, also on days that are left without sets.", substring = true)
         text("2 sets").assertIsDisplayed()
         text("1 of the sets has a comment").assertIsDisplayed()
         text("1 day will be left without sets").assertIsDisplayed()
-        text("Workout comments are kept").assertIsDisplayed()
+        text("Workout comments and workout times are kept").assertIsDisplayed()
 
         // The first tap only opens the second step.
         text("Delete…").performClick()
@@ -291,7 +295,16 @@ class DeleteHistoryFlowTest {
     }
 
     @Test
-    fun `a date range is chosen in the calendar and deleted with its workout comments`() {
+    fun `a date range is chosen in the calendar and deleted with its workout comments and workout times`() {
+        // A workout time (LOG-10) in the range, one outside it.
+        val inRange = WorkoutTime(yesterday, TimePoint(Instant.parse("2026-12-01T17:00:00Z"), ZoneOffset.UTC))
+        val outside =
+            WorkoutTime(
+                LocalDate.of(2026, 11, 25),
+                TimePoint(Instant.parse("2026-11-25T17:00:00Z"), ZoneOffset.UTC),
+                TimePoint(Instant.parse("2026-11-25T18:00:00Z"), ZoneOffset.UTC),
+            )
+        workouts.workoutTimes.value = mapOf(inRange.date to inRange, outside.date to outside)
         setContent()
         openDeleteHistory()
 
@@ -308,6 +321,7 @@ class DeleteHistoryFlowTest {
         text("3 sets").assertIsDisplayed()
         text("2 days will be left without sets").assertIsDisplayed()
         text("1 workout comment").assertIsDisplayed()
+        text("1 workout time").assertIsDisplayed()
 
         text("Delete…").performClick()
         assertEquals(4, workouts.allSets.size)
@@ -316,6 +330,12 @@ class DeleteHistoryFlowTest {
         text("Deleted 3 sets and 1 workout comment. Personal records were recalculated.").assertIsDisplayed()
         assertEquals(listOf(4L), workouts.allSets.map { it.id })
         assertEquals(listOf(LocalDate.of(2026, 11, 25)), workouts.allComments.map { it.date })
+        assertEquals(
+            "the running timer in the range went too",
+            listOf(outside),
+            workouts.workoutTimes.value.values
+                .toList(),
+        )
 
         backToHome()
         composeRule.onNodeWithText("No workout logged for this day.").assertIsDisplayed()

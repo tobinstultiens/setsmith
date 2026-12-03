@@ -7,11 +7,12 @@ import java.time.LocalDate
  * by comment, is `HistoryCoverage`.
  */
 sealed interface HistoryScope {
-    /** All workout history: every logged set and every workout comment. */
+    /** All workout history: every logged set, every workout comment and every workout time (LOG-10). */
     data object All : HistoryScope
 
     /**
-     * The workouts from [start] to [end], both days included: their sets and the workout comments of those days.
+     * The workouts from [start] to [end], both days included: their sets and the workout comments and workout times
+     * of those days.
      * Built through `HistoryDeletionRules.rangeScope`, which refuses a range that ends before it starts.
      */
     data class DateRange(
@@ -23,7 +24,7 @@ sealed interface HistoryScope {
         }
     }
 
-    /** Every set logged for the exercise [exerciseId]. Workout comments stay. */
+    /** Every set logged for the exercise [exerciseId]. Workout comments and workout times stay. */
     data class OneExercise(
         val exerciseId: Long,
     ) : HistoryScope
@@ -36,15 +37,17 @@ sealed interface HistoryScope {
  * @property setsWithComments how many of [sets] carry a comment.
  * @property emptiedDays the days that have sets now and are left without any.
  * @property workoutComments the per-day workout comments that are deleted.
+ * @property workoutTimes the per-day workout times (LOG-10) that are deleted, a running timer included.
  */
 data class HistoryCounts(
     val sets: Int,
     val setsWithComments: Int,
     val emptiedDays: Int,
     val workoutComments: Int,
+    val workoutTimes: Int = 0,
 ) {
     /** True if the delete would remove nothing; the screen then says so and offers no delete. */
-    val isEmpty: Boolean get() = sets == 0 && workoutComments == 0
+    val isEmpty: Boolean get() = sets == 0 && workoutComments == 0 && workoutTimes == 0
 
     companion object {
         val None = HistoryCounts(sets = 0, setsWithComments = 0, emptiedDays = 0, workoutComments = 0)

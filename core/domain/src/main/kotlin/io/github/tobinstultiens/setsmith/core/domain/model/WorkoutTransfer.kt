@@ -47,14 +47,16 @@ sealed interface WorkoutCopyResult {
 
 /**
  * One day of a move as the user was shown it (LOG-08): the ids of its sets (ascending), how many exercises they
- * belong to, its workout comment, and its supersets (LOG-11) as `SupersetTransfer.fingerprint` writes them, so a
- * superset changed meanwhile on either day is noticed like a changed set.
+ * belong to, its workout comment, its supersets (LOG-11) as `SupersetTransfer.fingerprint` writes them, so a
+ * superset changed meanwhile on either day is noticed like a changed set, and its workout time (LOG-10), so a timer
+ * started, stopped or corrected meanwhile is noticed too.
  */
 data class WorkoutDaySnapshot(
     val setIds: List<Long>,
     val exerciseCount: Int,
     val comment: String?,
     val supersets: String = "",
+    val time: WorkoutTime? = null,
 ) {
     val setCount: Int get() = setIds.size
 

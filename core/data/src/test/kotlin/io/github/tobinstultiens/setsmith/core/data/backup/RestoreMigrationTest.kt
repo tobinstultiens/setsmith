@@ -14,12 +14,15 @@ import io.github.tobinstultiens.setsmith.core.data.db.recordRule
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterMeasurements
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupManifest
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.model.BuiltInMeasurement
 import io.github.tobinstultiens.setsmith.core.domain.model.Superset
+import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -32,6 +35,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import java.io.File
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 /**
  * A backup made by an older app version is restored through Room's registered migrations.
@@ -54,6 +59,21 @@ class RestoreMigrationTest {
 
     /** The schema version that added supersets (LOG-11). */
     private val supersetVersion = 8
+
+    /** The schema version that added the workout timer (LOG-10). */
+    private val workoutTimeVersion = 9
+
+    /** The workout time every backup from [workoutTimeVersion] on holds: finished, past midnight. */
+    private val finished =
+        WorkoutTime(
+            day,
+            TimePoint(Instant.parse("2026-01-15T22:30:00.250Z"), ZoneOffset.ofHours(1)),
+            TimePoint(Instant.parse("2026-01-16T00:15:00Z"), ZoneOffset.ofHours(1)),
+        )
+
+    /** The running timer every backup from [workoutTimeVersion] on holds, the day after [finished]. */
+    private val running =
+        WorkoutTime(day.plusDays(1), TimePoint(Instant.parse("2026-01-16T17:00:00Z"), ZoneOffset.ofHours(-5)))
 
     @get:Rule
     val folder = TemporaryFolder()
@@ -112,6 +132,7 @@ class RestoreMigrationTest {
                         .first()!!
                         .comment,
                 )
+                assertWorkoutTimesRestored(version, database)
                 // Room opened the restored file at the app's version without falling back to an empty database.
                 assertEquals(SetsmithDatabase.VERSION, SqliteHeader.userVersion(restored.locations.databaseFile))
                 restored.stop()
@@ -324,6 +345,39 @@ class RestoreMigrationTest {
         }
 
     /**
+     * A backup from before version 9 has no workout times; one from 9 on keeps both, the running one still running
+     * from its stored start (LOG-10).
+     */
+    private suspend fun assertWorkoutTimesRestored(
+        version: Int,
+        database: SetsmithDatabase,
+    ) {
+        val times = RoomWorkoutTimeRepository(database.workoutTimeDao(), Dispatchers.IO)
+        assertEquals(
+            "version $version",
+            if (version >= workoutTimeVersion) listOf(finished, running) else emptyList(),
+            times.getWorkoutTimesBetween(LocalDate.MIN, LocalDate.MAX),
+        )
+        assertEquals(
+            "version $version",
+            if (version >= workoutTimeVersion) listOf(running) else emptyList(),
+            times.observeRunningWorkoutTimes().first(),
+        )
+    }
+
+    /** The workout times of the backup, from version 9 on: a finished one and a running one. */
+    private fun insertWorkoutTimes(connection: SQLiteConnection) {
+        for (time in listOf(finished, running)) {
+            connection.execSQL(
+                "INSERT INTO workout_time (date, start_utc_ms, start_offset_s, end_utc_ms, end_offset_s) " +
+                    "VALUES ('${time.date}', ${time.start.instant.toEpochMilli()}, " +
+                    "${time.start.offset.totalSeconds}, ${time.end?.instant?.toEpochMilli()}, " +
+                    "${time.end?.offset?.totalSeconds})",
+            )
+        }
+    }
+
+    /**
      * A backup file whose database was created from the exported schema of [version]; [extra] writes more rows into
      * it before it is packed.
      */
@@ -364,6 +418,7 @@ class RestoreMigrationTest {
                 connection.execSQL("UPDATE workout_set SET is_personal_record = 0 WHERE set_order = 1")
             }
             connection.execSQL("INSERT INTO workout_comment (date, comment) VALUES ('$day', 'Old comment')")
+            if (version >= workoutTimeVersion) insertWorkoutTimes(connection)
             extra(connection)
             // Everything into the main file, so the file alone is the whole database.
             connection.execSQL("PRAGMA wal_checkpoint(TRUNCATE)")

@@ -2,8 +2,10 @@ package io.github.tobinstultiens.setsmith.core.domain.calc
 
 import io.github.tobinstultiens.setsmith.core.domain.model.HistoryCounts
 import io.github.tobinstultiens.setsmith.core.domain.model.HistoryScope
+import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,6 +13,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 class HistoryDeletionRulesTest {
     private val mon = LocalDate.of(2026, 11, 30)
@@ -100,6 +103,22 @@ class HistoryDeletionRulesTest {
             HistoryCounts(sets = 4, setsWithComments = 2, emptiedDays = 2, workoutComments = 0),
             coverage.counts(sets, comments),
         )
+    }
+
+    @Test
+    fun `workout times are covered like workout comments - all and ranges by date, one exercise never`() {
+        fun time(date: LocalDate) =
+            WorkoutTime(date, TimePoint(date.atStartOfDay().toInstant(ZoneOffset.UTC), ZoneOffset.UTC))
+        val times = listOf(time(mon), time(wed), time(fri))
+
+        assertEquals(3, HistoryCoverage.of(HistoryScope.All).counts(sets, comments, times).workoutTimes)
+        assertEquals(2, HistoryCoverage.of(HistoryScope.DateRange(wed, fri)).counts(sets, comments, times).workoutTimes)
+        val oneExercise = HistoryCoverage.of(HistoryScope.OneExercise(1))
+        assertTrue(times.none(oneExercise::coversWorkoutTime))
+        assertEquals(0, oneExercise.counts(sets, comments, times).workoutTimes)
+        val onlyATime = HistoryCoverage.of(HistoryScope.DateRange(fri, fri)).counts(emptyList(), emptyList(), times)
+        assertEquals(HistoryCounts(0, 0, 0, 0, workoutTimes = 1), onlyATime)
+        assertFalse("a time alone is something to delete", onlyATime.isEmpty)
     }
 
     @Test

@@ -14,6 +14,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMoveResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTransferRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -33,7 +34,7 @@ class SupersetUseCasesTest {
     private val workouts = FakeWorkoutRepository()
     private val supersets = FakeSupersetRepository(workouts)
     private val transfers = FakeWorkoutTransferRepository(workouts)
-    private val move = MoveWorkoutUseCase(workouts, transfers, supersets)
+    private val move = MoveWorkoutUseCase(workouts, transfers, supersets, FakeWorkoutTimeRepository(workouts))
     private val copySuperset = CopySupersetUseCase(supersets)
 
     private suspend fun log(

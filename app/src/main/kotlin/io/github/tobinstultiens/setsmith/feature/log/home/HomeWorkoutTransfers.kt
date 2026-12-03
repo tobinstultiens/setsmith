@@ -24,7 +24,10 @@ import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import javax.inject.Inject
 
-/** What the home screen needs to copy, move and share a workout (LOG-08), and to group it into supersets (LOG-11). */
+/**
+ * What the home screen needs to copy, move and share a workout (LOG-08), to group it into supersets (LOG-11) and to
+ * time it (LOG-10, [HomeTimerTools]).
+ */
 class HomeWorkoutTransfers
     @Inject
     constructor(
@@ -33,6 +36,7 @@ class HomeWorkoutTransfers
         internal val move: MoveWorkoutUseCase,
         internal val share: BuildWorkoutShareUseCase,
         internal val supersets: HomeSupersetTools,
+        internal val timer: HomeTimerTools,
     )
 
 /**
@@ -132,7 +136,8 @@ internal class HomeTransfers(
 
     /**
      * The day [to] was picked to move the selected day's workout to. An empty day takes it at once; a day with a
-     * workout or a comment is asked about first.
+     * workout or a comment is asked about first, and so is a day with a workout time when the moved day has one too
+     * (the target's is kept, `WorkoutMove.dropsMovedTime`).
      */
     fun onMoveTargetPicked(to: LocalDate) {
         val from = host.selection()
@@ -226,6 +231,9 @@ internal class MoveQuestion(
         // The supersets of both days (LOG-11), as the fingerprint the move compares.
         savedState[SUPERSETS] = plan.moved.supersets
         savedState[TARGET_SUPERSETS] = plan.target.supersets
+        // The workout times of both days (LOG-10), which the move compares too.
+        savedState[TIME] = plan.moved.time?.let(WorkoutTimeCodec::encode)
+        savedState[TARGET_TIME] = plan.target.time?.let(WorkoutTimeCodec::encode)
         savedState[CHANGED] = changed
         // The question is open once this is there, and then all of it is.
         savedState[FROM] = plan.from.toString()
@@ -251,6 +259,7 @@ internal class MoveQuestion(
                     exerciseCount = exercises[0],
                     comment = savedState.get<String>(COMMENT),
                     supersets = savedState.get<String>(SUPERSETS).orEmpty(),
+                    time = WorkoutTimeCodec.decode(savedState.get<String>(TIME)),
                 ),
             target =
                 WorkoutDaySnapshot(
@@ -258,6 +267,7 @@ internal class MoveQuestion(
                     exerciseCount = exercises[1],
                     comment = savedState.get<String>(TARGET_COMMENT),
                     supersets = savedState.get<String>(TARGET_SUPERSETS).orEmpty(),
+                    time = WorkoutTimeCodec.decode(savedState.get<String>(TARGET_TIME)),
                 ),
         )
     }
@@ -276,11 +286,26 @@ internal class MoveQuestion(
         const val TARGET_COMMENT = "move_target_comment"
         const val SUPERSETS = "move_supersets"
         const val TARGET_SUPERSETS = "move_target_supersets"
+        const val TIME = "move_time"
+        const val TARGET_TIME = "move_target_time"
         const val CHANGED = "move_changed"
         const val REVISION = "move_revision"
 
         // FROM first: once it is gone the question is closed, whatever else is left.
-        val KEYS = listOf(FROM, TO, IDS, TARGET_IDS, EXERCISES, COMMENT, TARGET_COMMENT, SUPERSETS, TARGET_SUPERSETS)
+        val KEYS =
+            listOf(
+                FROM,
+                TO,
+                IDS,
+                TARGET_IDS,
+                EXERCISES,
+                COMMENT,
+                TARGET_COMMENT,
+                SUPERSETS,
+                TARGET_SUPERSETS,
+                TIME,
+                TARGET_TIME,
+            )
     }
 }
 

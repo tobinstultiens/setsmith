@@ -14,6 +14,7 @@ import io.github.tobinstultiens.setsmith.core.data.repository.RoomMeasurementRep
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTransferRepository
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineRules
@@ -72,6 +73,7 @@ import java.time.LocalDate
  */
 abstract class SupersetStorageTest {
     internal lateinit var database: SetsmithDatabase
+    private val workoutTimes get() = RoomWorkoutTimeRepository(database.workoutTimeDao(), Dispatchers.IO)
     private lateinit var workouts: RoomWorkoutRepository
     private lateinit var exercises: RoomExerciseRepository
     private lateinit var supersets: RoomSupersetRepository
@@ -349,7 +351,7 @@ abstract class SupersetStorageTest {
             assertTrue(runCatching { CopyPreviousWorkoutUseCase(transfers)(day.plusDays(1)) }.isFailure)
             // A move: the superset has moved, the sets not yet.
             failOn("BEFORE UPDATE OF date ON workout_set")
-            val move = MoveWorkoutUseCase(workouts, transfers, supersets)
+            val move = MoveWorkoutUseCase(workouts, transfers, supersets, workoutTimes)
             assertTrue(runCatching { move(move.plan(day, later.plusDays(2))) }.isFailure)
             stopFailing()
             assertEquals(before, database.dumpEverything())
@@ -538,7 +540,7 @@ abstract class SupersetStorageTest {
             assertEquals(WorkoutCopyResult.SourceChanged, stale)
 
             // A move: the same superset, on the new day; a name the target day already has is allowed.
-            val move = MoveWorkoutUseCase(workouts, transfers, supersets)
+            val move = MoveWorkoutUseCase(workouts, transfers, supersets, workoutTimes)
             supersets.updateSuperset(copied.id, SupersetSettings("Renamed", red))
             val plan = move.plan(day, target)
             assertTrue(move(plan) is WorkoutMoveResult.Moved)
@@ -554,7 +556,7 @@ abstract class SupersetStorageTest {
     fun aMovedSupersetKeepsItsIdAndAMoveFromAStaleViewMovesNothing() =
         runBlocking {
             val id = group(squat, row, name = "Legs")
-            val move = MoveWorkoutUseCase(workouts, transfers, supersets)
+            val move = MoveWorkoutUseCase(workouts, transfers, supersets, workoutTimes)
             val target = later.plusDays(3)
             val plan = move.plan(day, target)
             supersets.updateSuperset(id, SupersetSettings("Legs and back", red))

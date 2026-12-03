@@ -8,6 +8,7 @@ import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseReposi
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomHistoryDeletionRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.HistoryCoverage
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
@@ -18,8 +19,10 @@ import io.github.tobinstultiens.setsmith.core.domain.model.HistoryDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.HistoryScope
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
+import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteWorkoutHistoryUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetResult
@@ -34,7 +37,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 /**
  * A bulk delete of workout history (DAT-04) on the database as the app opens it (bundled driver, seeded starter
@@ -42,7 +47,8 @@ import java.time.LocalDate
  * the covered rows of `workout_set` and `workout_comment` (and the record marks of the sets that are left, which are
  * rebuilt), and, deliberately since supersets (LOG-11), the `superset_exercise` rows of exercises that have no set
  * left on their day and the `superset` rows left with fewer than two members; every other superset row stays as it
- * was. The tables are read from `sqlite_master`, so a table added to the schema later is compared too without
+ * was. Deliberately since the workout timer (LOG-10), the covered `workout_time` rows go too, exactly like the
+ * workout comments. The tables are read from `sqlite_master`, so a table added to the schema later is compared too without
  * anyone adding it here; the database header (`application_id`, `user_version`) is compared as well.
  */
 @RunWith(AndroidJUnit4::class)
@@ -138,6 +144,13 @@ class BundledDriverHistoryDeletionTest {
         workouts.saveWorkoutComment(WorkoutComment(day1, "short on time"))
         workouts.saveWorkoutComment(WorkoutComment(day3, "tired"))
         workouts.saveWorkoutComment(WorkoutComment(restDay, "rest day, walked"))
+        // Workout times (LOG-10): finished on days 1 and 3, one on the rest day, and day 4's still running.
+        val times = RoomWorkoutTimeRepository(database.workoutTimeDao(), Dispatchers.IO)
+        for ((date, running) in listOf(day1 to false, day3 to false, restDay to false, day4 to true)) {
+            val start = TimePoint(date.atTime(17, 0).toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(1))
+            val end = if (running) null else start.copy(instant = start.instant.plusSeconds(3600))
+            times.saveWorkoutTime(WorkoutTime(date, start, end), seen = null)
+        }
 
         val routines = database.routineDao()
         val push = routines.insertIfNameFree(routine("Push", notes = "Mondays"))
@@ -190,6 +203,27 @@ class BundledDriverHistoryDeletionTest {
             connection.usePrepared(pragma) { buildList { while (it.step()) add(it.getText(0)) } }
         }
 
+    /** The removed `workout_time` rows (LOG-10) are exactly those the rule covers, as many as [counted]. */
+    private fun assertWorkoutTimesFollowTheRule(
+        coverage: HistoryCoverage,
+        counted: Int,
+        before: Map<String, List<List<String>>>,
+        after: Map<String, List<List<String>>>,
+    ) {
+        val timesBefore = before.getValue(WORKOUT_TIME_TABLE).drop(1)
+        val coveredTimes =
+            timesBefore.filter {
+                coverage.coversWorkoutTime(
+                    WorkoutTime(LocalDate.parse(it[0]), TimePoint(Instant.EPOCH, ZoneOffset.UTC)),
+                )
+            }
+        assertEquals(counted, coveredTimes.size)
+        assertEquals(
+            listOf(before.getValue(WORKOUT_TIME_TABLE).first()) + (timesBefore - coveredTimes.toSet()),
+            after.getValue(WORKOUT_TIME_TABLE),
+        )
+    }
+
     /**
      * Deletes [scope] the way the screen does (count, then delete with those counts) and checks the dumps: the
      * removed `workout_set` and `workout_comment` rows are exactly those the domain rule covers and as many as were
@@ -208,7 +242,7 @@ class BundledDriverHistoryDeletionTest {
         assertEquals(HistoryDeletion.Deleted(shown), result)
         assertEquals(before.keys, after.keys)
         val superset = setOf("superset", "superset_exercise")
-        for (table in before.keys - setOf("workout_set", "workout_comment") - superset) {
+        for (table in before.keys - setOf("workout_set", "workout_comment", WORKOUT_TIME_TABLE) - superset) {
             assertEquals(table, before.getValue(table), after.getValue(table))
         }
 
@@ -240,6 +274,8 @@ class BundledDriverHistoryDeletionTest {
             listOf(before.getValue("workout_comment").first()) + (commentsBefore - coveredComments.toSet()),
             after.getValue("workout_comment"),
         )
+
+        assertWorkoutTimesFollowTheRule(coverage, shown.workoutTimes, before, after)
 
         for (exercise in listOf(bench, squat, custom)) {
             val sets = exercises.getLoggedSets(exercise.id)
@@ -297,8 +333,9 @@ class BundledDriverHistoryDeletionTest {
 
             assertTrue(exercises.getLoggedSets(bench.id).isEmpty())
             assertEquals(3, exercises.getLoggedSets(squat.id).size)
-            // The workout comment of every day stays, also where only bench sets were logged.
+            // The workout comment and time of every day stays, also where only bench sets were logged.
             assertEquals(3, workouts.getWorkoutComments(day1, day4).size)
+            assertEquals(4, dumpEverything().getValue(WORKOUT_TIME_TABLE).drop(1).size)
         }
 
     @Test
@@ -320,6 +357,11 @@ class BundledDriverHistoryDeletionTest {
                     }.toSet(),
             )
             assertEquals(listOf(day1), workouts.getWorkoutComments(day1, day4).map { it.date })
+            // Day 3's time and the rest day's go; day 1's and day 4's running timer stay.
+            assertEquals(
+                listOf(day1.toString(), day4.toString()),
+                dumpEverything().getValue(WORKOUT_TIME_TABLE).drop(1).map { it[0] },
+            )
         }
 
     @Test
@@ -330,6 +372,7 @@ class BundledDriverHistoryDeletionTest {
 
             assertTrue(listOf(bench, squat, custom).all { exercises.getLoggedSets(it.id).isEmpty() })
             assertTrue(workouts.getWorkoutComments(day1, day4).isEmpty())
+            assertEquals("the running timer too", 1, dumpEverything().getValue(WORKOUT_TIME_TABLE).size)
             assertEquals("Elbows in", exercises.getExercise(custom.id)!!.notes)
         }
 

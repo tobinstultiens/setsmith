@@ -75,7 +75,10 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-/** The home screen: the selected day in the top bar and below it its exercises with their sets, or an empty state. */
+/**
+ * The home screen: the selected day in the top bar with its workout timer (LOG-10) under it, and below them its
+ * exercises with their sets, or an empty state.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -97,11 +100,11 @@ fun HomeScreen(
     selection: HomeSelectionActions = HomeSelectionActions(),
     transfer: HomeTransferActions = HomeTransferActions(),
     supersets: HomeSupersetActions = HomeSupersetActions(),
+    timer: HomeTimerActions = HomeTimerActions(),
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val dateText = dayTitle(state, locale)
-    val snackbar = rememberTransferMessages(state.transfer.message, transfer.onMessageShown)
-    SupersetMessages(snackbar, state.supersets.message, supersets.onMessageShown)
+    val snackbar = rememberHomeMessages(state, transfer, supersets, timer)
     // Back leaves selection mode before it leaves the screen.
     BackHandler(enabled = state.isSelecting, onBack = selection.onClose)
     Scaffold(
@@ -124,6 +127,7 @@ fun HomeScreen(
                     onCommentWorkoutClick = onCommentWorkoutClick,
                     transfer = transfer,
                     onCopySupersetClick = supersets.onCopyClick,
+                    timer = timer,
                 )
             }
         },
@@ -156,8 +160,7 @@ fun HomeScreen(
         if (selected.isReordering) ReorderSheet(state, selection)
         selected.deletion?.let { DeleteExercisesDialog(it, selection) }
     }
-    TransferDialogs(state.transfer, transfer)
-    SupersetDialogs(state.supersets, supersets)
+    HomeDialogs(state, transfer, supersets, timer)
 }
 
 /** The day's workout, or the empty state, which offers "Copy previous workout" when there is one to copy. */
@@ -226,6 +229,7 @@ private fun DayTopBar(
     onCommentWorkoutClick: () -> Unit,
     transfer: HomeTransferActions,
     onCopySupersetClick: () -> Unit,
+    timer: HomeTimerActions,
 ) {
     Column {
         TopAppBar(
@@ -244,6 +248,7 @@ private fun DayTopBar(
                     onCommentWorkoutClick = onCommentWorkoutClick,
                     transfer = transfer,
                     onCopySupersetClick = onCopySupersetClick,
+                    onWorkoutTimesClick = timer.onEntryOpen,
                 )
             },
         )
@@ -253,6 +258,7 @@ private fun DayTopBar(
             onNextDayClick = onNextDayClick,
             onTodayClick = onTodayClick,
         )
+        state.timer?.let { TimerSection(it, timer) }
     }
 }
 
@@ -365,6 +371,7 @@ private fun OverflowMenu(
     onCommentWorkoutClick: () -> Unit,
     transfer: HomeTransferActions,
     onCopySupersetClick: () -> Unit,
+    onWorkoutTimesClick: () -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
 
@@ -385,6 +392,8 @@ private fun OverflowMenu(
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             Item(R.string.menu_comment_workout, onCommentWorkoutClick)
+            // The start and end of this day's workout, entered or corrected by hand (LOG-10).
+            Item(R.string.menu_workout_times, onWorkoutTimesClick)
             // Copy, move and share (LOG-08): move and share need sets on this day, copy previous an earlier workout.
             Item(R.string.menu_copy_workout, transfer.onCopyWorkoutClick)
             if (state.transfer.hasPrevious) Item(R.string.menu_copy_previous_workout, transfer.onCopyPreviousClick)

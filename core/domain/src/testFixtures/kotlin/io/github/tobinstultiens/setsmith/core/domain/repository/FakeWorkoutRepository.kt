@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -118,13 +119,22 @@ class FakeWorkoutRepository(
     fun observeHistory(): Flow<Pair<List<WorkoutSet>, List<WorkoutComment>>> =
         combine(sets, comments) { all, byDate -> all to byDate.values.sortedBy { it.date } }
 
-    /** Removes the sets and comments that match, in one update each. Used by [FakeHistoryDeletionRepository]. */
+    /**
+     * The workout times (LOG-10) by date, kept here like the supersets because the database keeps them in the same
+     * file as the sets: [FakeWorkoutTimeRepository] reads and writes them, and the fake move and history delete change
+     * them as the real ones do.
+     */
+    val workoutTimes = MutableStateFlow<Map<LocalDate, WorkoutTime>>(emptyMap())
+
+    /** Removes the sets, comments and workout times that match, in one update each. Used by [FakeHistoryDeletionRepository]. */
     fun removeHistory(
         set: (WorkoutSet) -> Boolean,
         comment: (WorkoutComment) -> Boolean,
+        time: (WorkoutTime) -> Boolean = { false },
     ) {
         updateSets { all -> all.filterNot(set) }
         comments.update { byDate -> byDate.filterValues { !comment(it) } }
+        workoutTimes.update { byDate -> byDate.filterValues { !time(it) } }
     }
 
     /**

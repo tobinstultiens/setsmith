@@ -256,7 +256,8 @@ class DeleteHistoryViewModel
             const val SETS_WITH_COMMENTS = 1
             const val EMPTIED_DAYS = 2
             const val WORKOUT_COMMENTS = 3
-            const val COUNT_FIELDS = 4
+            const val WORKOUT_TIMES = 4
+            const val COUNT_FIELDS = 5
 
             fun encodeScope(scope: HistoryScope): String =
                 when (scope) {
@@ -276,11 +277,23 @@ class DeleteHistoryViewModel
             }
 
             fun encodeCounts(counts: HistoryCounts): IntArray =
-                intArrayOf(counts.sets, counts.setsWithComments, counts.emptiedDays, counts.workoutComments)
+                intArrayOf(
+                    counts.sets,
+                    counts.setsWithComments,
+                    counts.emptiedDays,
+                    counts.workoutComments,
+                    counts.workoutTimes,
+                )
 
             fun decodeCounts(values: IntArray?): HistoryCounts? =
                 values?.takeIf { it.size == COUNT_FIELDS }?.let {
-                    HistoryCounts(it[SETS], it[SETS_WITH_COMMENTS], it[EMPTIED_DAYS], it[WORKOUT_COMMENTS])
+                    HistoryCounts(
+                        it[SETS],
+                        it[SETS_WITH_COMMENTS],
+                        it[EMPTIED_DAYS],
+                        it[WORKOUT_COMMENTS],
+                        it[WORKOUT_TIMES],
+                    )
                 }
         }
     }

@@ -17,11 +17,16 @@ import io.github.tobinstultiens.setsmith.core.data.db.measurement
 import io.github.tobinstultiens.setsmith.core.data.db.morning
 import io.github.tobinstultiens.setsmith.core.data.db.routine
 import io.github.tobinstultiens.setsmith.core.data.db.set
+import io.github.tobinstultiens.setsmith.core.data.repository.toEntity
 import io.github.tobinstultiens.setsmith.core.data.settings.DataStoreSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetWriteResult
+import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
+import io.github.tobinstultiens.setsmith.core.domain.model.TimerStart
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTimeWrite
 import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
@@ -34,6 +39,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +52,8 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.Properties
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -127,6 +135,17 @@ internal class TestApp(
         )
         reorderFirstDay(stretch)
         groupSecondDay(stretch)
+        timeTwoDays()
+    }
+
+    /**
+     * Workout times (LOG-10, schema version 9): the third day's workout ran past midnight and was stopped one time
+     * zone further east, to the millisecond; the last day's timer is still running.
+     */
+    private suspend fun timeTwoDays() {
+        val times = database.workoutTimeDao()
+        check(times.saveIfSeen(finishedWorkoutTime.toEntity(), seen = null) == WorkoutTimeWrite.DONE)
+        check(times.start(runningWorkoutTime.toEntity(), stopRunning = false) == TimerStart.STARTED)
     }
 
     /**
@@ -217,6 +236,7 @@ internal class TestApp(
         settings.setShowExerciseUsage(true)
         settings.setWorkoutShareOptions(WorkoutShareOptions(includeVolume = true, includeSetCounts = false))
         settings.setGraphOptions(GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true))
+        settings.setWorkoutTimerOptions(WorkoutTimerOptions(autoStart = true, autoStop = true))
         settings.setWeightIncrement(UnitSystem.METRIC, 1.25)
         settings.setWeightIncrement(UnitSystem.IMPERIAL, 3.0)
         settings.setHomeDisplayOptions(
@@ -351,3 +371,15 @@ internal fun Properties.with(
     key: String,
     value: String,
 ): Properties = (clone() as Properties).apply { setProperty(key, value) }
+
+/** The finished workout time `TestApp.populate` stores: past midnight, stopped one time zone further east. */
+internal val finishedWorkoutTime =
+    WorkoutTime(
+        day.plusDays(2),
+        TimePoint(Instant.parse("2026-01-17T22:40:00.125Z"), ZoneOffset.ofHours(1)),
+        TimePoint(Instant.parse("2026-01-18T00:05:00Z"), ZoneOffset.ofHours(2)),
+    )
+
+/** The running workout timer `TestApp.populate` stores, on the last logged day. */
+internal val runningWorkoutTime =
+    WorkoutTime(day.plusDays(29), TimePoint(Instant.parse("2026-02-13T18:00:00Z"), ZoneOffset.ofHours(1)))

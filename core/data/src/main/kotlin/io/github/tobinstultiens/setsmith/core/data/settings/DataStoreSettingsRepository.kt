@@ -21,6 +21,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutTimerOptions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -216,7 +217,25 @@ internal class DataStoreSettingsRepository(
         }
     }
 
+    override val workoutTimerOptions: Flow<WorkoutTimerOptions> =
+        dataStore.data.map { preferences ->
+            val default = WorkoutTimerOptions.Default
+            WorkoutTimerOptions(
+                autoStart = preferences[TIMER_AUTO_START] ?: default.autoStart,
+                autoStop = preferences[TIMER_AUTO_STOP] ?: default.autoStop,
+            )
+        }
+
+    override suspend fun setWorkoutTimerOptions(options: WorkoutTimerOptions) {
+        dataStore.edit {
+            it[TIMER_AUTO_START] = options.autoStart
+            it[TIMER_AUTO_STOP] = options.autoStop
+        }
+    }
+
     private companion object {
+        val TIMER_AUTO_START = booleanPreferencesKey("timer_auto_start")
+        val TIMER_AUTO_STOP = booleanPreferencesKey("timer_auto_stop")
         val GRAPH_SHOW_POINTS = booleanPreferencesKey("graph_show_points")
         val GRAPH_SHOW_TREND_LINE = booleanPreferencesKey("graph_show_trend_line")
         val GRAPH_START_AT_ZERO = booleanPreferencesKey("graph_start_at_zero")

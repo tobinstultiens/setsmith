@@ -15,6 +15,7 @@ class FakeSettingsRepository(
     initialCategoryOrder: CategoryOrder = CategoryOrder.Default,
     initialMarkSetsComplete: Boolean = false,
     initialAutoSelectNextSet: Boolean = false,
+    initialWorkoutTimerOptions: WorkoutTimerOptions = WorkoutTimerOptions.Default,
 ) : SettingsRepository {
     private val theme = MutableStateFlow(initialThemeMode)
     private val units = MutableStateFlow(initialUnitSystem)
@@ -144,5 +145,13 @@ class FakeSettingsRepository(
 
     override suspend fun setGraphOptions(options: GraphOptions) {
         graphOptionsState.value = options
+    }
+
+    private val timerOptionsState = MutableStateFlow(initialWorkoutTimerOptions)
+
+    override val workoutTimerOptions: Flow<WorkoutTimerOptions> = timerOptionsState
+
+    override suspend fun setWorkoutTimerOptions(options: WorkoutTimerOptions) {
+        timerOptionsState.value = options
     }
 }

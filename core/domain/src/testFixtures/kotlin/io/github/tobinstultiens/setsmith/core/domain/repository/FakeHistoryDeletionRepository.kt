@@ -6,11 +6,12 @@ import io.github.tobinstultiens.setsmith.core.domain.model.HistoryCounts
 import io.github.tobinstultiens.setsmith.core.domain.model.HistoryDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.HistoryScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 /**
- * In-memory [HistoryDeletionRepository] for tests: it counts and deletes the sets and comments of [workouts] by
+ * In-memory [HistoryDeletionRepository] for tests: it counts and deletes the sets, comments and workout times of
+ * [workouts] by
  * [HistoryCoverage], and rebuilds the marks of what is left like [FakeRecordMarkRepository] does, so screens that
  * observe [workouts] follow a delete. [typeOf] gives the type of an exercise; by default weight and reps.
  */
@@ -26,10 +27,9 @@ class FakeHistoryDeletionRepository(
 
     override fun observeCounts(scope: HistoryScope): Flow<HistoryCounts> {
         val coverage = HistoryCoverage.of(scope)
-        return workouts
-            .observeHistory()
-            .map { (sets, comments) -> coverage.counts(sets, comments) }
-            .distinctUntilChanged()
+        return combine(workouts.observeHistory(), workouts.workoutTimes) { (sets, comments), times ->
+            coverage.counts(sets, comments, times.values.toList())
+        }.distinctUntilChanged()
     }
 
     override suspend fun deleteIfCountsAre(
@@ -40,9 +40,15 @@ class FakeHistoryDeletionRepository(
         requests += scope to confirmed
         beforeDelete()
         val coverage = HistoryCoverage.of(scope)
-        val current = coverage.counts(workouts.allSets, workouts.allComments)
+        val current =
+            coverage.counts(
+                workouts.allSets,
+                workouts.allComments,
+                workouts.workoutTimes.value.values
+                    .toList(),
+            )
         if (current != confirmed) return HistoryDeletion.Changed(current)
-        workouts.removeHistory(coverage::coversSet, coverage::coversWorkoutComment)
+        workouts.removeHistory(coverage::coversSet, coverage::coversWorkoutComment, coverage::coversWorkoutTime)
         val rebuilt = coverage.marksToRebuild?.let(::listOf) ?: workouts.allSets.map { it.exerciseId }.distinct()
         rebuilt.forEach { exerciseId ->
             val type = typeOf(exerciseId) ?: return@forEach

@@ -70,7 +70,7 @@ class SetsmithDatabaseMigration7To8Test {
         assertTrue(before.getValue("exercise").any { "https://example.com/squat" in it })
 
         helper.runMigrationsAndValidate(8, ALL_MIGRATIONS).use { connection ->
-            assertEquals(dataTables, connection.tableNames())
+            assertEquals(version8Tables, connection.tableNames())
             // Every existing table is kept exactly as it was; the new ones are empty.
             version7Tables.forEach { table -> assertEquals(table, before.getValue(table), connection.dump(table)) }
             supersetTables.forEach { table -> assertEquals(table, 0, connection.count(table)) }

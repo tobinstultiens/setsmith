@@ -18,8 +18,10 @@ import io.github.tobinstultiens.setsmith.core.domain.model.HistoryCounts
 import io.github.tobinstultiens.setsmith.core.domain.model.HistoryDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.HistoryScope
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteWorkoutHistoryUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
@@ -39,6 +41,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 /**
  * Bulk delete of workout history (DAT-04) on the real Room repository: the three counts and the three deletes, the
@@ -171,6 +174,55 @@ class RoomHistoryDeletionRepositoryTest {
             assertEquals(HistoryCounts(3, 1, 2, 1), deletions.observeCounts(HistoryScope.DateRange(day1, day2)).first())
             // Bench leaves days 0 and 3 empty; day 1 keeps its squat set; no workout comment is counted.
             assertEquals(HistoryCounts(4, 2, 2, 0), deletions.observeCounts(HistoryScope.OneExercise(bench.id)).first())
+        }
+
+    private suspend fun recordTimes(): RoomWorkoutTimeRepository {
+        val times = RoomWorkoutTimeRepository(database.workoutTimeDao(), Dispatchers.IO)
+        for ((date, running) in listOf(day0 to false, day2 to false, day4 to true)) {
+            val start = TimePoint(date.atTime(17, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
+            times.saveWorkoutTime(WorkoutTime(date, start, if (running) null else start), seen = null)
+        }
+        return times
+    }
+
+    @Test
+    fun workoutTimesAreCountedAndDeletedLikeWorkoutCommentsAndNeverByOneExercise() =
+        runTest {
+            val times = recordTimes()
+            val all = LocalDate.MIN to LocalDate.MAX
+            assertEquals(3, deletions.observeCounts(HistoryScope.All).first().workoutTimes)
+            assertEquals(0, deletions.observeCounts(HistoryScope.OneExercise(bench.id)).first().workoutTimes)
+            val restDays = HistoryScope.DateRange(day4, day4.plusDays(10))
+            assertEquals(HistoryCounts(0, 0, 0, 1, workoutTimes = 1), deletions.observeCounts(restDays).first())
+
+            val oneExercise = HistoryScope.OneExercise(bench.id)
+            delete(oneExercise, deletions.observeCounts(oneExercise).first())
+            assertEquals(
+                "day 0, left without sets, keeps its time",
+                3,
+                times.getWorkoutTimesBetween(all.first, all.second).size,
+            )
+
+            val range = HistoryScope.DateRange(day1, day2)
+            val shown = deletions.observeCounts(range).first()
+            assertEquals(1, shown.workoutTimes)
+            assertEquals(HistoryDeletion.Deleted(shown), delete(range, shown))
+            assertEquals(listOf(day0, day4), times.getWorkoutTimesBetween(all.first, all.second).map { it.date })
+
+            delete(HistoryScope.All, deletions.observeCounts(HistoryScope.All).first())
+            assertTrue("the running timer too", times.getWorkoutTimesBetween(all.first, all.second).isEmpty())
+        }
+
+    @Test
+    fun aTimeRecordedBetweenCountAndDeleteStopsTheDelete() =
+        runTest {
+            val scope = HistoryScope.DateRange(day3, day4)
+            val shown = deletions.observeCounts(scope).first()
+            recordTimes()
+            val before = database.dumpAll()
+
+            assertEquals(HistoryDeletion.Changed(shown.copy(workoutTimes = 1)), delete(scope, shown))
+            assertEquals(before, database.dumpAll())
         }
 
     @Test

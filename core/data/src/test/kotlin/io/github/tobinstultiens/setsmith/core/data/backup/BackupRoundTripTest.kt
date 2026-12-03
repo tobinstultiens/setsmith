@@ -5,6 +5,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.category
 import io.github.tobinstultiens.setsmith.core.data.db.day
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
@@ -21,6 +22,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutTimerOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -36,6 +38,7 @@ import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 import java.time.Instant
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class BackupRoundTripTest {
@@ -60,6 +63,7 @@ class BackupRoundTripTest {
             assertCommentsAndExerciseFieldsAreCompared(before.tables)
             assertRoutinesAreCompared(before.tables)
             assertSupersetsAreCompared(before.tables)
+            assertEquals("a finished and a running workout time", 2, before.tables.getValue("workout_time").size)
             val handMadeOrder = original.workoutOrderOfFirstDay()
             assertEquals("the starter exercise was moved before the stretch", 1L, handMadeOrder.first().first)
             // The latest writes are still in the WAL file: the backup must include them.
@@ -104,6 +108,7 @@ class BackupRoundTripTest {
             assertPersonalRecordMarksSurvived(before.tables.getValue("workout_set"), restored)
             assertEquals("the hand-made workout order comes back", handMadeOrder, restored.workoutOrderOfFirstDay())
             assertSupersetCameBack(restored)
+            assertWorkoutTimesCameBack(restored)
             assertSettingsOfPopulatedApp(restored)
             assertNoRestoreFilesLeft(restored.locations)
             assertFalse(restored.backups.takeFailedRestore())
@@ -132,6 +137,19 @@ class BackupRoundTripTest {
             listOf("Warm-up pair", false, 2),
             listOf(superset.name, superset.jumpBetweenExercises, superset.exerciseIds.size),
         )
+    }
+
+    /**
+     * The restored app reads both workout times back (schema version 9): the finished one to the millisecond with
+     * both offsets, and the running one still running from its stored start.
+     */
+    private suspend fun assertWorkoutTimesCameBack(restored: TestApp) {
+        val times = RoomWorkoutTimeRepository(restored.database.workoutTimeDao(), Dispatchers.IO)
+        assertEquals(
+            listOf(finishedWorkoutTime, runningWorkoutTime),
+            times.getWorkoutTimesBetween(LocalDate.MIN, LocalDate.MAX),
+        )
+        assertEquals(listOf(runningWorkoutTime), times.observeRunningWorkoutTimes().first())
     }
 
     /** Routines (schema version 5) are in the compared data: two routines, four days and ten day exercises. */
@@ -358,6 +376,7 @@ class BackupRoundTripTest {
             GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true),
             app.settings.graphOptions.first(),
         )
+        assertEquals(WorkoutTimerOptions(autoStart = true, autoStop = true), app.settings.workoutTimerOptions.first())
         assertEquals(1.25, app.settings.weightIncrement(UnitSystem.METRIC).first(), 0.0)
         assertEquals(3.0, app.settings.weightIncrement(UnitSystem.IMPERIAL).first(), 0.0)
         assertEquals(
@@ -398,6 +417,8 @@ class BackupRoundTripTest {
                 "graph_show_points",
                 "graph_show_trend_line",
                 "graph_start_at_zero",
+                "timer_auto_start",
+                "timer_auto_stop",
             ),
             app.snapshot().settings.keys,
         )

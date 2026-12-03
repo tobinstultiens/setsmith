@@ -43,7 +43,11 @@ internal class RoomWorkoutTimeRepository
         override suspend fun getWorkoutTimesBetween(
             from: LocalDate,
             to: LocalDate,
-        ): List<WorkoutTime> = withContext(ioDispatcher) { dao.getBetween(from, to).map { it.toDomain() } }
+        ): List<WorkoutTime> =
+            withContext(ioDispatcher) {
+                // Dates are compared as ISO text, which orders only four-digit years; LocalDate.MIN and MAX do not.
+                dao.getBetween(from.coerceAtLeast(FIRST_DATE), to.coerceAtMost(LAST_DATE)).map { it.toDomain() }
+            }
 
         override suspend fun startWorkoutTime(
             date: LocalDate,
@@ -70,6 +74,9 @@ internal class RoomWorkoutTimeRepository
             seen: WorkoutTime,
         ): Boolean = withContext(ioDispatcher) { dao.deleteIfSeen(date, seen.toEntity()) }
     }
+
+private val FIRST_DATE = LocalDate.of(0, 1, 1)
+private val LAST_DATE = LocalDate.of(9999, 12, 31)
 
 internal fun WorkoutTimeEntity.toDomain(): WorkoutTime =
     WorkoutTime(

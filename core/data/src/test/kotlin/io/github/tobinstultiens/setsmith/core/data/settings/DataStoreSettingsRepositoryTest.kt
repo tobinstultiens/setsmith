@@ -17,6 +17,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutTimerOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -348,6 +349,26 @@ class DataStoreSettingsRepositoryTest {
             assertEquals(
                 GraphOptions(showPoints = true, showTrendLine = true, startAtZero = true),
                 repository.graphOptions.first(),
+            )
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `the timer options are both off by default, stored together, and a missing one falls back on its own`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(
+                WorkoutTimerOptions(autoStart = false, autoStop = false),
+                repository.workoutTimerOptions.first(),
+            )
+            repository.setWorkoutTimerOptions(WorkoutTimerOptions(autoStart = true, autoStop = true))
+            assertEquals(WorkoutTimerOptions(autoStart = true, autoStop = true), repository.workoutTimerOptions.first())
+            store.edit { it.remove(booleanPreferencesKey("timer_auto_start")) }
+            assertEquals(
+                WorkoutTimerOptions(autoStart = false, autoStop = true),
+                repository.workoutTimerOptions.first(),
             )
             scope.coroutineContext[Job]!!.cancelAndJoin()
         }

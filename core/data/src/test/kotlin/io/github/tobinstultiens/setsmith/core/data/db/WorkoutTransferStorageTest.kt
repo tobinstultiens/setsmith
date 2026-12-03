@@ -13,9 +13,11 @@ import io.github.tobinstultiens.setsmith.core.data.repository.RoomMeasurementRep
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTransferRepository
 import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutDays
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
 import io.github.tobinstultiens.setsmith.core.domain.export.CsvExportWriter
 import io.github.tobinstultiens.setsmith.core.domain.export.ExportDateRange
@@ -26,11 +28,13 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.MoveRefusal
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyRequest
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMoveResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyPreviousWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyWorkoutUseCase
@@ -48,6 +52,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 /**
  * "Copy workout", "Copy previous workout" and "Move workout" (LOG-08) on the real repositories, on a seeded database:
@@ -68,6 +73,7 @@ abstract class WorkoutTransferStorageTest {
     private lateinit var copy: CopyWorkoutUseCase
     private lateinit var copyPrevious: CopyPreviousWorkoutUseCase
     private lateinit var move: MoveWorkoutUseCase
+    private lateinit var times: RoomWorkoutTimeRepository
     private lateinit var bench: Exercise
     private lateinit var squat: Exercise
     private lateinit var run: Exercise
@@ -99,11 +105,13 @@ abstract class WorkoutTransferStorageTest {
         transfers = RoomWorkoutTransferRepository(database.workoutTransferDao(), Dispatchers.IO)
         copy = CopyWorkoutUseCase(transfers, exercises)
         copyPrevious = CopyPreviousWorkoutUseCase(transfers)
+        times = RoomWorkoutTimeRepository(database.workoutTimeDao(), Dispatchers.IO)
         move =
             MoveWorkoutUseCase(
                 workouts,
                 transfers,
                 RoomSupersetRepository(database.supersetDao(), database.workoutTransferDao(), Dispatchers.IO),
+                times,
             )
         runBlocking { fill() }
     }
@@ -559,6 +567,89 @@ abstract class WorkoutTransferStorageTest {
             val rows = Rfc4180.parse(csv.toString().toByteArray()).drop(1).filter { it[0] == later.toString() }
             assertEquals(expected.map { allExercises.getValue(it.exerciseId).name }, rows.map { it[1] })
             assertEquals(listOf("225", "lb"), rows.last().subList(3, 5))
+        }
+
+    private fun time(
+        date: LocalDate,
+        hour: Int,
+        running: Boolean = false,
+    ): WorkoutTime {
+        val start = TimePoint(date.atTime(hour, 0).toInstant(ZoneOffset.UTC), ZoneOffset.ofHours(1))
+        return WorkoutTime(date, start, if (running) null else start.copy(instant = start.instant.plusSeconds(4500)))
+    }
+
+    @Test
+    fun aMoveTakesTheWorkoutTimeAlongAndChangesOnlyItsDate() =
+        runBlocking {
+            val recorded = time(day, 17)
+            times.saveWorkoutTime(recorded, seen = null)
+            val before = dumpEverything()
+            val plan = move.plan(day, later)
+            assertEquals(recorded, plan.moved.time)
+
+            assertEquals(WorkoutMoveResult.Moved(plan), move(plan))
+
+            val after = dumpEverything()
+            val changed = listOf("workout_set", "workout_comment", WORKOUT_TIME_TABLE)
+            assertEquals(before - changed.toSet(), after - changed.toSet())
+            val expected = rowsOf(before, WORKOUT_TIME_TABLE).map { listOf(later.toString()) + it.drop(1) }
+            assertEquals(
+                "the same instants and offsets, now on the target day",
+                expected,
+                rowsOf(after, WORKOUT_TIME_TABLE),
+            )
+            assertEquals(recorded.copy(date = later), times.observeWorkoutTime(later).first())
+        }
+
+    @Test
+    fun aMoveOntoADayWithItsOwnTimeKeepsThatOneAndDeletesTheMovedOne() =
+        runBlocking {
+            times.saveWorkoutTime(time(day, 17), seen = null)
+            val kept = time(later, 7, running = true)
+            times.saveWorkoutTime(kept, seen = null)
+            val plan = move.plan(day, later)
+            assertTrue(WorkoutMove.dropsMovedTime(plan))
+
+            assertEquals(WorkoutMoveResult.Moved(plan), move(plan))
+
+            assertEquals(listOf(kept), times.getWorkoutTimesBetween(LocalDate.MIN, LocalDate.MAX))
+        }
+
+    @Test
+    fun aMoveWhoseTimeWriteFailsMovesNothing() =
+        runBlocking {
+            times.saveWorkoutTime(time(day, 17), seen = null)
+            val plan = move.plan(day, later)
+            failOn("BEFORE UPDATE ON workout_time")
+            val before = dumpEverything()
+
+            assertTrue(runCatching { move(plan) }.isFailure)
+
+            assertEquals(before, dumpEverything())
+        }
+
+    @Test
+    fun aTimeStartedSinceTheConfirmationMovesNothing() =
+        runBlocking {
+            val plan = move.plan(day, later)
+            times.startWorkoutTime(later, time(later, 7).start)
+            val before = dumpEverything()
+
+            assertTrue(move(plan) is WorkoutMoveResult.Changed)
+
+            assertEquals(before, dumpEverything())
+        }
+
+    @Test
+    fun aCopyNeverCopiesTheWorkoutTime() =
+        runBlocking {
+            times.saveWorkoutTime(time(day, 17), seen = null)
+            val before = rowsOf(dumpEverything(), WORKOUT_TIME_TABLE)
+
+            copy(copyRequest(listOf(unchanged("bench1")), target = empty))
+            copyPrevious(empty.plusDays(7))
+
+            assertEquals(before, rowsOf(dumpEverything(), WORKOUT_TIME_TABLE))
         }
 
     internal companion object {

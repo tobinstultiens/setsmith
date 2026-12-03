@@ -41,12 +41,16 @@ internal fun RecordNotice(
     }
 }
 
-/** The top bar menu of an exercise with weight and reps: the way to its records and to the calculators (TLS-02). */
+/**
+ * The top bar menu of an exercise: the way to its statistics (every type) and, for an exercise with weight and
+ * reps (the callbacks are not null), to its records and to the calculators (TLS-02).
+ */
 @Composable
 internal fun RecordsMenu(
-    onRecordsClick: () -> Unit,
-    onOneRepMaxClick: () -> Unit,
-    onSetCalculatorClick: () -> Unit,
+    onRecordsClick: (() -> Unit)?,
+    onOneRepMaxClick: (() -> Unit)?,
+    onSetCalculatorClick: (() -> Unit)?,
+    onStatisticsClick: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -54,25 +58,38 @@ internal fun RecordsMenu(
             Icon(SetsmithIcons.MoreVert, contentDescription = stringResource(R.string.action_more_options))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (onRecordsClick != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.training_menu_records)) },
+                    onClick = {
+                        expanded = false
+                        onRecordsClick()
+                    },
+                )
+            }
+            if (onOneRepMaxClick != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tools_menu_one_rep_max)) },
+                    onClick = {
+                        expanded = false
+                        onOneRepMaxClick()
+                    },
+                )
+            }
+            if (onSetCalculatorClick != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tools_menu_set_calculator)) },
+                    onClick = {
+                        expanded = false
+                        onSetCalculatorClick()
+                    },
+                )
+            }
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.training_menu_records)) },
+                text = { Text(stringResource(R.string.training_menu_statistics)) },
                 onClick = {
                     expanded = false
-                    onRecordsClick()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.tools_menu_one_rep_max)) },
-                onClick = {
-                    expanded = false
-                    onOneRepMaxClick()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.tools_menu_set_calculator)) },
-                onClick = {
-                    expanded = false
-                    onSetCalculatorClick()
+                    onStatisticsClick()
                 },
             )
         }

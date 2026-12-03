@@ -108,6 +108,7 @@ fun TrainingScreen(
     onRecordsClick: () -> Unit = {},
     onOneRepMaxClick: () -> Unit = {},
     onSetCalculatorClick: () -> Unit = {},
+    onStatisticsClick: () -> Unit = {},
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     // Kept across rotation; the sheet is only composed while open, so it is not read out or found behind the screen.
@@ -134,6 +135,7 @@ fun TrainingScreen(
         onRecordsClick = onRecordsClick,
         onOneRepMaxClick = onOneRepMaxClick,
         onSetCalculatorClick = onSetCalculatorClick,
+        onStatisticsClick = onStatisticsClick,
         historyTab = historyTab,
         modifier = modifier,
     )
@@ -218,10 +220,12 @@ private fun TrainingContent(
     onRecordsClick: () -> Unit,
     onOneRepMaxClick: () -> Unit,
     onSetCalculatorClick: () -> Unit,
+    onStatisticsClick: () -> Unit,
     historyTab: @Composable (showTrack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val weightAndReps = state.exerciseType == ExerciseType.WEIGHT_AND_REPS
     RecordNotice(state.recordNotice, snackbarHostState, onRecordNoticeShown)
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -230,9 +234,10 @@ private fun TrainingContent(
                 title = state.exerciseName,
                 onBackClick = onBackClick,
                 onExercisesClick = onExercisesClick,
-                onRecordsClick = onRecordsClick.takeIf { state.exerciseType == ExerciseType.WEIGHT_AND_REPS },
-                onOneRepMaxClick = onOneRepMaxClick,
-                onSetCalculatorClick = onSetCalculatorClick,
+                onRecordsClick = onRecordsClick.takeIf { weightAndReps },
+                onOneRepMaxClick = onOneRepMaxClick.takeIf { weightAndReps },
+                onSetCalculatorClick = onSetCalculatorClick.takeIf { weightAndReps },
+                onStatisticsClick = onStatisticsClick,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -279,8 +284,9 @@ private fun TrainingTopBar(
     onBackClick: () -> Unit,
     onExercisesClick: () -> Unit,
     onRecordsClick: (() -> Unit)?,
-    onOneRepMaxClick: () -> Unit,
-    onSetCalculatorClick: () -> Unit,
+    onOneRepMaxClick: (() -> Unit)?,
+    onSetCalculatorClick: (() -> Unit)?,
+    onStatisticsClick: () -> Unit,
 ) {
     TopAppBar(
         title = { Text(title) },
@@ -288,7 +294,7 @@ private fun TrainingTopBar(
             TextButton(onClick = onExercisesClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
                 Text(stringResource(R.string.training_exercises_action))
             }
-            if (onRecordsClick != null) RecordsMenu(onRecordsClick, onOneRepMaxClick, onSetCalculatorClick)
+            RecordsMenu(onRecordsClick, onOneRepMaxClick, onSetCalculatorClick, onStatisticsClick)
         },
         navigationIcon = {
             IconButton(onClick = onBackClick) {

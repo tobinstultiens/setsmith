@@ -81,9 +81,18 @@ data class SetDetails(
         private fun speedAndPace(
             set: WorkoutSet,
             system: UnitSystem,
+        ): SpeedAndPace? = speedAndPaceIn(set, paceUnitFor(set.distanceUnit, system))
+
+        /**
+         * The speed and pace of [set] measured in [unit], whatever unit the set was entered in; null when the
+         * distance or the time is zero. [of] uses the set's own unit ([paceUnitFor]); the exercise statistics
+         * measure every set of a period in one unit so that their speeds can be compared.
+         */
+        fun speedAndPaceIn(
+            set: WorkoutSet,
+            unit: PaceUnit,
         ): SpeedAndPace? {
             if (set.distanceMetres <= 0.0 || set.durationSeconds <= 0) return null
-            val unit = paceUnitFor(set.distanceUnit, system)
             val lengthUnit = if (unit == PaceUnit.KILOMETRE) DistanceUnit.KILOMETRES else DistanceUnit.MILES
             val length = UnitConverter.metresTo(set.distanceMetres, lengthUnit)
             val seconds = set.durationSeconds.toDouble()

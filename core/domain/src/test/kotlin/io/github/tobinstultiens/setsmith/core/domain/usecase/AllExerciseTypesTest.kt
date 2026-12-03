@@ -119,7 +119,7 @@ class AllExerciseTypesTest(
     fun `update rewrites the recorded fields and keeps position, comment and the rest`() =
         runTest {
             val first = (save(exercise, today, everything) as SaveSetResult.Saved).set
-            val withComment = first.copy(comment = "ok").also { workouts.updateSet(it) }
+            val withComment = first.copy(comment = "ok").also { workouts.updateSetComment(it.id, "ok") }
             save(exercise, today, everything)
 
             val changed =

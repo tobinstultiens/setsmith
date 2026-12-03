@@ -10,6 +10,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayDirection
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayNavigation
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseReplacement
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
@@ -178,7 +179,15 @@ class HomeViewModel
                     relativeDay = RelativeDay.of(date, today),
                     isLoading = false,
                     exercises = dayExercises.map { it.copy(isSelected = it.exerciseId in selected) },
-                    selection = selecting.toUi(selected),
+                    selection =
+                        selecting.toUi(selected)?.copy(
+                            // Replace needs exactly one exercise; the picker offers what the domain rule allows.
+                            replacement =
+                                selected
+                                    .singleOrNull()
+                                    ?.let { id -> allExercises.firstOrNull { it.id == id } }
+                                    ?.let(ExerciseReplacement::candidates),
+                        ),
                     unitSystem = unitSystem,
                     themeMode = themeMode,
                     showProgress = markSetsComplete,

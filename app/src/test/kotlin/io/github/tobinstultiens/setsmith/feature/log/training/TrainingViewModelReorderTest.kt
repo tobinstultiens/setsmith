@@ -108,8 +108,10 @@ class TrainingViewModelReorderTest {
 
             viewModel.onReorderSetsClick()
             assertFalse("one set has nothing to reorder", viewModel.uiState.value.isReorderingSets)
-
             log(bench, 70.0)
+            assertFalse("a tap with one set is not remembered", viewModel.uiState.value.isReorderingSets)
+
+            viewModel.onReorderSetsClick()
             assertTrue(viewModel.uiState.value.isReorderingSets)
             assertTrue(
                 "restored with the same saved state",
@@ -118,6 +120,25 @@ class TrainingViewModelReorderTest {
 
             viewModel.onReorderSetsClick()
             assertFalse(viewModel.uiState.value.isReorderingSets)
+        }
+
+    @Test
+    fun `reorder mode ends when the sets drop below two and stays off when a set is added again`() =
+        runTest {
+            val first = log(bench, 60.0)
+            log(bench, 70.0)
+            val savedState = SavedStateHandle()
+            val viewModel = viewModel(savedState = savedState)
+            viewModel.onReorderSetsClick()
+            assertTrue(viewModel.uiState.value.isReorderingSets)
+
+            // Deleted elsewhere (the home screen), not through this screen.
+            workouts.deleteSet(first.id)
+            assertFalse(viewModel.uiState.value.isReorderingSets)
+            assertFalse("the stored flag is cleared too", savedState.get<Boolean>("reorderingSets")!!)
+
+            log(bench, 80.0)
+            assertFalse("the handles do not come back on their own", viewModel.uiState.value.isReorderingSets)
         }
 
     @Test

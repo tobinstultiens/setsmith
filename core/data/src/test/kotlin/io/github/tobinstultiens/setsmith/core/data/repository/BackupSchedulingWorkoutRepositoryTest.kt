@@ -44,7 +44,7 @@ class BackupSchedulingWorkoutRepositoryTest {
     fun `editing and deleting sets and comments also push it back`() =
         runTest {
             val logged = workouts.addSet(set())
-            workouts.updateSet(logged.copy(reps = 6))
+            workouts.updateSetValues(logged.copy(reps = 6))
             workouts.deleteSet(logged.id)
             workouts.updateSetComment(logged.id, "Felt easy")
             workouts.saveWorkoutComment(WorkoutComment(day, "Good session"))

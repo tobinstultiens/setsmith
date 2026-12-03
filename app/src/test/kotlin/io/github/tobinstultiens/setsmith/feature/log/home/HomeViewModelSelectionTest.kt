@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
 import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseReplacement
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
@@ -187,6 +188,38 @@ class HomeViewModelSelectionTest {
             )
             assertEquals(listOf(row.id), viewModel.selected())
             assertEquals("the other day keeps its order", listOf(bench.id), workoutsOn(yesterday))
+        }
+
+    @Test
+    fun `the picker offered by replace is exactly what the domain rule allows for the selected exercise`() =
+        runTest {
+            logDay()
+            log(run)
+            val viewModel = viewModel()
+            val all = listOf(bench, squat, row, run)
+
+            for (selected in listOf(bench, squat, row, run)) {
+                viewModel.onExerciseLongClick(selected.id)
+                val offered =
+                    viewModel.uiState.value.selection!!
+                        .replacement!!
+
+                assertEquals(ExerciseReplacement.candidates(selected), offered)
+                assertEquals(
+                    "${selected.name}: the picker's list is the domain's",
+                    all.filter { ExerciseReplacement.isAllowed(selected, it) },
+                    offered.apply(all),
+                )
+                viewModel.onCloseSelection()
+            }
+
+            viewModel.onExerciseLongClick(bench.id)
+            viewModel.onExerciseSelectionToggle(row.id)
+            assertNull(
+                "two selected cannot be replaced",
+                viewModel.uiState.value.selection!!
+                    .replacement,
+            )
         }
 
     @Test

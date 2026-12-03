@@ -77,9 +77,17 @@ internal class RoomWorkoutRepository
                 setDao.getLatest(exerciseId)?.toDomain()
             }
 
-        override suspend fun updateSet(set: WorkoutSet) =
+        override suspend fun updateSetValues(set: WorkoutSet) =
             withContext(ioDispatcher) {
-                setDao.update(set.toEntity())
+                val values = set.toEntity()
+                setDao.updateValues(
+                    id = values.id,
+                    weightKg = values.weightKg,
+                    reps = values.reps,
+                    distanceMetres = values.distanceMetres,
+                    distanceUnit = values.distanceUnit,
+                    durationSeconds = values.durationSeconds,
+                )
             }
 
         override suspend fun updateSetComment(

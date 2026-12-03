@@ -1,6 +1,8 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseFilter
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseReplacement
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
@@ -35,16 +37,19 @@ data class HomeUiState(
 
 /**
  * Selection mode on the home screen: the selected [exerciseIds] (in the order they were selected), whether the
- * reorder list is open, and the open delete question, if any. Replace needs exactly one selected exercise.
+ * reorder list is open, and the open delete question, if any. [replacement] is what the exercise picker may offer to
+ * replace the selected exercise with ([ExerciseReplacement.candidates]); it is only there with exactly one
+ * exercise selected, so Replace is only offered then.
  */
 data class HomeSelectionUi(
     val exerciseIds: List<Long>,
     val isReordering: Boolean = false,
     val deletion: HomeDeletionUi? = null,
+    val replacement: ExerciseFilter? = null,
 ) {
     val count: Int get() = exerciseIds.size
 
-    val canReplace: Boolean get() = exerciseIds.size == 1
+    val canReplace: Boolean get() = replacement != null
 }
 
 /**

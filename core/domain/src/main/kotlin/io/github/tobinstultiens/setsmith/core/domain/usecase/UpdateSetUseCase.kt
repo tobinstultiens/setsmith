@@ -9,7 +9,8 @@ import javax.inject.Inject
 
 /**
  * Replaces the values of a stored set, if the new values are valid, and rebuilds the personal record marks of the
- * exercise; its position, comment and other fields stay.
+ * exercise; only the values are written, so its exercise, places, comment and other fields stay as stored even when
+ * another write (a reorder or replace, LOG-07) changed them after the set was read here.
  */
 class UpdateSetUseCase
     @Inject
@@ -41,7 +42,7 @@ class UpdateSetUseCase
             existing: WorkoutSet,
             updated: WorkoutSet,
         ): SaveSetResult {
-            workouts.updateSet(updated)
+            workouts.updateSetValues(updated)
             rebuildRecords(exercise.id)
             val marked = workouts.getSet(updated.id) ?: updated
             return SaveSetResult.Saved(marked, isNewRecord = marked.isPersonalRecord && !existing.isPersonalRecord)

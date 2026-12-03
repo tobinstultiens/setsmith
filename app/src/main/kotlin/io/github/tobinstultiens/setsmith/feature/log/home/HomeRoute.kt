@@ -8,7 +8,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
-import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseFilter
 import io.github.tobinstultiens.setsmith.navigation.AddExerciseKey
 import io.github.tobinstultiens.setsmith.navigation.AnalysisKey
 import io.github.tobinstultiens.setsmith.navigation.BodyTrackerKey
@@ -82,11 +81,10 @@ fun HomeRoute(
                 onExercisesReorder = viewModel::onExercisesReorder,
                 onExerciseMove = viewModel::onExerciseMove,
                 onReplaceClick = { exerciseId ->
-                    state.exercises.firstOrNull { it.exerciseId == exerciseId }?.let { replaced ->
+                    // The picker offers what the state says may replace the exercise; the rule is in the domain.
+                    state.selection?.replacement?.let { candidates ->
                         viewModel.onReplaceStarted(exerciseId)
-                        // Only exercises of the same type, never the replaced one itself (ExerciseReplacement).
-                        val filter = ExerciseFilter(type = replaced.type, excludedId = exerciseId)
-                        onNavigate(PickExerciseKey.limitedTo(REPLACE_EXERCISE_REQUEST, filter))
+                        onNavigate(PickExerciseKey.limitedTo(REPLACE_EXERCISE_REQUEST, candidates))
                     }
                 },
                 onDeleteClick = viewModel::onDeleteClick,

@@ -25,8 +25,8 @@ internal class BackupSchedulingWorkoutRepository(
 ) : WorkoutRepository by workouts {
     override suspend fun addSet(set: WorkoutSet): WorkoutSet = workouts.addSet(set).also { changed() }
 
-    override suspend fun updateSet(set: WorkoutSet) {
-        workouts.updateSet(set)
+    override suspend fun updateSetValues(set: WorkoutSet) {
+        workouts.updateSetValues(set)
         changed()
     }
 

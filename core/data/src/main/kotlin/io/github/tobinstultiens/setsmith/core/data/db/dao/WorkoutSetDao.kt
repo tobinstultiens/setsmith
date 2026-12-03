@@ -4,7 +4,6 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
-import androidx.room3.Update
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import io.github.tobinstultiens.setsmith.core.data.repository.toDomain
@@ -263,8 +262,26 @@ internal abstract class WorkoutSetDao {
         return WorkoutExerciseDeletion.Deleted(current)
     }
 
-    @Update
-    abstract suspend fun update(set: WorkoutSetEntity)
+    /**
+     * Writes only the value columns, so an edit never puts back an exercise, place, comment or tick that another write
+     * changed after the set was read (LOG-07: a replace or reorder in between).
+     */
+    @Query(
+        """
+        UPDATE workout_set
+        SET weight_kg = :weightKg, reps = :reps, distance_m = :distanceMetres, distance_unit = :distanceUnit,
+            duration_s = :durationSeconds
+        WHERE id = :id
+        """,
+    )
+    abstract suspend fun updateValues(
+        id: Long,
+        weightKg: Double,
+        reps: Int,
+        distanceMetres: Double,
+        distanceUnit: String,
+        durationSeconds: Long,
+    )
 
     /** Writes only the comment column, so a comment edit never overwrites a value edited at the same time. */
     @Query("UPDATE workout_set SET comment = :comment WHERE id = :id")

@@ -331,6 +331,24 @@ class RoomWorkoutDayWriterTest {
         }
 
     @Test
+    fun anEditReadBeforeAReplaceDoesNotMoveTheSetBack() =
+        runTest(dispatcher) {
+            val sets = logTwoDays()
+            val edited = sets.getValue("squat2")
+            // The edit read the set (UpdateSetUseCase: getSet), then a replace moved it to the row before the write.
+            val readByTheEdit = workouts.getSet(edited.id)!!
+            replace(day, squat, row)
+            val moved = workouts.getSet(edited.id)!!
+
+            workouts.updateSetValues(readByTheEdit.copy(weightKg = 107.5, reps = 4))
+
+            assertEquals(moved.copy(weightKg = 107.5, reps = 4), workouts.getSet(edited.id))
+            assertEquals(row, workouts.getSet(edited.id)!!.exerciseId)
+            assertEquals(listOf(bench, row), exerciseOrder())
+            assertEquals(listOf(1, 2, 3, 4), workouts.observeSetsOn(day, row).first().map { it.order })
+        }
+
+    @Test
     fun replacingIntoAnExerciseWithSetsThatDayAppendsThemAndItKeepsItsPlace() =
         runTest(dispatcher) {
             val sets = logTwoDays()

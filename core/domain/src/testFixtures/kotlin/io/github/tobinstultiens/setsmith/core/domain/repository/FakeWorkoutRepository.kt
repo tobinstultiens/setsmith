@@ -93,8 +93,22 @@ class FakeWorkoutRepository(
             .filter { it.exerciseId == exerciseId }
             .maxWithOrNull(compareBy({ it.date }, { it.order }, { it.id }))
 
-    override suspend fun updateSet(set: WorkoutSet) {
-        sets.update { all -> all.map { if (it.id == set.id) set else it } }
+    override suspend fun updateSetValues(set: WorkoutSet) {
+        sets.update { all ->
+            all.map {
+                if (it.id == set.id) {
+                    it.copy(
+                        weightKg = set.weightKg,
+                        reps = set.reps,
+                        distanceMetres = set.distanceMetres,
+                        distanceUnit = set.distanceUnit,
+                        durationSeconds = set.durationSeconds,
+                    )
+                } else {
+                    it
+                }
+            }
+        }
     }
 
     override suspend fun updateSetComment(

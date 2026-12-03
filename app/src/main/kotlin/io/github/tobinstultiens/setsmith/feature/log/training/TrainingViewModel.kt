@@ -120,6 +120,13 @@ class TrainingViewModel
                     key.selectedSetId?.let { onEditSet(it) }
                 }
             }
+            // Reorder mode ends when there is nothing left to reorder (sets deleted here, on the home screen or moved
+            // away by Replace), so a set added later does not bring the drag handles back on its own.
+            viewModelScope.launch {
+                workouts.observeSetsOn(date, exerciseId).collect { sets ->
+                    if (sets.size < 2 && isReorderingSets.value) savedState[KEY_REORDERING_SETS] = false
+                }
+            }
         }
 
         @OptIn(ExperimentalCoroutinesApi::class)
@@ -349,9 +356,18 @@ class TrainingViewModel
 
         fun onCommentDismiss() = closeCommentDialog()
 
-        /** Turns reordering the sets on or off: the rows show drag handles instead of their other controls. */
+        /**
+         * Turns reordering the sets on or off: the rows show drag handles instead of their other controls. It only
+         * turns on with at least two sets to reorder.
+         */
         fun onReorderSetsClick() {
-            savedState[KEY_REORDERING_SETS] = !isReorderingSets.value
+            if (isReorderingSets.value) {
+                savedState[KEY_REORDERING_SETS] = false
+                return
+            }
+            viewModelScope.launch {
+                if (workouts.observeSetsOn(date, exerciseId).first().size > 1) savedState[KEY_REORDERING_SETS] = true
+            }
         }
 
         /** The sets were dropped in the order [setIds]: stores it, renumbered 1, 2, 3, ... */

@@ -56,8 +56,12 @@ interface WorkoutRepository :
      */
     suspend fun getLatestSet(exerciseId: Long): WorkoutSet?
 
-    /** Replaces the stored set with the same id. */
-    suspend fun updateSet(set: WorkoutSet)
+    /**
+     * Writes the values of [set] (weight, reps, distance, distance unit and duration) to the stored set with the same
+     * id, and nothing else: its exercise, day, places, comment, tick and mark stay as stored, even when [set] was read
+     * before another write changed them. Does nothing if there is no such set.
+     */
+    suspend fun updateSetValues(set: WorkoutSet)
 
     /**
      * Sets the comment of the set with [id] and leaves all its other fields as they are; null removes the comment.

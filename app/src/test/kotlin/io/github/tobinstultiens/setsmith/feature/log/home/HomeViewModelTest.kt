@@ -263,7 +263,7 @@ class HomeViewModelTest {
                     .sets.size,
             )
 
-            workouts.updateSet(first.copy(weightKg = 85.0))
+            workouts.updateSetValues(first.copy(weightKg = 85.0))
             assertEquals(
                 85.0,
                 viewModel.uiState.value.exercises

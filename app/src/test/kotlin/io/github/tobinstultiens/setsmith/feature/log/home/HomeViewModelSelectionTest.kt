@@ -64,6 +64,7 @@ class HomeViewModelSelectionTest {
                 FakeCategoryRepository(listOf(Category(id = 1, name = "All", color = 0))),
                 replaceExerciseIn(workouts, exercises),
                 deleteExercisesIn(workouts),
+                workoutTransfersIn(workouts),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

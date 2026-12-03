@@ -27,6 +27,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
+import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
@@ -62,6 +63,7 @@ class ExportScreenTest {
                 FakeCategoryRepository(),
                 replaceExerciseIn(),
                 deleteExercisesIn(),
+                workoutTransfersIn(),
             )
         val viewModel = ExportViewModel(handle, exports, CurrentDate(clock))
         val settingsViewModel = SettingsViewModel(FakeSettingsRepository(), FakeWorkoutRepository().rebuildRecords())

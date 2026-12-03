@@ -1,0 +1,106 @@
+package io.github.tobinstultiens.setsmith.feature.log.home
+
+import android.content.res.Resources
+import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.calc.SharedVolume
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutShare
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.shared.SetFormatter
+import io.github.tobinstultiens.setsmith.shared.UnitLabels
+import io.github.tobinstultiens.setsmith.shared.unitLabels
+import java.text.NumberFormat
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+/** The words of a shared workout, read from string resources ([workoutShareLabels]). */
+class WorkoutShareLabels(
+    val units: UnitLabels,
+    val setCount: (Int) -> String,
+    val volume: (String) -> String,
+    val daySetCount: (String) -> String,
+    val dayVolume: (String) -> String,
+)
+
+/** The words of a shared workout in the language of [resources]. */
+fun workoutShareLabels(resources: Resources): WorkoutShareLabels =
+    WorkoutShareLabels(
+        units = unitLabels(resources),
+        setCount = { count -> resources.getQuantityString(R.plurals.share_set_count, count, count) },
+        volume = { amount -> resources.getString(R.string.share_volume, amount) },
+        daySetCount = { sets -> resources.getString(R.string.share_day_set_count, sets) },
+        dayVolume = { amount -> resources.getString(R.string.share_day_volume, amount) },
+    )
+
+/**
+ * The plain text of "Share workout" (LOG-08): the one place that lays out what [WorkoutShare] contains. No app name,
+ * no advertising line, no emoji. For example, with both options on:
+ *
+ * ```
+ * Wednesday, December 2, 2026
+ * Short on time
+ *
+ * Bench Press
+ * 1. 80 kg × 8
+ *    Paused
+ * 2. 82.5 kg × 6
+ * 2 sets
+ * Volume: 1135 kg
+ *
+ * Total: 2 sets
+ * Total volume: 1135 kg
+ * ```
+ *
+ * The date is written out in full; the workout comment follows it, as on the home screen. Each exercise follows
+ * after an empty line with its sets numbered in the day's order, in the units the screens show them in
+ * ([SetFormatter]: weights in the exercise's unit, distances in the unit they were entered in, two decimals at most);
+ * a set comment follows its set, indented, one line per line of the comment. The set count and volume of an exercise
+ * and the day's totals are there only when the options add them.
+ */
+class WorkoutShareText(
+    private val labels: WorkoutShareLabels,
+    private val locale: Locale,
+) {
+    private val numbers =
+        NumberFormat.getNumberInstance(locale).apply {
+            maximumFractionDigits = 2
+            isGroupingUsed = false
+        }
+
+    fun format(share: WorkoutShare): String {
+        val lines = mutableListOf<String>()
+        lines += share.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+        share.workoutComment?.let { lines += it.lines() }
+        for (exercise in share.exercises) {
+            val sets = SetFormatter(exercise.weightUnits, locale, labels.units)
+            lines += ""
+            lines += exercise.name
+            for (numbered in exercise.sets) {
+                lines += "${numbered.number}. ${sets.format(numbered.set, exercise.type)}"
+                if (numbered.set.comment.isNotBlank()) {
+                    lines +=
+                        numbered.set.comment
+                            .lines()
+                            .map { "$INDENT$it" }
+                }
+            }
+            exercise.setCount?.let { lines += labels.setCount(it) }
+            exercise.volume?.let { lines += labels.volume(weight(it)) }
+        }
+        share.totals?.let { totals ->
+            lines += ""
+            totals.setCount?.let { lines += labels.daySetCount(labels.setCount(it)) }
+            totals.volume?.let { lines += labels.dayVolume(weight(it)) }
+        }
+        return lines.joinToString("\n")
+    }
+
+    private fun weight(volume: SharedVolume): String {
+        val unit = if (volume.units == UnitSystem.METRIC) labels.units.kilograms else labels.units.pounds
+        return "${numbers.format(volume.amount)} $unit"
+    }
+
+    private companion object {
+        const val INDENT = "   "
+    }
+}

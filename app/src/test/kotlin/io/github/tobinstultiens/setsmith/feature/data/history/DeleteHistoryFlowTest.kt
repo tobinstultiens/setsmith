@@ -44,6 +44,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.ReplaceExerciseInWo
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
+import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
@@ -129,6 +130,7 @@ class DeleteHistoryFlowTest {
                 categories,
                 ReplaceExerciseInWorkoutUseCase(workouts, exercises, workouts.rebuildRecords()),
                 DeleteExercisesFromWorkoutUseCase(workouts, workouts.rebuildRecords()),
+                workoutTransfersIn(workouts),
             )
         composeRule.setContent {
             SetsmithTheme {

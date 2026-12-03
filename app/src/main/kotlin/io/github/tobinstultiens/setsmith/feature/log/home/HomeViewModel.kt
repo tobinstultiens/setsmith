@@ -30,6 +30,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteExercisesFromWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReplaceExerciseInWorkoutUseCase
@@ -55,7 +56,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
 /**
- * Drives the home screen: the selected day and its workout. A long press on an exercise starts selection mode (LOG-07)
+ * Drives the home screen: the selected day and its workout, and copying, moving and sharing it (LOG-08, in
+ * [HomeTransfers]). A long press on an exercise starts selection mode (LOG-07)
  * with Reorder, Replace and Delete for the selected exercises; the selection, the open reorder list and the open
  * delete question with the counts it states are kept in [SavedStateHandle], so they survive rotation and the app
  * being killed. Changing the day or leaving selection mode clears them.
@@ -72,6 +74,7 @@ class HomeViewModel
         private val categories: CategoryRepository,
         private val replaceExercise: ReplaceExerciseInWorkoutUseCase,
         private val deleteExercises: DeleteExercisesFromWorkoutUseCase,
+        transfers: HomeWorkoutTransfers,
         // The key the home screen was opened with; it may carry the date to start on (the calendar's "Go to day").
         @Assisted key: HomeKey = HomeKey(),
     ) : ViewModel() {
@@ -108,6 +111,19 @@ class HomeViewModel
 
         // One write to the day's order or exercises at a time, each against what is stored when it runs.
         private val workoutWrites = Mutex()
+
+        // Copy, move and share (LOG-08).
+        private val transfer =
+            HomeTransfers(
+                savedState = savedStateHandle,
+                scope = viewModelScope,
+                transfers = transfers,
+                workouts = workouts,
+                settings = settings,
+                selection = ::currentSelection,
+                selectDate = ::selectDate,
+                write = ::write,
+            )
 
         /**
          * Today's date according to the clock. It is read again at every midnight (the timer may oversleep while
@@ -164,11 +180,13 @@ class HomeViewModel
                     combine(selectedIds, isReordering, deletion, deletionChanged, ::SelectionState),
                     ::Pair,
                 ),
+                transfer.state(date),
             ) {
                 (sets, allExercises, allCategories),
                 (options, unitSystem, themeAndProgress),
                 today,
                 (comment, selecting),
+                transferState,
                 ->
                 val (themeMode, markSetsComplete) = themeAndProgress
                 val dayExercises = exerciseList(sets, allExercises, allCategories, options, unitSystem)
@@ -198,6 +216,7 @@ class HomeViewModel
                         } else {
                             null
                         },
+                    transfer = transferState,
                 )
             }
 
@@ -365,6 +384,41 @@ class HomeViewModel
             savedStateHandle[DELETION] = null
             savedStateHandle[DELETION_CHANGED] = false
         }
+
+        /** The message of the last copy or move was shown. */
+        fun onTransferMessageShown() = transfer.onMessageShown()
+
+        /** The day [source] was picked to copy from; the copy screen opens for it if it has sets. */
+        fun onCopySourcePicked(source: LocalDate) = transfer.onCopySourcePicked(source)
+
+        /** The copy screen asked for by the state was opened. */
+        fun onCopyScreenOpened() = transfer.onCopyScreenOpened()
+
+        /** "Copy previous workout": copies the latest earlier workout to the selected day. */
+        fun onCopyPreviousClick() = transfer.onCopyPreviousClick()
+
+        /** The day [to] was picked to move the selected day's workout to. */
+        fun onMoveTargetPicked(to: LocalDate) = transfer.onMoveTargetPicked(to)
+
+        fun onMoveConfirm() = transfer.onMoveConfirm()
+
+        fun onMoveDismiss() = transfer.onMoveDismiss()
+
+        /** "Share workout": opens the share dialog. */
+        fun onShareClick() = transfer.onShareClick()
+
+        fun onShareOptionsChange(options: WorkoutShareOptions) = transfer.onShareOptionsChange(options)
+
+        fun onShareDismiss() = transfer.onShareDismiss()
+
+        /** "Share" in the dialog, with the options the dialog shows. */
+        fun onShareConfirm() {
+            uiState.value.transfer.share
+                ?.let { transfer.onShareConfirm(it.options) }
+        }
+
+        /** The workout to share was handed to the share sheet. */
+        fun onShareRequestShown() = transfer.onShareRequestShown()
 
         private fun write(block: suspend () -> Unit) {
             viewModelScope.launch { workoutWrites.withLock { block() } }

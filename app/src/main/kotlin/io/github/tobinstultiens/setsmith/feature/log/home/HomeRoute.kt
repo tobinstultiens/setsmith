@@ -1,18 +1,27 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.navigation.AddExerciseKey
 import io.github.tobinstultiens.setsmith.navigation.AnalysisKey
 import io.github.tobinstultiens.setsmith.navigation.BodyTrackerKey
 import io.github.tobinstultiens.setsmith.navigation.CalendarKey
+import io.github.tobinstultiens.setsmith.navigation.CopyWorkoutKey
 import io.github.tobinstultiens.setsmith.navigation.HomeKey
+import io.github.tobinstultiens.setsmith.navigation.LocalDatePickResults
 import io.github.tobinstultiens.setsmith.navigation.LocalExercisePickResults
 import io.github.tobinstultiens.setsmith.navigation.PickExerciseKey
 import io.github.tobinstultiens.setsmith.navigation.RoutinesKey
@@ -23,10 +32,17 @@ import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 /** The request name under which the exercise picker returns the exercise that replaces a selected one. */
 internal const val REPLACE_EXERCISE_REQUEST = "home-replace-exercise"
 
+/** The request names under which the calendar returns the day to copy from and the day to move to (LOG-08). */
+internal const val COPY_SOURCE_REQUEST = "home-copy-source"
+internal const val MOVE_TARGET_REQUEST = "home-move-target"
+
 /**
  * Entry point of the home feature: obtains the ViewModel for [key] and turns taps into navigation keys. The key may
  * carry the day to open on (the calendar's "Go to day"); the ViewModel starts on it. "Replace" in selection mode
  * opens the exercise picker limited to the selected exercise's type, and the exercise chosen there replaces it.
+ * "Copy workout" and "Move workout" open the calendar to pick a day, which goes to the ViewModel; the copy screen
+ * opens when the state asks for it, and a workout to share is turned into text here and handed to the system share
+ * sheet (LOG-08).
  */
 @Composable
 fun HomeRoute(
@@ -46,6 +62,7 @@ fun HomeRoute(
             pickResults.consume(REPLACE_EXERCISE_REQUEST)
         }
     }
+    WorkoutTransferEffects(state, viewModel, onNavigate)
     HomeScreen(
         state = state,
         onPreviousDayClick = viewModel::onPreviousDay,
@@ -91,5 +108,71 @@ fun HomeRoute(
                 onDeleteConfirm = viewModel::onDeleteConfirm,
                 onDeleteDismiss = viewModel::onDeleteDismiss,
             ),
+        transfer =
+            HomeTransferActions(
+                onCopyWorkoutClick = {
+                    onNavigate(CalendarKey(pickRequest = COPY_SOURCE_REQUEST, date = state.date.toString()))
+                },
+                onCopyPreviousClick = viewModel::onCopyPreviousClick,
+                onMoveWorkoutClick = {
+                    onNavigate(CalendarKey(pickRequest = MOVE_TARGET_REQUEST, date = state.date.toString()))
+                },
+                onShareWorkoutClick = viewModel::onShareClick,
+                onMessageShown = viewModel::onTransferMessageShown,
+                onMoveConfirm = viewModel::onMoveConfirm,
+                onMoveDismiss = viewModel::onMoveDismiss,
+                onShareOptionsChange = viewModel::onShareOptionsChange,
+                onShareConfirm = viewModel::onShareConfirm,
+                onShareDismiss = viewModel::onShareDismiss,
+            ),
     )
+}
+
+/**
+ * Takes the days picked in the calendar to copy from and move to, opens the copy screen when the state asks for it,
+ * and hands a workout to share to the system share sheet as plain text, then tells the ViewModel it was handed over.
+ */
+@Composable
+private fun WorkoutTransferEffects(
+    state: HomeUiState,
+    viewModel: HomeViewModel,
+    onNavigate: (NavKey) -> Unit,
+) {
+    val datePicks = LocalDatePickResults.current
+    val copySource = datePicks.peek(COPY_SOURCE_REQUEST)
+    LaunchedEffect(copySource) {
+        if (copySource != null) {
+            viewModel.onCopySourcePicked(copySource)
+            datePicks.consume(COPY_SOURCE_REQUEST)
+        }
+    }
+    val moveTarget = datePicks.peek(MOVE_TARGET_REQUEST)
+    LaunchedEffect(moveTarget) {
+        if (moveTarget != null) {
+            viewModel.onMoveTargetPicked(moveTarget)
+            datePicks.consume(MOVE_TARGET_REQUEST)
+        }
+    }
+    LaunchedEffect(state.transfer.copySource) {
+        state.transfer.copySource?.let { source ->
+            viewModel.onCopyScreenOpened()
+            onNavigate(CopyWorkoutKey(sourceDate = source.toString(), targetDate = state.date.toString()))
+        }
+    }
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
+    val title = stringResource(R.string.share_title)
+    LaunchedEffect(state.transfer.shareRequest) {
+        state.transfer.shareRequest?.let { share ->
+            val text = WorkoutShareText(workoutShareLabels(resources), locale).format(share)
+            viewModel.onShareRequestShown()
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            try {
+                context.startActivity(Intent.createChooser(send, title))
+            } catch (_: ActivityNotFoundException) {
+                // No app to share with: nothing opens and the screen stays as it is.
+            }
+        }
+    }
 }

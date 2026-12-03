@@ -76,6 +76,7 @@ class HomeScreenTest {
                 categories,
                 replaceExerciseIn(workouts, exercises),
                 deleteExercisesIn(workouts),
+                workoutTransfersIn(workouts),
             )
         val pickerViewModel =
             ExercisePickerViewModel(

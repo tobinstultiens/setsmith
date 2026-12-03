@@ -40,6 +40,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
+import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
 import io.github.tobinstultiens.setsmith.navigation.CalendarKey
 import io.github.tobinstultiens.setsmith.navigation.LocalDatePickResults
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
@@ -136,6 +137,7 @@ class CalendarScreenTest {
                                     categories,
                                     replaceExerciseIn(workouts, exercises),
                                     deleteExercisesIn(workouts),
+                                    workoutTransfersIn(workouts),
                                     key,
                                 )
                             }

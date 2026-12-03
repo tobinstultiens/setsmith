@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copy, move and share a workout (LOG-08). -->
+<resources>
+    <string name="menu_copy_workout">Copy workout</string>
+    <string name="menu_copy_previous_workout">Copy previous workout</string>
+    <string name="menu_move_workout">Move workout</string>
+    <string name="menu_share_workout">Share workout</string>
+
+    <!-- Messages on the home screen after a copy or move, or why it did not happen. -->
+    <plurals name="transfer_copied_previous">
+        <item quantity="one">Copied %1$d set from %2$s.</item>
+        <item quantity="other">Copied %1$d sets from %2$s.</item>
+    </plurals>
+    <string name="transfer_source_empty">Nothing is logged on %1$s. Pick a day with sets to copy from.</string>
+    <string name="transfer_source_same_day">That is the day you copy to. Pick another day to copy from.</string>
+    <string name="transfer_no_previous">There is no earlier workout to copy.</string>
+    <string name="transfer_move_same_day">The workout is already on that day. Pick another day to move it to.</string>
+    <string name="transfer_nothing_to_move">This day has no sets to move.</string>
+    <string name="transfer_moved">Moved the workout of %1$s to this day.</string>
+
+    <!-- The question before a workout is moved onto a day that already has one. -->
+    <string name="move_title">Move to %1$s?</string>
+    <string name="move_target_sets">That day already has %1$s with %2$s.</string>
+    <string name="move_target_sets_and_comment">That day already has %1$s with %2$s, and a workout comment.</string>
+    <string name="move_target_comment">That day already has a workout comment.</string>
+    <string name="move_appended">The moved workout is added after it.</string>
+    <string name="move_comments_joined">The two workout comments are joined, that day\'s first.</string>
+    <string name="move_comment_too_long">The two workout comments together are longer than %1$d characters. Shorten one of them, then move the workout again.</string>
+    <string name="move_changed">One of the days changed meanwhile. Check the new numbers before moving.</string>
+    <string name="move_confirm">Move</string>
+    <string name="move_close">Close</string>
+
+    <!-- Share workout: the options dialog and the words of the shared text. -->
+    <string name="share_title">Share workout</string>
+    <string name="share_include_volume">Include total volume</string>
+    <string name="share_include_set_counts">Include set counts</string>
+    <string name="share_confirm">Share</string>
+    <plurals name="share_set_count">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <string name="share_volume">Volume: %1$s</string>
+    <string name="share_day_set_count">Total: %1$s</string>
+    <string name="share_day_volume">Total volume: %1$s</string>
+
+    <!-- The copy screen. -->
+    <string name="copy_title">Copy workout</string>
+    <string name="copy_from_to">From %1$s to %2$s</string>
+    <string name="copy_hint">Untick what not to copy. Tap a set to change its values for the copy only.</string>
+    <plurals name="copy_action">
+        <item quantity="one">Copy %1$d set</item>
+        <item quantity="other">Copy %1$d sets</item>
+    </plurals>
+    <string name="copy_tick_set">Copy set %1$d</string>
+    <string name="copy_tick_exercise">Copy %1$s</string>
+    <string name="copy_edit_set">Change for the copy</string>
+    <string name="copy_set_changed">Changed for the copy</string>
+    <string name="copy_edit_title">Set %1$d of %2$s</string>
+    <string name="copy_edit_hint">Only the copy gets these values; the logged set stays as it is.</string>
+    <string name="copy_edit_done">Done</string>
+    <string name="copy_edit_reset">As logged</string>
+    <string name="copy_source_empty">Nothing is logged on %1$s. Go back and pick a day with sets.</string>
+    <string name="copy_source_changed">The workout of %1$s changed meanwhile. Check the sets and copy again.</string>
+    <string name="copy_invalid">A changed set has no value above zero. Check it and copy again.</string>
+</resources>

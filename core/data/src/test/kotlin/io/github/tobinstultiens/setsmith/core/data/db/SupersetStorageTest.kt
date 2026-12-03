@@ -6,16 +6,23 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tobinstultiens.setsmith.core.data.db.entity.SupersetEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.SupersetExerciseEntity
+import io.github.tobinstultiens.setsmith.core.data.export.Rfc4180
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomCategoryRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomHistoryDeletionRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomMeasurementRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTransferRepository
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutDays
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutRemoval
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTransfer
+import io.github.tobinstultiens.setsmith.core.domain.export.CsvExportWriter
+import io.github.tobinstultiens.setsmith.core.domain.export.ExportDateRange
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.HistoryDeletion
@@ -29,6 +36,9 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyRequest
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMoveResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
+import io.github.tobinstultiens.setsmith.core.domain.usecase.BuildWorkoutShareUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyPreviousWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySupersetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyWorkoutUseCase
@@ -304,9 +314,11 @@ abstract class SupersetStorageTest {
             val before = database.dumpEverything()
             val settings = SupersetSettings("Superset 2", red)
 
-            // The superset and its members are written before the positions; the position write fails.
+            // A new superset: its row is written, its members fail.
+            failOn("BEFORE INSERT ON superset_exercise")
+            assertTrue(runCatching { supersets.createSuperset(day, listOf(row.id, run.id), settings) }.isFailure)
+            // Adding and removing: the members are written before the positions; the position write fails.
             failOn("BEFORE UPDATE OF exercise_position ON workout_set")
-            assertTrue(runCatching { supersets.createSuperset(day, listOf(run.id, row.id).reversed(), settings) }.isFailure)
             assertTrue(runCatching { supersets.addToSuperset(id, listOf(row.id)) }.isFailure)
             assertTrue(runCatching { supersets.removeFromSuperset(id, bench.id) }.isFailure)
             // The member rows go with the superset row in one statement.
@@ -321,7 +333,8 @@ abstract class SupersetStorageTest {
             val seen = supersetsOn(day).single()
             failOn("BEFORE INSERT ON superset_exercise")
             assertTrue(runCatching { CopySupersetUseCase(supersets)(SupersetCopyRequest(seen, later)) }.isFailure)
-            assertTrue(runCatching { CopyPreviousWorkoutUseCase(transfers)(later.plusDays(1)) }.isFailure)
+            // Copy previous onto the next day copies the day with the superset.
+            assertTrue(runCatching { CopyPreviousWorkoutUseCase(transfers)(day.plusDays(1)) }.isFailure)
             // A move: the superset has moved, the sets not yet.
             failOn("BEFORE UPDATE OF date ON workout_set")
             val move = MoveWorkoutUseCase(workouts, transfers, supersets)
@@ -559,6 +572,50 @@ abstract class SupersetStorageTest {
             assertEquals(before - untouched, after - untouched)
             assertTrue(database.marksAreCurrent())
             assertInvariants()
+        }
+
+    /**
+     * The members are next to each other in the stored order, so every reader of a day's order sees them together
+     * without knowing about supersets: home and the training screen's "Exercises" sheet (the day's sets), the
+     * calendar's day panel and list, the CSV export, the share text and "Add from workout". The exercise history
+     * shows one exercise at a time, so it has no order of exercises to keep.
+     */
+    @Test
+    fun everyReaderOfTheDaysOrderSeesTheMembersNextToEachOther() =
+        runBlocking {
+            // Bench, squat, run, row: grouping bench and run brings run up to the bench.
+            group(bench, run)
+            group(squat, row)
+            val expected = listOf(bench.id, run.id, squat.id, row.id)
+            val allExercises = exercises.observeExercises().first().associateBy { it.id }
+            val names = expected.map { allExercises.getValue(it).name }
+
+            // Home and the "Exercises" sheet.
+            assertEquals(expected, WorkoutOrder.exerciseIds(workouts.observeSetsOn(day).first()))
+            // The calendar: the day panel builds one day, the list view a range.
+            val categories = RoomCategoryRepository(database.categoryDao(), Dispatchers.IO)
+            val categoryList = categories.observeCategories().first()
+            val panel = WorkoutDays.build(workouts.observeSetsOn(day).first(), allExercises, categoryList).single()
+            val list =
+                WorkoutDays
+                    .build(workouts.observeSetsBetween(earlier, later).first(), allExercises, categoryList)
+                    .single { it.date == day }
+            assertEquals(expected, panel.exercises.map { it.exercise.id })
+            assertEquals(expected, list.exercises.map { it.exercise.id })
+            // CSV export: by date, then the day's order.
+            val measurements =
+                RoomMeasurementRepository(database.measurementDao(), database.measurementEntryDao(), Dispatchers.IO)
+            val csv = StringBuilder()
+            CsvExportWriter(workouts, exercises, categories, measurements, FakeSettingsRepository())
+                .writeWorkouts(ExportDateRange.All, csv)
+            val rows = Rfc4180.parse(csv.toString().toByteArray()).drop(1).filter { it[0] == day.toString() }
+            assertEquals(names, rows.map { it[1] }.distinct())
+            // The share text.
+            val share =
+                BuildWorkoutShareUseCase(workouts, exercises, FakeSettingsRepository())(day, WorkoutShareOptions.Default)
+            assertEquals(names, share.exercises.map { it.name })
+            // "Add from workout" of a routine day.
+            assertEquals(expected, RoutineRules.exercisesOfWorkout(workouts.observeSetsOn(day).first()))
         }
 
     @Test

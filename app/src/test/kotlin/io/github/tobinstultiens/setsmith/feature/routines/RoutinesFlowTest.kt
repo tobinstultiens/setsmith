@@ -178,6 +178,16 @@ class RoutinesFlowTest {
         composeRule.onNodeWithText(item).performClick()
     }
 
+    private fun createRoutine(
+        name: String,
+        notes: String,
+    ) {
+        composeRule.onNodeWithContentDescription("New routine").performClick()
+        composeRule.onNodeWithTag(ROUTINE_NAME_TAG).performTextInput(name)
+        composeRule.onNodeWithTag(ROUTINE_NOTES_TAG).performTextInput(notes)
+        dialogButton("Save").performClick()
+    }
+
     private fun addDay(name: String) {
         composeRule.onNodeWithContentDescription("Add day").performClick()
         composeRule.onNodeWithTag(DAY_NAME_TAG).performTextInput(name)
@@ -227,10 +237,7 @@ class RoutinesFlowTest {
         composeRule.onNodeWithText("No routines yet", substring = true).assertIsDisplayed()
 
         // Create: the new routine opens, without days yet.
-        composeRule.onNodeWithContentDescription("New routine").performClick()
-        composeRule.onNodeWithTag(ROUTINE_NAME_TAG).performTextInput("Push")
-        composeRule.onNodeWithTag(ROUTINE_NOTES_TAG).performTextInput("Heavy first")
-        dialogButton("Save").performClick()
+        createRoutine("Push", "Heavy first")
         composeRule.onNodeWithText("No days yet", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Heavy first").assertIsDisplayed()
 

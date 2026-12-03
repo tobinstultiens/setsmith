@@ -42,6 +42,7 @@ class LineChartTest {
         startAtZero: Boolean = false,
         invertY: Boolean = false,
         points: List<ChartPoint> = this.points,
+        referenceY: Double? = null,
     ) = LineChartSpec(
         points = points,
         xTicks = listOf(0.0, 20.0, 40.0),
@@ -51,6 +52,7 @@ class LineChartTest {
         trend = trend,
         startAtZero = startAtZero,
         invertY = invertY,
+        referenceY = referenceY,
     )
 
     @Test
@@ -163,6 +165,35 @@ class LineChartTest {
     }
 
     @Test
+    fun `a reference line is always in the range and charts without one are unchanged`() {
+        val plain = LineChartLayout.of(spec(), 360f, 240f, margins)
+        val average = LineChartLayout.of(spec(referenceY = 20.0), 360f, 240f, margins)
+        assertEquals(plain.yMin, average.yMin, 0.0)
+        assertEquals(plain.yMax, average.yMax, 0.0)
+        assertEquals(plain.yTicks, average.yTicks)
+        val high = LineChartLayout.of(spec(referenceY = 100.0), 360f, 240f, margins)
+        assertTrue(high.yMax >= 100.0)
+        assertTrue(high.yPx(100.0) >= high.plot.top)
+    }
+
+    @Test
+    fun `a chart with a reference line draws without failing`() {
+        composeRule.setContent {
+            SetsmithTheme {
+                LineChart(
+                    spec(referenceY = 20.0),
+                    null,
+                    {},
+                    "With average",
+                    { "" },
+                    Modifier.width(300.dp).height(200.dp),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+    }
+
+    @Test
     fun `nice ticks are round numbers inside the range`() {
         assertEquals(listOf(0.0, 25.0, 50.0, 75.0, 100.0), LineChartLayout.niceTicks(0.0, 100.0, 4))
         assertEquals(listOf(60.0, 70.0, 80.0, 90.0), LineChartLayout.niceTicks(55.0, 95.0, 4))
@@ -228,5 +259,13 @@ class LineChartTest {
         assertEquals(0xFF00695C.toInt(), seen.first().line.toArgb())
         assertEquals(0xFF4DB6AC.toInt(), seen.last().line.toArgb())
         assertTrue(seen.first().background != seen.last().background)
+    }
+
+    @Test
+    fun `at most 10 points are offered as accessibility actions, the newest ones`() {
+        assertEquals(0 until 5, accessiblePointIndices(5))
+        assertEquals(0 until 10, accessiblePointIndices(10))
+        assertEquals(213 until 223, accessiblePointIndices(223))
+        assertTrue(accessiblePointIndices(0).isEmpty())
     }
 }

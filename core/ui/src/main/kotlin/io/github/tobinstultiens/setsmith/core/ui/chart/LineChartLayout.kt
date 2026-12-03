@@ -21,7 +21,8 @@ data class ChartPoint(
  * (or null). [xTicks] are the x values that get a label; [formatX] and [formatY] turn an axis value into its text and
  * [yLabel] names the y axis (its unit). With [invertY] a lower value is drawn higher (a pace). With [startAtZero]
  * the y axis starts at zero, otherwise at the lowest value with a margin. A single point is drawn even when
- * [showPoints] is off, since a line needs two.
+ * [showPoints] is off, since a line needs two. [referenceY] is the y value of a dashed horizontal line across the plot
+ * (the average of the workout durations); the y axis always reaches it.
  */
 class LineChartSpec(
     val points: List<ChartPoint>,
@@ -33,6 +34,7 @@ class LineChartSpec(
     val invertY: Boolean = false,
     val showPoints: Boolean = true,
     val startAtZero: Boolean = false,
+    val referenceY: Double? = null,
 )
 
 /** Space around the plot area in pixels: room for the axis labels and the name of the y axis. */
@@ -105,7 +107,8 @@ class LineChartLayout private constructor(
             margins: ChartMargins,
         ): LineChartLayout {
             val plot = Rect(margins.left, margins.top, width - margins.right, height - margins.bottom)
-            val values = spec.points.map { it.y } + listOfNotNull(spec.trend?.first?.y, spec.trend?.second?.y)
+            val values =
+                spec.points.map { it.y } + listOfNotNull(spec.trend?.first?.y, spec.trend?.second?.y, spec.referenceY)
             val xs = spec.points.map { it.x }
             val (xMin, xMax) = xRange(xs.minOrNull() ?: 0.0, xs.maxOrNull() ?: 1.0)
             val (yMin, yMax) = yRange(values.minOrNull() ?: 0.0, values.maxOrNull() ?: 1.0, spec.startAtZero)

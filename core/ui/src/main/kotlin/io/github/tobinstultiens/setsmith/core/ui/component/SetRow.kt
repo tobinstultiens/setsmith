@@ -103,14 +103,7 @@ fun SetRow(
                     )
                 }
             }
-            if (onCompletedChange != null) {
-                val completeDescription = stringResource(R.string.set_row_complete, number)
-                Checkbox(
-                    checked = isCompleted,
-                    onCheckedChange = onCompletedChange,
-                    modifier = Modifier.semantics { contentDescription = completeDescription },
-                )
-            }
+            if (onCompletedChange != null) CompletedCheckbox(number, isCompleted, onCompletedChange)
             if (onCommentClick != null) CommentButton(hasComment = comment != null, onClick = onCommentClick)
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -135,6 +128,21 @@ private fun SummaryAndComment(
             )
         }
     }
+}
+
+/** The checkbox of a row, named after the set so TalkBack reads "Mark set 2 complete". */
+@Composable
+private fun CompletedCheckbox(
+    number: Int,
+    isCompleted: Boolean,
+    onCompletedChange: (Boolean) -> Unit,
+) {
+    val description = stringResource(R.string.set_row_complete, number)
+    Checkbox(
+        checked = isCompleted,
+        onCheckedChange = onCompletedChange,
+        modifier = Modifier.semantics { contentDescription = description },
+    )
 }
 
 /** The comment icon of a row: filled and in the accent colour when the set has a comment, an outline otherwise. */

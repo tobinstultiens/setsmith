@@ -166,6 +166,8 @@ class CompleteSetsFlowTest {
         composeRule.onNode(isDialog()).assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Mark set 3 complete").assertIsOn()
 
+        // Back leads to the first exercise, which the second was opened from, and then to the home screen.
+        composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onAllNodesWithText("3/3").assertCountEquals(2)
     }
@@ -231,7 +233,8 @@ class CompleteSetsFlowTest {
 
         composeRule.onNodeWithContentDescription("1, 100 kg × 5").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Back").performClick()
-        composeRule.onNodeWithText("Bench Press").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Mark set 1 complete").assertIsOff()
+        composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithText("Today").assertIsDisplayed()
     }
 
@@ -258,7 +261,12 @@ class CompleteSetsFlowTest {
                             updateSet = UpdateSetUseCase(workouts),
                         )
                     }
-                TrainingRoute(key = TrainingKey(bench.id, "2026-12-02"), onBack = {}, viewModel = viewModel)
+                TrainingRoute(
+                    key = TrainingKey(bench.id, "2026-12-02"),
+                    onBack = {},
+                    onNavigate = {},
+                    viewModel = viewModel,
+                )
             }
         }
         composeRule.onNodeWithText("Exercises").performClick()

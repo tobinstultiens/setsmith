@@ -117,17 +117,16 @@ class TrainingViewModel
                     ::Pair,
                 ),
             ) { (allExercises, sets), (units, increment), completion, (entry, selection) ->
+                val exercise = allExercises.firstOrNull { it.id == exerciseId }
                 stateFor(
-                    allExercises.firstOrNull { it.id == exerciseId },
+                    exercise,
                     date,
                     sets,
                     units,
                     increment,
                     entry,
                     selection,
-                    completion,
-                    allExercises,
-                )
+                ).withCompletion(completionState(exercise, completion, allExercises))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrainingUiState())
 
         private val currentUnit: DistanceUnit get() = DistanceUnit.valueOf(distanceUnitName.value)
@@ -346,6 +345,39 @@ private data class Completion(
     val offeredExerciseId: Long?,
 )
 
+/** What ticking sets off adds to the screen: the setting, the exercise list and the open question, if any. */
+private data class CompletionState(
+    val isEnabled: Boolean,
+    val dayExercises: List<DayExerciseUi>,
+    val question: NextExerciseQuestionUi?,
+)
+
+/** The exercise list and the question from the day's sets, read fresh each time so deleted sets and exercises drop out. */
+private fun completionState(
+    exercise: Exercise?,
+    completion: Completion,
+    allExercises: List<Exercise>,
+): CompletionState {
+    val day = SetCompletion.dayProgress(completion.daySets)
+    val names = allExercises.associate { it.id to it.name }
+    // The exercise being opened is listed even before its first set, at the end where its first set would land.
+    val entries =
+        if (exercise == null || day.any { it.exerciseId == exercise.id }) {
+            day
+        } else {
+            day + ExerciseProgress(exercise.id, CompletionProgress(0, 0))
+        }
+    val dayExercises =
+        entries.mapNotNull { entry ->
+            names[entry.exerciseId]?.let { name ->
+                DayExerciseUi(entry.exerciseId, name, entry.progress, isCurrent = entry.exerciseId == exercise?.id)
+            }
+        }
+    val offered = day.firstOrNull { it.exerciseId == completion.offeredExerciseId && it.progress.remaining > 0 }
+    val question = offered?.let { o -> names[o.exerciseId]?.let { NextExerciseQuestionUi(o.exerciseId, it) } }
+    return CompletionState(completion.isEnabled, dayExercises, question)
+}
+
 /** Builds what the screen shows from the stored data and the field values; the rules come from domain. */
 private fun stateFor(
     exercise: Exercise?,
@@ -355,8 +387,6 @@ private fun stateFor(
     increment: Double,
     entry: Entry,
     selection: Selection,
-    completion: Completion,
-    allExercises: List<Exercise>,
 ): TrainingUiState {
     val numbered = sets.mapIndexed { index, set -> NumberedSet(index + 1, set) }
     val selected = selection.selectedSetId?.takeIf { id -> sets.any { it.id == id } }
@@ -384,23 +414,6 @@ private fun stateFor(
                 ),
             )
         }
-    val day = SetCompletion.dayProgress(completion.daySets)
-    val names = allExercises.associate { it.id to it.name }
-    // The exercise being opened is listed even before its first set, at the end where its first set would land.
-    val entries =
-        if (exercise == null || day.any { it.exerciseId == exercise.id }) {
-            day
-        } else {
-            day + ExerciseProgress(exercise.id, CompletionProgress(0, 0))
-        }
-    val dayExercises =
-        entries.mapNotNull { entry ->
-            names[entry.exerciseId]?.let { name ->
-                DayExerciseUi(entry.exerciseId, name, entry.progress, isCurrent = entry.exerciseId == exercise?.id)
-            }
-        }
-    val offered =
-        day.firstOrNull { it.exerciseId == completion.offeredExerciseId && it.progress.remaining > 0 }
     return TrainingUiState(
         isLoading = entry.weightKg == null || exercise == null,
         exerciseName = exercise?.name.orEmpty(),
@@ -417,15 +430,16 @@ private fun stateFor(
         canSave = exercise != null && error == null,
         saveError = error,
         isConfirmingDelete = selection.isConfirmingDelete && selected != null,
-        markSetsComplete = completion.isEnabled,
-        dayExercises = dayExercises,
-        nextExerciseQuestion =
-            offered?.let { o ->
-                names[o.exerciseId]?.let { NextExerciseQuestionUi(o.exerciseId, it) }
-            },
         commentDialog =
             sets.firstOrNull { it.id == selection.commentSetId }?.let { set ->
                 SetCommentDialogUi(setId = set.id, text = selection.commentDraft, canDelete = set.comment.isNotEmpty())
             },
     )
 }
+
+private fun TrainingUiState.withCompletion(completion: CompletionState) =
+    copy(
+        markSetsComplete = completion.isEnabled,
+        dayExercises = completion.dayExercises,
+        nextExerciseQuestion = completion.question,
+    )

@@ -110,4 +110,17 @@ class CopySetsUseCaseTest {
 
             assertEquals(102.0582, sets().single().weightKg, 0.0)
         }
+
+    @Test
+    fun `copies of ticked sets start unticked and the source stays ticked`() =
+        runTest {
+            val source = log(today.minusDays(7), 60.0, 8)
+            workouts.updateSetCompleted(source.id, true)
+            val ticked = workouts.getSet(source.id)!!
+
+            copy(bench, listOf(ticked), today)
+
+            assertEquals(listOf(false), sets().map { it.isCompleted })
+            assertEquals(true, workouts.getSet(source.id)!!.isCompleted)
+        }
 }

@@ -13,14 +13,16 @@ data class CopyPick(
 
 /**
  * What "Copy workout" was asked to do (LOG-08): copy the [picks] of the day [source] to the day [target]. [seen] is
- * every set of the source day as the screen showed it when the user tapped Copy; the write refuses when the source
- * day is no longer that (`WorkoutTransfer.sourceIsUnchanged`).
+ * every set of the source day as the screen showed it when the user tapped Copy, and [seenSupersets] its supersets
+ * (LOG-11); the write refuses when the source day is no longer that (`WorkoutTransfer.sourceIsUnchanged`,
+ * `SupersetTransfer.isUnchanged`).
  */
 data class WorkoutCopyRequest(
     val source: LocalDate,
     val target: LocalDate,
     val seen: List<WorkoutSet>,
     val picks: List<CopyPick>,
+    val seenSupersets: List<Superset> = emptyList(),
 )
 
 /** The outcome of a copy of logged sets to another day. */
@@ -45,12 +47,14 @@ sealed interface WorkoutCopyResult {
 
 /**
  * One day of a move as the user was shown it (LOG-08): the ids of its sets (ascending), how many exercises they
- * belong to, and its workout comment.
+ * belong to, its workout comment, and its supersets (LOG-11) as `SupersetTransfer.fingerprint` writes them, so a
+ * superset changed meanwhile on either day is noticed like a changed set.
  */
 data class WorkoutDaySnapshot(
     val setIds: List<Long>,
     val exerciseCount: Int,
     val comment: String?,
+    val supersets: String = "",
 ) {
     val setCount: Int get() = setIds.size
 

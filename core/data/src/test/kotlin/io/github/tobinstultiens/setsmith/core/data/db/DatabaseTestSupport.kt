@@ -29,7 +29,8 @@ internal fun inMemoryDatabase(seeded: Boolean = false): SetsmithDatabase {
     return if (seeded) {
         builder.applySetsmithConfiguration(AndroidSQLiteDriver()).build()
     } else {
-        builder.setDriver(AndroidSQLiteDriver()).build()
+        // The triggers are part of the schema (LOG-11), so even an unseeded database has them.
+        builder.setDriver(AndroidSQLiteDriver()).addCallback(TriggerCallback()).build()
     }
 }
 
@@ -83,13 +84,56 @@ internal val version4Tables =
 /** The routine tables added in version 5 (RTN-01). */
 internal val routineTables = listOf("routine", "routine_day", "routine_exercise")
 
+/** The tables that hold the user's data at versions 5 to 7. */
+internal val version7Tables = (version4Tables + routineTables).sorted()
+
+/** The superset tables added in version 8 (LOG-11). */
+internal val supersetTables = listOf("superset", "superset_exercise")
+
 /** The tables that hold the user's data, every one but Room's own. */
-internal val dataTables = (version4Tables + routineTables).sorted()
+internal val dataTables = (version7Tables + supersetTables).sorted()
 
 /** Every row of every table in [dataTables], as [dump] gives them. */
 internal suspend fun SetsmithDatabase.dumpAll(): Map<String, List<List<String>>> =
     useReaderConnection { connection ->
         dataTables.associateWith { table -> connection.usePrepared("SELECT * FROM $table ORDER BY 1") { it.rows() } }
+    }
+
+/**
+ * Every table of the database by name (read from `sqlite_master`, so a table added later is compared too), each as
+ * its column names followed by its rows (by their first column, numbers as numbers, then by all their values, so
+ * rows that share the first column come in the same order in every dump), and the database header.
+ */
+internal suspend fun SetsmithDatabase.dumpEverything(): Map<String, List<List<String>>> =
+    useReaderConnection { connection ->
+        val tables =
+            connection.usePrepared("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name") {
+                buildList { while (it.step()) add(it.getText(0)) }
+            }
+        val header =
+            listOf("PRAGMA application_id", "PRAGMA user_version").associateWith { pragma ->
+                connection.usePrepared(pragma) {
+                    it.step()
+                    listOf(listOf(it.getLong(0).toString()))
+                }
+            }
+        header +
+            tables.associateWith { table ->
+                connection.usePrepared("SELECT * FROM \"$table\"") { statement ->
+                    val columns = (0 until statement.getColumnCount()).map { statement.getColumnName(it) }
+                    val rows =
+                        statement.rows().sortedWith(
+                            compareBy({ it.first().toLongOrNull() }, { it.first() }, { it.joinToString("\u0000") }),
+                        )
+                    listOf(columns) + rows
+                }
+            }
+    }
+
+/** The first column of every row [pragma] gives. */
+internal suspend fun SetsmithDatabase.pragmaRows(pragma: String): List<String> =
+    useReaderConnection { connection ->
+        connection.usePrepared(pragma) { buildList { while (it.step()) add(it.getText(0)) } }
     }
 
 private fun SQLiteStatement.rows(): List<List<String>> =

@@ -58,15 +58,15 @@ class SetsmithDatabaseMigration6To7Test {
             val before =
                 helper.createDatabase(6).use { connection ->
                     connection.fillLikeAVersion6Installation()
-                    dataTables.associateWith { connection.dump(it) }
+                    version7Tables.associateWith { connection.dump(it) }
                 }
             assertTrue(before.getValue("exercise").size > 40)
             assertTrue(before.getValue("workout_set").size > 20)
 
             helper.runMigrationsAndValidate(7, ALL_MIGRATIONS).use { connection ->
-                assertEquals(dataTables, connection.tableNames())
+                assertEquals(version7Tables, connection.tableNames())
                 // Every other table is kept exactly as it was.
-                (dataTables - "exercise").forEach { table ->
+                (version7Tables - "exercise").forEach { table ->
                     assertEquals(table, before.getValue(table), connection.dump(table))
                 }
                 // Every exercise keeps every value; the five new last columns mean "not set".
@@ -99,10 +99,10 @@ class SetsmithDatabaseMigration6To7Test {
             val before =
                 bundledHelper.createDatabase(6).use { connection ->
                     connection.fillLikeAVersion6Installation()
-                    dataTables.associateWith { connection.dump(it) }
+                    version7Tables.associateWith { connection.dump(it) }
                 }
             bundledHelper.runMigrationsAndValidate(7, ALL_MIGRATIONS).use { connection ->
-                (dataTables - "exercise").forEach { table ->
+                (version7Tables - "exercise").forEach { table ->
                     assertEquals(table, before.getValue(table), connection.dump(table))
                 }
                 val exercises = connection.dump("exercise")

@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseHistor
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomMeasurementRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRecordMarkRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTransferRepository
 import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
@@ -98,7 +99,7 @@ abstract class WorkoutTransferStorageTest {
         transfers = RoomWorkoutTransferRepository(database.workoutTransferDao(), Dispatchers.IO)
         copy = CopyWorkoutUseCase(transfers, exercises)
         copyPrevious = CopyPreviousWorkoutUseCase(transfers)
-        move = MoveWorkoutUseCase(workouts, transfers)
+        move = MoveWorkoutUseCase(workouts, transfers, RoomSupersetRepository(database.supersetDao(), database.workoutTransferDao(), Dispatchers.IO))
         runBlocking { fill() }
     }
 

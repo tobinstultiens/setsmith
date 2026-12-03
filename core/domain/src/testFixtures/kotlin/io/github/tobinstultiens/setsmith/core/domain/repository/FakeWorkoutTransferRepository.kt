@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetTransfer
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTransfer
 import io.github.tobinstultiens.setsmith.core.domain.model.CopyPick
@@ -18,8 +19,9 @@ import java.time.LocalDate
 /**
  * In-memory [WorkoutTransferRepository] for tests: it copies and moves the sets and comments of [workouts] by the
  * domain rules the Room implementation uses, and rebuilds the marks of the exercises it touched like
- * [FakeRecordMarkRepository], so screens that observe [workouts] follow. [typeOf] gives the type of an exercise; by
- * default weight and reps.
+ * [FakeRecordMarkRepository], so screens that observe [workouts] follow. Supersets (LOG-11) are carried by the rules
+ * of `SupersetTransfer`, as in the Room implementation. [typeOf] gives the type of an exercise; by default weight and
+ * reps.
  */
 class FakeWorkoutTransferRepository(
     private val workouts: FakeWorkoutRepository,
@@ -34,6 +36,8 @@ class FakeWorkoutTransferRepository(
     /** The moves that reached the repository, in order, with the plan they were confirmed with. */
     val moveRequests = mutableListOf<WorkoutMovePlan>()
 
+    private val supersets = FakeSupersetRepository(workouts, typeOf)
+
     override fun observeWorkoutDates(): Flow<Set<LocalDate>> =
         workouts.observeHistory().map { (sets, _) -> sets.mapTo(mutableSetOf()) { it.date } }.distinctUntilChanged()
 
@@ -44,7 +48,11 @@ class FakeWorkoutTransferRepository(
         copyRequests += request
         beforeWrite()
         val sourceDay = day(request.source)
-        if (!WorkoutTransfer.sourceIsUnchanged(request.seen, sourceDay)) return WorkoutCopyResult.SourceChanged
+        if (!WorkoutTransfer.sourceIsUnchanged(request.seen, sourceDay) ||
+            !SupersetTransfer.isUnchanged(request.seenSupersets, workouts.supersetsOn(request.source))
+        ) {
+            return WorkoutCopyResult.SourceChanged
+        }
         return copy(request.source, sourceDay, request.picks, request.target, rule)
     }
 
@@ -71,6 +79,7 @@ class FakeWorkoutTransferRepository(
         val copies = WorkoutTransfer.copies(sourceDay, picks, day(target), target)
         if (copies.isEmpty()) return WorkoutCopyResult.NothingToCopy
         val stored = workouts.insertAsGiven(copies)
+        supersets.carry(workouts.supersetsOn(source), copies.map { it.exerciseId }.toSet(), target)
         rebuild(copies.map { it.exerciseId }, rule)
         val byId = workouts.allSets.associateBy { it.id }
         return WorkoutCopyResult.Copied(source, stored.map { byId.getValue(it.id) })
@@ -84,6 +93,8 @@ class FakeWorkoutTransferRepository(
         beforeWrite()
         val fromSets = day(confirmed.from)
         val toSets = day(confirmed.to)
+        val fromSupersets = workouts.supersetsOn(confirmed.from)
+        val toSupersets = workouts.supersetsOn(confirmed.to)
         val current =
             WorkoutMove.plan(
                 confirmed.from,
@@ -92,10 +103,26 @@ class FakeWorkoutTransferRepository(
                 comment(confirmed.from),
                 toSets,
                 comment(confirmed.to),
+                fromSupersets,
+                toSupersets,
             )
         if (current != confirmed) return WorkoutMoveResult.Changed(current)
         WorkoutMove.refusal(current)?.let { return WorkoutMoveResult.Refused(it) }
-        workouts.relocate(WorkoutMove.moves(fromSets, toSets), confirmed.to)
+        // Each superset of the day goes along, without its members that stay in a superset of the target day.
+        val carried =
+            SupersetTransfer
+                .carried(fromSupersets, fromSets.map { it.exerciseId }.toSet(), toSupersets)
+                .associateBy { it.source.id }
+        workouts.relocate(WorkoutMove.moves(fromSets, toSets), confirmed.to) { stored ->
+            stored.mapNotNull { superset ->
+                if (superset.date != confirmed.from) {
+                    superset
+                } else {
+                    carried[superset.id]?.let { superset.copy(date = confirmed.to, exerciseIds = it.exerciseIds) }
+                }
+            }
+        }
+        supersets.carry(emptyList(), emptySet(), confirmed.to)
         WorkoutMove.joinedComment(current)?.let { workouts.saveWorkoutComment(WorkoutComment(confirmed.to, it)) }
         workouts.deleteWorkoutComment(confirmed.from)
         rebuild(fromSets.map { it.exerciseId }, rule)

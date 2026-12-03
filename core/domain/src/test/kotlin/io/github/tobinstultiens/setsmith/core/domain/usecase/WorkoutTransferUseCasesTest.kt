@@ -15,6 +15,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTransferRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -38,7 +39,7 @@ class WorkoutTransferUseCasesTest {
     private val rebuild = RebuildPersonalRecordsUseCase(FakeRecordMarkRepository(workouts, typeOf))
     private val copy = CopyWorkoutUseCase(transfers, exercises)
     private val copyPrevious = CopyPreviousWorkoutUseCase(transfers)
-    private val move = MoveWorkoutUseCase(workouts, transfers)
+    private val move = MoveWorkoutUseCase(workouts, transfers, FakeSupersetRepository(workouts, typeOf))
 
     private suspend fun log(
         exercise: Exercise,

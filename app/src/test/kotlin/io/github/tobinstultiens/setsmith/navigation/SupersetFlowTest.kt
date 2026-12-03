@@ -183,6 +183,7 @@ class SupersetFlowTest {
                 workouts,
                 exercises,
                 ObserveCategoriesInOrderUseCase(categories, settings),
+                supersets,
             )
         },
     )

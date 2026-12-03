@@ -32,6 +32,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeAutomaticBac
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeHistoryDeletionRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -215,6 +216,7 @@ class DeleteHistoryFlowTest {
                 workouts,
                 exercises,
                 ObserveCategoriesInOrderUseCase(categories, settings),
+                FakeSupersetRepository(workouts),
             )
         },
     )

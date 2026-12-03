@@ -164,6 +164,7 @@ class WorkoutTransferFlowTest {
                 workouts,
                 exercises,
                 ObserveCategoriesInOrderUseCase(categories, settings),
+                FakeSupersetRepository(workouts),
             )
         },
     )

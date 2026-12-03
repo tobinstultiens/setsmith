@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.calc.LinkError
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
@@ -36,6 +37,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /** The training screen's notes action and panel, and the stepper's per-exercise increment (EXR-03). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -76,11 +78,13 @@ class TrainingNotesViewModelTest {
                 workouts = workouts,
                 exercises = exercises,
                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
                 updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                 reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                 supersets = FakeSupersetRepository(workouts),
+                completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                restTimerTools = restTimerTools(),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

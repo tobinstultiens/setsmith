@@ -34,6 +34,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HistoryViewModelTest {
@@ -61,7 +62,7 @@ class HistoryViewModelTest {
                 settings = FakeSettingsRepository(),
                 history = history,
                 exercises = exercises,
-                copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords())),
+                copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
@@ -407,7 +408,7 @@ class HistoryViewModelTest {
                         settings = settings,
                         history = history,
                         exercises = allExercises,
-                        copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords())),
+                        copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())),
                     )
                 viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
                 return viewModel

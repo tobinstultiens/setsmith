@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -54,6 +55,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /** The main flow of LOG-09 through the real screens: Settings, home, training screen, question, exercise list. */
 @Config(qualifiers = "w400dp-h900dp")
@@ -109,11 +111,13 @@ class CompleteSetsFlowTest {
                                 workouts = workouts,
                                 exercises = exercises,
                                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
                                 updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                                 reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                                 supersets = FakeSupersetRepository(workouts),
+                                completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                                restTimerTools = restTimerTools(),
                             )
                         }
                     },
@@ -285,11 +289,13 @@ class CompleteSetsFlowTest {
                             workouts = workouts,
                             exercises = exercises,
                             getInitialValues = GetInitialSetValuesUseCase(workouts),
-                            saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                            saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
                             updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                             deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                             reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                             supersets = FakeSupersetRepository(workouts),
+                            completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                            restTimerTools = restTimerTools(),
                         )
                     }
                 TrainingRoute(

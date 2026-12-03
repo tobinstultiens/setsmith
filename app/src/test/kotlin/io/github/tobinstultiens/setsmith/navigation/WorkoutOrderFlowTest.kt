@@ -1,5 +1,7 @@
 package io.github.tobinstultiens.setsmith.navigation
 
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
+import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -63,6 +65,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * Reordering, replacing and deleting exercises and sets of a day (LOG-07) through the real home screen, training
@@ -135,11 +138,13 @@ class WorkoutOrderFlowTest {
                                 workouts = workouts,
                                 exercises = exercises,
                                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                                saveSet = SaveSetUseCase(workouts, rebuild),
+                                saveSet = SaveSetUseCase(workouts, rebuild, FakeSetAutomation()),
                                 updateSet = UpdateSetUseCase(workouts, rebuild),
                                 deleteSet = DeleteSetUseCase(workouts, rebuild),
                                 reorderSets = ReorderSetsUseCase(workouts, rebuild),
                                 supersets = FakeSupersetRepository(workouts),
+                                completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                                restTimerTools = restTimerTools(),
                             )
                         }
                     },

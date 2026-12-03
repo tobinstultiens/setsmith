@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
+import io.github.tobinstultiens.setsmith.shared.FakeNotificationPermissionPrompt
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff

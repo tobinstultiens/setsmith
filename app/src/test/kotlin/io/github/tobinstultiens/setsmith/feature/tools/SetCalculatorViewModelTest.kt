@@ -32,6 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /** The set calculator's state (TLS-02) over the fixture dataset, with the fakes and the real use case. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -67,7 +68,7 @@ class SetCalculatorViewModelTest {
                 savedState = savedState,
                 settings = settings,
                 exercises = exercises,
-                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
+import io.github.tobinstultiens.setsmith.shared.FakeNotificationPermissionPrompt
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTimeProblem

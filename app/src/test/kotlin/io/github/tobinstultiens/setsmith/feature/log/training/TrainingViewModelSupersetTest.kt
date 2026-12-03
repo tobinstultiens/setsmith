@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -35,6 +36,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * "Jump between exercises" (LOG-11) on the training screen: after a new set of a superset member is saved the state
@@ -78,11 +80,13 @@ class TrainingViewModelSupersetTest {
                 workouts = workouts,
                 exercises = exercises,
                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                saveSet = SaveSetUseCase(workouts, rebuild),
+                saveSet = SaveSetUseCase(workouts, rebuild, FakeSetAutomation()),
                 updateSet = UpdateSetUseCase(workouts, rebuild),
                 deleteSet = DeleteSetUseCase(workouts, rebuild),
                 reorderSets = ReorderSetsUseCase(workouts, rebuild),
                 supersets = supersets,
+                completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                restTimerTools = restTimerTools(),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

@@ -33,6 +33,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /** PRG-02 in the History tab: trophies, the estimated 1RM, and one tap on Copy copying once. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,7 +59,7 @@ class HistoryRecordsViewModelTest {
                 settings = settings,
                 history = history,
                 exercises = exercises,
-                copySets = CopySetsUseCase(SaveSetUseCase(saving, workouts.rebuildRecords())),
+                copySets = CopySetsUseCase(SaveSetUseCase(saving, workouts.rebuildRecords(), FakeSetAutomation())),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

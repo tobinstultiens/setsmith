@@ -8,9 +8,9 @@ enum class RestTimeError {
 
 /**
  * An exercise's default rest time (EXR-03): whole seconds between sets, entered as minutes and seconds. It is
- * optional; without one the rest timer (TLS-01) uses the app's default. Zero, which is also what an empty entry
- * reads as, means "not set". At most [MAX_SECONDS] (30 minutes): rests between sets are minutes long, and a longer
- * value is far more likely a typing mistake than a rest.
+ * optional; without one the rest timer (TLS-01) uses the duration last set in its panel, else 1:30. Zero, which is
+ * also what an empty entry reads as, means "not set". At most [MAX_SECONDS] (30 minutes): rests between sets are
+ * minutes long, and a longer value is far more likely a typing mistake than a rest.
  */
 object RestTime {
     /** The longest default rest time that is accepted: 30 minutes. */

@@ -1,5 +1,7 @@
 package io.github.tobinstultiens.setsmith.navigation
 
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
+import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -75,6 +77,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * Supersets (LOG-11) end to end in the app's navigation with the real home screen, training screen, calendar and
@@ -137,11 +140,13 @@ class SupersetFlowTest {
         workouts = workouts,
         exercises = exercises,
         getInitialValues = GetInitialSetValuesUseCase(workouts),
-        saveSet = SaveSetUseCase(workouts, rebuild),
+        saveSet = SaveSetUseCase(workouts, rebuild, FakeSetAutomation()),
         updateSet = UpdateSetUseCase(workouts, rebuild),
         deleteSet = DeleteSetUseCase(workouts, rebuild),
         reorderSets = ReorderSetsUseCase(workouts, rebuild),
         supersets = supersets,
+        completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+        restTimerTools = restTimerTools(),
     )
 
     private fun setContent() {

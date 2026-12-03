@@ -1,5 +1,7 @@
 package io.github.tobinstultiens.setsmith.navigation
 
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
+import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.remember
@@ -62,6 +64,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 import java.util.Locale
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * PRG-03 end to end through the real training screen on the fixture dataset: open the Graph tab, see the exercise's
@@ -105,11 +108,13 @@ class GraphFlowTest {
                                 workouts = workouts,
                                 exercises = exercises,
                                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
                                 updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                                 reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                                 supersets = FakeSupersetRepository(workouts),
+                                completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                                restTimerTools = restTimerTools(),
                             )
                         },
                     historyViewModel = {
@@ -120,7 +125,7 @@ class GraphFlowTest {
                                 settings = settings,
                                 history = FakeExerciseHistoryRepository(workouts),
                                 exercises = exercises,
-                                copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords())),
+                                copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())),
                             )
                         }
                     },

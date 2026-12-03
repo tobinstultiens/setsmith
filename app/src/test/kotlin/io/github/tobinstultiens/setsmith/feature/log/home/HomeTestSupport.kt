@@ -19,6 +19,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.RestartWorkoutTimer
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveWorkoutTimeUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.StartWorkoutTimerUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.StopWorkoutTimerUseCase
+import io.github.tobinstultiens.setsmith.shared.FakeNotificationPermissionPrompt
 import io.github.tobinstultiens.setsmith.shared.NotificationPermissionPrompt
 import kotlinx.coroutines.runBlocking
 import java.time.Clock
@@ -77,17 +78,3 @@ internal fun homeTimerIn(
     permission = permission,
     clock = clock,
 )
-
-/** The notification permission as a test sets it: [shouldAsk] until [markAsked]; counts the asks. */
-internal class FakeNotificationPermissionPrompt(
-    var granted: Boolean = false,
-) : NotificationPermissionPrompt {
-    var asked = false
-        private set
-
-    override fun shouldAsk(): Boolean = !granted && !asked
-
-    override fun markAsked() {
-        asked = true
-    }
-}

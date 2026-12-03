@@ -142,7 +142,12 @@ class BackupRoundTripTest {
         val superset = supersets.observeSupersetsOn(day.plusDays(1)).first().single()
         assertEquals(
             listOf("Warm-up pair", false, true, 2),
-            listOf(superset.name, superset.jumpBetweenExercises, superset.restAfterFullRound, superset.exerciseIds.size),
+            listOf(
+                superset.name,
+                superset.jumpBetweenExercises,
+                superset.restAfterFullRound,
+                superset.exerciseIds.size,
+            ),
         )
     }
 

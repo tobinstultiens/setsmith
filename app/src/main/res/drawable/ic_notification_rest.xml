@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon of the rest timer notification (TLS-01): an hourglass, as SetsmithIcons.Hourglass. Monochrome, as required. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:pathData="M5,2h14v2h-1.5L13,11.2v1.6L17.5,20H19v2H5v-2h1.5L11,12.8v-1.6L6.5,4H5z" />
+</vector>

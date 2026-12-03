@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
@@ -36,6 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import java.time.LocalDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /** The training screen's main flow, driven through the ViewModel for each of the ten exercise types. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -69,11 +71,13 @@ class TrainingViewModelAllTypesTest(
                 workouts = workouts,
                 exercises = exercises,
                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
                 updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                 reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                 supersets = FakeSupersetRepository(workouts),
+                completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                restTimerTools = restTimerTools(),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

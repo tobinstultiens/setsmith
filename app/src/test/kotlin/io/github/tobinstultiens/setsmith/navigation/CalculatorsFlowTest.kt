@@ -1,5 +1,7 @@
 package io.github.tobinstultiens.setsmith.navigation
 
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
+import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
@@ -44,6 +46,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * The main flows of the calculators (TLS-02) across screens: log a set on the Track tab, open a calculator from the
@@ -87,7 +90,7 @@ class CalculatorsFlowTest {
                                         settings = settings,
                                         history = FakeExerciseHistoryRepository(workouts),
                                         exercises = exercises,
-                                        copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords())),
+                                        copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())),
                                     )
                                 }
                             },
@@ -111,7 +114,7 @@ class CalculatorsFlowTest {
             settings,
             exercises,
             workouts,
-            SaveSetUseCase(workouts, workouts.rebuildRecords()),
+            SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
         )
 
     private fun setCalculatorViewModel(key: SetCalculatorKey) =
@@ -120,7 +123,7 @@ class CalculatorsFlowTest {
             SavedStateHandle(),
             settings,
             exercises,
-            SaveSetUseCase(workouts, workouts.rebuildRecords()),
+            SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
         )
 
     private fun trainingViewModel(key: TrainingKey) =
@@ -131,11 +134,13 @@ class CalculatorsFlowTest {
             workouts = workouts,
             exercises = exercises,
             getInitialValues = GetInitialSetValuesUseCase(workouts),
-            saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+            saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
             updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
             deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
             reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
             supersets = FakeSupersetRepository(workouts),
+            completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+            restTimerTools = restTimerTools(),
         )
 
     private fun openBenchAndLog(

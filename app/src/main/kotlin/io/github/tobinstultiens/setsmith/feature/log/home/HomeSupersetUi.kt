@@ -27,8 +27,8 @@ data class SupersetCreateUi(
 )
 
 /**
- * The editor of [superset]: its [name], [color] and [jumpBetweenExercises] as edited (stored by "Save"), and its
- * members by name (each can be removed at once).
+ * The editor of [superset]: its [name], [color], [jumpBetweenExercises] and [restAfterFullRound] (TLS-01) as edited
+ * (stored by "Save"), and its members by name (each can be removed at once).
  */
 data class SupersetEditorUi(
     val superset: SupersetLabel,
@@ -37,6 +37,7 @@ data class SupersetEditorUi(
     val jumpBetweenExercises: Boolean,
     val members: List<SupersetMemberUi>,
     val colors: List<Int>,
+    val restAfterFullRound: Boolean = false,
 ) {
     val canSave: Boolean get() = name.isNotBlank()
 }

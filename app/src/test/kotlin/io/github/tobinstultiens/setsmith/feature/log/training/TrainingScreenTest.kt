@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -52,6 +53,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 // A tall screen so the list under the input fields is composed without scrolling.
 @Config(qualifiers = "w400dp-h900dp")
@@ -84,11 +86,13 @@ class TrainingScreenTest {
                 workouts = workouts,
                 exercises = exercises,
                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
                 updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                 reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                 supersets = FakeSupersetRepository(workouts),
+                completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                restTimerTools = restTimerTools(),
             )
         composeRule.setContent {
             SetsmithTheme {
@@ -105,7 +109,7 @@ class TrainingScreenTest {
                                 settings = FakeSettingsRepository(),
                                 history = FakeExerciseHistoryRepository(workouts),
                                 exercises = exercises,
-                                copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords())),
+                                copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())),
                             )
                         }
                     },
@@ -406,11 +410,13 @@ class TrainingScreenTest {
                             workouts = workouts,
                             exercises = exercises,
                             getInitialValues = GetInitialSetValuesUseCase(workouts),
-                            saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                            saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
                             updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                             deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                             reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                             supersets = FakeSupersetRepository(workouts),
+                            completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                            restTimerTools = restTimerTools(),
                         )
                     }
                 TrainingRoute(

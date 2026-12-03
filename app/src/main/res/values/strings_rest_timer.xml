@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The rest timer (TLS-01): the training screen's timer action and panel, its notification and the superset option. -->
+<resources>
+    <!-- The top bar action of the training screen. -->
+    <string name="rest_timer_action">Rest timer</string>
+    <string name="rest_timer_action_running">Rest timer, %1$s left</string>
+    <string name="rest_timer_action_paused">Rest timer paused, %1$s left</string>
+
+    <!-- The panel. -->
+    <string name="rest_timer_title">Rest timer</string>
+    <string name="rest_timer_state_idle">Ready</string>
+    <string name="rest_timer_state_running">Running</string>
+    <string name="rest_timer_state_paused">Paused</string>
+    <string name="rest_timer_duration">Duration</string>
+    <string name="rest_timer_exercise_default">Default rest time of this exercise: %1$s</string>
+    <string name="rest_timer_last_used">Last used duration</string>
+    <string name="rest_timer_too_short">At least 0:01.</string>
+    <string name="rest_timer_too_long">At most %1$d minutes.</string>
+    <string name="rest_timer_start">Start</string>
+    <string name="rest_timer_restart">Start again</string>
+    <string name="rest_timer_pause">Pause</string>
+    <string name="rest_timer_resume">Resume</string>
+    <string name="rest_timer_reset">Reset</string>
+    <string name="rest_timer_options">Options</string>
+    <string name="rest_timer_auto_start">Start automatically</string>
+    <string name="rest_timer_auto_start_on_save">When a new set is saved</string>
+    <string name="rest_timer_auto_start_on_tick">When a set is ticked (“Mark sets complete” is on)</string>
+    <string name="rest_timer_vibrate">Vibrate at the end</string>
+    <string name="rest_timer_beep">Beep at the end</string>
+    <string name="rest_timer_beep_volume">Beep volume</string>
+    <string name="rest_timer_beep_volume_value">%1$d%%</string>
+
+    <!-- The notification permission, asked once (Android 13 and later). -->
+    <string name="rest_timer_permission_title">Show the rest timer in a notification?</string>
+    <string name="rest_timer_permission_text">While the rest timer runs, a notification shows the time left, also on the lock screen, with Pause and Reset. Android asks for your permission next. The timer, its vibration and its beep work the same without it.</string>
+    <string name="rest_timer_permission_continue">Continue</string>
+    <string name="rest_timer_permission_not_now">Not now</string>
+
+    <!-- The notification. -->
+    <string name="rest_timer_notification_channel">Rest timer</string>
+    <string name="rest_timer_notification_channel_description">The time left while the rest timer runs, and that the rest is over</string>
+    <string name="rest_timer_notification_title">Rest</string>
+    <string name="rest_timer_notification_running">Rest of %1$s</string>
+    <string name="rest_timer_notification_paused_title">Rest paused</string>
+    <string name="rest_timer_notification_paused">%1$s left</string>
+    <string name="rest_timer_notification_waiting">Rest timer</string>
+    <string name="rest_timer_notification_pause">Pause</string>
+    <string name="rest_timer_notification_resume">Resume</string>
+    <string name="rest_timer_notification_reset">Reset</string>
+    <string name="rest_timer_notification_finished_title">Rest over</string>
+    <string name="rest_timer_notification_finished_text">Time for the next set</string>
+
+    <!-- The superset dialog's option (LOG-11). -->
+    <string name="superset_rest_after_round">Rest after a full round</string>
+    <string name="superset_rest_after_round_description">When the rest timer starts automatically, it waits until every exercise of the superset has had its set</string>
+</resources>

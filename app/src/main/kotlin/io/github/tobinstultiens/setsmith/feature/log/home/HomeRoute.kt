@@ -166,6 +166,7 @@ private fun supersetActions(supersets: HomeSupersets) =
         onEditorNameChange = supersets.editor::onNameChange,
         onEditorColorChange = supersets.editor::onColorChange,
         onEditorJumpChange = supersets.editor::onJumpChange,
+        onEditorRestAfterRoundChange = supersets.editor::onRestAfterRoundChange,
         onEditorSave = supersets.editor::onSave,
         onEditorRemove = supersets.editor::onRemove,
         onEditorDissolve = supersets.editor::onDissolve,

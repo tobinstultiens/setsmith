@@ -43,6 +43,10 @@ class RestTimerRulesTest {
         assertTrue(RestTimerRules.isValidDuration(1800))
         assertFalse(RestTimerRules.isValidDuration(1801))
         assertEquals(RestTime.MAX_SECONDS, RestTimerRules.MAX_SECONDS)
+        assertEquals(RestDurationError.TOO_SHORT, RestTimerRules.durationError(0))
+        assertEquals(null, RestTimerRules.durationError(1))
+        assertEquals(null, RestTimerRules.durationError(1800))
+        assertEquals(RestDurationError.TOO_LONG, RestTimerRules.durationError(1801))
     }
 
     @Test
@@ -135,6 +139,15 @@ class RestTimerRulesTest {
         assertEquals(1L, RestTimerRules.displaySeconds(Duration.ofMillis(1)))
         assertEquals(0L, RestTimerRules.displaySeconds(Duration.ZERO))
         assertEquals(0L, RestTimerRules.displaySeconds(Duration.ofSeconds(-3)))
+    }
+
+    @Test
+    fun `the end alerts from the moment it is reached until a minute later, not before and not after`() {
+        assertFalse(RestTimerRules.alertsAt(now, now.minusMillis(1)))
+        assertTrue(RestTimerRules.alertsAt(now, now))
+        assertTrue(RestTimerRules.alertsAt(now, now.plusSeconds(60)))
+        assertFalse(RestTimerRules.alertsAt(now, now.plusSeconds(60).plusMillis(1)))
+        assertFalse(RestTimerRules.alertsAt(now, now.plus(Duration.ofHours(2))))
     }
 
     @Test

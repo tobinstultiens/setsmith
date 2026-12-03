@@ -33,6 +33,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /** The 1RM calculator's state (TLS-02) with the fakes and the real calculations and use case. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -69,7 +70,7 @@ class OneRepMaxCalculatorViewModelTest {
                 settings = settings,
                 exercises = exercises,
                 workouts = workouts,
-                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

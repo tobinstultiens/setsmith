@@ -10,6 +10,15 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import java.time.Duration
 import java.time.Instant
 
+/** Why a duration typed for the rest timer cannot be started ([RestTimerRules.durationError]). */
+enum class RestDurationError {
+    /** Zero: nothing to count down. */
+    TOO_SHORT,
+
+    /** Longer than [RestTimerRules.MAX_SECONDS]. */
+    TOO_LONG,
+}
+
 /**
  * The rules of the rest timer (TLS-01). See `docs/calculations.md`, "Rest timer".
  *
@@ -29,10 +38,21 @@ object RestTimerRules {
     /** How much longer than the remaining time the device is kept awake for the alert ([keepAwakeFor]). */
     val KEEP_AWAKE_MARGIN: Duration = Duration.ofSeconds(10)
 
+    /** How late after the end the alert may still sound ([alertsAt]); later than that it stays silent. */
+    val LATE_ALERT_LIMIT: Duration = Duration.ofMinutes(1)
+
     private const val MILLIS_PER_SECOND = 1000L
 
     /** Whether the timer may count down [seconds]: at least one second and at most [MAX_SECONDS]. */
     fun isValidDuration(seconds: Long): Boolean = seconds in 1..MAX_SECONDS
+
+    /** Why the timer cannot count down [seconds], or null when [isValidDuration]. */
+    fun durationError(seconds: Long): RestDurationError? =
+        when {
+            seconds < 1 -> RestDurationError.TOO_SHORT
+            seconds > MAX_SECONDS -> RestDurationError.TOO_LONG
+            else -> null
+        }
 
     /**
      * The duration the timer starts with for an exercise: its default rest time ([exerciseRestSeconds], EXR-03) when
@@ -140,6 +160,16 @@ object RestTimerRules {
         val millis = remaining.toMillis().coerceAtLeast(0)
         return (millis + MILLIS_PER_SECOND - 1) / MILLIS_PER_SECOND
     }
+
+    /**
+     * Whether the end of a timer, reached at [end] and acted on at [now], still alerts: only within [LATE_ALERT_LIMIT]
+     * of it. An end that passed while nothing was there to act on it (the app was killed, the device was off) is
+     * finished silently: an alert minutes later would only startle.
+     */
+    fun alertsAt(
+        end: Instant,
+        now: Instant,
+    ): Boolean = !now.isBefore(end) && Duration.between(end, now) <= LATE_ALERT_LIMIT
 
     /** How long the device is kept awake for a timer with [remaining] to go: a little longer, for the alert. */
     fun keepAwakeFor(remaining: Duration): Duration = remaining.coerceAtLeast(Duration.ZERO).plus(KEEP_AWAKE_MARGIN)

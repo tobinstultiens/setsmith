@@ -98,7 +98,8 @@ class SetsmithDatabaseMigration9To10Test {
         val members = connection.longs("SELECT exercise_id FROM superset_exercise WHERE superset_id = 1 ORDER BY 1")
         assertEquals(2, members.size)
         val setsBefore = connection.count("workout_set")
-        val leaving = connection.longs("SELECT id FROM workout_set WHERE date = '$date' AND exercise_id = ${members[0]}")
+        val leaving =
+            connection.longs("SELECT id FROM workout_set WHERE date = '$date' AND exercise_id = ${members[0]}")
         // A set moved to another day leaves the member in place while it has sets left ...
         connection.execSQL("UPDATE workout_set SET date = '2026-02-05' WHERE id = ${leaving.first()}")
         assertEquals(2, connection.count("superset_exercise"))

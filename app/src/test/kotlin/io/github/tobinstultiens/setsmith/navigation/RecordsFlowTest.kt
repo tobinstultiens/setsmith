@@ -1,5 +1,7 @@
 package io.github.tobinstultiens.setsmith.navigation
 
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
+import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -41,6 +43,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * The main flow of PRG-02 across screens: log a set that is a record, see the trophy and the notice, open the
@@ -80,11 +83,13 @@ class RecordsFlowTest {
                                         workouts = workouts,
                                         exercises = exercises,
                                         getInitialValues = GetInitialSetValuesUseCase(workouts),
-                                        saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                                        saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
                                         updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                                         deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                                         reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                                         supersets = FakeSupersetRepository(workouts),
+                                        completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                                        restTimerTools = restTimerTools(),
                                     )
                                 },
                             historyViewModel = {
@@ -95,7 +100,7 @@ class RecordsFlowTest {
                                         settings = settings,
                                         history = FakeExerciseHistoryRepository(workouts),
                                         exercises = exercises,
-                                        copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords())),
+                                        copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())),
                                     )
                                 }
                             },

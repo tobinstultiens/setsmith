@@ -1,5 +1,7 @@
 package io.github.tobinstultiens.setsmith.navigation
 
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
+import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import android.content.ActivityNotFoundException
 import android.content.ContextWrapper
 import android.content.Intent
@@ -66,6 +68,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /** The panel's note for a stored link the link rule refuses (#73). */
 private const val CANNOT_OPEN_NOTE =
@@ -143,7 +146,7 @@ class ExerciseExtrasFlowTest {
                                     settings = settings,
                                     history = FakeExerciseHistoryRepository(workouts),
                                     exercises = exercises,
-                                    copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords())),
+                                    copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())),
                                 )
                             }
                         },
@@ -163,11 +166,13 @@ class ExerciseExtrasFlowTest {
         workouts = workouts,
         exercises = exercises,
         getInitialValues = GetInitialSetValuesUseCase(workouts),
-        saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+        saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
         updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
         deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
         reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
         supersets = FakeSupersetRepository(workouts),
+        completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+        restTimerTools = restTimerTools(),
     )
 
     @Test

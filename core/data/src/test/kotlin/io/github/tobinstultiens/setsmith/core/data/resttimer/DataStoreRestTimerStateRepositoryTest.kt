@@ -83,7 +83,8 @@ class DataStoreRestTimerStateRepositoryTest {
         withStore { timer ->
             val running = RestTimerState.Running(end, 90)
             timer.update { running }
-            val change = timer.update { before -> if (before is RestTimerState.Running) RestTimerState.Idle else before }
+            val change =
+                timer.update { before -> if (before is RestTimerState.Running) RestTimerState.Idle else before }
             assertEquals(RestTimerChange(running, RestTimerState.Idle), change)
             assertEquals(false, timer.update { it }.changed)
         }

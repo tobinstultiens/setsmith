@@ -34,7 +34,9 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
  * @property isReorderingSets whether the set rows show drag handles (and TalkBack moves) instead of their checkbox and
  *   comment icon (LOG-07). Only with two or more sets.
  * @property exerciseNotes the exercise's permanent notes (EXR-03), shown in the notes panel.
- * @property exerciseLink the exercise's link, or empty.
+ * @property exerciseLink the exercise's link as stored, or empty.
+ * @property canOpenExerciseLink whether [exerciseLink] may be opened (`ExerciseLink.canOpen`): false for an empty one
+ *   and for one the link rule refuses, such as a `file:` address from a restored backup, which is shown as text only.
  * @property notesPanel the notes panel while it is open, or null; it only opens from the notes action.
  */
 data class TrainingUiState(
@@ -62,6 +64,7 @@ data class TrainingUiState(
     val isReorderingSets: Boolean = false,
     val exerciseNotes: String = "",
     val exerciseLink: String = "",
+    val canOpenExerciseLink: Boolean = false,
     val notesPanel: NotesPanelUi? = null,
 ) {
     val isEditing: Boolean get() = selectedSetId != null

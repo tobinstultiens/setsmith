@@ -16,7 +16,9 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutDay
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutDays
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.Superset
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.SupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRangeRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
@@ -27,6 +29,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
 import io.github.tobinstultiens.setsmith.navigation.CalendarKey
+import io.github.tobinstultiens.setsmith.shared.SupersetLabel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -77,6 +80,7 @@ class CalendarViewModel
         private val ranges: WorkoutRangeRepository,
         private val exercises: ExerciseRepository,
         private val categories: ObserveCategoriesInOrderUseCase,
+        private val supersets: SupersetRepository,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -170,7 +174,8 @@ class CalendarViewModel
                         workouts.observeWorkoutComment(date),
                         exercises.observeExercises(),
                         categories(),
-                    ) { sets, comment, allExercises, ordered ->
+                        supersets.observeSupersetsOn(date),
+                    ) { sets, comment, allExercises, ordered, daySupersets ->
                         PanelData(
                             date = date,
                             day =
@@ -181,6 +186,7 @@ class CalendarViewModel
                                         ordered.categories,
                                     ).firstOrNull(),
                             comment = comment?.text,
+                            supersets = daySupersets,
                         )
                     }
                 }
@@ -306,7 +312,18 @@ class CalendarViewModel
         private fun panelUi(
             data: PanelData,
             unit: UnitSystem,
-        ) = DayPanelUi(data.date, data.day?.let { exercisesUi(it, unit) }.orEmpty(), data.comment)
+        ): DayPanelUi {
+            val labels =
+                data.supersets
+                    .flatMap { superset -> superset.exerciseIds.map { it to SupersetLabel.of(superset) } }
+                    .toMap()
+            val exercises =
+                data.day
+                    ?.let { exercisesUi(it, unit) }
+                    .orEmpty()
+                    .map { it.copy(superset = labels[it.exerciseId]) }
+            return DayPanelUi(data.date, exercises, data.comment)
+        }
 
         private fun exercisesUi(
             day: WorkoutDay,
@@ -476,6 +493,7 @@ class CalendarViewModel
             val date: LocalDate,
             val day: WorkoutDay?,
             val comment: String?,
+            val supersets: List<Superset>,
         )
 
         private data class Range(

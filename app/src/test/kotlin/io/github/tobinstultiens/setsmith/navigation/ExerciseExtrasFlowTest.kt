@@ -31,6 +31,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -166,6 +167,7 @@ class ExerciseExtrasFlowTest {
         updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
         deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
         reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
+        supersets = FakeSupersetRepository(workouts),
     )
 
     @Test

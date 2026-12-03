@@ -8,6 +8,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import io.github.tobinstultiens.setsmith.core.data.repository.toDomain
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseReplacement
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutRemoval
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseDeletion
@@ -214,26 +215,43 @@ internal abstract class WorkoutSetDao {
         }
     }
 
+    /** The superset memberships of [date] (LOG-11). */
+    @Query("SELECT superset_id AS supersetId, exercise_id AS exerciseId FROM superset_exercise WHERE date = :date")
+    abstract suspend fun getMembershipsOn(date: LocalDate): List<SupersetMembership>
+
+    /** Gives the superset membership of [fromExerciseId] on [date], if it has one, to [toExerciseId]. */
+    @Query(
+        "UPDATE superset_exercise SET exercise_id = :toExerciseId " +
+            "WHERE date = :date AND exercise_id = :fromExerciseId",
+    )
+    abstract suspend fun replaceMember(
+        date: LocalDate,
+        fromExerciseId: Long,
+        toExerciseId: Long,
+    )
+
     /**
      * Gives the exercises of [date] the positions [WorkoutOrder.positions] makes of [exerciseIds] and the exercises
-     * the day has now. Only positions that change are written.
+     * the day has now, with every superset of the day kept together ([SupersetOrder.reconcile]: a superset moves as
+     * one block, its members only within it). Only positions that change are written.
      */
     @Transaction
     open suspend fun reorderExercises(
         date: LocalDate,
         exerciseIds: List<Long>,
     ) {
-        val day = getByDate(date).map { it.toDomain() }
-        val positions = WorkoutOrder.positions(exerciseIds, WorkoutOrder.exerciseIds(day))
-        val current = day.groupBy({ it.exerciseId }, { it.exercisePosition })
-        for ((exerciseId, position) in positions) {
-            if (current.getValue(exerciseId).any { it != position }) setExercisePosition(date, exerciseId, position)
-        }
+        val sets = getByDate(date)
+        val order = SupersetOrder.reconcile(exerciseIds, dayOrder(sets), getMembershipsOn(date).toGroups())
+        storeDayOrder(sets, order) { exerciseId, position -> setExercisePosition(date, exerciseId, position) }
     }
 
     /**
      * Moves the sets of [fromExerciseId] on [date] to [toExerciseId] as [ExerciseReplacement.moves] says and
      * returns how many moved. Reading the day and moving are one transaction.
+     *
+     * Supersets (LOG-11): a replacement that has no sets that day takes the replaced exercise's place, in its
+     * superset too. A replacement that already has sets keeps its own place and superset; the replaced exercise then
+     * leaves the day and its superset (the trigger), which dissolves when fewer than two members are left.
      */
     @Transaction
     open suspend fun moveSets(
@@ -241,7 +259,11 @@ internal abstract class WorkoutSetDao {
         fromExerciseId: Long,
         toExerciseId: Long,
     ): Int {
-        val moves = ExerciseReplacement.moves(getByDate(date).map { it.toDomain() }, fromExerciseId, toExerciseId)
+        val day = getByDate(date).map { it.toDomain() }
+        val moves = ExerciseReplacement.moves(day, fromExerciseId, toExerciseId)
+        if (moves.isNotEmpty() && day.none { it.exerciseId == toExerciseId }) {
+            replaceMember(date, fromExerciseId, toExerciseId)
+        }
         for (move in moves) moveSet(move.setId, toExerciseId, move.order, move.exercisePosition)
         return moves.size
     }

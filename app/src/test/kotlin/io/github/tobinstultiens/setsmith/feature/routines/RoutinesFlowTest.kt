@@ -26,6 +26,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -46,6 +47,7 @@ import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarViewModel
+import io.github.tobinstultiens.setsmith.navigation.CalendarKey
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.RoutineDayKey
 import io.github.tobinstultiens.setsmith.navigation.RoutineKey
@@ -159,18 +161,7 @@ class RoutinesFlowTest {
                             onGoToDay,
                             onPicked,
                             onBack,
-                            viewModel {
-                                CalendarViewModel(
-                                    key,
-                                    createSavedStateHandle(),
-                                    CurrentDate(clock),
-                                    settings,
-                                    workouts,
-                                    workouts,
-                                    exercises,
-                                    orderedCategories,
-                                )
-                            },
+                            viewModel { calendarViewModel(key, createSavedStateHandle()) },
                         )
                     },
                     // The real training screen needs Hilt; these tests never open it.
@@ -180,6 +171,21 @@ class RoutinesFlowTest {
             }
         }
     }
+
+    private fun calendarViewModel(
+        key: CalendarKey,
+        savedState: SavedStateHandle,
+    ) = CalendarViewModel(
+        key,
+        savedState,
+        CurrentDate(clock),
+        settings,
+        workouts,
+        workouts,
+        exercises,
+        orderedCategories,
+        FakeSupersetRepository(workouts),
+    )
 
     private fun openRoutines() {
         composeRule.onNodeWithContentDescription("More options").performClick()

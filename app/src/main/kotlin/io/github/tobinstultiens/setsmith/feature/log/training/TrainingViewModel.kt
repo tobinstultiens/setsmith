@@ -17,6 +17,8 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetJump
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
@@ -24,8 +26,10 @@ import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.Superset
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.SupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -36,6 +40,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
+import io.github.tobinstultiens.setsmith.shared.SupersetLabel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -74,6 +79,7 @@ class TrainingViewModel
         private val updateSet: UpdateSetUseCase,
         private val deleteSet: DeleteSetUseCase,
         private val reorderSets: ReorderSetsUseCase,
+        private val supersets: SupersetRepository,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -100,6 +106,13 @@ class TrainingViewModel
         // Whether the "New personal record" notice is waiting to be shown; cleared by onRecordNoticeShown.
         private val recordNotice = savedState.getStateFlow(KEY_RECORD_NOTICE, false)
 
+        // The exercise whose record the notice is about when a superset jump (LOG-11) brought it here, else null.
+        private val recordNoticeFor = savedState.getStateFlow<Long?>(KEY_RECORD_NOTICE_FOR, null)
+
+        // The member of the superset to show after a new set was saved, with whether a record notice goes with it:
+        // [exercise id, 1 or 0]. Cleared by onJumpDone before the screen switches, so it happens once per save.
+        private val jump = savedState.getStateFlow<LongArray?>(KEY_JUMP, null)
+
         // Whether the set rows show drag handles instead of their checkbox and comment icon.
         private val isReorderingSets = savedState.getStateFlow(KEY_REORDERING_SETS, false)
 
@@ -117,6 +130,12 @@ class TrainingViewModel
             }.stateIn(viewModelScope, SharingStarted.Eagerly, UnitSystem.Default)
 
         init {
+            // A record notice brought along by a superset jump is shown here once, not again after rotation or restore.
+            if (key.recordNoticeExerciseId != null && savedState.get<Boolean>(KEY_CARRIED_NOTICE_TAKEN) != true) {
+                savedState[KEY_CARRIED_NOTICE_TAKEN] = true
+                savedState[KEY_RECORD_NOTICE_FOR] = key.recordNoticeExerciseId
+                savedState[KEY_RECORD_NOTICE] = true
+            }
             if (savedState.get<Double>(KEY_WEIGHT_KG) == null) {
                 viewModelScope.launch {
                     val initial = getInitialValues(exerciseId, date, settings.unitSystem.first())
@@ -143,6 +162,7 @@ class TrainingViewModel
                     settings.markSetsComplete,
                     workouts.observeSetsOn(date),
                     offeredExerciseId,
+                    supersets.observeSupersetsOn(date),
                     ::Completion,
                 ),
                 combine(
@@ -153,16 +173,18 @@ class TrainingViewModel
                 combine(
                     combine(settings.trackPersonalRecords, recordNotice, isReorderingSets, ::Triple),
                     notesPanel.state,
-                    ::Pair,
+                    combine(jump, recordNoticeFor, ::Pair),
+                    ::Triple,
                 ),
             ) {
                 (allExercises, sets),
                 (units, appIncrement),
                 completion,
                 (entry, selection),
-                (display, panel),
+                (display, panel, jumpAndNotice),
                 ->
                 val (trackRecords, notice, reorder) = display
+                val (jumpTo, noticeFor) = jumpAndNotice
                 val exercise = allExercises.firstOrNull { it.id == exerciseId }
                 stateFor(
                     exercise,
@@ -181,6 +203,11 @@ class TrainingViewModel
                     exerciseLink = exercise?.link.orEmpty(),
                     canOpenExerciseLink = ExerciseLink.canOpen(exercise?.link.orEmpty()),
                     notesPanel = panel,
+                    jump = jumpTo?.let { SupersetJumpUi(exerciseId = it[0], carriesRecordNotice = it[1] == 1L) },
+                    recordNoticeExerciseName =
+                        noticeFor?.takeIf { it != exerciseId }?.let { id ->
+                            allExercises.firstOrNull { it.id == id }?.name
+                        },
                 ).withCompletion(completionState(exercise, completion, allExercises))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrainingUiState())
 
@@ -233,20 +260,44 @@ class TrainingViewModel
             savedState[KEY_DURATION_SECONDS] = seconds.coerceAtLeast(0)
         }
 
-        /** Adds the field values as a new set after the day's sets; the fields keep their values. */
+        /**
+         * Adds the field values as a new set after the day's sets; the fields keep their values. When the exercise is
+         * in a superset with "Jump between exercises" on (LOG-11), the screen then shows the next member
+         * ([SupersetJump]); a record notice goes along to it, so it is still seen.
+         */
         fun onSaveClick() {
             val values = currentValues
             viewModelScope.launch {
                 val exercise = exercises.getExercise(exerciseId) ?: return@launch
-                noteNewRecord(saveSet(exercise, date, values))
+                val result = saveSet(exercise, date, values)
+                val next =
+                    (result as? SaveSetResult.Saved)?.let {
+                        SupersetJump.next(supersets.observeSupersetsOn(date).first(), exerciseId)
+                    }
+                if (next == null) {
+                    noteNewRecord(result)
+                } else {
+                    // One write, so the screen never sees the notice without the jump it travels with.
+                    savedState[KEY_JUMP] = longArrayOf(next, if (isNotedRecord(result)) 1L else 0L)
+                }
             }
+        }
+
+        /** The screen is switching to the member [SupersetJumpUi.exerciseId]: clears the jump so it happens once. */
+        fun onJumpDone() {
+            savedState[KEY_JUMP] = null
         }
 
         /** Raises the notice when the stored set is a new record and the user tracks records. */
         private suspend fun noteNewRecord(result: SaveSetResult) {
-            val isNewRecord = result is SaveSetResult.Saved && result.isNewRecord
-            if (isNewRecord && settings.trackPersonalRecords.first()) savedState[KEY_RECORD_NOTICE] = true
+            if (isNotedRecord(result)) {
+                savedState[KEY_RECORD_NOTICE_FOR] = null
+                savedState[KEY_RECORD_NOTICE] = true
+            }
         }
+
+        private suspend fun isNotedRecord(result: SaveSetResult): Boolean =
+            result is SaveSetResult.Saved && result.isNewRecord && settings.trackPersonalRecords.first()
 
         /** The "New personal record" notice is on screen: clears it so it is not shown again (not after rotation). */
         fun onRecordNoticeShown() {
@@ -416,13 +467,27 @@ class TrainingViewModel
         /** The day's exercises were dropped in the order [exerciseIds] (in the "Exercises" panel): stores it. */
         fun onExercisesReorder(exerciseIds: List<Long>) = changeOrder { workouts.reorderExercises(date, exerciseIds) }
 
-        /** Moves the exercise [id] one place up ([by] -1) or down (1) in the day's order. */
+        /**
+         * Moves the exercise [id] one place up ([by] -1) or down (1) in the day's order: a member of a superset within
+         * it, another exercise past a whole superset ([SupersetOrder.moveExercise]).
+         */
         fun onExerciseMove(
             id: Long,
             by: Int,
         ) = changeOrder {
             val ids = WorkoutOrder.exerciseIds(workouts.observeSetsOn(date).first())
-            moved(ids, id, by)?.let { workouts.reorderExercises(date, it) }
+            val groups = supersets.observeSupersetsOn(date).first().map { it.exerciseIds }
+            SupersetOrder.moveExercise(ids, groups, id, by)?.let { workouts.reorderExercises(date, it) }
+        }
+
+        /** Moves the whole superset of [memberId] one block up ([by] -1) or down (1) ([SupersetOrder.moveGroup]). */
+        fun onSupersetMove(
+            memberId: Long,
+            by: Int,
+        ) = changeOrder {
+            val ids = WorkoutOrder.exerciseIds(workouts.observeSetsOn(date).first())
+            val groups = supersets.observeSupersetsOn(date).first().map { it.exerciseIds }
+            SupersetOrder.moveGroup(ids, groups, memberId, by)?.let { workouts.reorderExercises(date, it) }
         }
 
         private fun changeOrder(write: suspend () -> Unit) {
@@ -447,6 +512,9 @@ class TrainingViewModel
             const val KEY_OFFERED_EXERCISE = "offeredExercise"
             const val KEY_RECORD_NOTICE = "recordNotice"
             const val KEY_REORDERING_SETS = "reorderingSets"
+            const val KEY_RECORD_NOTICE_FOR = "recordNoticeFor"
+            const val KEY_CARRIED_NOTICE_TAKEN = "carriedNoticeTaken"
+            const val KEY_JUMP = "supersetJump"
         }
     }
 
@@ -469,6 +537,7 @@ private data class Completion(
     val isEnabled: Boolean,
     val daySets: List<WorkoutSet>,
     val offeredExerciseId: Long?,
+    val supersets: List<Superset>,
 )
 
 /** What ticking sets off adds to the screen: the setting, the exercise list and the open question, if any. */
@@ -497,6 +566,11 @@ private fun completionState(
 ): CompletionState {
     val day = SetCompletion.dayProgress(completion.daySets)
     val names = allExercises.associate { it.id to it.name }
+    val supersetOf =
+        completion.supersets
+            .flatMap { superset ->
+                superset.exerciseIds.map { it to SupersetLabel.of(superset) }
+            }.toMap()
     // The exercise being opened is listed even before its first set, at the end where its first set would land.
     val entries =
         if (exercise == null || day.any { it.exerciseId == exercise.id }) {
@@ -514,6 +588,7 @@ private fun completionState(
                     isCurrent = entry.exerciseId == exercise?.id,
                     // Before its first set the open exercise is not part of the day's order yet.
                     canMove = entry.progress.total > 0,
+                    superset = supersetOf[entry.exerciseId],
                 )
             }
         }

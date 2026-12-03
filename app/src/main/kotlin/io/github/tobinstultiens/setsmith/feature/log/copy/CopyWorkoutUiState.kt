@@ -4,6 +4,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.Superset
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import java.time.LocalDate
@@ -12,13 +13,15 @@ import java.time.LocalDate
  * The copy screen (LOG-08): the sets logged on [source], per exercise in the day's order, to copy to [target].
  * [isLoading] is true until the source day was read. [editor] is the open dialog that changes a set's values for the
  * copy; [message] says why the last Copy did not happen; [isFinished] is true once the sets were copied, and the
- * screen then closes.
+ * screen then closes. [sourceSupersets] are the supersets of [source] read with its sets (LOG-11): the copy recreates
+ * each one whose copied members are at least two, and refuses if they changed meanwhile.
  */
 data class CopyWorkoutUiState(
     val source: LocalDate,
     val target: LocalDate,
     val isLoading: Boolean = true,
     val exercises: List<CopyExerciseUi> = emptyList(),
+    val sourceSupersets: List<Superset> = emptyList(),
     val editor: CopySetEditorUi? = null,
     val message: CopyMessage? = null,
     val isCopying: Boolean = false,

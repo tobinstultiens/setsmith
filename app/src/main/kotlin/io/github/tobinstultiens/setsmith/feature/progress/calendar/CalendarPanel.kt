@@ -23,11 +23,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
+import io.github.tobinstultiens.setsmith.shared.SupersetHeader
+import io.github.tobinstultiens.setsmith.shared.supersetBar
+import io.github.tobinstultiens.setsmith.shared.supersetBarTag
+import io.github.tobinstultiens.setsmith.shared.supersetMembership
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -104,7 +109,10 @@ internal fun DayDetails(
     ExerciseSets(exercises)
 }
 
-/** The exercises with one line per set, formatted as the home screen does. */
+/**
+ * The exercises with one line per set, formatted as the home screen does. The exercises of a superset (LOG-11) have
+ * its name above the first one and a bar in its colour beside them, as on the home screen.
+ */
 @Composable
 internal fun ExerciseSets(exercises: List<CalendarExerciseUi>) {
     val locale = LocalConfiguration.current.locales[0]
@@ -113,8 +121,20 @@ internal fun ExerciseSets(exercises: List<CalendarExerciseUi>) {
         remember(locale, labels) {
             UnitSystem.entries.associateWith { SetFormatter(it, locale, labels) }
         }
-    for (exercise in exercises) {
-        SectionHeader(title = exercise.name)
+    exercises.forEachIndexed { index, exercise ->
+        val superset = exercise.superset
+        if (superset != null && exercises.getOrNull(index - 1)?.superset?.id != superset.id) {
+            SupersetHeader(superset)
+        }
+        val membership = supersetMembership(superset)
+        SectionHeader(
+            title = exercise.name,
+            modifier =
+                Modifier
+                    .supersetBar(superset?.color)
+                    .let { if (superset != null) it.testTag(supersetBarTag(exercise.exerciseId)) else it }
+                    .semantics { if (membership != null) stateDescription = membership },
+        )
         val formatter = formatters.getValue(exercise.weightUnit)
         for (numbered in exercise.sets) {
             val summary = formatter.format(numbered.set, exercise.type)
@@ -122,6 +142,7 @@ internal fun ExerciseSets(exercises: List<CalendarExerciseUi>) {
                 modifier =
                     Modifier
                         .fillMaxWidth()
+                        .supersetBar(superset?.color)
                         .padding(horizontal = Spacing.Lg, vertical = Spacing.Xs)
                         .semantics(mergeDescendants = true) {},
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Md),

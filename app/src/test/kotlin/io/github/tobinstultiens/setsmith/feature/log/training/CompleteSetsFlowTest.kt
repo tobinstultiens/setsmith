@@ -24,6 +24,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -112,6 +113,7 @@ class CompleteSetsFlowTest {
                                 updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                                 reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
+                                supersets = FakeSupersetRepository(workouts),
                             )
                         }
                     },
@@ -192,8 +194,7 @@ class CompleteSetsFlowTest {
         composeRule.onNode(isDialog()).assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Mark set 3 complete").assertIsOn()
 
-        // Back leads to the first exercise, which the second was opened from, and then to the home screen.
-        composeRule.onNodeWithContentDescription("Back").performClick()
+        // "Go" replaced the first exercise's screen (LOG-11), so one Back leads to the home screen.
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onAllNodesWithText("3/3").assertCountEquals(2)
     }
@@ -258,10 +259,11 @@ class CompleteSetsFlowTest {
         composeRule.onNodeWithText("Squat").performClick()
 
         composeRule.onNodeWithContentDescription("1, 100 kg × 5").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Back").performClick()
-        composeRule.onNodeWithContentDescription("Mark set 1 complete").assertIsOff()
+        // The switch replaced the bench press's screen (LOG-11): one Back leads home, where the untick is kept.
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithText("Today").assertIsDisplayed()
+        composeRule.onNodeWithText("Bench Press").performClick()
+        composeRule.onNodeWithContentDescription("Mark set 1 complete").assertIsOff()
     }
 
     @Test
@@ -287,6 +289,7 @@ class CompleteSetsFlowTest {
                             updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                             deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                             reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
+                            supersets = FakeSupersetRepository(workouts),
                         )
                     }
                 TrainingRoute(

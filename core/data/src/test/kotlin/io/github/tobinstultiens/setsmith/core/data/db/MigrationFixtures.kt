@@ -9,6 +9,18 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 // the one before. The SQL is frozen at the version it describes.
 
 /**
+ * What a version 7 installation holds: version 6's data and the permanent extras of an exercise (EXR-03): a link, an
+ * own increment, a rest time, a default graph and a star.
+ */
+internal fun SQLiteConnection.fillLikeAVersion7Installation() {
+    fillLikeAVersion6Installation()
+    execSQL(
+        "UPDATE exercise SET link = 'https://example.com/squat', weight_increment_kg = 1.25, rest_seconds = 150, " +
+            "default_graph = 'estimated_1rm', is_favourite = 1 WHERE name = 'Barbell Squat'",
+    )
+}
+
+/**
  * What a version 6 installation holds: version 5's data, a day whose exercises were put in another order by hand
  * (LOG-07), notes on a starter exercise and the record stamp in the file header.
  */

@@ -49,14 +49,14 @@ class SetsmithDatabaseMigration5To6Test {
             val (before, shownOrder) =
                 helper.createDatabase(5).use { connection ->
                     connection.fillLikeAVersion5Installation()
-                    dataTables.associateWith { connection.dump(it) } to connection.setIdsInVersion5DisplayOrder()
+                    version7Tables.associateWith { connection.dump(it) } to connection.setIdsInVersion5DisplayOrder()
                 }
             assertEquals(5, shownOrder.size)
 
             helper.runMigrationsAndValidate(6, ALL_MIGRATIONS).use { connection ->
-                assertEquals(dataTables, connection.tableNames())
+                assertEquals(version7Tables, connection.tableNames())
                 // Every other table is kept exactly as it was.
-                (dataTables - "workout_set").forEach { table ->
+                (version7Tables - "workout_set").forEach { table ->
                     assertEquals(table, before.getValue(table), connection.dump(table))
                 }
                 // Every set keeps every value; the new last column is its exercise's place in the day.

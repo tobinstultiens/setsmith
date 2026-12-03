@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import javax.inject.Inject
 
-/** What the home screen needs to copy, move and share a workout (LOG-08). */
+/** What the home screen needs to copy, move and share a workout (LOG-08), and to group it into supersets (LOG-11). */
 class HomeWorkoutTransfers
     @Inject
     constructor(
@@ -32,6 +32,7 @@ class HomeWorkoutTransfers
         internal val copyPrevious: CopyPreviousWorkoutUseCase,
         internal val move: MoveWorkoutUseCase,
         internal val share: BuildWorkoutShareUseCase,
+        internal val supersets: HomeSupersetTools,
     )
 
 /**
@@ -222,6 +223,9 @@ internal class MoveQuestion(
         savedState[EXERCISES] = intArrayOf(plan.moved.exerciseCount, plan.target.exerciseCount)
         savedState[COMMENT] = plan.moved.comment
         savedState[TARGET_COMMENT] = plan.target.comment
+        // The supersets of both days (LOG-11), as the fingerprint the move compares.
+        savedState[SUPERSETS] = plan.moved.supersets
+        savedState[TARGET_SUPERSETS] = plan.target.supersets
         savedState[CHANGED] = changed
         // The question is open once this is there, and then all of it is.
         savedState[FROM] = plan.from.toString()
@@ -246,12 +250,14 @@ internal class MoveQuestion(
                     setIds = savedState.get<LongArray>(IDS)?.toList().orEmpty(),
                     exerciseCount = exercises[0],
                     comment = savedState.get<String>(COMMENT),
+                    supersets = savedState.get<String>(SUPERSETS).orEmpty(),
                 ),
             target =
                 WorkoutDaySnapshot(
                     setIds = savedState.get<LongArray>(TARGET_IDS)?.toList().orEmpty(),
                     exerciseCount = exercises[1],
                     comment = savedState.get<String>(TARGET_COMMENT),
+                    supersets = savedState.get<String>(TARGET_SUPERSETS).orEmpty(),
                 ),
         )
     }
@@ -268,11 +274,13 @@ internal class MoveQuestion(
         const val EXERCISES = "move_exercise_counts"
         const val COMMENT = "move_comment"
         const val TARGET_COMMENT = "move_target_comment"
+        const val SUPERSETS = "move_supersets"
+        const val TARGET_SUPERSETS = "move_target_supersets"
         const val CHANGED = "move_changed"
         const val REVISION = "move_revision"
 
         // FROM first: once it is gone the question is closed, whatever else is left.
-        val KEYS = listOf(FROM, TO, IDS, TARGET_IDS, EXERCISES, COMMENT, TARGET_COMMENT)
+        val KEYS = listOf(FROM, TO, IDS, TARGET_IDS, EXERCISES, COMMENT, TARGET_COMMENT, SUPERSETS, TARGET_SUPERSETS)
     }
 }
 

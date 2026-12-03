@@ -40,7 +40,7 @@ internal class RoomWorkoutTransferRepository
             rule: RecordRule,
         ): WorkoutCopyResult =
             withContext(ioDispatcher) {
-                dao.copySets(request.source, request.target, request.seen, request.picks, rule)
+                dao.copySets(request.source, request.target, request.seen, request.seenSupersets, request.picks, rule)
             }
 
         override suspend fun copyPreviousWorkout(

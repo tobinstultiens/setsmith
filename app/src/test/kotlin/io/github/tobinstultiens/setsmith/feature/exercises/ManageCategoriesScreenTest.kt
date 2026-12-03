@@ -52,6 +52,7 @@ import io.github.tobinstultiens.setsmith.feature.log.picker.PICKER_TITLE_MARKER_
 import io.github.tobinstultiens.setsmith.navigation.CategoryEditorKey
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import io.github.tobinstultiens.setsmith.shared.paletteColorNames
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

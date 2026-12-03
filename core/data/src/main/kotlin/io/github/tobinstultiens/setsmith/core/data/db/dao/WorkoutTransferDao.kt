@@ -6,13 +6,18 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
+import io.github.tobinstultiens.setsmith.core.data.db.entity.SupersetEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.SupersetExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import io.github.tobinstultiens.setsmith.core.data.repository.toDomain
 import io.github.tobinstultiens.setsmith.core.data.repository.toEntity
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetTransfer
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTransfer
 import io.github.tobinstultiens.setsmith.core.domain.model.CopyPick
+import io.github.tobinstultiens.setsmith.core.domain.model.Superset
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMovePlan
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMoveResult
@@ -22,9 +27,9 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
 /**
- * Copying and moving a day's workout (LOG-08). Every write is one write transaction: it reads both days, checks them
- * against what the user saw, writes, and rebuilds the record marks of the exercises it added or moved sets of, so a
- * failure anywhere leaves every table as it was. Which rows change is decided by the domain ([WorkoutTransfer],
+ * Copying and moving a day's workout (LOG-08), with its supersets (LOG-11), and "Copy superset". Every write is one
+ * write transaction: it reads both days, checks them against what the user saw, writes, and rebuilds the record marks
+ * of the exercises it added or moved sets of, so a failure anywhere leaves every table as it was. Which rows change is decided by the domain ([WorkoutTransfer],
  * [WorkoutMove]); this class only reads and writes them.
  */
 @Dao
@@ -77,23 +82,68 @@ internal abstract class WorkoutTransferDao {
         marked: Boolean,
     )
 
+    // Supersets (LOG-11): read with their members in the day's order, written as rows; see `SupersetDao`.
+
+    @Query("SELECT $SUPERSET_MEMBER_COLUMNS WHERE su.date = :date")
+    abstract suspend fun getSupersetRowsOn(date: LocalDate): List<SupersetMemberRow>
+
+    @Insert
+    abstract suspend fun insertSuperset(superset: SupersetEntity): Long
+
+    @Insert
+    abstract suspend fun insertSupersetMembers(members: List<SupersetExerciseEntity>)
+
+    /** Deletes the superset [id]; its member rows go with it through the foreign key. */
+    @Query("DELETE FROM superset WHERE id = :id")
+    abstract suspend fun deleteSuperset(id: Long): Int
+
+    @Query("DELETE FROM superset_exercise WHERE superset_id = :supersetId AND exercise_id = :exerciseId")
+    abstract suspend fun deleteSupersetMember(
+        supersetId: Long,
+        exerciseId: Long,
+    ): Int
+
+    /** Moves the superset [id] to [date]; its member rows follow through the foreign key (ON UPDATE CASCADE). */
+    @Query("UPDATE superset SET date = :date WHERE id = :id")
+    abstract suspend fun moveSuperset(
+        id: Long,
+        date: LocalDate,
+    ): Int
+
+    /** Writes only the exercise position of the sets of [exerciseId] on [date]. */
+    @Query("UPDATE workout_set SET exercise_position = :position WHERE date = :date AND exercise_id = :exerciseId")
+    abstract suspend fun setExercisePosition(
+        date: LocalDate,
+        exerciseId: Long,
+        position: Int,
+    )
+
     private suspend fun day(date: LocalDate): List<WorkoutSet> = getByDate(date).map { it.toDomain() }
+
+    private suspend fun supersetsOn(date: LocalDate): List<Superset> = getSupersetRowsOn(date).toSupersets()
 
     /**
      * Adds copies of [picks] of the day [source] to [target] if the source day still holds [seen]
-     * ([WorkoutTransfer.sourceIsUnchanged]); otherwise writes nothing.
+     * ([WorkoutTransfer.sourceIsUnchanged]) and [seenSupersets] ([SupersetTransfer.isUnchanged]); otherwise writes
+     * nothing.
      */
     @Transaction
     open suspend fun copySets(
         source: LocalDate,
         target: LocalDate,
         seen: List<WorkoutSet>,
+        seenSupersets: List<Superset>,
         picks: List<CopyPick>,
         rule: RecordRule,
     ): WorkoutCopyResult {
         val sourceDay = day(source)
-        if (!WorkoutTransfer.sourceIsUnchanged(seen, sourceDay)) return WorkoutCopyResult.SourceChanged
-        return copyDay(source, sourceDay, picks, target, rule)
+        val sourceSupersets = supersetsOn(source)
+        if (!WorkoutTransfer.sourceIsUnchanged(seen, sourceDay) ||
+            !SupersetTransfer.isUnchanged(seenSupersets, sourceSupersets)
+        ) {
+            return WorkoutCopyResult.SourceChanged
+        }
+        return copyDay(source, sourceDay, picks, target, rule, sourceSupersets)
     }
 
     /** Copies the whole latest workout before [target] ([WorkoutTransfer.previousWorkoutDate]) to [target]. */
@@ -105,15 +155,39 @@ internal abstract class WorkoutTransferDao {
         val source =
             WorkoutTransfer.previousWorkoutDate(getDates(), target) ?: return WorkoutCopyResult.NothingToCopy
         val sourceDay = day(source)
-        return copyDay(source, sourceDay, WorkoutTransfer.wholeDay(sourceDay), target, rule)
+        return copyDay(source, sourceDay, WorkoutTransfer.wholeDay(sourceDay), target, rule, supersetsOn(source))
     }
 
+    /**
+     * "Copy superset" (LOG-11): copies every set of the members of [seen] on its day to [target] and makes them a
+     * superset there, if the superset is still [seen]; otherwise writes nothing.
+     */
+    @Transaction
+    open suspend fun copySuperset(
+        seen: Superset,
+        target: LocalDate,
+        rule: RecordRule,
+    ): WorkoutCopyResult {
+        val now = supersetsOn(seen.date).firstOrNull { it.id == seen.id }
+        if (now == null || !SupersetTransfer.isUnchanged(listOf(seen), listOf(now))) {
+            return WorkoutCopyResult.SourceChanged
+        }
+        val sourceDay = day(now.date)
+        val picks = WorkoutTransfer.wholeDay(sourceDay.filter { it.exerciseId in now.exerciseIds })
+        return copyDay(now.date, sourceDay, picks, target, rule, listOf(now))
+    }
+
+    /**
+     * Stores the copies of [picks] on [target], recreates the [incoming] supersets there for the exercises that were
+     * copied ([SupersetTransfer.carried]) and keeps every superset of [target] together, then rebuilds the marks.
+     */
     private suspend fun copyDay(
         source: LocalDate,
         sourceDay: List<WorkoutSet>,
         picks: List<CopyPick>,
         target: LocalDate,
         rule: RecordRule,
+        incoming: List<Superset>,
     ): WorkoutCopyResult {
         val copies =
             if (source ==
@@ -125,9 +199,24 @@ internal abstract class WorkoutTransferDao {
             }
         if (copies.isEmpty()) return WorkoutCopyResult.NothingToCopy
         val ids = insert(copies.map { it.toEntity() })
+        val targetSupersets = supersetsOn(target)
+        for (carried in SupersetTransfer.carried(incoming, copies.map { it.exerciseId }.toSet(), targetSupersets)) {
+            val superset = carried.source
+            val id =
+                insertSuperset(SupersetEntity(0, target, superset.name, superset.color, superset.jumpBetweenExercises))
+            insertSupersetMembers(carried.exerciseIds.map { SupersetExerciseEntity(id, target, it) })
+        }
+        keepSupersetsTogether(target)
         rebuildMarks(copies.map { it.exerciseId }, rule)
         val stored = getByIds(ids).associateBy { it.id }
         return WorkoutCopyResult.Copied(source, ids.map { stored.getValue(it).toDomain() })
+    }
+
+    /** Puts every superset of [date] together where its first member is ([SupersetOrder.grouped]). */
+    private suspend fun keepSupersetsTogether(date: LocalDate) {
+        val sets = getByDate(date)
+        val order = SupersetOrder.grouped(dayOrder(sets), supersetsOn(date).map { it.exerciseIds })
+        storeDayOrder(sets, order) { exerciseId, position -> setExercisePosition(date, exerciseId, position) }
     }
 
     /**
@@ -143,7 +232,10 @@ internal abstract class WorkoutTransferDao {
         val to = confirmed.to
         val fromSets = day(from)
         val toSets = day(to)
-        val current = WorkoutMove.plan(from, to, fromSets, getComment(from), toSets, getComment(to))
+        val fromSupersets = supersetsOn(from)
+        val toSupersets = supersetsOn(to)
+        val current =
+            WorkoutMove.plan(from, to, fromSets, getComment(from), toSets, getComment(to), fromSupersets, toSupersets)
         val notMoved =
             if (current != confirmed) {
                 WorkoutMoveResult.Changed(current)
@@ -151,6 +243,7 @@ internal abstract class WorkoutTransferDao {
                 WorkoutMove.refusal(current)?.let(WorkoutMoveResult::Refused)
             }
         if (notMoved != null) return notMoved
+        moveSupersets(fromSupersets, fromSets, toSupersets, to)
         for (move in WorkoutMove.moves(fromSets, toSets)) {
             // Each statement must move exactly its row; anything else undoes the whole move.
             check(relocate(move.setId, to, move.order, move.exercisePosition) == 1) { "Set ${move.setId} not moved" }
@@ -158,8 +251,36 @@ internal abstract class WorkoutTransferDao {
         val joined = WorkoutMove.joinedComment(current)
         if (joined != null && joined != current.target.comment) upsertComment(WorkoutCommentEntity(to, joined))
         if (current.moved.comment != null) check(deleteComment(from) == 1) { "Comment of $from not moved" }
+        keepSupersetsTogether(to)
         rebuildMarks(fromSets.map { it.exerciseId }, rule)
         return WorkoutMoveResult.Moved(current)
+    }
+
+    /**
+     * Takes the supersets of the moved day to [to] before its sets go there ([SupersetTransfer.carried]): a member
+     * that is in a superset of [to] already stays there and leaves the moved superset, and a moved superset left with
+     * fewer than two members is dissolved. The rest keep their id, name, colour and option.
+     */
+    private suspend fun moveSupersets(
+        fromSupersets: List<Superset>,
+        fromSets: List<WorkoutSet>,
+        toSupersets: List<Superset>,
+        to: LocalDate,
+    ) {
+        val carried =
+            SupersetTransfer
+                .carried(fromSupersets, fromSets.map { it.exerciseId }.toSet(), toSupersets)
+                .associateBy { it.source.id }
+        for (superset in fromSupersets) {
+            val kept = carried[superset.id]
+            if (kept == null) {
+                check(deleteSuperset(superset.id) == 1) { "Superset ${superset.id} not dissolved" }
+            } else {
+                // At least two members stay, so the trigger does not dissolve it meanwhile.
+                (superset.exerciseIds - kept.exerciseIds.toSet()).forEach { deleteSupersetMember(superset.id, it) }
+                check(moveSuperset(superset.id, to) == 1) { "Superset ${superset.id} not moved" }
+            }
+        }
     }
 
     /** Makes the marks of every exercise of [exerciseIds] what [rule] says for its sets now. */

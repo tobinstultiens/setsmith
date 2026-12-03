@@ -53,23 +53,7 @@ import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-
-/** Diameter of a colour swatch; its touch target is [Spacing.MinTouchTarget]. */
-private val SwatchSize = 36.dp
-
-/** Width of the ring around the chosen swatch. */
-private val SelectedRingWidth = 3.dp
-
-/** The callbacks of the category editor, grouped so the screen's signature stays readable. */
-data class CategoryEditorActions(
-    val onBack: () -> Unit,
-    val onNameChange: (String) -> Unit,
-    val onColorChange: (Int) -> Unit,
-    val onSave: () -> Unit,
-    val onDelete: () -> Unit,
-    val onConfirmDelete: () -> Unit,
-    val onDismissDelete: () -> Unit,
-)
+import io.github.tobinstultiens.setsmith.shared.ColorChoices
 
 /**
  * Creates a category or changes one: its name, with the error inline under the field, and its colour from the
@@ -157,47 +141,6 @@ private fun NameField(
         lineLimits = TextFieldLineLimits.SingleLine,
         modifier = Modifier.fillMaxWidth(),
     )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ColorChoices(
-    colors: List<Int>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-) {
-    FlowRow(modifier = Modifier.fillMaxWidth().selectableGroup()) {
-        for (color in colors) {
-            val isSelected = color == selected
-            val name = stringResource(colorName(color))
-            Box(
-                modifier =
-                    Modifier
-                        .size(Spacing.MinTouchTarget)
-                        .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(color) }
-                        .semantics { contentDescription = name },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(SwatchSize)
-                            .clip(CircleShape)
-                            .background(Color(color))
-                            .then(
-                                if (isSelected) {
-                                    Modifier.border(
-                                        BorderStroke(SelectedRingWidth, MaterialTheme.colorScheme.onSurface),
-                                        CircleShape,
-                                    )
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                )
-            }
-        }
-    }
 }
 
 @Composable

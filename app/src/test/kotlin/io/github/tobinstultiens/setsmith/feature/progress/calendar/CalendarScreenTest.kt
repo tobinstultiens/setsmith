@@ -23,10 +23,12 @@ import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
@@ -44,6 +46,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
 import io.github.tobinstultiens.setsmith.navigation.CalendarKey
 import io.github.tobinstultiens.setsmith.navigation.LocalDatePickResults
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import io.github.tobinstultiens.setsmith.shared.supersetBarTag
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -70,6 +73,7 @@ class CalendarScreenTest {
     private val exercises = FakeExerciseRepository(listOf(bench, squat))
     private val categories = FakeCategoryRepository(listOf(chest, legs))
     private val workouts = FakeWorkoutRepository()
+    private val supersets = FakeSupersetRepository(workouts)
 
     private fun log(
         exercise: Exercise,
@@ -102,6 +106,7 @@ class CalendarScreenTest {
             workouts,
             exercises,
             ObserveCategoriesInOrderUseCase(categories, settings),
+            supersets,
         )
 
     @Composable
@@ -251,6 +256,25 @@ class CalendarScreenTest {
         composeRule.onNodeWithText("80 kg × 8").assertDoesNotExist()
         composeRule.onNodeWithText("Chest, Legs").assertDoesNotExist()
         composeRule.onAllNodesWithTag("calendar-list-dot-2026-12-01", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `the day panel shows a superset by name, with a bar beside its exercises`() {
+        logWorkouts()
+        runBlocking {
+            supersets.createSuperset(
+                LocalDate.of(2026, 12, 1),
+                listOf(bench.id, squat.id),
+                SupersetSettings("Pair", 0xFF1E88E5.toInt()),
+            )
+        }
+        setCalendarContent()
+
+        composeRule.onNodeWithTag("calendar-day-2026-12-01").performClick()
+
+        composeRule.onNodeWithContentDescription("Superset Pair, 2 exercises").assertIsDisplayed()
+        composeRule.onNodeWithTag(supersetBarTag(bench.id), useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithTag(supersetBarTag(squat.id), useUnmergedTree = true).assertExists()
     }
 
     @Test

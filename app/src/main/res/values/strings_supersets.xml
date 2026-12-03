@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Supersets (LOG-11) -->
+    <string name="superset_default_name">Superset %1$d</string>
+    <string name="superset_in">In superset %1$s</string>
+    <plurals name="superset_header_description">
+        <item quantity="one">Superset %1$s, %2$d exercise</item>
+        <item quantity="other">Superset %1$s, %2$d exercises</item>
+    </plurals>
+    <string name="superset_edit_action">Edit superset</string>
+    <string name="superset_move_up">Move superset %1$s up</string>
+    <string name="superset_move_down">Move superset %1$s down</string>
+    <string name="state_selected">Selected</string>
+
+    <!-- Selection mode on the home screen -->
+    <string name="home_selection_superset">Superset</string>
+    <string name="home_selection_add_to_superset">Add to superset</string>
+    <string name="home_selection_superset_rule">Superset groups two or more exercises that are in no superset. Select exercises of one superset together with others to add those to it.</string>
+
+    <!-- Create and edit -->
+    <string name="superset_create_title">New superset</string>
+    <string name="superset_create_confirm">Create</string>
+    <string name="superset_name_label">Name</string>
+    <string name="superset_name_required">Enter a name</string>
+    <string name="superset_color_label">Colour</string>
+    <string name="superset_editor_title">Edit superset</string>
+    <string name="superset_jump_label">Jump between exercises</string>
+    <string name="superset_jump_description">After a set is saved, show the next exercise of the superset, and the first after the last.</string>
+    <string name="superset_members_title">Exercises</string>
+    <string name="superset_remove_member">Remove</string>
+    <string name="superset_remove_member_description">Remove %1$s from the superset</string>
+    <string name="superset_remove_note">A removed exercise stays in the workout, after the superset. A superset with fewer than two exercises is dissolved.</string>
+    <string name="superset_dissolve">Dissolve</string>
+    <string name="superset_save">Save</string>
+
+    <!-- Copy superset -->
+    <string name="home_menu_copy_superset">Copy superset</string>
+    <string name="copy_superset_title">Copy superset</string>
+    <string name="copy_superset_message">Adds the superset with its exercises and their sets of that day to this day.</string>
+    <string name="copy_superset_empty">No supersets in earlier workouts.</string>
+    <plurals name="copy_superset_done">
+        <item quantity="one">Superset copied with %d set</item>
+        <item quantity="other">Superset copied with %d sets</item>
+    </plurals>
+    <string name="copy_superset_changed">That superset changed meanwhile. Nothing was copied.</string>
+    <string name="copy_superset_nothing">Nothing to copy.</string>
+    <string name="superset_refused">The workout changed meanwhile. Nothing was changed.</string>
+
+    <!-- Training -->
+    <string name="training_record_notice_for">New personal record: %1$s</string>
+</resources>

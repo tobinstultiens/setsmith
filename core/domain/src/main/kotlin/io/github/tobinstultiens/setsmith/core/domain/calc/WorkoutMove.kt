@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.calc
 
 import io.github.tobinstultiens.setsmith.core.domain.model.MoveRefusal
+import io.github.tobinstultiens.setsmith.core.domain.model.Superset
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutDaySnapshot
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMovePlan
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -14,7 +15,10 @@ import java.time.LocalDate
  * "Copying and moving a workout".
  */
 object WorkoutMove {
-    /** What a move of the workout of [from] ([fromSets], [fromComment]) to [to] ([toSets], [toComment]) involves. */
+    /**
+     * What a move of the workout of [from] ([fromSets], [fromComment], [fromSupersets]) to [to] ([toSets],
+     * [toComment], [toSupersets]) involves.
+     */
     fun plan(
         from: LocalDate,
         to: LocalDate,
@@ -22,21 +26,30 @@ object WorkoutMove {
         fromComment: String?,
         toSets: List<WorkoutSet>,
         toComment: String?,
+        fromSupersets: List<Superset> = emptyList(),
+        toSupersets: List<Superset> = emptyList(),
     ): WorkoutMovePlan =
         WorkoutMovePlan(
             from = from,
             to = to,
-            moved = snapshot(fromSets, fromComment),
-            target = if (from == to) snapshot(fromSets, fromComment) else snapshot(toSets, toComment),
+            moved = snapshot(fromSets, fromComment, fromSupersets),
+            target =
+                if (from == to) {
+                    snapshot(fromSets, fromComment, fromSupersets)
+                } else {
+                    snapshot(toSets, toComment, toSupersets)
+                },
         )
 
     private fun snapshot(
         sets: List<WorkoutSet>,
         comment: String?,
+        supersets: List<Superset>,
     ) = WorkoutDaySnapshot(
         setIds = sets.map { it.id }.sorted(),
         exerciseCount = sets.map { it.exerciseId }.distinct().size,
         comment = comment,
+        supersets = SupersetTransfer.fingerprint(supersets),
     )
 
     /** Whether the user is asked first: the target day already has sets or a workout comment. */

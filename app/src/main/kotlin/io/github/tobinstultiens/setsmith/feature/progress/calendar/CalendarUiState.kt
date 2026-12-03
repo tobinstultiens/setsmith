@@ -7,6 +7,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOpt
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
+import io.github.tobinstultiens.setsmith.shared.SupersetLabel
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -49,13 +50,17 @@ data class DayDotsUi(
     val categoryNames: List<String>,
 )
 
-/** One exercise of a day; [weightUnit] is the unit system its weight is shown in. */
+/**
+ * One exercise of a day; [weightUnit] is the unit system its weight is shown in. [superset] is the superset (LOG-11)
+ * it belongs to that day; only the day panel fills it, the list view shows no supersets.
+ */
 data class CalendarExerciseUi(
     val exerciseId: Long,
     val name: String,
     val type: ExerciseType,
     val weightUnit: UnitSystem,
     val sets: List<NumberedSet>,
+    val superset: SupersetLabel? = null,
 )
 
 /** A workout in the list view. */

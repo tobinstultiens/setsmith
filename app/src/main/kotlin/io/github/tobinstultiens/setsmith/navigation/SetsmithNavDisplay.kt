@@ -179,7 +179,7 @@ fun SetsmithNavDisplay(
                             back,
                         )
                     }
-                    entry<TrainingKey> { key -> training(key, back, navigate) }
+                    entry<TrainingKey> { key -> training(key, back, trainingNavigation(key, navigate, replaceTop)) }
                     entry<CopyWorkoutKey> { key -> copyWorkout(key, back) }
                     progressEntries(records, statistics, back)
                     calculatorEntries(oneRepMaxCalculator, setCalculator, back)
@@ -246,3 +246,19 @@ private fun EntryProviderScope<NavKey>.dataEntries(
     entry<ExportKey> { export(onBack) }
     entry<DeleteHistoryKey> { deleteHistory(onNavigate, onBack) }
 }
+
+/**
+ * Where the training screen of [current] goes: another exercise of the same day (the "Exercises" panel, "Go" on the
+ * next-exercise question, a superset jump of LOG-11) replaces it, so Back leaves training in one step however often
+ * the user switched; everything else (a set of another day from the history, the records, the calculators) is
+ * pushed on top.
+ */
+internal fun trainingNavigation(
+    current: TrainingKey,
+    navigate: (NavKey) -> Unit,
+    replaceTop: (NavKey) -> Unit,
+): (NavKey) -> Unit =
+    { next ->
+        val switchesExercise = next is TrainingKey && next.date == current.date && next.selectedSetId == null
+        if (switchesExercise) replaceTop(next) else navigate(next)
+    }

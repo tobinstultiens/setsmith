@@ -11,14 +11,16 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayDirection
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayNavigation
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseReplacement
-import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetSelection
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.Superset
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
@@ -35,6 +37,7 @@ import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteExercisesFromWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReplaceExerciseInWorkoutUseCase
 import io.github.tobinstultiens.setsmith.navigation.HomeKey
+import io.github.tobinstultiens.setsmith.shared.SupersetLabel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -56,8 +59,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
 /**
- * Drives the home screen: the selected day and its workout, and copying, moving and sharing it (LOG-08, in
- * [HomeTransfers]). A long press on an exercise starts selection mode (LOG-07)
+ * Drives the home screen: the selected day and its workout, copying, moving and sharing it (LOG-08, in
+ * [HomeTransfers]) and its supersets (LOG-11, in [HomeSupersets]). A long press on an exercise starts selection mode (LOG-07)
  * with Reorder, Replace and Delete for the selected exercises; the selection, the open reorder list and the open
  * delete question with the counts it states are kept in [SavedStateHandle], so they survive rotation and the app
  * being killed. Changing the day or leaving selection mode clears them.
@@ -112,6 +115,15 @@ class HomeViewModel
         // One write to the day's order or exercises at a time, each against what is stored when it runs.
         private val workoutWrites = Mutex()
 
+        /** Supersets (LOG-11): creating one from the selection, its editor and "Copy superset". */
+        internal val supersets =
+            HomeSupersets(
+                savedState = savedStateHandle,
+                tools = transfers.supersets,
+                workouts = workouts,
+                host = HomeSupersetHost(::currentSelection, ::write, ::onCloseSelection),
+            )
+
         // Copy, move and share (LOG-08).
         private val transfer =
             HomeTransfers(
@@ -152,8 +164,9 @@ class HomeViewModel
                     ),
                 )
 
-        private fun stateFor(date: LocalDate) =
-            combine(
+        private fun stateFor(date: LocalDate): Flow<HomeUiState> {
+            val daySupersets = supersets.supersetsOn(date)
+            return combine(
                 combine(
                     workouts.observeSetsOn(date),
                     exercises.observeExercises(),
@@ -177,16 +190,21 @@ class HomeViewModel
                     combine(selectedIds, isReordering, deletion, deletionChanged, ::SelectionState),
                     ::Pair,
                 ),
-                transfer.state(date),
+                combine(
+                    transfer.state(date),
+                    daySupersets,
+                    supersets.state(date, daySupersets, exercises.observeExercises()),
+                    ::Triple,
+                ),
             ) {
                 (sets, allExercises, allCategories),
                 (options, unitSystem, themeAndProgress),
                 today,
                 (comment, selecting),
-                transferState,
+                (transferState, supersetList, supersetState),
                 ->
                 val (themeMode, markSetsComplete) = themeAndProgress
-                val dayExercises = exerciseList(sets, allExercises, allCategories, options, unitSystem)
+                val dayExercises = exerciseList(sets, allExercises, allCategories, options, unitSystem, supersetList)
                 // Exercises that left the day (deleted, replaced elsewhere) leave the selection too.
                 val selected = selecting.ids.filter { id -> dayExercises.any { it.exerciseId == id } }
                 HomeUiState(
@@ -194,23 +212,17 @@ class HomeViewModel
                     relativeDay = RelativeDay.of(date, today),
                     isLoading = false,
                     exercises = dayExercises.map { it.copy(isSelected = it.exerciseId in selected) },
-                    selection =
-                        selecting.toUi(selected)?.copy(
-                            // Replace needs exactly one exercise; the picker offers what the domain rule allows.
-                            replacement =
-                                selected
-                                    .singleOrNull()
-                                    ?.let { id -> allExercises.firstOrNull { it.id == id } }
-                                    ?.let(ExerciseReplacement::candidates),
-                        ),
+                    selection = selectionUi(selecting, selected, allExercises, dayExercises, supersetList),
                     unitSystem = unitSystem,
                     themeMode = themeMode,
                     showProgress = markSetsComplete,
                     workoutComment = comment.stored?.text,
                     commentDialog = comment.dialog(),
                     transfer = transferState,
+                    supersets = supersetState,
                 )
             }
+        }
 
         /** Opens the dialog for the comment of the selected day, filled with the stored comment, if any. */
         fun onCommentWorkoutClick() {
@@ -261,7 +273,10 @@ class HomeViewModel
 
         /** Shows the workout of [date]. Selection mode ends: it belongs to the day it was started on. */
         fun selectDate(date: LocalDate) {
-            if (date.toString() != savedStateHandle.get<String>(SELECTED_DATE)) onCloseSelection()
+            if (date.toString() != savedStateHandle.get<String>(SELECTED_DATE)) {
+                onCloseSelection()
+                supersets.closeAll()
+            }
             savedStateHandle[SELECTED_DATE] = date.toString()
         }
 
@@ -303,18 +318,30 @@ class HomeViewModel
             write { workouts.reorderExercises(date, exerciseIds) }
         }
 
-        /** Moves the exercise [id] one place up ([by] -1) or down (1) in the day's order (TalkBack's moves). */
+        /**
+         * Moves the exercise [id] one place up ([by] -1) or down (1) in the day's order (TalkBack's moves): a member
+         * of a superset within it, another exercise past a whole superset ([SupersetOrder.moveExercise]).
+         */
         fun onExerciseMove(
             id: Long,
             by: Int,
-        ) {
+        ) = moveInDay { order, groups -> SupersetOrder.moveExercise(order, groups, id, by) }
+
+        /** "Superset" or "Add to superset" in selection mode, with the selected exercises. */
+        fun onSupersetClick() = supersets.creation.onClick(selectedIds.value.toList())
+
+        /** Moves the whole superset of [memberId] one block up ([by] -1) or down (1) ([SupersetOrder.moveGroup]). */
+        fun onSupersetMove(
+            memberId: Long,
+            by: Int,
+        ) = moveInDay { order, groups -> SupersetOrder.moveGroup(order, groups, memberId, by) }
+
+        private fun moveInDay(move: (order: List<Long>, groups: List<List<Long>>) -> List<Long>?) {
             val date = currentSelection()
             write {
-                val ids = WorkoutOrder.exerciseIds(workouts.observeSetsOn(date).first())
-                val from = ids.indexOf(id)
-                if (from >= 0 && from + by in ids.indices) {
-                    workouts.reorderExercises(date, ListOrdering.move(ids, from, from + by))
-                }
+                val order = WorkoutOrder.exerciseIds(workouts.observeSetsOn(date).first())
+                val groups = supersets.supersetsOn(date).first().map { it.exerciseIds }
+                move(order, groups)?.let { workouts.reorderExercises(date, it) }
             }
         }
 
@@ -493,6 +520,27 @@ private data class CommentState(
         if (isDialogOpen) WorkoutCommentDialogUi(text = draft, canDelete = stored != null) else null
 }
 
+/**
+ * Selection mode as the screen shows it, or null when it is off: Replace needs exactly one exercise (the picker
+ * offers what the domain rule allows), and "Superset" does what [SupersetRules.selection] says, the rule the screen
+ * states.
+ */
+private fun selectionUi(
+    selecting: SelectionState,
+    selected: List<Long>,
+    allExercises: List<Exercise>,
+    dayExercises: List<HomeExerciseUi>,
+    supersets: List<Superset>,
+): HomeSelectionUi? =
+    selecting.toUi(selected)?.copy(
+        replacement =
+            selected
+                .singleOrNull()
+                ?.let { id -> allExercises.firstOrNull { it.id == id } }
+                ?.let(ExerciseReplacement::candidates),
+        supersetAction = SupersetRules.selection(selected, dayExercises.map { it.exerciseId }, supersets),
+    )
+
 /** Groups the day's sets (already in workout order) per exercise; an exercise without sets does not appear. */
 private fun exerciseList(
     sets: List<WorkoutSet>,
@@ -500,8 +548,14 @@ private fun exerciseList(
     allCategories: List<Category>,
     options: HomeDisplayOptions,
     appSystem: UnitSystem,
+    supersets: List<Superset>,
 ): List<HomeExerciseUi> {
     val exercisesById = allExercises.associateBy { it.id }
+    val supersetOf =
+        supersets
+            .flatMap { superset ->
+                superset.exerciseIds.map { it to SupersetLabel.of(superset) }
+            }.toMap()
     val categoriesById = allCategories.associateBy { it.id }
     return sets
         .groupBy { it.exerciseId }
@@ -517,6 +571,7 @@ private fun exerciseList(
                 sets = SetSelection.select(exerciseSets, options),
                 progress = SetCompletion.progress(exerciseSets),
                 weightUnits = WeightUnitRules.resolve(exercise.weightUnit, appSystem),
+                superset = supersetOf[exercise.id],
             )
         }
 }

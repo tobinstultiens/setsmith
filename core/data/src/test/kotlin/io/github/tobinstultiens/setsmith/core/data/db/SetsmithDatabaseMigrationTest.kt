@@ -361,7 +361,7 @@ class SetsmithDatabaseMigrationTest {
                 }
 
             helper.runMigrationsAndValidate(5, ALL_MIGRATIONS).use { connection ->
-                assertEquals(dataTables, connection.tableNames())
+                assertEquals(version7Tables, connection.tableNames())
                 // Every row of every existing table is kept exactly as it was.
                 version4Tables.forEach { table -> assertEquals(table, before.getValue(table), connection.dump(table)) }
                 assertEquals(StarterData.categories.sumOf { it.exercises.size } + 2, connection.count("exercise"))

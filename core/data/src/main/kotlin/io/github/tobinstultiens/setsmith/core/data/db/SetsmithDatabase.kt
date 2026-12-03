@@ -3,12 +3,15 @@ package io.github.tobinstultiens.setsmith.core.data.db
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.execSQL
 import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementEntryDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.RoutineDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.SupersetDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutTransferDao
@@ -19,9 +22,12 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntryEnt
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineDayEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineExerciseEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.SupersetEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.SupersetExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import io.github.tobinstultiens.setsmith.core.data.db.migration.ALL_MIGRATIONS
+import io.github.tobinstultiens.setsmith.core.data.db.migration.SupersetTriggers
 import io.github.tobinstultiens.setsmith.core.data.db.seed.SeedCallback
 
 @Database(
@@ -35,6 +41,8 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.SeedCallback
         RoutineEntity::class,
         RoutineDayEntity::class,
         RoutineExerciseEntity::class,
+        SupersetEntity::class,
+        SupersetExerciseEntity::class,
     ],
     version = SetsmithDatabase.VERSION,
     exportSchema = true,
@@ -58,19 +66,36 @@ internal abstract class SetsmithDatabase : RoomDatabase() {
 
     abstract fun routineDao(): RoutineDao
 
+    /** Supersets of the logged workouts (LOG-11). */
+    abstract fun supersetDao(): SupersetDao
+
     companion object {
-        const val VERSION = 7
+        const val VERSION = 8
         const val FILE_NAME = "setsmith.db"
     }
 }
 
 /**
  * The configuration every [SetsmithDatabase] gets, in the app and in tests alike: the driver,
- * the migrations and the one-time seed.
+ * the migrations, the triggers a new database is created with, and the one-time seed.
  */
 internal fun RoomDatabase.Builder<SetsmithDatabase>.applySetsmithConfiguration(
     driver: SQLiteDriver,
 ): RoomDatabase.Builder<SetsmithDatabase> =
     setDriver(driver)
         .apply { ALL_MIGRATIONS.forEach { addMigrations(it) } }
+        .addCallback(TriggerCallback())
         .addCallback(SeedCallback())
+
+/**
+ * Creates the triggers of the current schema ([SupersetTriggers]) when the database is opened and they are not there:
+ * on a new installation, where Room creates only tables and indices from the entities, so it ends with the same
+ * schema as an upgraded one (whose migration created them); and on a database of the current version that lacks them
+ * (a backup file not written by this app), so the rules they keep hold on every database the app uses. Each statement
+ * is `CREATE TRIGGER IF NOT EXISTS`, so an open of a complete database changes nothing.
+ */
+internal class TriggerCallback : RoomDatabase.Callback() {
+    override suspend fun onOpen(connection: SQLiteConnection) {
+        SupersetTriggers.current.forEach { connection.execSQL(it) }
+    }
+}

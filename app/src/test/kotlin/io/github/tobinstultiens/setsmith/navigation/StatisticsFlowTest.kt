@@ -17,6 +17,7 @@ import io.github.tobinstultiens.setsmith.core.domain.fixture.FixtureDataset
 import io.github.tobinstultiens.setsmith.core.domain.fixture.FixtureStatistics
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -78,6 +79,7 @@ class StatisticsFlowTest {
                         updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                         deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                         reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
+                        supersets = FakeSupersetRepository(workouts),
                     )
                 },
             historyViewModel = {

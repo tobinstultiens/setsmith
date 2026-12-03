@@ -13,11 +13,13 @@ import io.github.tobinstultiens.setsmith.core.data.db.marksAreCurrent
 import io.github.tobinstultiens.setsmith.core.data.db.recordRule
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterMeasurements
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupManifest
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.model.BuiltInMeasurement
+import io.github.tobinstultiens.setsmith.core.domain.model.Superset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -49,6 +51,9 @@ import java.time.Instant
 class RestoreMigrationTest {
     /** The schema version that added an exercise's link, increment, rest time, default graph and star (EXR-03). */
     private val extrasVersion = 7
+
+    /** The schema version that added supersets (LOG-11). */
+    private val supersetVersion = 8
 
     @get:Rule
     val folder = TemporaryFolder()
@@ -218,6 +223,62 @@ class RestoreMigrationTest {
             // Nothing is left to rebuild when the app starts: the stamp came along in the installed file.
             assertTrue(restored.database.marksAreCurrent())
             assertEquals(0, restored.database.workoutSetDao().rebuildAllMarks(recordRule))
+            restored.stop()
+        }
+
+    /**
+     * A version 8 backup with a superset (LOG-11) comes back with it. The file is made from the exported schema,
+     * which holds tables and indices but no triggers (like a backup written by another tool): the app creates the
+     * triggers when it opens the restored database, so a superset left with one member still dissolves itself.
+     */
+    @Test
+    fun `a version 8 backup keeps its supersets and gets the triggers that keep them whole`() =
+        runBlocking {
+            val backup =
+                backupAtVersion(supersetVersion) { connection ->
+                    connection.execSQL(
+                        "INSERT INTO exercise (id, name, category_id, type) " +
+                            "VALUES (8, 'Legacy Row', 3, 'WEIGHT_AND_REPS')",
+                    )
+                    connection.execSQL(
+                        "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps, exercise_position) " +
+                            "VALUES (8, '$day', 1, 60, 10, 1)",
+                    )
+                    connection.execSQL(
+                        "INSERT INTO superset (id, date, name, color, jump_between_exercises) " +
+                            "VALUES (4, '$day', 'Legacy pair', -1, 0)",
+                    )
+                    connection.execSQL(
+                        "INSERT INTO superset_exercise (superset_id, date, exercise_id) " +
+                            "VALUES (4, '$day', 7), (4, '$day', 8)",
+                    )
+                }
+            wipeAppData()
+            val app = TestApp()
+            assertTrue(app.backups.prepareRestore(backup.absolutePath) is RestorePreparation.Ready)
+            assertTrue(app.backups.commitRestore())
+            app.stop()
+
+            val restored = TestApp()
+            assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
+            val supersets =
+                RoomSupersetRepository(
+                    restored.database.supersetDao(),
+                    restored.database.workoutTransferDao(),
+                    Dispatchers.IO,
+                )
+            assertEquals(
+                listOf(Superset(4, day, "Legacy pair", -1, false, listOf(7L, 8L))),
+                supersets.observeSupersetsOn(day).first(),
+            )
+            val row =
+                restored.database
+                    .workoutSetDao()
+                    .observeByDate(day)
+                    .first()
+                    .single { it.exerciseId == 8L }
+            restored.database.workoutSetDao().deleteById(row.id)
+            assertEquals(emptyList<Superset>(), supersets.observeSupersetsOn(day).first())
             restored.stop()
         }
 

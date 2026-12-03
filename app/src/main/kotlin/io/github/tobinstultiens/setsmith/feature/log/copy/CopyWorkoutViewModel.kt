@@ -20,6 +20,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyRequest
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.SupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -49,6 +50,7 @@ class CopyWorkoutViewModel
         settings: SettingsRepository,
         workouts: WorkoutRepository,
         exercises: ExerciseRepository,
+        supersets: SupersetRepository,
         private val copyWorkout: CopyWorkoutUseCase,
         @Assisted key: CopyWorkoutKey,
     ) : ViewModel() {
@@ -82,7 +84,12 @@ class CopyWorkoutViewModel
 
         val uiState: StateFlow<CopyWorkoutUiState> =
             combine(
-                combine(workouts.observeSetsOn(source), exercises.observeExercises(), ::Pair),
+                combine(
+                    workouts.observeSetsOn(source),
+                    exercises.observeExercises(),
+                    supersets.observeSupersetsOn(source),
+                    ::Triple,
+                ),
                 combine(
                     settings.unitSystem,
                     settings.weightIncrement(UnitSystem.METRIC),
@@ -92,7 +99,13 @@ class CopyWorkoutViewModel
                 combine(unticked, edits, ::Pair),
                 editor,
                 combine(message, finished, copying, ::Triple),
-            ) { (sets, allExercises), (appSystem, metricStep, imperialStep), (untickedIds, editText), draft, status ->
+            ) {
+                (sets, allExercises, sourceSupersets),
+                (appSystem, metricStep, imperialStep),
+                (untickedIds, editText),
+                draft,
+                status,
+                ->
                 val (messageName, isFinished, isCopying) = status
                 val changed = CopyEdits.decode(editText)
                 val dayExercises = exerciseList(sets, allExercises, appSystem, untickedIds.toSet(), changed)
@@ -101,6 +114,7 @@ class CopyWorkoutViewModel
                     target = target,
                     isLoading = false,
                     exercises = dayExercises,
+                    sourceSupersets = sourceSupersets,
                     editor =
                         editorFor(draft, dayExercises) { units ->
                             if (units == UnitSystem.METRIC) metricStep else imperialStep
@@ -217,6 +231,8 @@ class CopyWorkoutViewModel
                     target = target,
                     seen = sets.map { it.logged },
                     picks = sets.filter { it.isTicked }.map { CopyPick(it.logged.id, it.values) },
+                    // The supersets the screen read with these sets: a superset changed meanwhile refuses the copy.
+                    seenSupersets = state.sourceSupersets,
                 )
             copying.value = true
             viewModelScope.launch {

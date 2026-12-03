@@ -2,7 +2,8 @@ package io.github.tobinstultiens.setsmith.feature.log.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -10,6 +11,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,6 +22,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetSelection
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
@@ -30,7 +33,7 @@ import io.github.tobinstultiens.setsmith.shared.WorkoutExerciseOrderItem
 import io.github.tobinstultiens.setsmith.shared.WorkoutExerciseOrderList
 
 /** The top bar in selection mode: close, how many are selected, and below it the actions. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun SelectionTopBar(
     selection: HomeSelectionUi,
@@ -45,7 +48,7 @@ internal fun SelectionTopBar(
                 }
             },
         )
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Sm),
             horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
         ) {
@@ -56,7 +59,24 @@ internal fun SelectionTopBar(
                 onClick = { selection.exerciseIds.singleOrNull()?.let(actions.onReplaceClick) },
             )
             SelectionAction(R.string.home_selection_delete, onClick = actions.onDeleteClick)
+            // Supersets (LOG-11): what the button does follows SupersetRules.selection, stated below it.
+            SelectionAction(
+                label =
+                    if (selection.supersetAction is SupersetSelection.AddTo) {
+                        R.string.home_selection_add_to_superset
+                    } else {
+                        R.string.home_selection_superset
+                    },
+                enabled = selection.supersetAction != SupersetSelection.None,
+                onClick = actions.onSupersetClick,
+            )
         }
+        Text(
+            text = stringResource(R.string.home_selection_superset_rule),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = Spacing.Lg, vertical = Spacing.Xs),
+        )
         HorizontalDivider()
     }
 }
@@ -92,10 +112,12 @@ internal fun ReorderSheet(
                         name = it.name,
                         progress = it.progress.takeIf { state.showProgress },
                         isCurrent = it.isSelected,
+                        superset = it.superset,
                     )
                 },
             onReorder = actions.onExercisesReorder,
             onMove = actions.onExerciseMove,
+            onMoveSuperset = actions.onSupersetMove,
             modifier = Modifier.weight(1f, fill = false),
         )
         TextButton(

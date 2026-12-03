@@ -5,10 +5,12 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseFilter
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseReplacement
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetSelection
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.shared.SupersetLabel
 import java.time.LocalDate
 
 /**
@@ -17,7 +19,8 @@ import java.time.LocalDate
  * [showProgress] is whether "Mark sets complete" is on, so each exercise shows its [HomeExerciseUi.progress].
  * [workoutComment] is the comment on the day's workout, or null; [commentDialog] is the dialog to change it while
  * it is open. [selection] is selection mode (LOG-07) while it is on, else null. [transfer] is copying, moving and
- * sharing the workout (LOG-08).
+ * sharing the workout (LOG-08). [supersets] are the superset dialogs and message (LOG-11); which superset each exercise
+ * is in is on the exercise ([HomeExerciseUi.superset]).
  */
 data class HomeUiState(
     val date: LocalDate,
@@ -31,6 +34,7 @@ data class HomeUiState(
     val commentDialog: WorkoutCommentDialogUi? = null,
     val selection: HomeSelectionUi? = null,
     val transfer: HomeTransferUi = HomeTransferUi(),
+    val supersets: HomeSupersetUi = HomeSupersetUi(),
 ) {
     val isEmpty: Boolean get() = !isLoading && exercises.isEmpty()
 
@@ -44,13 +48,15 @@ data class HomeUiState(
  * Selection mode on the home screen: the selected [exerciseIds] (in the order they were selected), whether the
  * reorder list is open, and the open delete question, if any. [replacement] is what the exercise picker may offer to
  * replace the selected exercise with ([ExerciseReplacement.candidates]); it is only there with exactly one
- * exercise selected, so Replace is only offered then.
+ * exercise selected, so Replace is only offered then. [supersetAction] is what "Superset" does with the selection
+ * (`SupersetRules.selection`): create a superset, add to one, or nothing (then it is not offered).
  */
 data class HomeSelectionUi(
     val exerciseIds: List<Long>,
     val isReordering: Boolean = false,
     val deletion: HomeDeletionUi? = null,
     val replacement: ExerciseFilter? = null,
+    val supersetAction: SupersetSelection = SupersetSelection.None,
 ) {
     val count: Int get() = exerciseIds.size
 
@@ -82,6 +88,7 @@ data class HomeExerciseUi(
     val progress: CompletionProgress = CompletionProgress(0, 0),
     val weightUnits: UnitSystem = UnitSystem.Default,
     val isSelected: Boolean = false,
+    val superset: SupersetLabel? = null,
 )
 
 /** The dialog to add, change or delete the workout comment: [text] is what is in the field, [canDelete] whether a comment is stored. */

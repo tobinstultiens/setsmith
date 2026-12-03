@@ -45,6 +45,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
+import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
 import io.github.tobinstultiens.setsmith.feature.log.picker.PICKER_TITLE_MARKER_TAG
@@ -108,6 +109,7 @@ class ManageCategoriesScreenTest {
                 categories,
                 replaceExerciseIn(),
                 deleteExercisesIn(),
+                workoutTransfersIn(),
             )
         val picker = ExercisePickerViewModel(SavedStateHandle(), orderedCategories, exercises)
         composeRule.setContent {

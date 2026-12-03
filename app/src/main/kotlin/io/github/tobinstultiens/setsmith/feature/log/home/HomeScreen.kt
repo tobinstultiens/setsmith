@@ -26,10 +26,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -90,9 +95,11 @@ fun HomeScreen(
     onCommentDelete: () -> Unit = {},
     onCommentDismiss: () -> Unit = {},
     selection: HomeSelectionActions = HomeSelectionActions(),
+    transfer: HomeTransferActions = HomeTransferActions(),
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val dateText = dayTitle(state, locale)
+    val snackbar = rememberTransferMessages(state.transfer.message, transfer.onMessageShown)
     // Back leaves selection mode before it leaves the screen.
     BackHandler(enabled = state.isSelecting, onBack = selection.onClose)
     Scaffold(
@@ -113,9 +120,11 @@ fun HomeScreen(
                     onMenuItemClick = onMenuItemClick,
                     onThemeClick = onThemeClick,
                     onCommentWorkoutClick = onCommentWorkoutClick,
+                    transfer = transfer,
                 )
             }
         },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         // Swiping left shows the next day and swiping right the previous one, like turning pages of a log; not while
         // exercises are selected, since the selection belongs to this day.
@@ -127,11 +136,7 @@ fun HomeScreen(
         ) {
             state.workoutComment?.let { WorkoutCommentRow(text = it, onClick = onCommentWorkoutClick) }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                when {
-                    state.isLoading -> Unit
-                    state.isEmpty -> EmptyDay(onStartWorkoutClick = onAddExerciseClick)
-                    else -> WorkoutList(state, locale, onExerciseClick, selection)
-                }
+                DayBody(state, locale, onAddExerciseClick, onExerciseClick, selection, transfer)
             }
         }
     }
@@ -147,6 +152,33 @@ fun HomeScreen(
     state.selection?.let { selected ->
         if (selected.isReordering) ReorderSheet(state, selection)
         selected.deletion?.let { DeleteExercisesDialog(it, selection) }
+    }
+    TransferDialogs(state.transfer, transfer)
+}
+
+/** The day's workout, or the empty state, which offers "Copy previous workout" when there is one to copy. */
+@Composable
+private fun DayBody(
+    state: HomeUiState,
+    locale: Locale,
+    onAddExerciseClick: () -> Unit,
+    onExerciseClick: (exerciseId: Long) -> Unit,
+    selection: HomeSelectionActions,
+    transfer: HomeTransferActions,
+) {
+    if (state.isLoading) return
+
+    when {
+        state.isEmpty -> {
+            EmptyDay(
+                onStartWorkoutClick = onAddExerciseClick,
+                onCopyPreviousClick = transfer.onCopyPreviousClick.takeIf { state.transfer.hasPrevious },
+            )
+        }
+
+        else -> {
+            WorkoutList(state, locale, onExerciseClick, selection)
+        }
     }
 }
 
@@ -183,6 +215,7 @@ private fun DayTopBar(
     onMenuItemClick: (HomeMenuItem) -> Unit,
     onThemeClick: () -> Unit,
     onCommentWorkoutClick: () -> Unit,
+    transfer: HomeTransferActions,
 ) {
     Column {
         TopAppBar(
@@ -195,10 +228,11 @@ private fun DayTopBar(
                     Icon(SetsmithIcons.Add, contentDescription = stringResource(R.string.action_add_exercise))
                 }
                 OverflowMenu(
-                    themeMode = state.themeMode,
+                    state = state,
                     onMenuItemClick = onMenuItemClick,
                     onThemeClick = onThemeClick,
                     onCommentWorkoutClick = onCommentWorkoutClick,
+                    transfer = transfer,
                 )
             },
         )
@@ -283,8 +317,12 @@ private fun dayTitle(
         RelativeDay.OTHER -> state.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
     }
 
+/** The empty day: start a workout, or copy the previous one when there is one ([onCopyPreviousClick] not null). */
 @Composable
-private fun EmptyDay(onStartWorkoutClick: () -> Unit) {
+private fun EmptyDay(
+    onStartWorkoutClick: () -> Unit,
+    onCopyPreviousClick: (() -> Unit)?,
+) {
     Column(
         modifier = Modifier.fillMaxSize().padding(Spacing.Lg),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -299,29 +337,49 @@ private fun EmptyDay(onStartWorkoutClick: () -> Unit) {
         Button(onClick = onStartWorkoutClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
             Text(stringResource(R.string.home_start_workout))
         }
+        if (onCopyPreviousClick != null) {
+            Spacer(Modifier.height(Spacing.Sm))
+            OutlinedButton(onClick = onCopyPreviousClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
+                Text(stringResource(R.string.menu_copy_previous_workout))
+            }
+        }
     }
 }
 
 @Composable
 private fun OverflowMenu(
-    themeMode: ThemeMode,
+    state: HomeUiState,
     onMenuItemClick: (HomeMenuItem) -> Unit,
     onThemeClick: () -> Unit,
     onCommentWorkoutClick: () -> Unit,
+    transfer: HomeTransferActions,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+
+    @Composable
+    fun Item(
+        @StringRes label: Int,
+        onClick: () -> Unit,
+    ) = DropdownMenuItem(
+        text = { Text(stringResource(label)) },
+        onClick = {
+            expanded = false
+            onClick()
+        },
+    )
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(SetsmithIcons.MoreVert, contentDescription = stringResource(R.string.action_more_options))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.menu_comment_workout)) },
-                onClick = {
-                    expanded = false
-                    onCommentWorkoutClick()
-                },
-            )
+            Item(R.string.menu_comment_workout, onCommentWorkoutClick)
+            // Copy, move and share (LOG-08): move and share need sets on this day, copy previous an earlier workout.
+            Item(R.string.menu_copy_workout, transfer.onCopyWorkoutClick)
+            if (state.transfer.hasPrevious) Item(R.string.menu_copy_previous_workout, transfer.onCopyPreviousClick)
+            if (state.hasSets) {
+                Item(R.string.menu_move_workout, transfer.onMoveWorkoutClick)
+                Item(R.string.menu_share_workout, transfer.onShareWorkoutClick)
+            }
             HorizontalDivider()
             for (item in HomeMenuItem.entries) {
                 DropdownMenuItem(
@@ -335,7 +393,7 @@ private fun OverflowMenu(
             HorizontalDivider()
             // Stays open so the choice can be cycled and seen; replaced by the settings screen later.
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.menu_theme, stringResource(themeMode.label()))) },
+                text = { Text(stringResource(R.string.menu_theme, stringResource(state.themeMode.label()))) },
                 onClick = onThemeClick,
             )
         }

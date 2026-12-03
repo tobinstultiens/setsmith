@@ -76,6 +76,7 @@ class HomeViewModelTest {
                 categories,
                 replaceExerciseIn(workouts, exercises),
                 deleteExercisesIn(workouts),
+                workoutTransfersIn(workouts),
                 key,
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
@@ -112,6 +113,7 @@ class HomeViewModelTest {
                     categories,
                     replaceExerciseIn(workouts, exercises),
                     deleteExercisesIn(workouts),
+                    workoutTransfersIn(workouts),
                     HomeKey(date = target.toString(), request = 1),
                 )
 

@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementEntryDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.RoutineDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutTransferDao
 import io.github.tobinstultiens.setsmith.core.data.db.entity.CategoryEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntity
@@ -47,6 +48,9 @@ internal abstract class SetsmithDatabase : RoomDatabase() {
     abstract fun workoutSetDao(): WorkoutSetDao
 
     abstract fun workoutCommentDao(): WorkoutCommentDao
+
+    /** Copying and moving a day's workout (LOG-08); a DAO of its own, no tables of its own. */
+    abstract fun workoutTransferDao(): WorkoutTransferDao
 
     abstract fun measurementDao(): MeasurementDao
 

@@ -41,6 +41,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
+import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
@@ -130,6 +131,7 @@ class RoutinesFlowTest {
                 categories,
                 replaceExerciseIn(workouts, exercises),
                 deleteExercisesIn(workouts),
+                workoutTransfersIn(workouts),
             )
         composeRule.setContent {
             SetsmithTheme {

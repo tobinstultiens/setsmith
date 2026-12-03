@@ -114,6 +114,14 @@ class FakeSettingsRepository(
         repCap.value = cap
     }
 
+    private val shareOptions = MutableStateFlow(WorkoutShareOptions.Default)
+
+    override val workoutShareOptions: Flow<WorkoutShareOptions> = shareOptions
+
+    override suspend fun setWorkoutShareOptions(options: WorkoutShareOptions) {
+        shareOptions.value = options
+    }
+
     private val roundingState = MutableStateFlow(RoundingStep.Default)
 
     override val calculatorRounding: Flow<RoundingStep> = roundingState

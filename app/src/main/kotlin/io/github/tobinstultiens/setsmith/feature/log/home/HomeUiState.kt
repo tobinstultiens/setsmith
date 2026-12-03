@@ -16,7 +16,8 @@ import java.time.LocalDate
  * overflow menu. [isLoading] is true until the first workout has been read, so the empty state does not flash.
  * [showProgress] is whether "Mark sets complete" is on, so each exercise shows its [HomeExerciseUi.progress].
  * [workoutComment] is the comment on the day's workout, or null; [commentDialog] is the dialog to change it while
- * it is open. [selection] is selection mode (LOG-07) while it is on, else null.
+ * it is open. [selection] is selection mode (LOG-07) while it is on, else null. [transfer] is copying, moving and
+ * sharing the workout (LOG-08).
  */
 data class HomeUiState(
     val date: LocalDate,
@@ -29,8 +30,12 @@ data class HomeUiState(
     val workoutComment: String? = null,
     val commentDialog: WorkoutCommentDialogUi? = null,
     val selection: HomeSelectionUi? = null,
+    val transfer: HomeTransferUi = HomeTransferUi(),
 ) {
     val isEmpty: Boolean get() = !isLoading && exercises.isEmpty()
+
+    /** Move and share are offered only for a day with sets. */
+    val hasSets: Boolean get() = exercises.isNotEmpty()
 
     val isSelecting: Boolean get() = selection != null
 }

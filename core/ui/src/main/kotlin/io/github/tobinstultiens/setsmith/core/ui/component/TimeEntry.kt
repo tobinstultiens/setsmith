@@ -44,7 +44,8 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * Only digits are accepted. Minutes and seconds typed above 59 are carried over at once (75 seconds become
  * 1:15), so the fields always show a normal time (see [TimeEntryLogic]). An empty field counts as zero.
  * Each field is announced as "Hours", "Minutes" and "Seconds". Without [showHours] only minutes (up to 99) and
- * seconds are shown, for short durations such as a rest time.
+ * seconds are shown, for short durations such as a rest time; the entry then stops at 99:59, so 99 minutes and
+ * 60 seconds show and report 99:59 instead of a three-digit minute.
  */
 @Composable
 fun TimeEntry(
@@ -64,7 +65,7 @@ fun TimeEntry(
     val reported = remember { mutableListOf<Long>() }
 
     fun typedSeconds() =
-        TimeEntryLogic.totalSeconds(hours.text.toString(), minutes.text.toString(), secs.text.toString())
+        TimeEntryLogic.totalSeconds(hours.text.toString(), minutes.text.toString(), secs.text.toString(), showHours)
 
     fun showAsParts(total: Long) {
         val (h, m, s) = TimeEntryLogic.fieldTexts(total, showHours)
@@ -91,7 +92,7 @@ fun TimeEntry(
     LaunchedEffect(hours, minutes, secs) {
         snapshotFlow { Triple(hours.text.toString(), minutes.text.toString(), secs.text.toString()) }
             .collect { (h, m, s) ->
-                val total = TimeEntryLogic.totalSeconds(h, m, s)
+                val total = TimeEntryLogic.totalSeconds(h, m, s, showHours)
                 if (TimeEntryLogic.needsCarry(m, s, showHours)) showAsParts(total)
                 if (total != lastReported[0]) {
                     lastReported[0] = total

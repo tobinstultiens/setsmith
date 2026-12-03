@@ -118,4 +118,16 @@ class TimeEntryTest {
         field("Minutes").assertTextEquals("3")
         field("Seconds").assertTextEquals("15")
     }
+
+    @Test
+    fun withoutHoursACarryPast99MinutesStopsAt99Minutes59Seconds() {
+        seconds = 0
+        setContent(showHours = false)
+
+        field("Minutes").performTextReplacement("99")
+        field("Seconds").performTextReplacement("60")
+        assertEquals(5999L, reportedSeconds())
+        field("Minutes").assertTextEquals("99")
+        field("Seconds").assertTextEquals("59")
+    }
 }

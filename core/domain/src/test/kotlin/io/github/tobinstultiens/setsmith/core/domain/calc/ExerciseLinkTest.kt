@@ -63,7 +63,46 @@ class ExerciseLinkTest {
     }
 
     @Test
-    fun `the link is stored as typed, only trimmed`() {
-        assertEquals("HTTPS://Example.com/Path?Q=1", ExerciseLink.normalize("  HTTPS://Example.com/Path?Q=1 \n"))
+    fun `the scheme and the host are stored in lower case and everything else as typed`() {
+        val stored =
+            mapOf(
+                "  HTTPS://Example.com/Path?Q=1 \n" to "https://example.com/Path?Q=1",
+                "https://www.youtube.com/watch?v=dQw4w9WgXcQ" to "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                "Http://WWW.YouTube.COM/Watch?V=AbC#T=1M" to "http://www.youtube.com/Watch?V=AbC#T=1M",
+                "HTTPS://Example.COM:8443/A/B?C=D&E=F#Part" to "https://example.com:8443/A/B?C=D&E=F#Part",
+                "HTTPS://User:PassWord@Example.COM/" to "https://User:PassWord@example.com/",
+                "https://Me@Mail@Example.COM/" to "https://Me@Mail@example.com/",
+                "HTTPS://[2001:DB8::1]:443/Clip" to "https://[2001:db8::1]:443/Clip",
+                "https://BÜCHER.de/Übung" to "https://bücher.de/Übung",
+                "https://My_Host.Example/Clip" to "https://my_host.example/Clip",
+                "HTTPS://192.168.1.10/Video.MP4" to "https://192.168.1.10/Video.MP4",
+                "https://Example.com/%2F%c3%bc" to "https://example.com/%2F%c3%bc",
+                "HTTPS://EXAMPLE.COM" to "https://example.com",
+            )
+        for ((typed, expected) in stored) assertEquals(typed, expected, ExerciseLink.normalize(typed))
+    }
+
+    @Test
+    fun `a stored link is still accepted and stores the same again`() {
+        val typed =
+            listOf(
+                "HTTPS://Example.com/Path",
+                "Http://User@EXAMPLE.com:80/x",
+                "https://[2001:DB8::1]/",
+                "https://BÜCHER.de/übung",
+                "https://My_Host.example/clip",
+            )
+        for (link in typed) {
+            val stored = ExerciseLink.normalize(link)
+            assertEquals(link, null, ExerciseLink.error(stored))
+            assertEquals(link, stored, ExerciseLink.normalize(stored))
+        }
+    }
+
+    @Test
+    fun `a refused text is only trimmed`() {
+        assertEquals("JavaScript:Alert(1)", ExerciseLink.normalize(" JavaScript:Alert(1) "))
+        assertEquals("HTTPS://Exa mple.com", ExerciseLink.normalize("HTTPS://Exa mple.com\n"))
+        assertEquals("HTTPS://", ExerciseLink.normalize("HTTPS://"))
     }
 }

@@ -10,6 +10,7 @@ import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.navigation.OneRepMaxCalculatorKey
 import io.github.tobinstultiens.setsmith.navigation.RecordsKey
 import io.github.tobinstultiens.setsmith.navigation.SetCalculatorKey
@@ -109,13 +110,17 @@ private fun notesActions(
 /**
  * Asks the system to show [link] in the browser or the app that handles it (EXR-03). Returns false when nothing on
  * the device can open it, so the screen can say so instead of crashing. Nothing is fetched by the app itself.
+ *
+ * Android matches the scheme and host of an app's link filter case-sensitively, so the link is normalised here as
+ * well as when it is stored: a link that reached the database another way (a restored backup) still opens.
  */
 internal fun openLink(
     context: Context,
     link: String,
 ): Boolean =
     try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, link.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
+        val uri = ExerciseLink.normalize(link).toUri().normalizeScheme()
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
         true
     } catch (_: ActivityNotFoundException) {
         false

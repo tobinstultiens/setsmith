@@ -135,19 +135,21 @@ class ExerciseExtrasFlowTest {
         }
     }
 
-    private fun trainingViewModel(key: TrainingKey) =
-        TrainingViewModel(
-            key = key,
-            savedState = SavedStateHandle(),
-            settings = settings,
-            workouts = workouts,
-            exercises = exercises,
-            getInitialValues = GetInitialSetValuesUseCase(workouts),
-            saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
-            updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
-            deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
-            reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
-        )
+    private fun trainingViewModel(
+        key: TrainingKey,
+        exercises: FakeExerciseRepository = this.exercises,
+    ) = TrainingViewModel(
+        key = key,
+        savedState = SavedStateHandle(),
+        settings = settings,
+        workouts = workouts,
+        exercises = exercises,
+        getInitialValues = GetInitialSetValuesUseCase(workouts),
+        saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+        updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
+        deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
+        reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
+    )
 
     @Test
     fun `notes and a link from the editor highlight the training screen's action and its panel opens the link`() {
@@ -193,6 +195,48 @@ class ExerciseExtrasFlowTest {
             bench.copy(notes = "Elbows tucked, pause", link = "https://example.com/bench-2"),
             runBlocking { exercises.getExercise(bench.id) },
         )
+    }
+
+    @Test
+    fun `a link typed in capitals is stored and opened with a lower-case scheme and host`() {
+        editThenTrain(bench)
+        field("Link").performTextReplacement("HTTPS://Example.COM/Bench?V=AbC")
+        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+        assertEquals("https://example.com/Bench?V=AbC", runBlocking { exercises.getExercise(bench.id) }!!.link)
+
+        composeRule.onNodeWithContentDescription("Notes (this exercise has notes)").performClick()
+        composeRule.onNodeWithText("Open link").performClick()
+        val data = shadowOf(composeRule.activity).nextStartedActivity.data!!
+        assertEquals("https", data.scheme)
+        assertEquals("example.com", data.host)
+        assertEquals("/Bench", data.path)
+        assertEquals("V=AbC", data.query)
+    }
+
+    @Test
+    fun `a link stored in capitals another way still opens with a lower-case scheme and host`() {
+        // As a restored backup could hold it: written to the database without going through the editor.
+        val stored = squat.copy(link = "HTTP://WWW.Example.COM/Squat#T=1M")
+        val key = TrainingKey(squat.id, "2026-12-02")
+        val viewModel = trainingViewModel(key, FakeExerciseRepository(listOf(stored), sharedWorkouts = workouts))
+        composeRule.setContent {
+            SetsmithTheme {
+                TrainingRoute(
+                    key = key,
+                    onBack = {},
+                    onNavigate = {},
+                    viewModel = remember { viewModel },
+                    historyViewModel = { error("not shown") },
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription("Notes (this exercise has notes)").performClick()
+        composeRule.onNodeWithText("Open link").performClick()
+        val data = shadowOf(composeRule.activity).nextStartedActivity.data!!
+        assertEquals("http", data.scheme)
+        assertEquals("www.example.com", data.host)
+        assertEquals("/Squat", data.path)
+        assertEquals("T=1M", data.fragment)
     }
 
     @Test

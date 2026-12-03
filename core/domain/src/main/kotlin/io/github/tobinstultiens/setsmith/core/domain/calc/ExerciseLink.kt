@@ -16,19 +16,35 @@ enum class LinkError {
 /**
  * The rule for an exercise's link (EXR-03): after trimming, an absolute `http` or `https` address with a host.
  * Everything else (other schemes such as `javascript:`, `file:`, `content:` or `intent:`, no host, spaces inside) is
- * refused. An empty field means no link. The link is stored as typed, only trimmed; the app never fetches it, it
- * only hands it to the system to open.
+ * refused. An empty field means no link. An accepted link is stored by [normalize]: trimmed, with the scheme and the
+ * host in lower case (Android matches both case-sensitively when it looks for an app to open the link) and everything
+ * else as typed. The app never fetches it, it only hands it to the system to open.
  */
 object ExerciseLink {
     private val webSchemes = setOf("http", "https")
     private val portSuffix = Regex(":[0-9]*$")
+    private const val SCHEME_SEPARATOR = "://"
 
-    /** [raw] as it is stored: without surrounding whitespace. Empty means no link. */
-    fun normalize(raw: String): String = raw.trim()
+    /**
+     * [raw] as it is stored and opened: without surrounding whitespace and, when it is an accepted link, with the
+     * scheme and the host in lower case. User info, port, path, query and fragment stay exactly as typed, since they
+     * may be case-sensitive. A refused text is only trimmed. Empty means no link.
+     */
+    fun normalize(raw: String): String {
+        val text = raw.trim()
+        if (text.isEmpty() || error(text) != null) return text
+        // An accepted link is hierarchical with an authority, so it reads "<scheme>://<raw authority><rest>".
+        val scheme = text.substringBefore(':')
+        val authority = checkNotNull(URI(text).rawAuthority)
+        val rest = text.substring(scheme.length + SCHEME_SEPARATOR.length + authority.length)
+        val userInfo = if ('@' in authority) authority.substringBeforeLast('@') + "@" else ""
+        val hostAndPort = authority.substringAfterLast('@')
+        return scheme.lowercase(Locale.ROOT) + SCHEME_SEPARATOR + userInfo + hostAndPort.lowercase(Locale.ROOT) + rest
+    }
 
     /** What is wrong with [raw], or null when it is accepted (an empty or blank text is accepted as "no link"). */
     fun error(raw: String): LinkError? {
-        val text = normalize(raw)
+        val text = raw.trim()
         if (text.isEmpty()) return null
         val uri =
             try {

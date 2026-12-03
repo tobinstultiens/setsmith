@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="settings_delete_history">Delete workout history</string>
+
+  <string name="delete_history_title">Delete workout history</string>
+  <string name="delete_history_intro">Removes logged workouts in bulk. There is no undo.</string>
+
+  <string name="delete_history_section_choice">What to delete</string>
+  <string name="delete_history_choice_all">All workout history</string>
+  <string name="delete_history_choice_range">A date range</string>
+  <string name="delete_history_choice_exercise">One exercise\'s history</string>
+
+  <string name="delete_history_range_start">From</string>
+  <string name="delete_history_range_end">To</string>
+  <string name="delete_history_range_pick">Choose a day</string>
+  <string name="delete_history_range_hint">Both days are included.</string>
+  <string name="delete_history_range_missing_start">Choose the first day of the range.</string>
+  <string name="delete_history_range_missing_end">Choose the last day of the range.</string>
+  <string name="delete_history_range_end_before_start">The last day is before the first day. Change the range.</string>
+
+  <string name="delete_history_exercise">Exercise</string>
+  <string name="delete_history_exercise_pick">Choose an exercise</string>
+
+  <string name="delete_history_covers_all">Deletes every logged set, with its comment, tick and personal record mark, and the workout comment of every day, also of days that have no sets.</string>
+  <string name="delete_history_covers_range">Deletes the sets logged from the first to the last day, with their comments, ticks and personal record marks, and the workout comments of those days, also of days that have no sets.</string>
+  <string name="delete_history_covers_exercise">Deletes every set logged for this exercise, with its comments, ticks and personal record marks. Workout comments stay, also on days that are left without sets.</string>
+  <string name="delete_history_kept">Always kept: exercises with their notes and units, categories, routines, body tracker entries and settings. Personal records are recalculated from the sets that are left.</string>
+
+  <string name="delete_history_section_counts">What will be removed</string>
+  <string name="delete_history_counts_choose">Choose what to delete to see what will be removed.</string>
+  <string name="delete_history_counting">Counting…</string>
+  <string name="delete_history_counts_nothing">Nothing to delete for this choice.</string>
+  <plurals name="delete_history_count_sets">
+    <item quantity="one">%1$d set</item>
+    <item quantity="other">%1$d sets</item>
+  </plurals>
+  <plurals name="delete_history_count_sets_with_comments">
+    <item quantity="one">%1$d of the sets has a comment</item>
+    <item quantity="other">%1$d of the sets have a comment</item>
+  </plurals>
+  <plurals name="delete_history_count_emptied_days">
+    <item quantity="one">%1$d day will be left without sets</item>
+    <item quantity="other">%1$d days will be left without sets</item>
+  </plurals>
+  <plurals name="delete_history_count_workout_comments">
+    <item quantity="one">%1$d workout comment</item>
+    <item quantity="other">%1$d workout comments</item>
+  </plurals>
+  <string name="delete_history_count_workout_comments_kept">Workout comments are kept</string>
+
+  <string name="delete_history_section_backup">Back up first</string>
+  <string name="delete_history_backup_hint">This cannot be undone. Make a backup first, so you can restore the history if you need it.</string>
+  <string name="delete_history_backup_link">Backup and restore</string>
+  <string name="delete_history_backup_last">Last automatic backup: %1$s.</string>
+  <string name="delete_history_backup_none_yet">Automatic backup is on; no automatic backup has been made yet.</string>
+  <string name="delete_history_backup_off">Automatic backup is off.</string>
+  <string name="delete_history_backup_rotation">Automatic backups keep the five newest files. The next ones will not have the deleted history, so older automatic backups that still have it are removed over the next five automatic backups. Backups you save yourself are never removed.</string>
+
+  <string name="delete_history_action">Delete…</string>
+
+  <string name="delete_history_confirm_title">Delete these workouts?</string>
+  <string name="delete_history_confirm_all_title">Delete all workout history?</string>
+  <string name="delete_history_confirm_undo">This cannot be undone.</string>
+  <string name="delete_history_confirm_word">DELETE</string>
+  <string name="delete_history_confirm_type">Type %1$s to confirm.</string>
+  <string name="delete_history_confirm_field">Confirmation word</string>
+  <plurals name="delete_history_confirm_button">
+    <item quantity="one">Delete %1$d set</item>
+    <item quantity="other">Delete %1$d sets</item>
+  </plurals>
+  <string name="delete_history_confirm_button_comments">Delete</string>
+  <string name="delete_history_confirm_cancel">Cancel</string>
+
+  <string name="delete_history_deleting">Deleting…</string>
+  <string name="delete_history_done">Deleted %1$s and %2$s. Personal records were recalculated.</string>
+  <string name="delete_history_changed">The history changed after you confirmed, so nothing was deleted. Check the new numbers above.</string>
+</resources>

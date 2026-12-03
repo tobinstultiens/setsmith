@@ -111,6 +111,7 @@ fun TrainingScreen(
     onSetCalculatorClick: () -> Unit = {},
     onStatisticsClick: () -> Unit = {},
     reordering: TrainingReorderActions = TrainingReorderActions(),
+    notes: TrainingNotesActions = TrainingNotesActions(),
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     // Kept across rotation; the sheet is only composed while open, so it is not read out or found behind the screen.
@@ -138,10 +139,12 @@ fun TrainingScreen(
         onOneRepMaxClick = onOneRepMaxClick,
         onSetCalculatorClick = onSetCalculatorClick,
         onStatisticsClick = onStatisticsClick,
+        onNotesClick = notes.onOpen,
         reordering = reordering,
         historyTab = historyTab,
         modifier = modifier,
     )
+    state.notesPanel?.let { panel -> NotesPanelSheet(state = state, panel = panel, actions = notes) }
     if (isListOpen) {
         DayExercisesSheet(
             state = state,
@@ -226,6 +229,7 @@ private fun TrainingContent(
     onOneRepMaxClick: () -> Unit,
     onSetCalculatorClick: () -> Unit,
     onStatisticsClick: () -> Unit,
+    onNotesClick: () -> Unit,
     reordering: TrainingReorderActions,
     historyTab: @Composable (showTrack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
@@ -244,6 +248,7 @@ private fun TrainingContent(
                 onOneRepMaxClick = onOneRepMaxClick.takeIf { weightAndReps },
                 onSetCalculatorClick = onSetCalculatorClick.takeIf { weightAndReps },
                 onStatisticsClick = onStatisticsClick,
+                notesAction = { NotesAction(state.hasNotesOrLink, onNotesClick) },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -294,10 +299,12 @@ private fun TrainingTopBar(
     onOneRepMaxClick: (() -> Unit)?,
     onSetCalculatorClick: (() -> Unit)?,
     onStatisticsClick: () -> Unit,
+    notesAction: @Composable () -> Unit = {},
 ) {
     TopAppBar(
         title = { Text(title) },
         actions = {
+            notesAction()
             TextButton(onClick = onExercisesClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
                 Text(stringResource(R.string.training_exercises_action))
             }

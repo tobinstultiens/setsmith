@@ -82,6 +82,7 @@ class HomeScreenTest {
                 SavedStateHandle(),
                 ObserveCategoriesInOrderUseCase(categories, FakeSettingsRepository()),
                 exercises,
+                FakeSettingsRepository(),
             )
         composeRule.setContent {
             SetsmithTheme {

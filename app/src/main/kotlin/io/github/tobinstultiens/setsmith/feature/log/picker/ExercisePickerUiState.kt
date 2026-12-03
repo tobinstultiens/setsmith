@@ -1,5 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.picker
 
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseUsage
+
 /** What the picker lists. */
 enum class PickerMode {
     /** The category list, with the search field above it. */
@@ -18,6 +20,10 @@ enum class PickerMode {
  * the search field. [isLoading] is true until the lists have been read, so empty messages do not flash.
  * [isLimitedToType] is true when only exercises of one type are listed (replacing an exercise in a workout), which
  * the picker says above its list.
+ *
+ * [favourites] are the starred exercises the filter accepts, by name, listed above the categories in
+ * [PickerMode.CATEGORIES] (EXR-03); search results list favourites first. [showUsage] is the menu option "Show workout
+ * count and last use": every exercise row then has its [PickerExerciseUi.usage] line.
  */
 data class ExercisePickerUiState(
     val mode: PickerMode = PickerMode.CATEGORIES,
@@ -27,6 +33,8 @@ data class ExercisePickerUiState(
     val category: PickerCategoryUi? = null,
     val exercises: List<PickerExerciseUi> = emptyList(),
     val isLimitedToType: Boolean = false,
+    val favourites: List<PickerExerciseUi> = emptyList(),
+    val showUsage: Boolean = false,
 ) {
     /** True while the picker shows something below the category list, so back steps up instead of leaving. */
     val canStepBack: Boolean get() = mode != PickerMode.CATEGORIES
@@ -40,10 +48,23 @@ data class PickerCategoryUi(
     val color: Int,
 )
 
-/** One exercise in a list. [categoryName] and [categoryColor] are set in search results, where categories mix. */
+/**
+ * One exercise in a list. [categoryName] and [categoryColor] are set in search results and favourites, where
+ * categories mix. [isFavourite] is its star. [usage] is how many workouts it was logged in and when last, null when
+ * it never was; it is only read while the usage line is switched on.
+ */
 data class PickerExerciseUi(
     val id: Long,
     val name: String,
     val categoryName: String?,
     val categoryColor: Int?,
+    val isFavourite: Boolean = false,
+    val usage: ExerciseUsage? = null,
+)
+
+/** The callbacks of an exercise row: choose it (the row), its star, and "Edit exercise" in its menu. */
+internal data class PickerRowActions(
+    val onExerciseClick: (Long) -> Unit,
+    val onEditExerciseClick: (Long) -> Unit,
+    val onFavouriteChange: (Long, Boolean) -> Unit,
 )

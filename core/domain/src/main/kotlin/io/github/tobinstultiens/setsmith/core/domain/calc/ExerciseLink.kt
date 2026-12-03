@@ -55,6 +55,7 @@ object ExerciseLink {
     private fun host(uri: URI): String {
         val authority = uri.rawAuthority ?: return ""
         val afterUser = authority.substringAfterLast('@')
-        return if (afterUser.startsWith("[")) afterUser.substringBefore(']').drop(1) else afterUser.replace(portSuffix, "")
+        val isIpv6 = afterUser.startsWith("[")
+        return if (isIpv6) afterUser.substringBefore(']').drop(1) else afterUser.replace(portSuffix, "")
     }
 }

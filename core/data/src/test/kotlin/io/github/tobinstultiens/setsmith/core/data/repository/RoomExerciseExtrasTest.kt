@@ -43,7 +43,11 @@ class RoomExerciseExtrasTest {
         exercises = RoomExerciseRepository(database.exerciseDao(), Dispatchers.IO)
         workouts = RoomWorkoutRepository(database.workoutSetDao(), database.workoutCommentDao(), Dispatchers.IO)
         runBlocking {
-            chest = RoomCategoryRepository(database.categoryDao(), Dispatchers.IO).addCategory(Category(name = "Chest", color = 1))
+            chest =
+                RoomCategoryRepository(
+                    database.categoryDao(),
+                    Dispatchers.IO,
+                ).addCategory(Category(name = "Chest", color = 1))
         }
     }
 
@@ -91,7 +95,10 @@ class RoomExerciseExtrasTest {
                     defaultGraph = GraphMetric.MAX_WEIGHT,
                     isFavourite = false,
                 )
-            assertEquals(ExerciseUpdateResult.Updated, exercises.updateExercise(ExerciseUpdate(changed, full.copy(id = id))))
+            assertEquals(
+                ExerciseUpdateResult.Updated,
+                exercises.updateExercise(ExerciseUpdate(changed, full.copy(id = id))),
+            )
             assertEquals(changed, exercises.getExercise(id))
 
             val cleared = changed.copy(link = "", weightIncrementKg = null, restSeconds = null, defaultGraph = null)
@@ -106,7 +113,14 @@ class RoomExerciseExtrasTest {
             database.exerciseDao().update(bench.toEntity().copy(defaultGraph = "max_power_from_a_newer_version"))
 
             assertEquals(null, exercises.getExercise(bench.id)!!.defaultGraph)
-            assertEquals(null, exercises.observeExercises().first().single().defaultGraph)
+            assertEquals(
+                null,
+                exercises
+                    .observeExercises()
+                    .first()
+                    .single()
+                    .defaultGraph,
+            )
         }
 
     @Test
@@ -215,7 +229,12 @@ class RoomExerciseExtrasTest {
                 ExerciseUsage(1, LocalDate.parse("2026-04-01")),
                 emissions.receiveUntil { never.id in it }.getValue(never.id),
             )
-            workouts.observeSetsOn(LocalDate.parse("2026-03-02"), bench.id).first().forEach { workouts.deleteSet(it.id) }
+            workouts
+                .observeSetsOn(
+                    LocalDate.parse("2026-03-02"),
+                    bench.id,
+                ).first()
+                .forEach { workouts.deleteSet(it.id) }
             assertEquals(
                 ExerciseUsage(2, LocalDate.parse("2026-02-20")),
                 emissions.receiveUntil { it[bench.id]?.workoutCount == 2 }.getValue(bench.id),

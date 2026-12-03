@@ -383,4 +383,23 @@ class OneRepMaxCalculatorViewModelTest {
 
             assertNull(viewModel(savedState = saved).uiState.value.added)
         }
+
+    @Test
+    fun `the weight steps by the exercise's own increment in its unit, else by the app's (EXR-03)`() =
+        runTest {
+            useRepositories(
+                listOf(
+                    bench.copy(
+                        weightUnit = ExerciseWeightUnit.POUNDS,
+                        weightIncrementKg = UnitConverter.toStoredKilograms(2.5, UnitSystem.IMPERIAL),
+                    ),
+                ),
+            )
+            assertEquals(2.5, viewModel().uiState.value.weightIncrement, 1e-9)
+
+            useRepositories(listOf(bench))
+            assertEquals(2.5, viewModel().uiState.value.weightIncrement, 0.0)
+            useRepositories(listOf(bench.copy(weightIncrementKg = 1.25)))
+            assertEquals(1.25, viewModel().uiState.value.weightIncrement, 0.0)
+        }
 }

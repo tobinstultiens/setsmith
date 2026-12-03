@@ -58,6 +58,8 @@ fun ExercisePickerRoute(
             onNavigate(ExerciseEditorKey(categoryId = state.category?.id ?: ExerciseEditorKey.NO_CATEGORY))
         },
         onEditExerciseClick = { exerciseId -> onNavigate(ExerciseEditorKey(exerciseId = exerciseId)) },
+        onFavouriteChange = viewModel::onFavouriteChange,
+        onShowUsageChange = viewModel::onShowUsageChange,
     )
 }
 

@@ -14,7 +14,8 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
  *
  * @property unitSystem the unit system whose weight unit this exercise's weights are shown and entered in: the
  *   exercise's own weight unit resolved against the app's (`WeightUnitRules.resolve`). Distances do not use it.
- * @property weightIncrement the step of the weight field, in that unit.
+ * @property weightIncrement the step of the weight field, in that unit: the exercise's own increment, else the app's
+ *   (`ExerciseIncrement.resolve`).
  * @property weight the weight field, in the weight unit of [unitSystem].
  * @property distance the distance field, in [distanceUnit].
  * @property durationSeconds the time entry, in seconds.
@@ -32,6 +33,9 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
  *   `onRecordNoticeShown` when it starts showing it, which clears it. Never true while [showRecords] is false.
  * @property isReorderingSets whether the set rows show drag handles (and TalkBack moves) instead of their checkbox and
  *   comment icon (LOG-07). Only with two or more sets.
+ * @property exerciseNotes the exercise's permanent notes (EXR-03), shown in the notes panel.
+ * @property exerciseLink the exercise's link, or empty.
+ * @property notesPanel the notes panel while it is open, or null; it only opens from the notes action.
  */
 data class TrainingUiState(
     val isLoading: Boolean = true,
@@ -56,8 +60,14 @@ data class TrainingUiState(
     val showRecords: Boolean = true,
     val recordNotice: Boolean = false,
     val isReorderingSets: Boolean = false,
+    val exerciseNotes: String = "",
+    val exerciseLink: String = "",
+    val notesPanel: NotesPanelUi? = null,
 ) {
     val isEditing: Boolean get() = selectedSetId != null
+
+    /** Whether the notes action is shown filled: the exercise has notes or a link. */
+    val hasNotesOrLink: Boolean get() = exerciseNotes.isNotEmpty() || exerciseLink.isNotEmpty()
 }
 
 /**

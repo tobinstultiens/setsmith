@@ -69,8 +69,9 @@ import java.text.NumberFormat
 import java.util.Locale
 
 /**
- * Creates an exercise or changes one: its name (the error inline under the field), notes, category, type and,
- * for types that record weight, the unit its weights are shown in. Changes that rewrite the logged sets ask first;
+ * Creates an exercise or changes one: its name (the error inline under the field), notes, link, category, type and,
+ * for types that record weight, the unit its weights are shown in and its own weight increment; a default rest time,
+ * a default graph and the favourite star (EXR-03). Changes that rewrite the logged sets ask first;
  * an existing exercise can be deleted after a confirmation that states how many logged sets go with it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -119,6 +120,7 @@ private fun ExerciseForm(
         key(state.formGeneration) {
             NameField(state.name, state.nameError, actions.onNameChange)
             NotesField(state.notes, actions.onNotesChange)
+            LinkField(state.link, state.linkError, actions.extras.onLinkChange)
         }
         CategoryChoice(state, actions.onCategoryChange)
         Choice(
@@ -128,6 +130,13 @@ private fun ExerciseForm(
             onSelect = actions.onTypeChange,
         )
         if (state.showsWeightUnit) WeightUnitChoice(state, actions.onWeightUnitChange)
+        // The increment follows the form's unit: it starts over when the unit it is shown in changes.
+        key(state.formGeneration, state.incrementUnit) {
+            if (state.showsWeightUnit) IncrementField(state, actions.extras.onIncrementChange)
+            RestField(state.restSeconds, state.restError, actions.extras.onRestChange)
+        }
+        DefaultGraphChoice(state, actions.extras.onDefaultGraphChange)
+        FavouriteSwitch(state.isFavourite, actions.extras.onFavouriteChange)
         Button(onClick = actions.onSave, enabled = state.canSave, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.exercise_save))
         }
@@ -231,7 +240,7 @@ private fun CategoryChoice(
  * row. [markers] puts a category colour next to an option.
  */
 @Composable
-private fun <T> Choice(
+internal fun <T> Choice(
     label: String,
     selected: String,
     options: List<Pair<T, String>>,

@@ -34,9 +34,31 @@ object TimeEntryLogic {
         seconds: String,
     ): Long = Durations.toSeconds(parse(hours), parse(minutes), parse(seconds))
 
-    /** Whether the minutes or seconds text is above 59 and has to be rewritten as carried over. */
+    /**
+     * Whether the minutes or seconds text is above 59 and has to be rewritten as carried over. Without an hours field
+     * ([withHours] false) only seconds are carried, into the minutes; the minutes stay as typed (at most 99).
+     */
     fun needsCarry(
         minutes: String,
         seconds: String,
-    ): Boolean = parse(minutes) >= Durations.SECONDS_PER_MINUTE || parse(seconds) >= Durations.SECONDS_PER_MINUTE
+        withHours: Boolean = true,
+    ): Boolean =
+        (withHours && parse(minutes) >= Durations.SECONDS_PER_MINUTE) || parse(seconds) >= Durations.SECONDS_PER_MINUTE
+
+    /**
+     * [total] seconds as the texts of the hours, minutes and seconds fields. Without an hours field ([withHours]
+     * false) the hours text is empty and every whole minute is in the minutes.
+     */
+    fun fieldTexts(
+        total: Long,
+        withHours: Boolean = true,
+    ): Triple<String, String, String> {
+        val parts = Durations.split(total)
+        return if (withHours) {
+            Triple(parts.hours.toString(), parts.minutes.toString(), parts.seconds.toString())
+        } else {
+            val minutes = total.coerceAtLeast(0) / Durations.SECONDS_PER_MINUTE
+            Triple("", minutes.toString(), parts.seconds.toString())
+        }
+    }
 }

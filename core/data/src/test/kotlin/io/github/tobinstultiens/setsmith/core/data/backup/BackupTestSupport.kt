@@ -133,13 +133,12 @@ internal class TestApp(
         sets.reorderSets(day, stretch, sets.getByDateAndExercise(day, stretch).map { it.id }.reversed())
     }
 
-    /** Adds workouts and comments, changes the starter data and stores a value for every setting. */
-    suspend fun populate() {
-        val mobility = database.categoryDao().insertAtEnd(category("Mobility"))
-        val stretch = database.exerciseDao().insert(exercise(mobility, "Couch Stretch"))
+    /**
+     * Exercise management (schema version 4): a starter exercise renamed, with notes and pounds; and its permanent
+     * extras (schema version 7, EXR-03): a link, its own increment, a rest time, a default graph and a star.
+     */
+    private suspend fun changeStarterExercise() {
         val existing = database.exerciseDao().getById(1)!!
-        // Exercise management (schema version 4): a starter exercise renamed, with notes and pounds; and its
-        // permanent extras (schema version 7, EXR-03): a link, its own increment, a rest time, a default graph, a star.
         database.exerciseDao().update(
             existing.copy(
                 name = "Renamed starter exercise",
@@ -152,6 +151,13 @@ internal class TestApp(
                 isFavourite = true,
             ),
         )
+    }
+
+    /** Adds workouts and comments, changes the starter data and stores a value for every setting. */
+    suspend fun populate() {
+        val mobility = database.categoryDao().insertAtEnd(category("Mobility"))
+        val stretch = database.exerciseDao().insert(exercise(mobility, "Couch Stretch"))
+        changeStarterExercise()
         database.categoryDao().deleteById(2)
         // Category management (schema version 3): a hand-made order of the categories.
         database.categoryDao().reorder(

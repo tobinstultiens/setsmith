@@ -53,6 +53,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.core.os.ConfigurationCompat
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseNameError
+import io.github.tobinstultiens.setsmith.core.domain.calc.GraphMetric
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetField
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitChangeMode
@@ -85,6 +86,16 @@ data class ExerciseEditorActions(
     val onDelete: () -> Unit,
     val onConfirmDelete: () -> Unit,
     val onDismissDelete: () -> Unit,
+    val extras: ExerciseExtrasActions = ExerciseExtrasActions(),
+)
+
+/** The callbacks of the editor's permanent extras (EXR-03): link, increment, rest time, default graph and star. */
+data class ExerciseExtrasActions(
+    val onLinkChange: (String) -> Unit = {},
+    val onIncrementChange: (Double?) -> Unit = {},
+    val onRestChange: (Long) -> Unit = {},
+    val onDefaultGraphChange: (GraphMetric?) -> Unit = {},
+    val onFavouriteChange: (Boolean) -> Unit = {},
 )
 
 /** Callbacks that do nothing, for previews. */

@@ -387,4 +387,14 @@ class SetCalculatorViewModelTest {
             // The saved maximum is not replaced by the best estimate again.
             assertEquals(90.0, restored.maximum, 0.0)
         }
+
+    @Test
+    fun `the weight steps by the exercise's own increment in its unit, else by the app's (EXR-03)`() =
+        runTest {
+            val ownIncrement = squat.copy(weightIncrementKg = UnitConverter.toStoredKilograms(2.5, UnitSystem.IMPERIAL))
+            useRepositories(listOf(bench.copy(weightIncrementKg = 1.25), ownIncrement))
+
+            assertEquals(2.5, viewModel(ownIncrement).uiState.value.weightIncrement, 1e-9)
+            assertEquals(1.25, viewModel(bench).uiState.value.weightIncrement, 0.0)
+        }
 }

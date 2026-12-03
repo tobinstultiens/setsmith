@@ -58,6 +58,14 @@ fun ExerciseEditorRoute(
                 onDelete = viewModel::requestDelete,
                 onConfirmDelete = viewModel::confirmDelete,
                 onDismissDelete = viewModel::dismissDelete,
+                extras =
+                    ExerciseExtrasActions(
+                        onLinkChange = viewModel::onLinkChange,
+                        onIncrementChange = viewModel::onIncrementChange,
+                        onRestChange = viewModel::onRestChange,
+                        onDefaultGraphChange = viewModel::onDefaultGraphChange,
+                        onFavouriteChange = viewModel::onFavouriteChange,
+                    ),
             ),
     )
 }

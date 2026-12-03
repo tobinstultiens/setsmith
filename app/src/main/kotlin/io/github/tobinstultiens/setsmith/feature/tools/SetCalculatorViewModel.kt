@@ -18,13 +18,11 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.navigation.SetCalculatorKey
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -80,7 +78,6 @@ class SetCalculatorViewModel
             if (savedState.get<Double>(KEY_MAXIMUM) == null) savedState[KEY_MAXIMUM] = best ?: 0.0
         }
 
-        @OptIn(ExperimentalCoroutinesApi::class)
         val uiState: StateFlow<SetCalculatorUiState> =
             combine(
                 combine(maximum, customPercent, selectedRow, addReps, ::Inputs),
@@ -88,7 +85,7 @@ class SetCalculatorViewModel
                     combine(exercise, history, settings.recordRepCap, ::Sources),
                     combine(
                         settings.calculatorRounding,
-                        exercise.flatMapLatest { settings.weightIncrement(it.unitSystem) },
+                        exercise.weightIncrement(settings),
                         addedMessage.flow,
                         ::Settled,
                     ),

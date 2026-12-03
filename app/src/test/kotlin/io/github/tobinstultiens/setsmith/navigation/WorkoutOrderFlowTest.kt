@@ -151,6 +151,7 @@ class WorkoutOrderFlowTest {
                                         createSavedStateHandle(),
                                         ObserveCategoriesInOrderUseCase(categories, settings),
                                         exercises,
+                                        settings,
                                         key.filter,
                                     )
                                 },

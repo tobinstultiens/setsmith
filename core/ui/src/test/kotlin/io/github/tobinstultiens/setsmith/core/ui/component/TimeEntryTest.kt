@@ -21,10 +21,10 @@ class TimeEntryTest {
 
     private var seconds by mutableLongStateOf(0)
 
-    private fun setContent() {
+    private fun setContent(showHours: Boolean = true) {
         composeRule.setContent {
             SetsmithTheme {
-                TimeEntry(seconds = seconds, onSecondsChange = { seconds = it })
+                TimeEntry(seconds = seconds, onSecondsChange = { seconds = it }, showHours = showHours)
             }
         }
     }
@@ -101,5 +101,21 @@ class TimeEntryTest {
         field("Hours").assertTextEquals("1")
         field("Minutes").assertTextEquals("2")
         field("Seconds").assertTextEquals("3")
+    }
+
+    @Test
+    fun withoutHoursMinutesStayAsTypedAndSecondsCarryIntoThem() {
+        seconds = 5430
+        setContent(showHours = false)
+
+        composeRule.onNodeWithContentDescription("Hours").assertDoesNotExist()
+        field("Minutes").assertTextEquals("90")
+        field("Seconds").assertTextEquals("30")
+
+        field("Minutes").performTextReplacement("2")
+        field("Seconds").performTextReplacement("75")
+        assertEquals(195L, reportedSeconds())
+        field("Minutes").assertTextEquals("3")
+        field("Seconds").assertTextEquals("15")
     }
 }

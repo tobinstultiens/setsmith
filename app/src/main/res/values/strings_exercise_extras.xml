@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An exercise's permanent notes, link and defaults, favourites and usage (EXR-03). -->
+<resources>
+    <string name="exercise_link">Link</string>
+    <string name="exercise_link_hint">A video or image, starting with https://</string>
+    <string name="exercise_link_not_web">Only web addresses starting with http:// or https:// can be linked.</string>
+    <string name="exercise_link_malformed">This is not a complete web address.</string>
+    <string name="exercise_increment">Weight increment (%1$s)</string>
+    <string name="exercise_increment_default">Empty: the app\'s increment, %1$s.</string>
+    <string name="exercise_increment_not_above_zero">The increment must be above zero.</string>
+    <string name="exercise_rest">Default rest time</string>
+    <string name="exercise_rest_default">0:00 uses the app\'s default rest time.</string>
+    <string name="exercise_rest_too_long">At most %1$d minutes.</string>
+    <string name="exercise_default_graph">Default graph</string>
+    <string name="exercise_default_graph_none">None</string>
+    <string name="exercise_favourite">Favourite</string>
+    <string name="exercise_favourite_hint">Listed under Favourites in the exercise picker.</string>
+    <plurals name="exercise_delete_routines">
+        <item quantity="one">It is also removed from %d routine.</item>
+        <item quantity="other">It is also removed from %d routines.</item>
+    </plurals>
+
+    <string name="graph_metric_estimated_1rm">Estimated 1RM</string>
+    <string name="graph_metric_max_weight">Max weight</string>
+    <string name="graph_metric_workout_volume">Workout volume</string>
+    <string name="graph_metric_workout_reps">Workout reps</string>
+    <string name="graph_metric_max_reps">Max reps</string>
+    <string name="graph_metric_weight_for_reps">Weight for a rep count</string>
+    <string name="graph_metric_rep_maxes">Rep maxes</string>
+    <string name="graph_metric_max_distance">Max distance</string>
+    <string name="graph_metric_max_time">Max time</string>
+    <string name="graph_metric_max_speed">Max speed</string>
+    <string name="graph_metric_max_pace">Max pace</string>
+    <string name="graph_metric_total_distance">Total distance</string>
+    <string name="graph_metric_total_time">Total time</string>
+
+    <string name="training_notes_show">Notes</string>
+    <string name="training_notes_show_filled">Notes (this exercise has notes)</string>
+    <string name="training_notes_title">Notes</string>
+    <string name="training_notes_none">No notes or link yet.</string>
+    <string name="training_notes_edit">Edit</string>
+    <string name="training_notes_save">Save notes</string>
+    <string name="training_notes_close">Close</string>
+    <string name="training_notes_open_link">Open link</string>
+    <string name="training_notes_link_failed">No app on this device can open this link.</string>
+
+    <string name="picker_favourites">Favourites</string>
+    <string name="picker_favourite_add">Add %1$s to favourites</string>
+    <string name="picker_favourite_remove">Remove %1$s from favourites</string>
+    <string name="picker_menu">More options</string>
+    <string name="picker_show_usage">Show workout count and last use</string>
+    <string name="picker_usage_never">Never logged</string>
+    <plurals name="picker_usage">
+        <item quantity="one">%1$d workout, last %2$s</item>
+        <item quantity="other">%1$d workouts, last %2$s</item>
+    </plurals>
+</resources>

@@ -7,8 +7,8 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseContentsRow
+import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
 import io.github.tobinstultiens.setsmith.core.data.db.migration.ALL_MIGRATIONS
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterMeasurements
@@ -402,7 +402,10 @@ class SetsmithDatabaseMigrationTest {
                 val day = dao.insertDayAtEnd(routine, "A")!!
                 dao.appendExercises(day, listOf(bench.id, bench.id))
                 assertEquals(2, dao.exerciseCountOf(day))
-                upgraded.exerciseDao().deleteIfContentsAre(bench.id, ExerciseContentsRow(setCount = 0, routineCount = 1))
+                upgraded.exerciseDao().deleteIfContentsAre(
+                    bench.id,
+                    ExerciseContentsRow(setCount = 0, routineCount = 1),
+                )
                 assertEquals(0, dao.exerciseCountOf(day))
             } finally {
                 upgraded.close()

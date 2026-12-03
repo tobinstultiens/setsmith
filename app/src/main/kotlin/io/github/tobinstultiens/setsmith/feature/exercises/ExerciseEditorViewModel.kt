@@ -7,9 +7,17 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseIncrement
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseNameError
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.GraphMetric
+import io.github.tobinstultiens.setsmith.core.domain.calc.IncrementError
+import io.github.tobinstultiens.setsmith.core.domain.calc.LinkError
+import io.github.tobinstultiens.setsmith.core.domain.calc.RestTime
+import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimeError
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
+import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitChangeMode
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseContents
@@ -25,12 +33,15 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveExerciseResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveExerciseUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.WeightUnitDecision
 import io.github.tobinstultiens.setsmith.navigation.ExerciseEditorKey
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -46,10 +57,15 @@ data class EditorCategoryUi(
  *
  * [nameError] is the error to show under the name field: a taken name as soon as it is typed, an empty name once
  * the field has been edited. [appUnitSystem] names the unit "app default" stands for. [showsWeightUnit] is true for
- * types that record weight; the unit is only offered for them. [formGeneration] changes when "Save and new" empties
- * the form, so the text fields start over. [lastSaved] names the exercise "Save and new" stored last.
- * [typeChange], [unitChange] and [deletion] are set while their confirmation is open. [isFinished] turns true once
- * the exercise is saved or deleted; the screen then closes.
+ * types that record weight; the unit and the increment are only offered for them. [formGeneration] changes when
+ * "Save and new" empties the form, so the text fields start over. [lastSaved] names the exercise "Save and new" stored
+ * last. [typeChange], [unitChange] and [deletion] are set while their confirmation is open. [isFinished] turns true
+ * once the exercise is saved or deleted; the screen then closes.
+ *
+ * The permanent extras (EXR-03): [link] with [linkError] as typed; [weightIncrement], the number in the increment
+ * field in [incrementUnit] (the unit the form's weight unit resolves to), null when empty, with [appIncrement] (the
+ * app's increment in that unit) as what an empty field means; [restSeconds] (0 means the app's default);
+ * [defaultGraph] out of [graphOptions] (the metrics of the form's type, none for a type without any); [isFavourite].
  */
 data class ExerciseEditorUiState(
     val isLoading: Boolean = true,
@@ -70,6 +86,17 @@ data class ExerciseEditorUiState(
     val unitChange: PendingUnitChange? = null,
     val deletion: PendingExerciseDeletion? = null,
     val isFinished: Boolean = false,
+    val link: String = "",
+    val linkError: LinkError? = null,
+    val weightIncrement: Double? = null,
+    val incrementUnit: UnitSystem = UnitSystem.Default,
+    val appIncrement: Double = 0.0,
+    val incrementError: IncrementError? = null,
+    val restSeconds: Long = 0,
+    val restError: RestTimeError? = null,
+    val defaultGraph: GraphMetric? = null,
+    val graphOptions: List<GraphMetric> = emptyList(),
+    val isFavourite: Boolean = false,
 ) {
     val showsWeightUnit: Boolean get() = type.hasWeight
 }
@@ -95,7 +122,7 @@ data class PendingUnitChange(
     val convertedExample: Double get() = WeightUnitRules.convertedExample(from, to)
 }
 
-/** The open delete confirmation, with the number of logged sets counted when it opened. */
+/** The open delete confirmation, with the logged sets and routines counted when it opened. */
 data class PendingExerciseDeletion(
     val contents: ExerciseContents,
     val countsChanged: Boolean,
@@ -142,6 +169,17 @@ class ExerciseEditorViewModel
             val deletion: PendingExerciseDeletion?,
         )
 
+        /** The extras as they are in the draft; the increment as typed ([incrementEdited]) or as stored. */
+        private data class Extras(
+            val link: String,
+            val increment: Double?,
+            val incrementEdited: Boolean,
+            val restSeconds: Long,
+            val graphCode: String?,
+            val isFavourite: Boolean,
+            val storedIncrementKg: Double?,
+        )
+
         private val fields: Flow<Fields> =
             combine(
                 savedState.getStateFlow<String?>(KEY_NAME, null),
@@ -171,9 +209,35 @@ class ExerciseEditorViewModel
                 savedState.getStateFlow<String?>(KEY_UNIT_CHANGE, null),
                 combine(
                     savedState.getStateFlow<Int?>(KEY_DELETION, null),
+                    savedState.getStateFlow(KEY_DELETION_ROUTINES, 0),
                     savedState.getStateFlow(KEY_DELETION_CHANGED, false),
-                ) { count, changed -> count?.let { PendingExerciseDeletion(ExerciseContents(it), changed) } },
+                ) { count, routines, changed ->
+                    count?.let { PendingExerciseDeletion(ExerciseContents(it, routines), changed) }
+                },
             ) { typeChange, unitChange, deletion -> Dialogs(typeChange, unitChangeOf(unitChange), deletion) }
+
+        private val extras: Flow<Extras> =
+            combine(
+                combine(
+                    savedState.getStateFlow(KEY_LINK, ""),
+                    savedState.getStateFlow<Double?>(KEY_INCREMENT, null),
+                    savedState.getStateFlow(KEY_INCREMENT_EDITED, false),
+                    ::Triple,
+                ),
+                savedState.getStateFlow(KEY_REST, 0L),
+                savedState.getStateFlow<String?>(KEY_GRAPH, null),
+                savedState.getStateFlow(KEY_FAVOURITE, false),
+                savedState.getStateFlow<Double?>(KEY_STORED_INCREMENT, null),
+            ) { (link, increment, edited), rest, graph, favourite, storedIncrement ->
+                Extras(link, increment, edited, rest, graph, favourite, storedIncrement)
+            }
+
+        // The unit the form's weight unit resolves to, with the app's increment in it (what an empty field means).
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val formUnit: Flow<Pair<UnitSystem, Double>> =
+            combine(fields, settings.unitSystem) { fields, appSystem ->
+                WeightUnitRules.resolve(ExerciseWeightUnit.valueOf(fields.weightUnit), appSystem)
+            }.flatMapLatest { unit -> settings.weightIncrement(unit).map { unit to it } }
 
         val uiState: StateFlow<ExerciseEditorUiState> =
             combine(
@@ -181,7 +245,8 @@ class ExerciseEditorViewModel
                 orderedCategories(),
                 settings.unitSystem,
                 combine(fields, flags, dialogs, ::Triple),
-            ) { all, ordered, appSystem, (fields, flags, dialogs) ->
+                combine(extras, formUnit, ::Pair),
+            ) { all, ordered, appSystem, (fields, flags, dialogs), (extras, unit) ->
                 val name = fields.name
                 if (name == null) {
                     ExerciseEditorUiState(isNew = isNew, isFinished = flags.isFinished)
@@ -189,6 +254,8 @@ class ExerciseEditorViewModel
                     val categories = ordered.categories.map { EditorCategoryUi(it.id, it.name, it.color) }
                     val error = ExerciseRules.nameError(name, key.exerciseId, all)
                     val stored = all.firstOrNull { it.id == key.exerciseId }
+                    val type = ExerciseType.valueOf(fields.type)
+                    val draftValid = extrasDraft(extras).hasValidExtras
                     ExerciseEditorUiState(
                         isLoading = false,
                         isNew = isNew,
@@ -203,6 +270,7 @@ class ExerciseEditorViewModel
                         nameError = error.takeIf { it == ExerciseNameError.TAKEN || flags.nameEdited },
                         canSave =
                             error == null &&
+                                draftValid &&
                                 categories.any { it.id == fields.categoryId } &&
                                 (isNew || stored != null),
                         formGeneration = flags.generation,
@@ -211,9 +279,38 @@ class ExerciseEditorViewModel
                         unitChange = dialogs.unitChange,
                         deletion = dialogs.deletion,
                         isFinished = flags.isFinished,
-                    )
+                    ).withExtras(extras, type, unit)
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseEditorUiState(isNew = isNew))
+
+        /** The extras of the form as the screen shows them; the rules come from domain. */
+        private fun ExerciseEditorUiState.withExtras(
+            extras: Extras,
+            type: ExerciseType,
+            unit: Pair<UnitSystem, Double>,
+        ): ExerciseEditorUiState {
+            val (incrementUnit, appIncrement) = unit
+            // An increment the user did not touch is the stored one, shown in the unit the form resolves to now.
+            val increment =
+                if (extras.incrementEdited) {
+                    extras.increment
+                } else {
+                    extras.storedIncrementKg?.let { UnitConverter.toDisplayWeight(it, incrementUnit) }
+                }
+            return copy(
+                link = extras.link,
+                linkError = ExerciseLink.error(extras.link),
+                weightIncrement = increment,
+                incrementUnit = incrementUnit,
+                appIncrement = appIncrement,
+                incrementError = if (extras.incrementEdited) ExerciseIncrement.error(extras.increment) else null,
+                restSeconds = extras.restSeconds,
+                restError = RestTime.error(extras.restSeconds),
+                defaultGraph = GraphMetric.keptFor(GraphMetric.fromCode(extras.graphCode), type),
+                graphOptions = GraphMetric.forType(type),
+                isFavourite = extras.isFavourite,
+            )
+        }
 
         init {
             // Not `contains`: getStateFlow above registers the key with its null default.
@@ -238,6 +335,11 @@ class ExerciseEditorViewModel
             savedState[KEY_CATEGORY] = stored.categoryId
             savedState[KEY_TYPE] = stored.type.name
             savedState[KEY_WEIGHT_UNIT] = stored.weightUnit.name
+            savedState[KEY_LINK] = stored.link
+            savedState[KEY_STORED_INCREMENT] = stored.weightIncrementKg
+            savedState[KEY_REST] = stored.restSeconds ?: 0L
+            savedState[KEY_GRAPH] = stored.defaultGraph?.code
+            savedState[KEY_FAVOURITE] = stored.isFavourite
             // Written last: its presence marks the draft as started.
             savedState[KEY_NAME] = stored.name
         }
@@ -263,6 +365,33 @@ class ExerciseEditorViewModel
 
         fun onWeightUnitChange(unit: ExerciseWeightUnit) {
             savedState[KEY_WEIGHT_UNIT] = unit.name
+        }
+
+        fun onLinkChange(link: String) {
+            if (savedState.get<String>(KEY_NAME) == null) return
+            savedState[KEY_LINK] = link
+        }
+
+        /**
+         * The user typed [increment] (null: emptied the field), in the unit the form's weight unit resolves to. From
+         * now on it is read in that unit when saving, rather than following a unit change like the stored one does.
+         */
+        fun onIncrementChange(increment: Double?) {
+            savedState[KEY_INCREMENT] = increment
+            savedState[KEY_INCREMENT_EDITED] = true
+        }
+
+        fun onRestChange(seconds: Long) {
+            savedState[KEY_REST] = seconds.coerceAtLeast(0)
+        }
+
+        /** Chooses the default graph; null for none. */
+        fun onDefaultGraphChange(metric: GraphMetric?) {
+            savedState[KEY_GRAPH] = metric?.code
+        }
+
+        fun onFavouriteChange(isFavourite: Boolean) {
+            savedState[KEY_FAVOURITE] = isFavourite
         }
 
         /** Stores the exercise and closes; questions the change needs open first. */
@@ -321,8 +450,9 @@ class ExerciseEditorViewModel
          */
         fun confirmDelete() {
             val shown = savedState.get<Int>(KEY_DELETION) ?: return
+            val routines = savedState.get<Int>(KEY_DELETION_ROUTINES) ?: 0
             write {
-                when (val result = exercises.deleteExercise(key.exerciseId, ExerciseContents(shown))) {
+                when (val result = exercises.deleteExercise(key.exerciseId, ExerciseContents(shown, routines))) {
                     is ExerciseDeletion.Deleted, ExerciseDeletion.NotFound -> {
                         dismissDelete()
                         savedState[KEY_FINISHED] = true
@@ -337,6 +467,7 @@ class ExerciseEditorViewModel
 
         fun dismissDelete() {
             savedState[KEY_DELETION] = null
+            savedState[KEY_DELETION_ROUTINES] = 0
             savedState[KEY_DELETION_CHANGED] = false
         }
 
@@ -374,17 +505,27 @@ class ExerciseEditorViewModel
                     savedState[KEY_FINISHED] = true
                 }
 
-                // The category list updates and Save stays off until one is chosen; saving again starts over.
-                SaveExerciseResult.CategoryNotFound, SaveExerciseResult.Changed -> {
+                // The category list updates and Save stays off until one is chosen; saving again starts over. Invalid
+                // extras are shown at their fields, which keep Save off.
+                SaveExerciseResult.CategoryNotFound,
+                SaveExerciseResult.Changed,
+                is SaveExerciseResult.InvalidExtras,
+                -> {
                     clearConfirmedTypeChange()
                 }
             }
         }
 
-        /** "Save and new": the same category, type and unit, an empty name and notes. */
+        /** "Save and new": the same category, type and unit, an empty name, notes and extras. */
         private fun startNext(savedName: String) {
             savedState[KEY_NAME] = ""
             savedState[KEY_NOTES] = ""
+            savedState[KEY_LINK] = ""
+            savedState[KEY_INCREMENT] = null
+            savedState[KEY_INCREMENT_EDITED] = false
+            savedState[KEY_REST] = 0L
+            savedState[KEY_GRAPH] = null
+            savedState[KEY_FAVOURITE] = false
             savedState[KEY_NAME_EDITED] = false
             savedState[KEY_LAST_SAVED] = savedName
             savedState[KEY_GENERATION] = (savedState.get<Int>(KEY_GENERATION) ?: 0) + 1
@@ -392,7 +533,19 @@ class ExerciseEditorViewModel
 
         private fun currentDraft(): ExerciseDraft? {
             val name = savedState.get<String>(KEY_NAME) ?: return null
-            return ExerciseDraft(
+            val extras =
+                extrasDraft(
+                    Extras(
+                        link = savedState.get<String>(KEY_LINK).orEmpty(),
+                        increment = savedState.get<Double>(KEY_INCREMENT),
+                        incrementEdited = savedState.get<Boolean>(KEY_INCREMENT_EDITED) == true,
+                        restSeconds = savedState.get<Long>(KEY_REST) ?: 0L,
+                        graphCode = savedState.get<String>(KEY_GRAPH),
+                        isFavourite = savedState.get<Boolean>(KEY_FAVOURITE) == true,
+                        storedIncrementKg = null,
+                    ),
+                )
+            return extras.copy(
                 name = name,
                 notes = savedState.get<String>(KEY_NOTES).orEmpty(),
                 categoryId = savedState.get<Long>(KEY_CATEGORY) ?: 0L,
@@ -403,6 +556,22 @@ class ExerciseEditorViewModel
                     ),
             )
         }
+
+        /** A draft holding only [extras]; the caller fills in the rest. */
+        private fun extrasDraft(extras: Extras) =
+            ExerciseDraft(
+                name = "",
+                notes = "",
+                categoryId = 0,
+                type = ExerciseType.WEIGHT_AND_REPS,
+                weightUnit = ExerciseWeightUnit.APP_DEFAULT,
+                link = extras.link,
+                weightIncrement = extras.increment,
+                weightIncrementEdited = extras.incrementEdited,
+                restSeconds = extras.restSeconds,
+                defaultGraph = GraphMetric.fromCode(extras.graphCode),
+                isFavourite = extras.isFavourite,
+            )
 
         private fun showTypeChange(
             impact: TypeChangeImpact,
@@ -439,6 +608,7 @@ class ExerciseEditorViewModel
             countsChanged: Boolean,
         ) {
             savedState[KEY_DELETION_CHANGED] = countsChanged
+            savedState[KEY_DELETION_ROUTINES] = contents.routineCount
             savedState[KEY_DELETION] = contents.setCount
         }
 
@@ -470,6 +640,14 @@ class ExerciseEditorViewModel
             const val KEY_UNIT_CHANGE = "unitChange"
             const val KEY_DELETION = "deletion"
             const val KEY_DELETION_CHANGED = "deletionChanged"
+            const val KEY_DELETION_ROUTINES = "deletionRoutines"
+            const val KEY_LINK = "link"
+            const val KEY_INCREMENT = "increment"
+            const val KEY_INCREMENT_EDITED = "incrementEdited"
+            const val KEY_STORED_INCREMENT = "storedIncrementKg"
+            const val KEY_REST = "restSeconds"
+            const val KEY_GRAPH = "defaultGraph"
+            const val KEY_FAVOURITE = "favourite"
             const val KEY_FINISHED = "finished"
             const val SEPARATOR = "|"
         }

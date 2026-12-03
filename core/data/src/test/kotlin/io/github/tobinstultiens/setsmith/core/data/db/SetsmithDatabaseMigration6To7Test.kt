@@ -122,7 +122,11 @@ class SetsmithDatabaseMigration6To7Test {
             try {
                 assertEquals(fresh.schema(), upgraded.schema())
                 // Seeded exercises get no notes, link, star or defaults, on either path.
-                val freshExercises = RoomExerciseRepository(fresh.exerciseDao(), Dispatchers.IO).observeExercises().first()
+                val freshExercises =
+                    RoomExerciseRepository(
+                        fresh.exerciseDao(),
+                        Dispatchers.IO,
+                    ).observeExercises().first()
                 assertTrue(freshExercises.isNotEmpty())
                 freshExercises.forEach {
                     assertNoExtras(it)
@@ -130,17 +134,19 @@ class SetsmithDatabaseMigration6To7Test {
                 }
                 assertEquals(
                     listOf(notSet),
-                    fresh.useReaderConnection { connection ->
-                        connection.usePrepared(
-                            "SELECT link, weight_increment_kg, rest_seconds, default_graph, is_favourite FROM exercise",
-                        ) { statement ->
-                            buildList {
-                                while (statement.step()) {
-                                    add((0..4).map { if (statement.isNull(it)) "null" else statement.getText(it) })
+                    fresh
+                        .useReaderConnection { connection ->
+                            connection.usePrepared(
+                                "SELECT link, weight_increment_kg, rest_seconds, default_graph, is_favourite " +
+                                    "FROM exercise",
+                            ) { statement ->
+                                buildList {
+                                    while (statement.step()) {
+                                        add((0..4).map { if (statement.isNull(it)) "null" else statement.getText(it) })
+                                    }
                                 }
                             }
-                        }
-                    }.distinct(),
+                        }.distinct(),
                 )
                 // The new columns are written and read back on the upgraded file.
                 val repository = RoomExerciseRepository(upgraded.exerciseDao(), Dispatchers.IO)

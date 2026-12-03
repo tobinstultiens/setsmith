@@ -44,7 +44,15 @@ class GraphMetricTest {
     @Test
     fun `weight and reps get the seven weight metrics, distance and time the six others`() {
         assertEquals(
-            listOf(ESTIMATED_ONE_REP_MAX, MAX_WEIGHT, WORKOUT_VOLUME, WORKOUT_REPS, MAX_REPS, WEIGHT_FOR_REPS, REP_MAXES),
+            listOf(
+                ESTIMATED_ONE_REP_MAX,
+                MAX_WEIGHT,
+                WORKOUT_VOLUME,
+                WORKOUT_REPS,
+                MAX_REPS,
+                WEIGHT_FOR_REPS,
+                REP_MAXES,
+            ),
             GraphMetric.forType(ExerciseType.WEIGHT_AND_REPS),
         )
         assertEquals(

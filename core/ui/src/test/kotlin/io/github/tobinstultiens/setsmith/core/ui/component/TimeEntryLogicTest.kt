@@ -30,4 +30,13 @@ class TimeEntryLogicTest {
         assertTrue(TimeEntryLogic.needsCarry("60", "0"))
         assertTrue(TimeEntryLogic.needsCarry("0", "99"))
     }
+
+    @Test
+    fun `without hours only seconds carry, into the minutes`() {
+        assertFalse(TimeEntryLogic.needsCarry("90", "59", withHours = false))
+        assertTrue(TimeEntryLogic.needsCarry("5", "75", withHours = false))
+        assertEquals(Triple("", "90", "30"), TimeEntryLogic.fieldTexts(5430, withHours = false))
+        assertEquals(Triple("1", "30", "30"), TimeEntryLogic.fieldTexts(5430))
+        assertEquals(Triple("", "0", "0"), TimeEntryLogic.fieldTexts(0, withHours = false))
+    }
 }

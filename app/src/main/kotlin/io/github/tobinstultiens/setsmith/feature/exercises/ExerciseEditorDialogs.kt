@@ -178,7 +178,15 @@ internal fun DeleteConfirmation(
             count,
             count,
         ).replaceFirstChar { it.titlecase(locale) }
-    val message = stringResource(R.string.exercise_delete_message, sets)
+    val routines = deletion.contents.routineCount
+    // An exercise in routines also leaves them (EXR-03, an addition to the wording of EXR-01).
+    val message =
+        stringResource(R.string.exercise_delete_message, sets) +
+            if (routines > 0) {
+                "\n\n" + pluralStringResource(R.plurals.exercise_delete_routines, routines, routines)
+            } else {
+                ""
+            }
     ConfirmationDialog(
         title = stringResource(R.string.exercise_delete_title, name),
         message =
@@ -218,6 +226,10 @@ private fun WeightUnitQuestionPreview() {
 @Composable
 private fun DeleteConfirmationPreview() {
     SetsmithTheme {
-        DeleteConfirmation("Barbell Bench Press", PendingExerciseDeletion(ExerciseContents(37), false), previewActions)
+        DeleteConfirmation(
+            "Barbell Bench Press",
+            PendingExerciseDeletion(ExerciseContents(37, 2), false),
+            previewActions,
+        )
     }
 }

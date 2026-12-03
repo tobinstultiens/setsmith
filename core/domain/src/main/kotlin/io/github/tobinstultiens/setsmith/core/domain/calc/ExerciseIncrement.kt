@@ -37,7 +37,7 @@ object ExerciseIncrement {
 
     /** What is wrong with the typed increment [number] (null: the field is empty, meaning the app's increment). */
     fun error(number: Double?): IncrementError? =
-        if (number == null || number > 0.0 && number.isFinite()) null else IncrementError.NOT_ABOVE_ZERO
+        if (number == null || (number > 0.0 && number.isFinite())) null else IncrementError.NOT_ABOVE_ZERO
 
     /**
      * The kilograms to store for an exercise's increment when it is saved from the editor.

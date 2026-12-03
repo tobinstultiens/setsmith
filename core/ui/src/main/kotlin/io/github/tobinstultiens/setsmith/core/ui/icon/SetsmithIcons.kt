@@ -212,4 +212,86 @@ object SetsmithIcons {
             horizontalLineTo(20f)
             close()
         }
+
+    /** A sheet of paper, outline only: "no notes yet" (the notes action of the training screen). */
+    val Notes: ImageVector =
+        icon("Notes") {
+            moveTo(5f, 3f)
+            horizontalLineTo(19f)
+            verticalLineTo(21f)
+            horizontalLineTo(5f)
+            close()
+            // The inner area cut out (this path winds the other way).
+            moveTo(7f, 5f)
+            verticalLineTo(19f)
+            horizontalLineTo(17f)
+            verticalLineTo(5f)
+            close()
+        }
+
+    /** A sheet of paper with lines of text, filled: "this exercise has notes or a link". */
+    val NotesFilled: ImageVector =
+        icon("NotesFilled") {
+            moveTo(5f, 3f)
+            horizontalLineTo(19f)
+            verticalLineTo(21f)
+            horizontalLineTo(5f)
+            close()
+            // Three lines of text cut out of the sheet.
+            for ((top, end) in listOf(7f to 16f, 11f to 16f, 15f to 13f)) {
+                moveTo(8f, top)
+                verticalLineTo(top + 2f)
+                horizontalLineTo(end)
+                verticalLineTo(top)
+                close()
+            }
+        }
+
+    /** A filled five-pointed star: a favourite exercise. */
+    val Star: ImageVector = icon("Star") { star(starPoints) }
+
+    /** A five-pointed star, outline only: not a favourite. */
+    val StarOutline: ImageVector =
+        icon("StarOutline") {
+            star(starPoints)
+            // The same star, smaller and wound the other way, cut out of it.
+            star(
+                starPoints
+                    .map { (x, y) -> scaled(x, STAR_CENTRE_X) to scaled(y, STAR_CENTRE_Y) }
+                    .reversed(),
+            )
+        }
+}
+
+private const val STAR_CENTRE_X = 12f
+private const val STAR_CENTRE_Y = 12.6f
+
+/** The corners of the star, tips and the inner corners between them, clockwise from the bottom middle. */
+private val starPoints =
+    listOf(
+        12f to 17.27f,
+        18.18f to 21f,
+        16.54f to 13.97f,
+        22f to 9.24f,
+        14.81f to 8.63f,
+        12f to 2f,
+        9.19f to 8.63f,
+        2f to 9.24f,
+        7.46f to 13.97f,
+        5.82f to 21f,
+    )
+
+/** [value] moved towards [centre] to [STAR_HOLE] of its distance: the inner edge of the outline star. */
+private fun scaled(
+    value: Float,
+    centre: Float,
+): Float = centre + (value - centre) * STAR_HOLE
+
+private const val STAR_HOLE = 0.55f
+
+private fun androidx.compose.ui.graphics.vector.PathBuilder.star(points: List<Pair<Float, Float>>) {
+    val (startX, startY) = points.first()
+    moveTo(startX, startY)
+    for ((x, y) in points.drop(1)) lineTo(x, y)
+    close()
 }

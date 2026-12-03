@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
@@ -113,7 +114,7 @@ class ExerciseEditorScreenTest {
                 replaceExerciseIn(),
                 deleteExercisesIn(),
             )
-        val picker = ExercisePickerViewModel(SavedStateHandle(), orderedCategories, exercises)
+        val picker = ExercisePickerViewModel(SavedStateHandle(), orderedCategories, exercises, settings)
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(
@@ -166,11 +167,12 @@ class ExerciseEditorScreenTest {
         choose("Chest", "Legs")
         choose("Weight and reps", "Weight")
         composeRule.onNodeWithText("lb").performClick()
-        composeRule.onNodeWithText("Save and new").performClick()
-        composeRule.onNodeWithText("Saved Goblet Squat.").assertIsDisplayed()
+        composeRule.onNodeWithText("Save and new").performScrollTo().performClick()
+        // The form is longer than the screen since EXR-03: the message is below the buttons.
+        composeRule.onNodeWithText("Saved Goblet Squat.").performScrollTo().assertIsDisplayed()
         field("Name").assertTextEquals("Name", "")
-        composeRule.onNodeWithText("Legs").assertIsDisplayed()
-        composeRule.onNodeWithText("Weight").assertIsDisplayed()
+        composeRule.onNodeWithText("Legs").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Weight").performScrollTo().assertIsDisplayed()
         assertEquals(
             Exercise(2, "Goblet Squat", 2, ExerciseType.WEIGHT, "Heels raised", ExerciseWeightUnit.POUNDS),
             stored("Goblet Squat"),
@@ -179,7 +181,7 @@ class ExerciseEditorScreenTest {
         // A type the starter exercises lack, saved with Save: back to the picker.
         field("Name").performTextReplacement("Walking Lunge")
         choose("Weight", "Reps and distance")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText("Save").performScrollTo().performClick()
         composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
         assertEquals(ExerciseType.REPS_AND_DISTANCE, stored("Walking Lunge")?.type)
 
@@ -191,7 +193,7 @@ class ExerciseEditorScreenTest {
 
         // Changing the type lists what goes, with the counts, and asks.
         choose("Weight and reps", "Reps")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText("Save").performScrollTo().performClick()
         composeRule.onNode(isDialog()).assertIsDisplayed()
         composeRule.onNodeWithText("Change the type to Reps?").assertIsDisplayed()
         composeRule

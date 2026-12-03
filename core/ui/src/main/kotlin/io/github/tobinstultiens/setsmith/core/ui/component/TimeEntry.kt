@@ -34,7 +34,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import io.github.tobinstultiens.setsmith.core.domain.calc.Durations
 import io.github.tobinstultiens.setsmith.core.ui.R
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
@@ -44,18 +43,20 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  *
  * Only digits are accepted. Minutes and seconds typed above 59 are carried over at once (75 seconds become
  * 1:15), so the fields always show a normal time (see [TimeEntryLogic]). An empty field counts as zero.
- * Each field is announced as "Hours", "Minutes" and "Seconds".
+ * Each field is announced as "Hours", "Minutes" and "Seconds". Without [showHours] only minutes (up to 99) and
+ * seconds are shown, for short durations such as a rest time.
  */
 @Composable
 fun TimeEntry(
     seconds: Long,
     onSecondsChange: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    showHours: Boolean = true,
 ) {
-    val initial = Durations.split(seconds)
-    val hours = rememberTextFieldState(initial.hours.toString())
-    val minutes = rememberTextFieldState(initial.minutes.toString())
-    val secs = rememberTextFieldState(initial.seconds.toString())
+    val initial = TimeEntryLogic.fieldTexts(seconds, showHours)
+    val hours = rememberTextFieldState(initial.first)
+    val minutes = rememberTextFieldState(initial.second)
+    val secs = rememberTextFieldState(initial.third)
     val currentOnChange by rememberUpdatedState(onSecondsChange)
     // What this entry last reported, and the reports whose echo from the parent has not arrived yet. Typing is
     // faster than recomposition, so an echo of an older report must not overwrite what is typed since.
@@ -66,10 +67,10 @@ fun TimeEntry(
         TimeEntryLogic.totalSeconds(hours.text.toString(), minutes.text.toString(), secs.text.toString())
 
     fun showAsParts(total: Long) {
-        val parts = Durations.split(total)
-        hours.setTextAndPlaceCursorAtEnd(parts.hours.toString())
-        minutes.setTextAndPlaceCursorAtEnd(parts.minutes.toString())
-        secs.setTextAndPlaceCursorAtEnd(parts.seconds.toString())
+        val (h, m, s) = TimeEntryLogic.fieldTexts(total, showHours)
+        hours.setTextAndPlaceCursorAtEnd(h)
+        minutes.setTextAndPlaceCursorAtEnd(m)
+        secs.setTextAndPlaceCursorAtEnd(s)
     }
 
     // Follow changes made from outside, but keep half-typed (empty) fields while the total still matches.
@@ -91,7 +92,7 @@ fun TimeEntry(
         snapshotFlow { Triple(hours.text.toString(), minutes.text.toString(), secs.text.toString()) }
             .collect { (h, m, s) ->
                 val total = TimeEntryLogic.totalSeconds(h, m, s)
-                if (TimeEntryLogic.needsCarry(m, s)) showAsParts(total)
+                if (TimeEntryLogic.needsCarry(m, s, showHours)) showAsParts(total)
                 if (total != lastReported[0]) {
                     lastReported[0] = total
                     reported += total
@@ -105,8 +106,10 @@ fun TimeEntry(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
     ) {
-        TimeField(hours, TimeEntryLogic.HOURS_DIGITS, stringResource(R.string.time_entry_hours))
-        UnitLabel(stringResource(R.string.time_entry_hours_short))
+        if (showHours) {
+            TimeField(hours, TimeEntryLogic.HOURS_DIGITS, stringResource(R.string.time_entry_hours))
+            UnitLabel(stringResource(R.string.time_entry_hours_short))
+        }
         TimeField(minutes, TimeEntryLogic.MINUTES_DIGITS, stringResource(R.string.time_entry_minutes))
         UnitLabel(stringResource(R.string.time_entry_minutes_short))
         TimeField(secs, TimeEntryLogic.SECONDS_DIGITS, stringResource(R.string.time_entry_seconds))

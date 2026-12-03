@@ -15,12 +15,10 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.navigation.OneRepMaxCalculatorKey
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -75,14 +73,13 @@ class OneRepMaxCalculatorViewModel
             savedState[KEY_REPS] = source?.reps?.coerceAtMost(OneRepMaxCalculator.MAX_REPS) ?: 0
         }
 
-        @OptIn(ExperimentalCoroutinesApi::class)
         val uiState: StateFlow<OneRepMaxCalculatorUiState> =
             combine(
                 combine(weight, reps, selectedReps, addReps, ::Inputs),
                 combine(
                     exercise,
                     settings.calculatorRounding,
-                    exercise.flatMapLatest { settings.weightIncrement(it.unitSystem) },
+                    exercise.weightIncrement(settings),
                     addedMessage.flow,
                     ::Surroundings,
                 ),

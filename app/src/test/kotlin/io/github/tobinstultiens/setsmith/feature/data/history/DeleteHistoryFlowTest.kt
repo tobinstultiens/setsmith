@@ -187,6 +187,7 @@ class DeleteHistoryFlowTest {
                     createSavedStateHandle(),
                     ObserveCategoriesInOrderUseCase(categories, settings),
                     exercises,
+                    settings,
                 )
             },
     )

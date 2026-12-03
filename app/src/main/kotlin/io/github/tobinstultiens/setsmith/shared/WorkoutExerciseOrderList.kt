@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -186,33 +187,47 @@ private fun SupersetBlock(
         )
         val shownMembers = members.shownIds(memberIds).mapNotNull(byId::get)
         shownMembers.forEachIndexed { memberIndex, item ->
-            val memberUp = stringResource(R.string.workout_exercise_move_up, item.name)
-            val memberDown = stringResource(R.string.workout_exercise_move_down, item.name)
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .draggableMember(members, item.exerciseId)
-                        .rowBackground(item.isCurrent)
-                        .supersetBar(superset.color)
-                        .testTag(supersetBarTag(item.exerciseId)),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OrderRow(
-                    item = item,
-                    onClick = actions.onClick,
-                    modifier =
-                        Modifier.weight(1f).moveActions(memberUp, memberDown, memberIndex, shownMembers.size) { by ->
-                            actions.onMove(item.exerciseId, by)
-                        },
-                )
-                MemberDragHandle(
-                    members,
-                    item.exerciseId,
-                    Modifier.testTag(workoutExerciseDragHandleTag(item.exerciseId)),
-                )
-            }
+            // Keyed: a row keeps its handle's gesture when the rows change places under the finger.
+            key(item.exerciseId) { MemberRow(item, memberIndex, shownMembers.size, superset, members, actions) }
         }
+    }
+}
+
+/** One member of a superset block: the bar, the row and its handle for dragging within the block. */
+@Composable
+private fun MemberRow(
+    item: WorkoutExerciseOrderItem,
+    memberIndex: Int,
+    memberCount: Int,
+    superset: SupersetLabel,
+    members: MemberDragState,
+    actions: WorkoutExerciseOrderActions,
+) {
+    val memberUp = stringResource(R.string.workout_exercise_move_up, item.name)
+    val memberDown = stringResource(R.string.workout_exercise_move_down, item.name)
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .draggableMember(members, item.exerciseId)
+                .rowBackground(item.isCurrent)
+                .supersetBar(superset.color)
+                .testTag(supersetBarTag(item.exerciseId)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OrderRow(
+            item = item,
+            onClick = actions.onClick,
+            modifier =
+                Modifier.weight(1f).moveActions(memberUp, memberDown, memberIndex, memberCount) { by ->
+                    actions.onMove(item.exerciseId, by)
+                },
+        )
+        MemberDragHandle(
+            members,
+            item.exerciseId,
+            Modifier.testTag(workoutExerciseDragHandleTag(item.exerciseId)),
+        )
     }
 }
 

@@ -346,6 +346,8 @@ class BundledDriverForeignKeyTest {
             val before = database.dumpAll()
 
             val shown = repository.getExerciseContents(bench)!!
+            // Two sets, and in both routines (three routine rows): the delete confirmation names both.
+            assertEquals(ExerciseContents(setCount = 2, routineCount = 2), shown)
             assertEquals(ExerciseDeletion.Deleted(shown), repository.deleteExercise(bench, shown))
             val after = database.dumpAll()
 

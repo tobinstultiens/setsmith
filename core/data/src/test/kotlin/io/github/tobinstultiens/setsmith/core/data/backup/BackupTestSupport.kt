@@ -134,15 +134,31 @@ internal class TestApp(
         sets.reorderSets(day, stretch, sets.getByDateAndExercise(day, stretch).map { it.id }.reversed())
     }
 
+    /**
+     * Exercise management (schema version 4): a starter exercise renamed, with notes and pounds; and its permanent
+     * extras (schema version 7, EXR-03): a link, its own increment, a rest time, a default graph and a star.
+     */
+    private suspend fun changeStarterExercise() {
+        val existing = database.exerciseDao().getById(1)!!
+        database.exerciseDao().update(
+            existing.copy(
+                name = "Renamed starter exercise",
+                notes = "Slow negatives\nno belt",
+                weightUnit = "lb",
+                link = "https://example.com/watch?v=bench&t=42",
+                weightIncrementKg = 1.134,
+                restSeconds = 150,
+                defaultGraph = "estimated_1rm",
+                isFavourite = true,
+            ),
+        )
+    }
+
     /** Adds workouts and comments, changes the starter data and stores a value for every setting. */
     suspend fun populate() {
         val mobility = database.categoryDao().insertAtEnd(category("Mobility"))
         val stretch = database.exerciseDao().insert(exercise(mobility, "Couch Stretch"))
-        val existing = database.exerciseDao().getById(1)!!
-        // Exercise management (schema version 4): a starter exercise renamed, with notes and pounds.
-        database.exerciseDao().update(
-            existing.copy(name = "Renamed starter exercise", notes = "Slow negatives\nno belt", weightUnit = "lb"),
-        )
+        changeStarterExercise()
         database.categoryDao().deleteById(2)
         // Category management (schema version 3): a hand-made order of the categories.
         database.categoryDao().reorder(
@@ -179,6 +195,7 @@ internal class TestApp(
         settings.setTrackPersonalRecords(false)
         settings.setRecordRepCap(8)
         settings.setCalculatorRounding(RoundingStep.FIVE)
+        settings.setShowExerciseUsage(true)
         settings.setWorkoutShareOptions(WorkoutShareOptions(includeVolume = true, includeSetCounts = false))
         settings.setWeightIncrement(UnitSystem.METRIC, 1.25)
         settings.setWeightIncrement(UnitSystem.IMPERIAL, 3.0)

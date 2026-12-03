@@ -7,10 +7,14 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseFavourites
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseFilter
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseSearch
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
+import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseUsage
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -18,14 +22,20 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
  * Drives the exercise picker. Which category is open and the search text are kept in [SavedStateHandle], so
  * they survive the app being killed; the lists come from the repositories and update when they change. Categories
  * are listed in the order the user chose (alphabetical or by hand). Only the exercises [filter] accepts are
- * listed (in search results and in a category); by default that is every exercise.
+ * listed (in search results, in a category and among the favourites); by default that is every exercise.
+ *
+ * Favourites (EXR-03): the starred exercises are listed by name above the categories, and first in search results;
+ * the star of a row is toggled here without leaving the list. The usage line (workouts and last use) is a setting; the
+ * usage is only read while it is on.
  */
 @HiltViewModel(assistedFactory = ExercisePickerViewModel.Factory::class)
 class ExercisePickerViewModel
@@ -34,6 +44,7 @@ class ExercisePickerViewModel
         private val savedState: SavedStateHandle,
         orderedCategories: ObserveCategoriesInOrderUseCase,
         private val exercises: ExerciseRepository,
+        private val settings: SettingsRepository,
         @Assisted private val filter: ExerciseFilter = ExerciseFilter(),
     ) : ViewModel() {
         @AssistedFactory
@@ -45,11 +56,19 @@ class ExercisePickerViewModel
         private val openCategoryId = savedState.getStateFlow<Long?>(KEY_CATEGORY, null)
         private val query = savedState.getStateFlow(KEY_QUERY, "")
 
+        // The usage of every exercise while the usage line is on (null while it is off): one query for all of them.
+        @OptIn(ExperimentalCoroutinesApi::class)
+        private val usage: Flow<Map<Long, ExerciseUsage>?> =
+            settings.showExerciseUsage.flatMapLatest { show ->
+                if (show) exercises.observeExerciseUsage() else flowOf(null)
+            }
+
         @OptIn(ExperimentalCoroutinesApi::class)
         val uiState: StateFlow<ExercisePickerUiState> =
             combine(openCategoryId, query, ::Pair)
-                .flatMapLatest { (categoryId, text) -> stateFor(categoryId, text) }
-                .stateIn(
+                .flatMapLatest { (categoryId, text) ->
+                    combine(stateFor(categoryId, text), usage) { state, usage -> state.withUsage(usage) }
+                }.stateIn(
                     viewModelScope,
                     SharingStarted.WhileSubscribed(5_000),
                     ExercisePickerUiState(query = query.value, isLimitedToType = filter.type != null),
@@ -69,10 +88,9 @@ class ExercisePickerViewModel
                             isLoading = false,
                             isLimitedToType = filter.type != null,
                             exercises =
-                                ExerciseSearch.filter(filter.apply(all), text).map {
-                                    val category = categoriesById[it.categoryId]
-                                    PickerExerciseUi(it.id, it.name, category?.name, category?.color)
-                                },
+                                ExerciseFavourites
+                                    .favouritesFirst(ExerciseSearch.filter(filter.apply(all), text))
+                                    .map { it.toUi(categoriesById) },
                         )
                     }
                 }
@@ -92,30 +110,67 @@ class ExercisePickerViewModel
                                 isLoading = false,
                                 category = open.toUi(),
                                 isLimitedToType = filter.type != null,
-                                exercises =
-                                    filter.apply(inCategory).map { PickerExerciseUi(it.id, it.name, null, null) },
+                                exercises = filter.apply(inCategory).map { it.toUi(emptyMap()) },
                             )
                         }
                     }
                 }
 
                 else -> {
-                    categories.map { categoryList(it, text) }
+                    combine(categories, exercises.observeExercises()) { allCategories, all ->
+                        categoryList(allCategories, text, all)
+                    }
                 }
             }
 
         private fun categoryList(
             all: List<Category>,
             text: String,
-        ) = ExercisePickerUiState(
-            mode = PickerMode.CATEGORIES,
-            query = text,
-            isLoading = false,
-            isLimitedToType = filter.type != null,
-            categories = all.map { it.toUi() },
-        )
+            allExercises: List<Exercise> = emptyList(),
+        ): ExercisePickerUiState {
+            val categoriesById = all.associateBy { it.id }
+            return ExercisePickerUiState(
+                mode = PickerMode.CATEGORIES,
+                query = text,
+                isLoading = false,
+                isLimitedToType = filter.type != null,
+                categories = all.map { it.toUi() },
+                // Only the favourites the filter accepts (choosing an exercise of one type lists only those).
+                favourites = ExerciseFavourites.favourites(filter.apply(allExercises)).map { it.toUi(categoriesById) },
+            )
+        }
 
         private fun Category.toUi() = PickerCategoryUi(id = id, name = name, color = color)
+
+        /** A row of [this] exercise; its category is named when [categoriesById] has it (lists of mixed categories). */
+        private fun Exercise.toUi(categoriesById: Map<Long, Category>): PickerExerciseUi {
+            val category = categoriesById[categoryId]
+            return PickerExerciseUi(id, name, category?.name, category?.color, isFavourite = isFavourite)
+        }
+
+        private fun ExercisePickerUiState.withUsage(usage: Map<Long, ExerciseUsage>?): ExercisePickerUiState =
+            if (usage == null) {
+                this
+            } else {
+                copy(
+                    showUsage = true,
+                    exercises = exercises.map { it.copy(usage = usage[it.id]) },
+                    favourites = favourites.map { it.copy(usage = usage[it.id]) },
+                )
+            }
+
+        /** Stars or unstars an exercise; the lists follow from the stored star. */
+        fun onFavouriteChange(
+            exerciseId: Long,
+            isFavourite: Boolean,
+        ) {
+            viewModelScope.launch { exercises.setFavourite(exerciseId, isFavourite) }
+        }
+
+        /** Switches the usage line of every exercise row on or off; stored as a setting. */
+        fun onShowUsageChange(show: Boolean) {
+            viewModelScope.launch { settings.setShowExerciseUsage(show) }
+        }
 
         /** Opens the exercises of a category and clears the search text. */
         fun onCategoryClick(categoryId: Long) {

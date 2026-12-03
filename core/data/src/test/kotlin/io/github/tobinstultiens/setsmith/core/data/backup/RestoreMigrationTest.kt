@@ -43,6 +43,9 @@ import java.time.Instant
  */
 @RunWith(AndroidJUnit4::class)
 class RestoreMigrationTest {
+    /** The schema version that added an exercise's link, increment, rest time, default graph and star (EXR-03). */
+    private val extrasVersion = 7
+
     @get:Rule
     val folder = TemporaryFolder()
 
@@ -74,7 +77,18 @@ class RestoreMigrationTest {
                         .first()
                         .map { it.name },
                 )
-                assertEquals("Legacy Bench", database.exerciseDao().getById(7)!!.name)
+                val bench = database.exerciseDao().getById(7)!!
+                assertEquals("Legacy Bench", bench.name)
+                // A backup from before version 7 has no extras; one at 7 keeps them (EXR-03).
+                assertEquals(
+                    "version $version",
+                    if (version >= extrasVersion) {
+                        listOf("https://example.com/legacy", 2.5, 90L, "max_weight", true)
+                    } else {
+                        listOf("", null, null, null, false)
+                    },
+                    with(bench) { listOf(link, weightIncrementKg, restSeconds, defaultGraph, isFavourite) },
+                )
                 val sets = database.workoutSetDao().observeByDate(day).first()
                 assertEquals(listOf(80.0, 85.0), sets.map { it.weightKg })
                 // No backup of any version has marks of this app's rule; the restore rebuilt them before installing:
@@ -225,6 +239,12 @@ class RestoreMigrationTest {
                 "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps) VALUES " +
                     "(7, '$day', 1, 80, 8), (7, '$day', 2, 85, 6)",
             )
+            if (version >= extrasVersion) {
+                connection.execSQL(
+                    "UPDATE exercise SET link = 'https://example.com/legacy', weight_increment_kg = 2.5, " +
+                        "rest_seconds = 90, default_graph = 'max_weight', is_favourite = 1 WHERE id = 7",
+                )
+            }
             if (wrongMarks) {
                 connection.execSQL(
                     "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps, is_personal_record) " +

@@ -291,6 +291,21 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
+    fun `the picker's usage line is off by default and each choice is stored`() =
+        runBlocking {
+            val scope = newScope()
+            val repository = DataStoreSettingsRepository(scope.dataStore())
+            assertEquals(false, repository.showExerciseUsage.first())
+
+            repository.setShowExerciseUsage(true)
+            assertEquals(true, repository.showExerciseUsage.first())
+
+            repository.setShowExerciseUsage(false)
+            assertEquals(false, repository.showExerciseUsage.first())
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
     fun `share options are both off by default, stored together, and a missing one falls back on its own`() =
         runBlocking {
             val scope = newScope()

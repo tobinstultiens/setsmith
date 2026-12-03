@@ -62,7 +62,12 @@ class ExercisePickerViewModelTest {
 
     private fun TestScope.viewModel(savedState: SavedStateHandle = SavedStateHandle()): ExercisePickerViewModel {
         val viewModel =
-            ExercisePickerViewModel(savedState, ObserveCategoriesInOrderUseCase(categories, settings), exercises)
+            ExercisePickerViewModel(
+                savedState,
+                ObserveCategoriesInOrderUseCase(categories, settings),
+                exercises,
+                settings,
+            )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
     }
@@ -276,6 +281,7 @@ class ExercisePickerViewModelTest {
                     SavedStateHandle(),
                     ObserveCategoriesInOrderUseCase(categories, settings),
                     exercises,
+                    settings,
                     ExerciseFilter(type = ExerciseType.WEIGHT_AND_REPS, excludedId = 4),
                 )
             viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))

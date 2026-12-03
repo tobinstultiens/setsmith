@@ -12,7 +12,8 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseUpdateRe
  * The [ExerciseRepository] the app gets: [exercises], plus a reschedule of the automatic backup (DAT-02) after
  * every write, as [BackupSchedulingWorkoutRepository] does for sets. Exercise management rewrites logged sets
  * without going through the workout repository (a type change, "keep the numbers", deleting an exercise with its
- * sets, all in one transaction of the exercise DAO), so those changes are scheduled here. Reads (`get...`,
+ * sets, all in one transaction of the exercise DAO), so those changes are scheduled here. Starring an exercise and
+ * changing its notes and link from the training screen (EXR-03) are writes like the others. Reads (`get...`,
  * `observe...`) pass through unchanged; a test fails if a new write is not overridden here. A write that throws
  * (a taken name) stored nothing and schedules nothing.
  */
@@ -30,4 +31,15 @@ internal class BackupSchedulingExerciseRepository(
         id: Long,
         confirmed: ExerciseContents,
     ): ExerciseDeletion = exercises.deleteExercise(id, confirmed).also { scheduler.scheduleAfterChangeQuietly() }
+
+    override suspend fun setFavourite(
+        id: Long,
+        isFavourite: Boolean,
+    ) = exercises.setFavourite(id, isFavourite).also { scheduler.scheduleAfterChangeQuietly() }
+
+    override suspend fun updateNotes(
+        id: Long,
+        notes: String,
+        link: String,
+    ): Boolean = exercises.updateNotes(id, notes, link).also { scheduler.scheduleAfterChangeQuietly() }
 }

@@ -1,10 +1,16 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.navigation.OneRepMaxCalculatorKey
 import io.github.tobinstultiens.setsmith.navigation.RecordsKey
 import io.github.tobinstultiens.setsmith.navigation.SetCalculatorKey
@@ -33,6 +39,7 @@ fun TrainingRoute(
     },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     TrainingScreen(
         state = state,
         onBackClick = onBack,
@@ -82,5 +89,39 @@ fun TrainingRoute(
                 onExercisesReorder = viewModel::onExercisesReorder,
                 onExerciseMove = viewModel::onExerciseMove,
             ),
+        notes = notesActions(viewModel, onOpenLink = { link -> openLink(context, link) }),
     )
 }
+
+/** The notes action and panel of [viewModel]; [onOpenLink] is the Route's, as opening a link is not the ViewModel's. */
+private fun notesActions(
+    viewModel: TrainingViewModel,
+    onOpenLink: (String) -> Boolean,
+) = TrainingNotesActions(
+    onOpen = viewModel::onNotesOpen,
+    onClose = viewModel::onNotesClose,
+    onEdit = viewModel::onNotesEdit,
+    onNotesChange = viewModel::onNotesDraftChange,
+    onLinkChange = viewModel::onLinkDraftChange,
+    onSave = viewModel::onNotesSave,
+    onOpenLink = onOpenLink,
+)
+
+/**
+ * Asks the system to show [link] in the browser or the app that handles it (EXR-03). Returns false when nothing on
+ * the device can open it, so the screen can say so instead of crashing. Nothing is fetched by the app itself.
+ *
+ * Android matches the scheme and host of an app's link filter case-sensitively, so the link is normalised here as
+ * well as when it is stored: a link that reached the database another way (a restored backup) still opens.
+ */
+internal fun openLink(
+    context: Context,
+    link: String,
+): Boolean =
+    try {
+        val uri = ExerciseLink.normalize(link).toUri().normalizeScheme()
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    }

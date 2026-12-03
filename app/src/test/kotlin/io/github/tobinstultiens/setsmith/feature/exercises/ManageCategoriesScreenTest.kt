@@ -111,7 +111,7 @@ class ManageCategoriesScreenTest {
                 deleteExercisesIn(),
                 workoutTransfersIn(),
             )
-        val picker = ExercisePickerViewModel(SavedStateHandle(), orderedCategories, exercises)
+        val picker = ExercisePickerViewModel(SavedStateHandle(), orderedCategories, exercises, settings)
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(

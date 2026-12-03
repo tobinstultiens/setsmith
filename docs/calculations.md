@@ -28,6 +28,48 @@ Changing an exercise's weight unit changes the unit its weights are shown in onl
 
 Why "keep the numbers" is exact: the number shown before is `toDisplayWeight(kg, from)`, a value with at most 2 decimals. Storing it as if it had been typed in the new unit is the entering rule above, and the round trip of the entering and showing rules returns every 2-decimal number unchanged, so the number shown after is the number shown before. Weights with more than 2 stored decimals are shown rounded before and keep that rounded number after. `WeightUnitRulesTest` checks every value from 0.00 to 1000.00 in steps of 0.01 in both directions (kilograms to pounds and pounds to kilograms), and weights that were converted before.
 
+## An exercise's own weight increment
+
+An exercise may have its own weight increment (EXR-03, `Exercise.weightIncrementKg`), the step of the weight plus and minus buttons for it. It is optional: empty means the app's increment for the unit the exercise's weights are shown in (the setting above, 2.5 kg or 5 lb by default). `ExerciseIncrement.resolve(exerciseIncrementKg, unit, appIncrement)` is the one function that decides the step: the exercise's own increment shown in its resolved unit (`WeightUnitRules.resolve`), else the app's. Every stepper that steps a weight of a known exercise uses it: the weight field of the training screen (`TrainingViewModel`), and the weight of the 1RM calculator and the maximum of the set calculator (`weightIncrement` in `CalculatorSupport.kt`). Body measurements and the reps, distance and percentage steppers are not weights of an exercise and keep their own steps.
+
+It is a weight like any other: entered and shown in the exercise's resolved unit and stored in kilograms by the entering rule above, so 2.5 lb is stored as 1.1340 kg and shows as 2.5 lb again; a 2.5 lb increment on an exercise in pounds steps 2.5 lb even in a metric app. Its limits are those of the app's increment: above zero (`ExerciseIncrement.error` refuses 0 at the field) and at most 2 decimals as typed (the field accepts no more). A stored increment so small that it shows as 0 in the other unit falls back to the app's increment, so the buttons always step.
+
+When the exercise's weight unit changes, an increment the user did not touch is treated exactly like its logged weights (`ExerciseIncrement.afterUnitChange`, the reasoning of the section above):
+
+- **Convert**: the stored kilograms stay and are shown converted. A 2.5 kg increment then steps 5.51 lb.
+- **Keep the numbers**: the number stays and is read in the new unit (`WeightUnitRules.keptNumberKilograms`). A 2.5 kg increment becomes 2.5 lb, just as 100 kg becomes 100 lb. Switching between app default and the unit it resolves to changes nothing.
+- When the exercise has no logged weights the question is not asked and the increment is converted (its kilograms stay).
+
+The editor shows the increment in the unit the form's weight unit resolves to while it is being changed, so the user sees what will be stored; an increment the user types after changing the unit is read in the new unit, whatever the answer to the question (`ExerciseIncrement.toStored`).
+
+## An exercise's notes, link and defaults
+
+EXR-03 adds to every exercise, all optional and all empty for the starter exercises:
+
+- **Notes** and **one link**. `ExerciseLink.error(raw)` is the link rule: after trimming, an empty text means no link; otherwise it must be an absolute `http` or `https` address (scheme typed in any case) with a host, and must not contain whitespace. Anything else is refused at the field with `NOT_WEB` (another scheme or none: `www.example.com`, `ftp:`, `javascript:`, `file:`, `intent:`) or `MALFORMED` (`https://`, `https:example.com`, a space inside). The host is read from the address as typed, so internationalised and underscore hosts a browser opens are accepted. What is stored is `ExerciseLink.normalize(raw)`: the text trimmed and, for an accepted link, the scheme and the host in lower case (`HTTPS://Example.COM:8443/Path?Q=1` is stored as `https://example.com:8443/Path?Q=1`), because Android matches the scheme and host of an app's link filter case-sensitively. User info, port, path, query and fragment are kept exactly as typed, since servers may treat them case-sensitively; an internationalised host is lower-cased letter by letter (`BÜCHER.de` becomes `bücher.de`) and not converted to punycode. A refused text is only trimmed. The training screen applies the same normalisation, plus Android's `Uri.normalizeScheme`, when it opens a link, so a link that reached the database another way (a restored backup) opens too. Nothing fetches it: the training screen hands it to the system's ordinary "view this address" (with the browsable category), which opens the browser or the matching app; when nothing can, the panel says so. The repository refuses an invalid link as well (`ExerciseRepository.updateNotes`), so no screen can store one.
+- A **default rest time** in whole seconds, entered as minutes and seconds (the time entry without its hours field). 0:00 means the app's default; the longest is 30:00 (`RestTime.MAX_SECONDS`, 1800 s), refused above that. It is stored for the rest timer (TLS-01); nothing reads it yet.
+- A **default graph** for the exercise statistics graphs (PRG-03): one of the metrics below, or none. `GraphMetric` gives each a stable stored code; an unknown code (from a newer version) reads as no default. A metric applies to a type when the type records every value the metric needs, so every type has at least one. The editor offers only the metrics of the form's type, and a type change clears a default that no longer applies, in the same write as the type.
+
+| Metric | Stored code | Needs | Types |
+|---|---|---|---|
+| Estimated 1RM | `estimated_1rm` | weight, reps | weight and reps |
+| Max weight | `max_weight` | weight | every type with weight |
+| Workout volume | `workout_volume` | weight, reps | weight and reps |
+| Workout reps | `workout_reps` | reps | every type with reps |
+| Max reps | `max_reps` | reps | every type with reps |
+| Weight for a rep count | `weight_for_reps` | weight, reps | weight and reps |
+| Rep maxes | `rep_maxes` | weight, reps | weight and reps |
+| Max distance | `max_distance` | distance | every type with distance |
+| Max time | `max_time` | time | every type with time |
+| Max speed | `max_speed` | distance, time | distance and time |
+| Max pace | `max_pace` | distance, time | distance and time |
+| Total distance | `total_distance` | distance | every type with distance |
+| Total time | `total_time` | time | every type with time |
+
+- A **favourite** star. The picker lists the starred exercises the filter accepts by name (case ignored, then id) in a "Favourites" section above the categories (`ExerciseFavourites.favourites`), and search results list favourites first, otherwise in their usual order (`ExerciseFavourites.favouritesFirst`). The lists of a category keep their order and show the star.
+
+The picker's optional **usage line** (a setting, off by default) shows per exercise the number of workouts it was logged in, a workout being a day with at least one set of it, and the date of the last one, or "Never logged". It is one aggregate query over all sets (`COUNT(DISTINCT date)` and `MAX(date)` per exercise), read only while the line is on; the date is formatted on screen in the device's medium date format.
+
 ## Changing an exercise's type
 
 `TypeChangeRules`: the fields removed from the history are those the old type records and the new one does not (`removedFields`). On every set of the exercise they are set to zero (a removed distance also loses its unit), as `SetValues.forType` stores a set of the new type; fields the new type adds start empty (zero). A set that loses a value above zero is *affected*; an affected set that is left with no value above zero under the new type is **deleted**, since `SetValidation` would not let it be saved, and its comment goes with it. Sets that lose nothing are not touched. The confirmation lists the removed fields, the number of affected sets, how many are deleted and how many of those have a comment (`TypeChangeImpact`); a change that affects no set asks nothing. The write counts again in its transaction and changes nothing unless the numbers still match what the user confirmed. Tested for all 90 ordered pairs of types in `TypeChangeRulesTest`.
@@ -56,7 +98,7 @@ An exercise type records one or two of weight, reps, distance and time. A field 
 
 ## Stepping a value with plus and minus
 
-`Stepping.step(current, delta)` adds `delta` (negative to subtract) in decimal arithmetic, rounds to 2 decimals and never returns less than zero, so repeated steps of 0.1 or 2.5 do not pick up floating point error. The weight steps by the weight increment (default 2.5 kg in metric, 5 lb in imperial, `WeightIncrement`, stored per unit system in the settings); reps step by 1 (`Stepping.REPS_INCREMENT`). Distance steps by 10 for metres and feet and by 0.5 for kilometres and miles (`Stepping.distanceIncrement`).
+`Stepping.step(current, delta)` adds `delta` (negative to subtract) in decimal arithmetic, rounds to 2 decimals and never returns less than zero, so repeated steps of 0.1 or 2.5 do not pick up floating point error. The weight steps by the weight increment (default 2.5 kg in metric, 5 lb in imperial, `WeightIncrement`, stored per unit system in the settings), or by the exercise's own increment when it has one (see above); reps step by 1 (`Stepping.REPS_INCREMENT`). Distance steps by 10 for metres and feet and by 0.5 for kilometres and miles (`Stepping.distanceIncrement`).
 
 ## Which sets may be saved
 

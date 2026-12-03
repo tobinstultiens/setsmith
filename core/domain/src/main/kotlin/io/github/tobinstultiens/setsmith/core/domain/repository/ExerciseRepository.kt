@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
@@ -7,6 +8,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseContents
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseUsage
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import kotlinx.coroutines.flow.Flow
@@ -40,25 +42,54 @@ interface ExerciseRepository {
     suspend fun getLoggedSets(exerciseId: Long): List<WorkoutSet>
 
     /**
-     * Applies [update] in one transaction: the exercise's name, notes, category, type and weight unit, and what
-     * the type and unit change do to its logged sets. See [ExerciseUpdate] for when nothing is written.
+     * Applies [update] in one transaction: every stored field of the exercise (name, notes, link, category, type,
+     * weight unit, increment, rest time, default graph, favourite), and what the type and unit change do to its
+     * logged sets. See [ExerciseUpdate] for when nothing is written.
      *
      * @throws ExerciseNameTakenException if another exercise has the same name, ignoring case; nothing is changed.
      */
     suspend fun updateExercise(update: ExerciseUpdate): ExerciseUpdateResult
 
-    /** How many logged sets deleting the exercise [id] would remove; null if there is no such exercise. */
+    /**
+     * How many logged sets deleting the exercise [id] would remove, and from how many routines it would be taken
+     * out; null if there is no such exercise.
+     */
     suspend fun getExerciseContents(id: Long): ExerciseContents?
 
     /**
-     * Deletes the exercise [id] with its logged sets, but only if it still holds exactly [confirmed] (what the
-     * user was shown). Counting and deleting happen in one transaction, so what is removed is what was counted.
-     * Workout comments are kept: they belong to the day, not to the exercise.
+     * Deletes the exercise [id] with its logged sets and its places in routine days, but only if it still holds
+     * exactly [confirmed] (what the user was shown). Counting and deleting happen in one transaction, so what is
+     * removed is what was counted. Workout comments are kept: they belong to the day, not to the exercise.
      */
     suspend fun deleteExercise(
         id: Long,
         confirmed: ExerciseContents,
     ): ExerciseDeletion
+
+    /** Stars ([isFavourite] true) or unstars the exercise [id]; nothing else changes. Does nothing if it is gone. */
+    suspend fun setFavourite(
+        id: Long,
+        isFavourite: Boolean,
+    )
+
+    /**
+     * Stores [notes] and [link] as the exercise [id]'s notes and link (the notes panel of the training screen), both
+     * trimmed; nothing else of the exercise changes. The link must be accepted by [ExerciseLink]. False if there is
+     * no such exercise.
+     *
+     * @throws IllegalArgumentException if [link] is not accepted; nothing is stored.
+     */
+    suspend fun updateNotes(
+        id: Long,
+        notes: String,
+        link: String,
+    ): Boolean
+
+    /**
+     * The usage of every exercise that has at least one set, by exercise id: the number of days with a set of it
+     * and the latest such day. Counted in one query for all exercises; emits again whenever sets change.
+     */
+    fun observeExerciseUsage(): Flow<Map<Long, ExerciseUsage>>
 }
 
 /**

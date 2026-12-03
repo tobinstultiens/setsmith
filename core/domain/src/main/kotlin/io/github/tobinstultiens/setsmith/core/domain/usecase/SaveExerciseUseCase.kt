@@ -1,7 +1,12 @@
 package io.github.tobinstultiens.setsmith.core.domain.usecase
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseIncrement
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseNameError
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.GraphMetric
+import io.github.tobinstultiens.setsmith.core.domain.calc.LinkError
+import io.github.tobinstultiens.setsmith.core.domain.calc.RestTime
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitChangeMode
@@ -21,14 +26,35 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
-/** What the user entered in the exercise editor. The name and notes are stored trimmed. */
+/**
+ * What the user entered in the exercise editor. The name, notes and link are stored trimmed.
+ *
+ * @property weightIncrement the typed weight increment, in the unit the exercise's weights are shown in after saving;
+ *   null for an empty field (the app's increment). Only read when [weightIncrementEdited]: an increment the user did
+ *   not touch keeps its stored kilograms (see `ExerciseIncrement.toStored`).
+ * @property restSeconds the default rest time; 0 means the app's default.
+ * @property defaultGraph the default graph; one that does not apply to [type] is not stored.
+ */
 data class ExerciseDraft(
     val name: String,
     val notes: String,
     val categoryId: Long,
     val type: ExerciseType,
     val weightUnit: ExerciseWeightUnit,
-)
+    val link: String = "",
+    val weightIncrement: Double? = null,
+    val weightIncrementEdited: Boolean = false,
+    val restSeconds: Long = 0,
+    val defaultGraph: GraphMetric? = null,
+    val isFavourite: Boolean = false,
+) {
+    /** Whether the link, increment and rest time may be stored ([ExerciseLink], [ExerciseIncrement], [RestTime]). */
+    val hasValidExtras: Boolean
+        get() =
+            ExerciseLink.error(link) == null &&
+                (!weightIncrementEdited || ExerciseIncrement.error(weightIncrement) == null) &&
+                RestTime.error(restSeconds) == null
+}
 
 /** The user's answer to the weight-unit question ([SaveExerciseResult.ChooseWeightUnitMode]) for [from] to [to]. */
 data class WeightUnitDecision(
@@ -51,6 +77,14 @@ sealed interface SaveExerciseResult {
 
     /** Nothing stored: the chosen category does not exist (any more). */
     data object CategoryNotFound : SaveExerciseResult
+
+    /**
+     * Nothing stored: the link ([linkError], null if it is accepted), the weight increment or the rest time is not
+     * accepted. The editor shows the errors at the fields and keeps Save off, so this only guards the write.
+     */
+    data class InvalidExtras(
+        val linkError: LinkError?,
+    ) : SaveExerciseResult
 
     /** Nothing stored: the exercise being changed no longer exists. */
     data object NotFound : SaveExerciseResult
@@ -88,6 +122,10 @@ sealed interface SaveExerciseResult {
  * - A weight unit change that shows logged weights in another unit ([WeightUnitRules.resolve] differs, and the
  *   exercise keeps sets with a weight) is only made with a [WeightUnitDecision] for exactly that change; otherwise
  *   the result asks for one. A change between "app default" and the unit it resolves to asks nothing.
+ * - The link must be accepted by [ExerciseLink], the increment by [ExerciseIncrement] and the rest time by [RestTime]
+ *   ([ExerciseDraft.hasValidExtras]). An increment the user did not touch follows the weight unit change like the
+ *   logged weights do ([ExerciseIncrement.toStored]); a default graph that does not apply to the new type is cleared
+ *   ([GraphMetric.keptFor]), in the same write.
  * - Everything is written in one transaction ([ExerciseRepository.updateExercise]), which checks that the history
  *   is still what was confirmed. If it is not, the change is worked out again from the stored data.
  */
@@ -107,6 +145,7 @@ class SaveExerciseUseCase
             val nameError = ExerciseRules.nameError(draft.name, exerciseId, exercises.observeExercises().first())
             return when {
                 nameError != null -> SaveExerciseResult.InvalidName(nameError)
+                !draft.hasValidExtras -> SaveExerciseResult.InvalidExtras(ExerciseLink.error(draft.link))
                 categories.getCategory(draft.categoryId) == null -> SaveExerciseResult.CategoryNotFound
                 exerciseId == NEW_EXERCISE -> create(draft)
                 else -> change(exerciseId, draft, confirmedTypeChange, unitDecision)
@@ -115,7 +154,9 @@ class SaveExerciseUseCase
 
         private suspend fun create(draft: ExerciseDraft): SaveExerciseResult =
             try {
-                SaveExerciseResult.Saved(exercises.addExercise(draft.toExercise(NEW_EXERCISE)))
+                val unit = WeightUnitRules.resolve(draft.weightUnit, settings.unitSystem.first())
+                val exercise = draft.toExercise(NEW_EXERCISE, stored = null, unit, unit, WeightUnitChangeMode.CONVERT)
+                SaveExerciseResult.Saved(exercises.addExercise(exercise))
             } catch (_: ExerciseNameTakenException) {
                 SaveExerciseResult.InvalidName(ExerciseNameError.TAKEN)
             }
@@ -195,7 +236,7 @@ class SaveExerciseUseCase
                 else -> {
                     Plan.Write(
                         ExerciseUpdate(
-                            exercise = draft.toExercise(exerciseId),
+                            exercise = draft.toExercise(exerciseId, stored, from, to, mode),
                             basedOn = stored,
                             typeChange = typeChange,
                             keepNumbers =
@@ -225,15 +266,37 @@ class SaveExerciseUseCase
             ) : Plan
         }
 
-        private fun ExerciseDraft.toExercise(id: Long) =
-            Exercise(
-                id = id,
-                name = ExerciseRules.normalizedName(name),
-                categoryId = categoryId,
-                type = type,
-                notes = notes.trim(),
-                weightUnit = weightUnit,
-            )
+        /**
+         * The exercise to store for this draft over [stored] (null for a new one), whose weights were shown in [from]
+         * and will be shown in [to]; [mode] is what the unit change does to the logged weights.
+         */
+        private fun ExerciseDraft.toExercise(
+            id: Long,
+            stored: Exercise?,
+            from: UnitSystem,
+            to: UnitSystem,
+            mode: WeightUnitChangeMode,
+        ) = Exercise(
+            id = id,
+            name = ExerciseRules.normalizedName(name),
+            categoryId = categoryId,
+            type = type,
+            notes = notes.trim(),
+            weightUnit = weightUnit,
+            link = ExerciseLink.normalize(link),
+            weightIncrementKg =
+                ExerciseIncrement.toStored(
+                    storedKg = stored?.weightIncrementKg,
+                    typed = weightIncrement,
+                    typedEdited = weightIncrementEdited || stored == null,
+                    from = from,
+                    to = to,
+                    mode = mode,
+                ),
+            restSeconds = RestTime.toStored(restSeconds),
+            defaultGraph = GraphMetric.keptFor(defaultGraph, type),
+            isFavourite = isFavourite,
+        )
 
         companion object {
             /** The id passed to create an exercise instead of changing one. */

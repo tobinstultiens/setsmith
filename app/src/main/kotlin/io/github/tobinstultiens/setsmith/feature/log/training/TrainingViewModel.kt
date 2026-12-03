@@ -10,6 +10,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseIncrement
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
@@ -104,6 +105,9 @@ class TrainingViewModel
         // One order write at a time, so each one reads the order the previous one stored.
         private val orderWrites = Mutex()
 
+        // The notes panel (EXR-03): open only through the notes action, its edit kept across rotation.
+        private val notesPanel = TrainingNotesPanel(exerciseId, savedState, exercises, viewModelScope)
+
         // The unit this exercise's weights are shown and entered in: its own setting resolved against the app's.
         private val unitSystem =
             combine(exercises.observeExercises(), settings.unitSystem) { all, appSystem ->
@@ -145,27 +149,36 @@ class TrainingViewModel
                     combine(selectedSetId, isConfirmingDelete, commentSetId, commentDraft, ::Selection),
                     ::Pair,
                 ),
-                combine(settings.trackPersonalRecords, recordNotice, isReorderingSets, ::Triple),
+                combine(
+                    combine(settings.trackPersonalRecords, recordNotice, isReorderingSets, ::Triple),
+                    notesPanel.state,
+                    ::Pair,
+                ),
             ) {
                 (allExercises, sets),
-                (units, increment),
+                (units, appIncrement),
                 completion,
                 (entry, selection),
-                (trackRecords, notice, reorder),
+                (display, panel),
                 ->
+                val (trackRecords, notice, reorder) = display
                 val exercise = allExercises.firstOrNull { it.id == exerciseId }
                 stateFor(
                     exercise,
                     date,
                     sets,
                     units,
-                    increment,
+                    // The exercise's own increment, else the app's for its unit (EXR-03).
+                    ExerciseIncrement.resolve(exercise?.weightIncrementKg, units, appIncrement),
                     entry,
                     selection,
                 ).copy(
                     showRecords = trackRecords,
                     recordNotice = notice && trackRecords,
                     isReorderingSets = reorder && sets.size > 1,
+                    exerciseNotes = exercise?.notes.orEmpty(),
+                    exerciseLink = exercise?.link.orEmpty(),
+                    notesPanel = panel,
                 ).withCompletion(completionState(exercise, completion, allExercises))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrainingUiState())
 
@@ -248,6 +261,22 @@ class TrainingViewModel
                 savedState[KEY_SELECTED_SET] = null
             }
         }
+
+        /** The notes action was tapped: shows the exercise's notes and link. */
+        fun onNotesOpen() = notesPanel.open()
+
+        /** The notes panel was closed; an unsaved edit is dropped. */
+        fun onNotesClose() = notesPanel.close()
+
+        /** "Edit" in the notes panel: the stored notes and link become editable in place. */
+        fun onNotesEdit() = notesPanel.edit()
+
+        fun onNotesDraftChange(notes: String) = notesPanel.onNotesChange(notes)
+
+        fun onLinkDraftChange(link: String) = notesPanel.onLinkChange(link)
+
+        /** Stores the edited notes and link (a refused link stores nothing) and shows them again. */
+        fun onNotesSave() = notesPanel.save()
 
         /** Empties the fields; the distance unit stays as chosen. */
         fun onClearClick() = setFields(SetValues.Empty.copy(distanceUnit = currentUnit))

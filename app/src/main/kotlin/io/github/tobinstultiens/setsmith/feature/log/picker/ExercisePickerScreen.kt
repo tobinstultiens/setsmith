@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,13 +37,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseUsage
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import java.time.LocalDate
 
 /**
  * The exercise picker: the category list with a search field, the exercises of one category, or the search
@@ -62,7 +69,10 @@ fun ExercisePickerScreen(
     onNewExerciseClick: () -> Unit,
     onEditExerciseClick: (exerciseId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    onFavouriteChange: (exerciseId: Long, isFavourite: Boolean) -> Unit = { _, _ -> },
+    onShowUsageChange: (Boolean) -> Unit = {},
 ) {
+    val rowActions = PickerRowActions(onExerciseClick, onEditExerciseClick, onFavouriteChange)
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -82,6 +92,7 @@ fun ExercisePickerScreen(
                             Text(stringResource(R.string.picker_edit_categories))
                         }
                     }
+                    PickerMenu(state.showUsage, onShowUsageChange)
                 },
             )
         },
@@ -92,7 +103,7 @@ fun ExercisePickerScreen(
             if (!state.isLoading) {
                 when (state.mode) {
                     PickerMode.CATEGORIES -> {
-                        CategoryList(state, onCategoryClick)
+                        CategoryList(state, onCategoryClick, rowActions)
                     }
 
                     PickerMode.CATEGORY_EXERCISES -> {
@@ -100,8 +111,8 @@ fun ExercisePickerScreen(
                             header = stringResource(R.string.picker_exercises),
                             emptyText = stringResource(R.string.picker_no_exercises),
                             exercises = state.exercises,
-                            onExerciseClick = onExerciseClick,
-                            onEditExerciseClick = onEditExerciseClick,
+                            showUsage = state.showUsage,
+                            rowActions = rowActions,
                         )
                     }
 
@@ -110,12 +121,41 @@ fun ExercisePickerScreen(
                             header = stringResource(R.string.picker_results),
                             emptyText = stringResource(R.string.picker_no_results),
                             exercises = state.exercises,
-                            onExerciseClick = onExerciseClick,
-                            onEditExerciseClick = onEditExerciseClick,
+                            showUsage = state.showUsage,
+                            rowActions = rowActions,
                         )
                     }
                 }
             }
+        }
+    }
+}
+
+/** The picker's menu: "Show workout count and last use", a check item stored as a setting (EXR-03). */
+@Composable
+private fun PickerMenu(
+    showUsage: Boolean,
+    onShowUsageChange: (Boolean) -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(SetsmithIcons.MoreVert, contentDescription = stringResource(R.string.picker_menu))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.picker_show_usage)) },
+                trailingIcon = { Checkbox(checked = showUsage, onCheckedChange = null) },
+                onClick = {
+                    expanded = false
+                    onShowUsageChange(!showUsage)
+                },
+                modifier =
+                    Modifier.semantics {
+                        toggleableState = ToggleableState(showUsage)
+                        role = Role.Checkbox
+                    },
+            )
         }
     }
 }
@@ -184,6 +224,8 @@ private fun ExercisePickerCategoriesPreview() {
                             PickerCategoryUi(1, "Chest", 0xFFD32F2F.toInt()),
                             PickerCategoryUi(2, "Legs", 0xFF1976D2.toInt()),
                         ),
+                    favourites =
+                        listOf(PickerExerciseUi(1, "Barbell Squat", "Legs", 0xFF1976D2.toInt(), isFavourite = true)),
                 ),
             onBackClick = {},
             onQueryChange = {},
@@ -206,7 +248,19 @@ private fun ExercisePickerResultsPreview() {
                     mode = PickerMode.SEARCH_RESULTS,
                     query = "pre bar",
                     isLoading = false,
-                    exercises = listOf(PickerExerciseUi(1, "Barbell Bench Press", "Chest", 0xFFD32F2F.toInt())),
+                    showUsage = true,
+                    exercises =
+                        listOf(
+                            PickerExerciseUi(
+                                1,
+                                "Barbell Bench Press",
+                                "Chest",
+                                0xFFD32F2F.toInt(),
+                                isFavourite = true,
+                                usage = ExerciseUsage(12, LocalDate.of(2026, 3, 2)),
+                            ),
+                            PickerExerciseUi(2, "Barbell Row", "Back", 0xFF1976D2.toInt()),
+                        ),
                 ),
             onBackClick = {},
             onQueryChange = {},

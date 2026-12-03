@@ -277,6 +277,14 @@ class BackupRoundTripTest {
                     "weight_unit=lb" in it
             },
         )
+        // And its permanent extras (schema version 7, EXR-03), every one of them set.
+        assertTrue(
+            tables.getValue("exercise").any {
+                "name=Renamed starter exercise" in it && "link=https://example.com/watch?v=bench&t=42" in it &&
+                    "weight_increment_kg=1.134" in it && "rest_seconds=150" in it &&
+                    "default_graph=estimated_1rm" in it && "is_favourite=1" in it
+            },
+        )
     }
 
     /** The first populated day as the app shows it: (exercise id, set id) in workout order (LOG-07). */
@@ -312,6 +320,7 @@ class BackupRoundTripTest {
         assertEquals(false, app.settings.trackPersonalRecords.first())
         assertEquals(8, app.settings.recordRepCap.first())
         assertEquals(RoundingStep.FIVE, app.settings.calculatorRounding.first())
+        assertEquals(true, app.settings.showExerciseUsage.first())
         assertEquals(
             WorkoutShareOptions(includeVolume = true, includeSetCounts = false),
             app.settings.workoutShareOptions.first(),
@@ -345,6 +354,7 @@ class BackupRoundTripTest {
                 "track_personal_records",
                 "record_rep_cap",
                 "calculator_rounding",
+                "picker_show_usage",
                 "share_include_volume",
                 "share_include_set_counts",
             ),

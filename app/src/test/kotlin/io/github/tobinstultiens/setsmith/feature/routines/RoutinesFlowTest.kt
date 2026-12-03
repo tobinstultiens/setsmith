@@ -148,6 +148,7 @@ class RoutinesFlowTest {
                                         createSavedStateHandle(),
                                         orderedCategories,
                                         exercises,
+                                        settings,
                                     )
                                 },
                         )

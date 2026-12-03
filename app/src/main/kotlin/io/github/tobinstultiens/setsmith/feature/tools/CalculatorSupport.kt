@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.tools
 
 import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseIncrement
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -12,8 +13,10 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
@@ -21,11 +24,13 @@ import java.time.LocalDate
  * The exercise a calculator was opened for, as the screens need it: its [name], its [type] (null while it is
  * unknown) and the [unitSystem] whose weight unit its weights are shown and entered in
  * (`WeightUnitRules.resolve`). Both calculators calculate on the number shown in that unit and never convert.
+ * [weightIncrementKg] is the exercise's own weight increment (EXR-03), null when it has none.
  */
 data class CalculatorExercise(
     val name: String = "",
     val type: ExerciseType? = null,
     val unitSystem: UnitSystem = UnitSystem.Default,
+    val weightIncrementKg: Double? = null,
 ) {
     /** Whether sets can be added to the workout: only exercises that record weight and reps. */
     val canAddSets: Boolean get() = type == ExerciseType.WEIGHT_AND_REPS
@@ -43,7 +48,20 @@ internal fun observeCalculatorExercise(
             name = exercise?.name.orEmpty(),
             type = exercise?.type,
             unitSystem = WeightUnitRules.resolve(exercise?.weightUnit ?: ExerciseWeightUnit.APP_DEFAULT, appSystem),
+            weightIncrementKg = exercise?.weightIncrementKg,
         )
+    }
+
+/**
+ * The step of a calculator's weight stepper: the exercise's own increment, else the app's for the exercise's unit
+ * (`ExerciseIncrement.resolve`, EXR-03).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun Flow<CalculatorExercise>.weightIncrement(settings: SettingsRepository): Flow<Double> =
+    flatMapLatest { exercise ->
+        settings.weightIncrement(exercise.unitSystem).map { app ->
+            ExerciseIncrement.resolve(exercise.weightIncrementKg, exercise.unitSystem, app)
+        }
     }
 
 /**

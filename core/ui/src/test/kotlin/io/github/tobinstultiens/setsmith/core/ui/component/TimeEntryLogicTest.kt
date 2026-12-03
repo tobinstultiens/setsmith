@@ -30,4 +30,32 @@ class TimeEntryLogicTest {
         assertTrue(TimeEntryLogic.needsCarry("60", "0"))
         assertTrue(TimeEntryLogic.needsCarry("0", "99"))
     }
+
+    @Test
+    fun `without hours only seconds carry, into the minutes`() {
+        assertFalse(TimeEntryLogic.needsCarry("90", "59", withHours = false))
+        assertTrue(TimeEntryLogic.needsCarry("5", "75", withHours = false))
+        assertEquals(Triple("", "90", "30"), TimeEntryLogic.fieldTexts(5430, withHours = false))
+        assertEquals(Triple("1", "30", "30"), TimeEntryLogic.fieldTexts(5430))
+        assertEquals(Triple("", "0", "0"), TimeEntryLogic.fieldTexts(0, withHours = false))
+    }
+
+    @Test
+    fun `without hours the entry stops at 99 minutes 59 seconds`() {
+        assertEquals(5999L, TimeEntryLogic.MAX_WITHOUT_HOURS)
+        // Typed: 99 minutes and 60 or 99 seconds would carry to 100 minutes, more than two digits.
+        assertEquals(5999L, TimeEntryLogic.totalSeconds("", "99", "60", withHours = false))
+        assertEquals(5999L, TimeEntryLogic.totalSeconds("", "99", "99", withHours = false))
+        assertEquals(5998L, TimeEntryLogic.totalSeconds("", "99", "58", withHours = false))
+        assertEquals(5940L, TimeEntryLogic.totalSeconds("", "98", "60", withHours = false))
+        // A hidden hours field never counts.
+        assertEquals(90L, TimeEntryLogic.totalSeconds("7", "1", "30", withHours = false))
+        // Shown: a total above it, as from outside, fits the two-digit field.
+        assertEquals(Triple("", "99", "59"), TimeEntryLogic.fieldTexts(6000, withHours = false))
+        assertEquals(Triple("", "99", "59"), TimeEntryLogic.fieldTexts(36_000, withHours = false))
+        assertEquals(Triple("", "99", "59"), TimeEntryLogic.fieldTexts(5999, withHours = false))
+        // With hours nothing changes: 99 minutes and 60 seconds are 1:40:00.
+        assertEquals(6000L, TimeEntryLogic.totalSeconds("", "99", "60"))
+        assertEquals(Triple("1", "40", "0"), TimeEntryLogic.fieldTexts(6000))
+    }
 }

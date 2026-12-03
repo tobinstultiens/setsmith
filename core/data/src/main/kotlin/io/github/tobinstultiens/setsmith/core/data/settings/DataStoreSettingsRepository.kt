@@ -174,6 +174,13 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[CALCULATOR_ROUNDING] = rounding.name }
     }
 
+    override val showExerciseUsage: Flow<Boolean> =
+        dataStore.data.map { preferences -> preferences[SHOW_EXERCISE_USAGE] ?: false }
+
+    override suspend fun setShowExerciseUsage(show: Boolean) {
+        dataStore.edit { it[SHOW_EXERCISE_USAGE] = show }
+    }
+
     override val workoutShareOptions: Flow<WorkoutShareOptions> =
         dataStore.data.map { preferences ->
             val default = WorkoutShareOptions.Default
@@ -194,6 +201,7 @@ internal class DataStoreSettingsRepository(
         val SHARE_INCLUDE_VOLUME = booleanPreferencesKey("share_include_volume")
         val SHARE_INCLUDE_SET_COUNTS = booleanPreferencesKey("share_include_set_counts")
         val CALCULATOR_ROUNDING = stringPreferencesKey("calculator_rounding")
+        val SHOW_EXERCISE_USAGE = booleanPreferencesKey("picker_show_usage")
         val MARK_SETS_COMPLETE = booleanPreferencesKey("mark_sets_complete")
         val AUTO_SELECT_NEXT_SET = booleanPreferencesKey("auto_select_next_set")
         val TRACK_PERSONAL_RECORDS = booleanPreferencesKey("track_personal_records")

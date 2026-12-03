@@ -34,7 +34,9 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
+import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
+import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 import kotlinx.coroutines.runBlocking
@@ -82,11 +84,12 @@ class CompleteSetsFlowTest {
                 workouts,
                 exercises,
                 categories,
+                HomeKey(),
             )
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(
-                    home = { HomeRoute(onNavigate = it, viewModel = home) },
+                    home = { key, onNavigate -> HomeRoute(onNavigate = onNavigate, key = key, viewModel = home) },
                     trainingViewModel = { key ->
                         remember(key) {
                             TrainingViewModel(
@@ -101,7 +104,13 @@ class CompleteSetsFlowTest {
                             )
                         }
                     },
-                    settingsViewModel = { remember { SettingsViewModel(settings) } },
+                    settings = { onNavigate, onBack ->
+                        SettingsRoute(
+                            onNavigate = onNavigate,
+                            onBack = onBack,
+                            viewModel = remember { SettingsViewModel(settings) },
+                        )
+                    },
                 )
             }
         }

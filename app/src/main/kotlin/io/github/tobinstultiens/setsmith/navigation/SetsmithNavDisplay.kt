@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -24,6 +25,7 @@ import io.github.tobinstultiens.setsmith.feature.exercises.exerciseEntries
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
+import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 
@@ -43,6 +45,7 @@ import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
  * [bodyTracker] supplies the ViewModels of the body tracker's screens.
  * [training] is the content of the training screen of one exercise on one day; it can open another key (the history
  * opens a set on its own day).
+ * [trainingViewModel] supplies the ViewModel of the real training screen.
  * [backup] is the content of the backup and restore screen.
  * [categories] supplies the ViewModels of category management.
  * [export] is the content of the CSV export screen.
@@ -64,8 +67,13 @@ fun SetsmithNavDisplay(
             ExercisePickerRoute(date = key.date, onExerciseChosen = onChoose, onNavigate = onNavigate, onBack = onBack)
         },
     bodyTracker: BodyTrackerViewModels = HiltBodyTrackerViewModels,
+    trainingViewModel: @Composable (key: TrainingKey) -> TrainingViewModel = { key ->
+        hiltViewModel<TrainingViewModel, TrainingViewModel.Factory>(creationCallback = { it.create(key) })
+    },
     training: @Composable (key: TrainingKey, onBack: () -> Unit, onNavigate: (NavKey) -> Unit) -> Unit =
-        { key, onBack, onNavigate -> TrainingRoute(key = key, onBack = onBack, onNavigate = onNavigate) },
+        { key, onBack, onNavigate ->
+            TrainingRoute(key = key, onBack = onBack, onNavigate = onNavigate, viewModel = trainingViewModel(key))
+        },
     backup: @Composable (onBack: () -> Unit) -> Unit = { BackupRoute(onBack = it) },
     categories: CategoryViewModels = HiltCategoryViewModels,
     export: @Composable (onBack: () -> Unit) -> Unit = { ExportRoute(onBack = it) },

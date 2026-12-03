@@ -156,4 +156,19 @@ class FakeWorkoutRepositoryTest {
             )
             assertEquals(emptyList<WorkoutComment>(), repository.getWorkoutComments(day.plusDays(4), day))
         }
+
+    @Test
+    fun `completing a set changes only its flag`() =
+        runTest {
+            val first = repository.addSet(WorkoutSet(exerciseId = 1, date = day, weightKg = 82.7, comment = "heavy"))
+            val second = repository.addSet(WorkoutSet(exerciseId = 1, date = day))
+
+            repository.updateSetCompleted(first.id, true)
+
+            assertEquals(listOf(first.copy(isCompleted = true), second), repository.observeSetsOn(day, 1).first())
+            repository.updateSetCompleted(first.id, false)
+            assertEquals(listOf(first, second), repository.observeSetsOn(day, 1).first())
+            repository.updateSetCompleted(99, true)
+            assertEquals(listOf(first, second), repository.observeSetsOn(day, 1).first())
+        }
 }

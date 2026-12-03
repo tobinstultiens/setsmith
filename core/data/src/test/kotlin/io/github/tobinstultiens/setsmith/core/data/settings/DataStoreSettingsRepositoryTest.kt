@@ -228,4 +228,23 @@ class DataStoreSettingsRepositoryTest {
             assertEquals(changed, repository.calendarDisplayOptions.first())
             scope.coroutineContext[Job]!!.cancelAndJoin()
         }
+
+    @Test
+    fun `the two completion settings are off by default, stored independently and read back`() =
+        runBlocking {
+            val scope = newScope()
+            val repository = DataStoreSettingsRepository(scope.dataStore())
+            assertEquals(false, repository.markSetsComplete.first())
+            assertEquals(false, repository.autoSelectNextSet.first())
+
+            repository.setMarkSetsComplete(true)
+            assertEquals(true, repository.markSetsComplete.first())
+            assertEquals(false, repository.autoSelectNextSet.first())
+
+            repository.setAutoSelectNextSet(true)
+            repository.setMarkSetsComplete(false)
+            assertEquals(false, repository.markSetsComplete.first())
+            assertEquals(true, repository.autoSelectNextSet.first())
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
 }

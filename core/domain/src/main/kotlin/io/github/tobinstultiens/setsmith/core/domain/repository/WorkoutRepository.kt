@@ -7,9 +7,10 @@ import java.time.LocalDate
 
 /**
  * Logged sets and workout comments, both kept per date. A workout comment is not tied to a logged set: it can exist
- * for any date. All functions are main-safe.
+ * for any date. All functions are main-safe. Ticking sets off ([updateSetCompleted]) comes from [SetCompletionWriter],
+ * which keeps this interface under the detekt limit of functions per interface.
  */
-interface WorkoutRepository {
+interface WorkoutRepository : SetCompletionWriter {
     /**
      * The sets logged on [date] in workout order: exercises in the order they were first
      * logged that day, and each exercise's sets by [WorkoutSet.order]. Emits again whenever they change.

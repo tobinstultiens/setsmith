@@ -12,6 +12,8 @@ class FakeSettingsRepository(
     initialHomeDisplayOptions: HomeDisplayOptions = HomeDisplayOptions.Default,
     initialSkipEmptyDays: Boolean = false,
     initialCategoryOrder: CategoryOrder = CategoryOrder.Default,
+    initialMarkSetsComplete: Boolean = false,
+    initialAutoSelectNextSet: Boolean = false,
 ) : SettingsRepository {
     private val theme = MutableStateFlow(initialThemeMode)
     private val units = MutableStateFlow(initialUnitSystem)
@@ -76,5 +78,21 @@ class FakeSettingsRepository(
 
     override suspend fun setCalendarDisplayOptions(options: CalendarDisplayOptions) {
         calendarOptions.value = options
+    }
+
+    private val markComplete = MutableStateFlow(initialMarkSetsComplete)
+
+    override val markSetsComplete: Flow<Boolean> = markComplete
+
+    override suspend fun setMarkSetsComplete(enabled: Boolean) {
+        markComplete.value = enabled
+    }
+
+    private val autoSelect = MutableStateFlow(initialAutoSelectNextSet)
+
+    override val autoSelectNextSet: Flow<Boolean> = autoSelect
+
+    override suspend fun setAutoSelectNextSet(enabled: Boolean) {
+        autoSelect.value = enabled
     }
 }

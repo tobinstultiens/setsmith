@@ -2,4 +2,8 @@
 <resources>
   <string name="settings_backup">Backup and restore</string>
   <string name="settings_week_start">First day of the week</string>
+  <string name="settings_mark_sets_complete">Mark sets complete</string>
+  <string name="settings_mark_sets_complete_summary">Add a checkbox to every set and show how many sets are done</string>
+  <string name="settings_auto_select_next_set">Auto-select next set</string>
+  <string name="settings_auto_select_next_set_summary">After ticking a set, select the next one that is not done</string>
 </resources>

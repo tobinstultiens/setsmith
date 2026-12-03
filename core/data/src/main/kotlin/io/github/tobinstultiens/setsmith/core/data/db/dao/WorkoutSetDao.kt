@@ -130,6 +130,13 @@ internal abstract class WorkoutSetDao {
         comment: String,
     )
 
+    /** Writes only the completed flag, so ticking a set never overwrites its values or comment. */
+    @Query("UPDATE workout_set SET is_completed = :isCompleted WHERE id = :id")
+    abstract suspend fun updateCompleted(
+        id: Long,
+        isCompleted: Boolean,
+    )
+
     @Query("DELETE FROM workout_set WHERE id = :id")
     abstract suspend fun deleteById(id: Long)
 }

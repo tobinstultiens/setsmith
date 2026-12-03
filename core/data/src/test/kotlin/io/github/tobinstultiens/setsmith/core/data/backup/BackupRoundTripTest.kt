@@ -258,6 +258,8 @@ class BackupRoundTripTest {
         assertEquals(UnitSystem.IMPERIAL, app.settings.unitSystem.first())
         assertEquals(true, app.settings.skipEmptyDays.first())
         assertEquals(CategoryOrder.MANUAL, app.settings.categoryOrder.first())
+        assertEquals(true, app.settings.markSetsComplete.first())
+        assertEquals(true, app.settings.autoSelectNextSet.first())
         assertEquals(WeekStart.SATURDAY, app.settings.weekStart.first())
         assertEquals(
             CalendarDisplayOptions(CalendarView.LIST, true, false, false, false),
@@ -281,6 +283,8 @@ class BackupRoundTripTest {
                 "weight_increment_metric",
                 "weight_increment_imperial",
                 "category_order",
+                "mark_sets_complete",
+                "auto_select_next_set",
                 "week_start",
                 "calendar_view",
                 "calendar_one_dot",

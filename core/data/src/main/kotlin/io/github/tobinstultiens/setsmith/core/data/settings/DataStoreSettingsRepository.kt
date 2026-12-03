@@ -131,7 +131,23 @@ internal class DataStoreSettingsRepository(
         }
     }
 
+    override val markSetsComplete: Flow<Boolean> =
+        dataStore.data.map { preferences -> preferences[MARK_SETS_COMPLETE] ?: false }
+
+    override suspend fun setMarkSetsComplete(enabled: Boolean) {
+        dataStore.edit { it[MARK_SETS_COMPLETE] = enabled }
+    }
+
+    override val autoSelectNextSet: Flow<Boolean> =
+        dataStore.data.map { preferences -> preferences[AUTO_SELECT_NEXT_SET] ?: false }
+
+    override suspend fun setAutoSelectNextSet(enabled: Boolean) {
+        dataStore.edit { it[AUTO_SELECT_NEXT_SET] = enabled }
+    }
+
     private companion object {
+        val MARK_SETS_COMPLETE = booleanPreferencesKey("mark_sets_complete")
+        val AUTO_SELECT_NEXT_SET = booleanPreferencesKey("auto_select_next_set")
         val WEEK_START = stringPreferencesKey("week_start")
         val CALENDAR_VIEW = stringPreferencesKey("calendar_view")
         val CALENDAR_ONE_DOT = booleanPreferencesKey("calendar_one_dot")

@@ -87,6 +87,13 @@ internal class RoomWorkoutRepository
             setDao.updateComment(id, comment.orEmpty())
         }
 
+        override suspend fun updateSetCompleted(
+            id: Long,
+            isCompleted: Boolean,
+        ) = withContext(ioDispatcher) {
+            setDao.updateCompleted(id, isCompleted)
+        }
+
         override suspend fun deleteSet(id: Long) =
             withContext(ioDispatcher) {
                 setDao.deleteById(id)

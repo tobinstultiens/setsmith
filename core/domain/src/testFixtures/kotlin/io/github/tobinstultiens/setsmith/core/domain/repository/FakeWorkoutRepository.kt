@@ -89,6 +89,13 @@ class FakeWorkoutRepository(
         sets.update { all -> all.map { if (it.id == id) it.copy(comment = comment.orEmpty()) else it } }
     }
 
+    override suspend fun updateSetCompleted(
+        id: Long,
+        isCompleted: Boolean,
+    ) {
+        sets.update { all -> all.map { if (it.id == id) it.copy(isCompleted = isCompleted) else it } }
+    }
+
     override suspend fun deleteSet(id: Long) {
         sets.update { all -> all.filterNot { it.id == id } }
     }

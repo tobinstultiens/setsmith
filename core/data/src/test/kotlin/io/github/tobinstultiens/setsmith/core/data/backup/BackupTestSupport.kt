@@ -139,6 +139,8 @@ internal class TestApp(
         settings.setUnitSystem(UnitSystem.IMPERIAL)
         settings.setSkipEmptyDays(true)
         settings.setCategoryOrder(CategoryOrder.MANUAL)
+        settings.setMarkSetsComplete(true)
+        settings.setAutoSelectNextSet(true)
         settings.setWeekStart(WeekStart.SATURDAY)
         settings.setCalendarDisplayOptions(
             CalendarDisplayOptions(
@@ -192,6 +194,8 @@ internal class TestApp(
     private suspend fun populateComments() {
         val commented = database.workoutSetDao().insertAtEnd(set(1, date = day.plusDays(40), weightKg = 90.0, reps = 3))
         database.workoutSetDao().updateComment(commented.id, "Felt easy\nleft shoulder sore")
+        // A ticked set (LOG-09): the completed flag is compared after a restore too.
+        database.workoutSetDao().updateCompleted(commented.id, true)
         database.workoutCommentDao().upsert(WorkoutCommentEntity(day, "Felt strong, slept 8 hours"))
     }
 

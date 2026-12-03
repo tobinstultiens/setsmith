@@ -180,14 +180,15 @@ class GraphViewModel
         /** "Share graph" was tapped: the graph as shown is held in the state until the Route has handed it over. */
         fun onShareClick() {
             val state = uiState.value
-            val series = state.series ?: return
-            val metric = state.metric ?: return
-            val points = series.points
-            if (points.isEmpty()) return
-            val from = state.span.start ?: points.minOf { it.date }
-            val to = state.span.end ?: points.maxOf { it.date }
-            shareRequest.value =
-                GraphShareRequest(state.exerciseName, metric, state.repCount, series, state.options, from, to)
+            val metric = state.metric
+            val series = state.series
+            val points = series?.points.orEmpty()
+            if (metric != null && series != null && points.isNotEmpty()) {
+                val from = state.span.start ?: points.minOf { it.date }
+                val to = state.span.end ?: points.maxOf { it.date }
+                shareRequest.value =
+                    GraphShareRequest(state.exerciseName, metric, state.repCount, series, state.options, from, to)
+            }
         }
 
         /** The Route has handed the request to the share sheet. */

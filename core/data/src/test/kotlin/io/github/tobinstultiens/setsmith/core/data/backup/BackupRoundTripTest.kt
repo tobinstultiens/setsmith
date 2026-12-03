@@ -336,6 +336,11 @@ class BackupRoundTripTest {
             HomeDisplayOptions(3, SetsShown.LAST, showCategoryName = false, showCategoryColor = false),
             app.settings.homeDisplayOptions.first(),
         )
+        assertSettingKeys(app)
+    }
+
+    /** Every key of the settings store a backup carries: a new setting must be added here on purpose. */
+    private suspend fun assertSettingKeys(app: TestApp) {
         assertEquals(
             setOf(
                 "theme_mode",

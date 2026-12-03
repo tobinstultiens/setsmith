@@ -35,7 +35,7 @@ internal class GraphFormatter(
             isGroupingUsed = false
         }
     private val mediumDate = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-    private val shortDate = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale)
+    internal val shortDate = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale)
 
     fun date(date: LocalDate): String = mediumDate.format(date)
 
@@ -185,49 +185,6 @@ internal class GraphFormatter(
             resources.getString(R.string.graph_selected, value(series.unit, point.value), date(point.date))
         }
 
-    /** The description of one point for TalkBack: the same as what tapping it shows. */
-    fun pointDescription(
-        series: GraphSeries,
-        index: Int,
-    ): String = selected(series, series.points[index])
-
-    /** The chart of [series] with the [options]: the one mapping used by the screen and by the shared picture. */
-    fun chartSpec(
-        series: GraphSeries,
-        repCount: Int,
-        options: GraphOptions,
-    ): LineChartSpec {
-        val points = series.points.map { ChartPoint(it.x, it.value) }
-        val trend =
-            series.trend?.takeIf { options.showTrendLine && points.size >= 2 }?.let { line ->
-                ChartPoint(points.first().x, line.valueAt(points.first().x)) to
-                    ChartPoint(points.last().x, line.valueAt(points.last().x))
-            }
-        return LineChartSpec(
-            points = points,
-            xTicks = xTicks(series),
-            formatX = { x ->
-                if (series.byReps) x.toInt().toString() else shortDate.format(LocalDate.ofEpochDay(x.toLong()))
-            },
-            formatY = { y -> axisValue(series.unit, y) },
-            yLabel = axisTitle(series.metric, repCount, series.unit),
-            trend = trend,
-            invertY = series.lowerIsBetter,
-            showPoints = options.showPoints,
-            startAtZero = options.startAtZero,
-        )
-    }
-
-    private fun xTicks(series: GraphSeries): List<Double> {
-        val xs = series.points.map { it.x }
-        if (xs.isEmpty()) return emptyList()
-        if (series.byReps) return xs
-        val first = xs.first()
-        val last = xs.last()
-        val steps = DATE_TICKS - 1
-        return (0..steps).map { first + ((last - first) * it / steps).roundToLong() }.distinct()
-    }
-
     private fun duration(totalSeconds: Long): String {
         val (hours, minutes, seconds) = Durations.split(totalSeconds)
         return if (hours > 0) {
@@ -235,9 +192,5 @@ internal class GraphFormatter(
         } else {
             "%d:%02d".format(locale, minutes, seconds)
         }
-    }
-
-    private companion object {
-        const val DATE_TICKS = 4
     }
 }

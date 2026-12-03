@@ -45,6 +45,7 @@ import io.github.tobinstultiens.setsmith.feature.log.training.GraphViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.HistoryViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
+import io.github.tobinstultiens.setsmith.feature.log.training.chartSpec
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

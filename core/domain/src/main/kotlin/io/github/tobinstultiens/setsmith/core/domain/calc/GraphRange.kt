@@ -7,12 +7,12 @@ enum class GraphRange(
     /** How many calendar months back a fixed range starts; null for [ALL] and [CUSTOM]. */
     val months: Int?,
 ) {
-    ONE_MONTH(1),
-    THREE_MONTHS(3),
-    SIX_MONTHS(6),
-    ONE_YEAR(12),
-    ALL(null),
-    CUSTOM(null),
+    ONE_MONTH(months = 1),
+    THREE_MONTHS(months = 3),
+    SIX_MONTHS(months = 6),
+    ONE_YEAR(months = 12),
+    ALL(months = null),
+    CUSTOM(months = null),
     ;
 
     companion object {

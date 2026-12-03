@@ -17,11 +17,10 @@ data class TrendLine(
          * precision.
          */
         fun of(points: List<GraphPoint>): TrendLine? {
-            if (points.size < 2) return null
             val meanX = points.sumOf { it.x } / points.size
             val meanY = points.sumOf { it.value } / points.size
             val sxx = points.sumOf { (it.x - meanX) * (it.x - meanX) }
-            if (sxx == 0.0) return null
+            if (points.size < 2 || sxx == 0.0) return null
             val sxy = points.sumOf { (it.x - meanX) * (it.value - meanY) }
             val slope = sxy / sxx
             return TrendLine(slope, meanY - slope * meanX)

@@ -11,16 +11,22 @@ import io.github.tobinstultiens.setsmith.navigation.AddExerciseKey
 import io.github.tobinstultiens.setsmith.navigation.AnalysisKey
 import io.github.tobinstultiens.setsmith.navigation.BodyTrackerKey
 import io.github.tobinstultiens.setsmith.navigation.CalendarKey
+import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import io.github.tobinstultiens.setsmith.navigation.RoutinesKey
 import io.github.tobinstultiens.setsmith.navigation.SettingsKey
 import io.github.tobinstultiens.setsmith.navigation.ToolsKey
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 
-/** Entry point of the home feature: obtains the ViewModel and turns taps into navigation keys. */
+/**
+ * Entry point of the home feature: obtains the ViewModel for [key] and turns taps into navigation keys. The key may
+ * carry the day to open on (the calendar's "Go to day"); the ViewModel starts on it.
+ */
 @Composable
 fun HomeRoute(
     onNavigate: (NavKey) -> Unit,
-    viewModel: HomeViewModel = hiltViewModel(),
+    key: HomeKey = HomeKey(),
+    viewModel: HomeViewModel =
+        hiltViewModel<HomeViewModel, HomeViewModel.Factory>(creationCallback = { factory -> factory.create(key) }),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // A screen left open overnight must not keep calling the old day "Today".
@@ -30,7 +36,7 @@ fun HomeRoute(
         onPreviousDayClick = viewModel::onPreviousDay,
         onNextDayClick = viewModel::onNextDay,
         onTodayClick = viewModel::onTodayClick,
-        onCalendarClick = { onNavigate(CalendarKey) },
+        onCalendarClick = { onNavigate(CalendarKey()) },
         onAddExerciseClick = { onNavigate(AddExerciseKey(state.date.toString())) },
         onExerciseClick = { exerciseId -> onNavigate(TrainingKey(exerciseId, state.date.toString())) },
         onMenuItemClick = { item ->

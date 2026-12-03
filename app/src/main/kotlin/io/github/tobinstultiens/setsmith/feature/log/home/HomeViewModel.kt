@@ -3,6 +3,9 @@ package io.github.tobinstultiens.setsmith.feature.log.home
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayDirection
@@ -22,6 +25,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
+import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -39,11 +43,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
-import javax.inject.Inject
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = HomeViewModel.Factory::class)
 class HomeViewModel
-    @Inject
+    @AssistedInject
     constructor(
         private val savedStateHandle: SavedStateHandle,
         private val currentDate: CurrentDate,
@@ -51,7 +54,24 @@ class HomeViewModel
         private val workouts: WorkoutRepository,
         private val exercises: ExerciseRepository,
         private val categories: CategoryRepository,
+        // The key the home screen was opened with; it may carry the date to start on (the calendar's "Go to day").
+        @Assisted key: HomeKey = HomeKey(),
     ) : ViewModel() {
+        @AssistedFactory
+        interface Factory {
+            fun create(key: HomeKey): HomeViewModel
+        }
+
+        init {
+            // A date in the key is applied once per request, before the first state is built, so the first frame
+            // already shows it. The request is kept in the saved state, so a rotation or a restored process does
+            // not move the user back from the day they navigated to.
+            if (key.date != null && savedStateHandle.get<Int>(APPLIED_REQUEST) != key.request) {
+                savedStateHandle[APPLIED_REQUEST] = key.request
+                savedStateHandle[SELECTED_DATE] = parseDate(key.date, currentDate()).toString()
+            }
+        }
+
         // The selected day lives in the saved state, so it survives the process being killed in the background;
         // a cold start has none and opens today.
         private val selectedDate: Flow<LocalDate> =
@@ -210,6 +230,7 @@ class HomeViewModel
 
         private companion object {
             const val SELECTED_DATE = "selected_date"
+            const val APPLIED_REQUEST = "applied_open_request"
             const val COMMENT_DIALOG_OPEN = "comment_dialog_open"
             const val COMMENT_DRAFT = "comment_draft"
         }

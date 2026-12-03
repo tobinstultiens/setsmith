@@ -3,17 +3,23 @@ package io.github.tobinstultiens.setsmith.navigation
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
-/** Navigation key of the home screen, the start destination. */
+/**
+ * Navigation key of the home screen, the start destination.
+ *
+ * [date] is an ISO date (`2026-12-02`) the screen should show when it is opened (the calendar's "Go to day"), or
+ * null to open on today. [request] numbers such an opening: the screen applies a date once per [request], so a
+ * rotation keeps the day the user moved on to, and opening the same date again shows it again.
+ */
 @Serializable
-data object HomeKey : NavKey
+data class HomeKey(
+    val date: String? = null,
+    val request: Int = 0,
+) : NavKey
 
 /*
  * Keys of the destinations reachable from the home screen. Until their issues are built each one
  * opens a placeholder screen.
  */
-
-@Serializable
-data object CalendarKey : NavKey
 
 @Serializable
 data object RoutinesKey : NavKey

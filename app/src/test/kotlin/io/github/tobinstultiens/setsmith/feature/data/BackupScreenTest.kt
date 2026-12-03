@@ -36,6 +36,8 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.ChooseBackupFolderU
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
+import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
+import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
 import kotlinx.coroutines.runBlocking
@@ -82,10 +84,14 @@ class BackupScreenTest {
                 scheduler,
                 ChooseBackupFolderUseCase(automatic, folders),
             )
+        val settingsViewModel = SettingsViewModel(FakeSettingsRepository())
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(
-                    home = { HomeRoute(onNavigate = it, viewModel = home) },
+                    home = { _, onNavigate -> HomeRoute(onNavigate = onNavigate, viewModel = home) },
+                    settings = { onNavigate, onBack ->
+                        SettingsRoute(onNavigate, onBack, settingsViewModel)
+                    },
                     training = { _, onBack, _ -> PlaceholderScreen("Training", onBack) },
                     backup = { onBack ->
                         BackupRoute(onBack = onBack, viewModel = backupViewModel, restartApp = { restarts++ })

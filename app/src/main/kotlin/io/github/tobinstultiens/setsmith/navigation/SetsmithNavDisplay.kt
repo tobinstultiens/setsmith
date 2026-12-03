@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -23,12 +24,18 @@ import io.github.tobinstultiens.setsmith.feature.exercises.exerciseEntries
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
+import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 
 /**
  * Root navigation display: owns the back stack and maps each key to its screen.
  *
- * [home] is the content of the start destination; it receives a function that opens another key.
+ * [home] is the content of the start destination; it receives its key (which may carry a date to show) and a
+ * function that opens another key.
+ * [calendar] is the content of the calendar: with a picker key it hands a tapped date to `onPicked`, which stores it
+ * in [DatePickResults] and goes back; otherwise its `onGoToDay` replaces the back stack with the home screen on that
+ * date.
+ * [settings] is the content of the settings screen.
  * [picker] is the content of the exercise picker; its `onChoose` replaces the picker on the back stack with the
  * chosen key, so back from the training screen returns to the screen the picker was opened from, and its
  * `onNavigate` opens a key on top of the picker (category management, the exercise editor), so back returns to the
@@ -40,12 +47,13 @@ import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
  * [categories] supplies the ViewModels of category management.
  * [export] is the content of the CSV export screen.
  * [exercises] supplies the ViewModels of exercise management.
- * Tests replace [home], [picker], [training], [bodyTracker], [backup], [categories], [export] and [exercises] to run
- * the shell without Hilt.
+ * Tests replace [home], [picker], [training], [bodyTracker], [backup], [categories], [export], [exercises],
+ * [calendar] and [settings] to run the shell without Hilt.
  */
 @Composable
 fun SetsmithNavDisplay(
-    home: @Composable (onNavigate: (NavKey) -> Unit) -> Unit = { HomeRoute(onNavigate = it) },
+    home: @Composable (key: HomeKey, onNavigate: (NavKey) -> Unit) -> Unit =
+        { key, onNavigate -> HomeRoute(key = key, onNavigate = onNavigate) },
     picker: @Composable (
         key: AddExerciseKey,
         onChoose: (NavKey) -> Unit,
@@ -62,37 +70,68 @@ fun SetsmithNavDisplay(
     categories: CategoryViewModels = HiltCategoryViewModels,
     export: @Composable (onBack: () -> Unit) -> Unit = { ExportRoute(onBack = it) },
     exercises: ExerciseViewModels = HiltExerciseViewModels,
+    calendar: @Composable (
+        key: CalendarKey,
+        onGoToDay: (String) -> Unit,
+        onPicked: (String) -> Unit,
+        onBack: () -> Unit,
+    ) -> Unit =
+        { key, onGoToDay, onPicked, onBack ->
+            CalendarRoute(key = key, onGoToDay = onGoToDay, onDatePicked = onPicked, onBack = onBack)
+        },
+    settings: @Composable (onNavigate: (NavKey) -> Unit, onBack: () -> Unit) -> Unit =
+        { onNavigate, onBack -> SettingsRoute(onNavigate = onNavigate, onBack = onBack) },
 ) {
-    val backStack = rememberNavBackStack(HomeKey)
+    val backStack = rememberNavBackStack(HomeKey())
     val navigate: (NavKey) -> Unit = { backStack.add(it) }
     val back: () -> Unit = { backStack.removeLastOrNull() }
     val replaceTop: (NavKey) -> Unit = {
         backStack.removeLastOrNull()
         backStack.add(it)
     }
-    NavDisplay(
-        backStack = backStack,
-        onBack = back,
-        entryDecorators =
-            listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-            ),
-        entryProvider =
-            entryProvider {
-                entry<HomeKey> { home(navigate) }
-                entry<CalendarKey> { PlaceholderScreen(stringResource(R.string.destination_calendar), back) }
-                entry<TrainingKey> { key -> training(key, back, navigate) }
-                entry<AddExerciseKey> { key -> picker(key, replaceTop, back, navigate) }
-                categoryEntries(onNavigate = navigate, onBack = back, viewModels = categories)
-                exerciseEntries(onBack = back, viewModels = exercises)
-                entry<RoutinesKey> { PlaceholderScreen(stringResource(R.string.destination_routines), back) }
-                bodyTrackerEntries(onNavigate = navigate, onBack = back, viewModels = bodyTracker)
-                entry<AnalysisKey> { PlaceholderScreen(stringResource(R.string.destination_analysis), back) }
-                entry<ToolsKey> { PlaceholderScreen(stringResource(R.string.destination_tools), back) }
-                entry<SettingsKey> { SettingsRoute(onNavigate = navigate, onBack = back) }
-                entry<BackupKey> { backup(back) }
-                entry<ExportKey> { export(back) }
-            },
-    )
+    val pickResults = rememberDatePickResults()
+    // Opens the home screen on [date] and drops everything above it; a new request number makes a new home screen
+    // that starts on the date even when the one it replaces was opened on the same date.
+    val goToDay: (String) -> Unit = { date ->
+        val request = backStack.filterIsInstance<HomeKey>().firstOrNull()?.request ?: 0
+        backStack.clear()
+        backStack.add(HomeKey(date = date, request = request + 1))
+    }
+    CompositionLocalProvider(LocalDatePickResults provides pickResults) {
+        NavDisplay(
+            backStack = backStack,
+            onBack = back,
+            entryDecorators =
+                listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+            entryProvider =
+                entryProvider {
+                    entry<HomeKey> { key -> home(key, navigate) }
+                    entry<CalendarKey> { key ->
+                        calendar(
+                            key,
+                            goToDay,
+                            { date ->
+                                key.pickRequest?.let { pickResults.post(it, date) }
+                                back()
+                            },
+                            back,
+                        )
+                    }
+                    entry<TrainingKey> { key -> training(key, back, navigate) }
+                    entry<AddExerciseKey> { key -> picker(key, replaceTop, back, navigate) }
+                    categoryEntries(onNavigate = navigate, onBack = back, viewModels = categories)
+                    exerciseEntries(onBack = back, viewModels = exercises)
+                    entry<RoutinesKey> { PlaceholderScreen(stringResource(R.string.destination_routines), back) }
+                    bodyTrackerEntries(onNavigate = navigate, onBack = back, viewModels = bodyTracker)
+                    entry<AnalysisKey> { PlaceholderScreen(stringResource(R.string.destination_analysis), back) }
+                    entry<ToolsKey> { PlaceholderScreen(stringResource(R.string.destination_tools), back) }
+                    entry<SettingsKey> { settings(navigate, back) }
+                    entry<BackupKey> { backup(back) }
+                    entry<ExportKey> { export(back) }
+                },
+        )
+    }
 }

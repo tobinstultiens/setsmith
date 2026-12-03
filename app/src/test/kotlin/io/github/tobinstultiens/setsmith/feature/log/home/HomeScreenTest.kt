@@ -83,7 +83,7 @@ class HomeScreenTest {
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(
-                    home = { HomeRoute(onNavigate = it, viewModel = viewModel) },
+                    home = { _, onNavigate -> HomeRoute(onNavigate = onNavigate, viewModel = viewModel) },
                     picker = { key, onChoose, onBack, onNavigate ->
                         pickerDate = key.date
                         ExercisePickerRoute(
@@ -96,6 +96,7 @@ class HomeScreenTest {
                     },
                     // The real training screen needs Hilt; these tests only check that it is opened.
                     training = { _, onBack, _ -> PlaceholderScreen("Training", onBack) },
+                    calendar = { _, _, _, onBack -> PlaceholderScreen("Calendar", onBack) },
                 )
             }
         }

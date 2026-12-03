@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_title_pick">Pick a date</string>
+    <string name="calendar_pick_hint">Tap the day to use.</string>
+    <string name="calendar_action_today">Today</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <plurals name="calendar_workout_count">
+        <item quantity="one">%d workout</item>
+        <item quantity="other">%d workouts</item>
+    </plurals>
+    <string name="calendar_loading">Loading</string>
+    <string name="calendar_day_today">today</string>
+    <string name="calendar_day_workout">workout: %1$s</string>
+    <string name="calendar_day_no_workout">no workout</string>
+    <string name="calendar_day_more_categories">+%d</string>
+
+    <string name="calendar_show_list">List</string>
+    <string name="calendar_show_month">Month</string>
+    <string name="calendar_filter">Filter</string>
+    <string name="calendar_options">Display options</string>
+    <string name="calendar_option_one_dot">One dot per day</string>
+    <string name="calendar_option_list_dots">List: show dots</string>
+    <string name="calendar_option_list_category_names">List: show category names</string>
+    <string name="calendar_option_list_sets">List: show sets</string>
+
+    <string name="calendar_list_empty">No workouts to show.</string>
+    <string name="calendar_list_load_earlier">Load earlier year</string>
+
+    <string name="calendar_panel_go_to_day">Go to day</string>
+    <string name="calendar_panel_close">Close</string>
+    <string name="calendar_panel_empty">No workout logged for this day.</string>
+    <string name="calendar_panel_comment">Workout comment: %1$s</string>
+    <string name="calendar_set_description">%1$d, %2$s</string>
+
+    <string name="calendar_filter_active">Filter on</string>
+    <string name="calendar_filter_clear">Clear filter</string>
+    <string name="calendar_filter_summary_categories_all">%1$s (all)</string>
+    <string name="calendar_filter_summary_categories_any">%1$s (any)</string>
+    <string name="calendar_filter_summary_exercise">%1$s</string>
+    <string name="calendar_filter_summary_criterion_weight">weight at least %1$s %2$s</string>
+    <string name="calendar_filter_summary_criterion_reps">reps at least %1$s</string>
+    <string name="calendar_filter_title">Filter workouts</string>
+    <string name="calendar_filter_categories">Categories</string>
+    <string name="calendar_filter_match_all">Match all</string>
+    <string name="calendar_filter_match_any">Match any</string>
+    <string name="calendar_filter_exercise">Exercise</string>
+    <string name="calendar_filter_any_exercise">Any exercise</string>
+    <string name="calendar_filter_weight">Weight at least (%1$s)</string>
+    <string name="calendar_filter_reps">Reps at least</string>
+    <string name="calendar_filter_done">Done</string>
+</resources>

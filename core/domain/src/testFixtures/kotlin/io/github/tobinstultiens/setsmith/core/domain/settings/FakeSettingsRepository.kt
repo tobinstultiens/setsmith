@@ -61,4 +61,20 @@ class FakeSettingsRepository(
     override suspend fun setCategoryOrder(order: CategoryOrder) {
         categoryOrderState.value = order
     }
+
+    private val weekStartState = MutableStateFlow(WeekStart.Default)
+
+    override val weekStart: Flow<WeekStart> = weekStartState
+
+    override suspend fun setWeekStart(weekStart: WeekStart) {
+        weekStartState.value = weekStart
+    }
+
+    private val calendarOptions = MutableStateFlow(CalendarDisplayOptions.Default)
+
+    override val calendarDisplayOptions: Flow<CalendarDisplayOptions> = calendarOptions
+
+    override suspend fun setCalendarDisplayOptions(options: CalendarDisplayOptions) {
+        calendarOptions.value = options
+    }
 }

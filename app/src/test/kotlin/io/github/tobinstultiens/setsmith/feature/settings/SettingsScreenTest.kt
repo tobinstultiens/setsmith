@@ -6,9 +6,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation3.runtime.NavKey
+import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.navigation.BackupKey
 import io.github.tobinstultiens.setsmith.navigation.ExportKey
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -20,12 +24,38 @@ class SettingsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private val settings = FakeSettingsRepository()
+    private val viewModel = SettingsViewModel(settings)
+
+    @Test
+    fun `the week start is chosen from the row and stored`() {
+        composeRule.setContent {
+            SetsmithTheme {
+                SettingsRoute(onNavigate = {}, onBack = {}, viewModel = viewModel)
+            }
+        }
+
+        composeRule.onNodeWithText("First day of the week").assertIsDisplayed()
+        composeRule.onNodeWithText("Monday").assertIsDisplayed()
+        composeRule.onNodeWithText("First day of the week").performClick()
+        composeRule.onNodeWithText("Saturday").performClick()
+
+        composeRule.onNodeWithText("Saturday").assertIsDisplayed()
+        assertEquals(WeekStart.SATURDAY, runBlocking { settings.weekStart.first() })
+    }
+
     @Test
     fun `the entries open backup and restore and the CSV export, and back leaves`() {
         val opened = mutableListOf<NavKey>()
         var backs = 0
         composeRule.setContent {
-            SetsmithTheme { SettingsRoute(onNavigate = { opened += it }, onBack = { backs++ }) }
+            SetsmithTheme {
+                SettingsRoute(
+                    onNavigate = { opened += it },
+                    onBack = { backs++ },
+                    viewModel = viewModel,
+                )
+            }
         }
 
         composeRule.onNodeWithText("Settings").assertIsDisplayed()

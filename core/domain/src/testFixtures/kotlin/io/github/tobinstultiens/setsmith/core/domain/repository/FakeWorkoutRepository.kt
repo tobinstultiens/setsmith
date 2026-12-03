@@ -12,7 +12,8 @@ import java.time.LocalDate
 class FakeWorkoutRepository(
     initialSets: List<WorkoutSet> = emptyList(),
     initialComments: List<WorkoutComment> = emptyList(),
-) : WorkoutRepository {
+) : WorkoutRepository,
+    WorkoutRangeRepository {
     private val sets = MutableStateFlow(initialSets)
     private val comments = MutableStateFlow(initialComments.associateBy { it.date })
 
@@ -39,6 +40,12 @@ class FakeWorkoutRepository(
                 .filter { it.date == date && it.exerciseId == exerciseId }
                 .sortedWith(compareBy({ it.order }, { it.id }))
         }
+
+    override fun observeSetsBetween(
+        from: LocalDate,
+        to: LocalDate,
+    ): Flow<List<WorkoutSet>> =
+        sets.map { all -> all.filter { it.date in from..to }.sortedWith(compareBy({ it.date }, { it.id })) }
 
     override suspend fun getWorkoutDates(): Set<LocalDate> = sets.value.mapTo(mutableSetOf()) { it.date }
 

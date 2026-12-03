@@ -5,6 +5,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
 import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRangeRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -20,7 +21,8 @@ internal class RoomWorkoutRepository
         private val setDao: WorkoutSetDao,
         private val commentDao: WorkoutCommentDao,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-    ) : WorkoutRepository {
+    ) : WorkoutRepository,
+        WorkoutRangeRepository {
         override fun observeSetsOn(date: LocalDate): Flow<List<WorkoutSet>> =
             setDao
                 .observeByDate(date)
@@ -33,6 +35,15 @@ internal class RoomWorkoutRepository
         ): Flow<List<WorkoutSet>> =
             setDao
                 .observeByDateAndExercise(date, exerciseId)
+                .map { entities -> entities.map { it.toDomain() } }
+                .flowOn(ioDispatcher)
+
+        override fun observeSetsBetween(
+            from: LocalDate,
+            to: LocalDate,
+        ): Flow<List<WorkoutSet>> =
+            setDao
+                .observeBetween(from, to)
                 .map { entities -> entities.map { it.toDomain() } }
                 .flowOn(ioDispatcher)
 

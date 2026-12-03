@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="settings_backup">Backup and restore</string>
+  <string name="settings_week_start">First day of the week</string>
 </resources>

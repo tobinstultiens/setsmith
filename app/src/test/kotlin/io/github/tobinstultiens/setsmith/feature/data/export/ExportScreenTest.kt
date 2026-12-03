@@ -24,6 +24,8 @@ import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
+import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
+import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
 import org.junit.Assert.assertEquals
@@ -57,10 +59,14 @@ class ExportScreenTest {
                 FakeCategoryRepository(),
             )
         val viewModel = ExportViewModel(handle, exports, CurrentDate(clock))
+        val settingsViewModel = SettingsViewModel(FakeSettingsRepository())
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(
-                    home = { HomeRoute(onNavigate = it, viewModel = home) },
+                    home = { _, onNavigate -> HomeRoute(onNavigate = onNavigate, viewModel = home) },
+                    settings = { onNavigate, onBack ->
+                        SettingsRoute(onNavigate, onBack, settingsViewModel)
+                    },
                     training = { _, onBack, _ -> PlaceholderScreen("Training", onBack) },
                     export = { onBack -> ExportRoute(onBack = onBack, viewModel = viewModel) },
                 )

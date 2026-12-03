@@ -36,6 +36,20 @@ class FakeWorkoutRepositoryTest {
         }
 
     @Test
+    fun `sets between two dates include both edges and are ordered by date then id`() =
+        runTest {
+            val before = repository.addSet(WorkoutSet(exerciseId = 1, date = day.minusDays(1)))
+            val late = repository.addSet(WorkoutSet(exerciseId = 1, date = day.plusDays(2)))
+            val edge = repository.addSet(WorkoutSet(exerciseId = 2, date = day))
+            val after = repository.addSet(WorkoutSet(exerciseId = 1, date = day.plusDays(3)))
+
+            assertEquals(listOf(edge, late), repository.observeSetsBetween(day, day.plusDays(2)).first())
+            assertEquals(emptyList<WorkoutSet>(), repository.observeSetsBetween(day.plusDays(2), day).first())
+            assertEquals(listOf(before), repository.observeSetsBetween(day.minusDays(1), day.minusDays(1)).first())
+            assertEquals(listOf(after), repository.observeSetsBetween(day.plusDays(3), day.plusDays(3)).first())
+        }
+
+    @Test
     fun `workout dates are the dates with a set, without duplicates or comment only dates`() =
         runTest {
             repository.addSet(WorkoutSet(exerciseId = 1, date = day))

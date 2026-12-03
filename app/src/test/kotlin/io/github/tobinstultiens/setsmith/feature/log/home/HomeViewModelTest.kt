@@ -18,6 +18,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.MutableClock
+import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -60,7 +61,10 @@ class HomeViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel(savedState: SavedStateHandle = SavedStateHandle()): HomeViewModel {
+    private fun TestScope.viewModel(
+        savedState: SavedStateHandle = SavedStateHandle(),
+        key: HomeKey = HomeKey(),
+    ): HomeViewModel {
         val viewModel =
             HomeViewModel(
                 savedState,
@@ -69,6 +73,7 @@ class HomeViewModelTest {
                 workouts,
                 exercises,
                 categories,
+                key,
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
@@ -88,6 +93,44 @@ class HomeViewModelTest {
 
             assertEquals(today, state.date)
             assertEquals(RelativeDay.TODAY, state.relativeDay)
+        }
+
+    @Test
+    fun `a screen opened with a date shows it in its first state, not today`() =
+        runTest {
+            val target = today.minusDays(10)
+            val viewModel =
+                HomeViewModel(
+                    SavedStateHandle(),
+                    CurrentDate(clock),
+                    settings,
+                    workouts,
+                    exercises,
+                    categories,
+                    HomeKey(date = target.toString(), request = 1),
+                )
+
+            // Nothing has been collected yet: this is the very first state a screen would draw.
+            assertEquals(target, viewModel.uiState.value.date)
+            assertEquals(target, viewModel.uiState.first().date)
+        }
+
+    @Test
+    fun `an opening date is applied once per request and the day navigated to is kept`() =
+        runTest {
+            val target = today.minusDays(10)
+            val savedState = SavedStateHandle()
+            val key = HomeKey(date = target.toString(), request = 1)
+            val first = viewModel(savedState, key)
+            first.onNextDay()
+
+            // A rotation or a restored process builds a new ViewModel with the same key and saved state.
+            val restored = viewModel(savedState, key)
+            assertEquals(target.plusDays(1), restored.uiState.value.date)
+
+            // A new request for the same date moves the screen back to it.
+            val again = viewModel(savedState, key.copy(request = 2))
+            assertEquals(target, again.uiState.value.date)
         }
 
     @Test

@@ -84,7 +84,7 @@ class BodyTrackerScreenTest {
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(
-                    home = { HomeRoute(onNavigate = it, viewModel = home) },
+                    home = { _, onNavigate -> HomeRoute(onNavigate = onNavigate, viewModel = home) },
                     bodyTracker = fakeViewModels,
                 )
             }

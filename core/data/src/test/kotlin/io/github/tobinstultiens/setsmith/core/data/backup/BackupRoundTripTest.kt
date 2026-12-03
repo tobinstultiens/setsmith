@@ -6,11 +6,14 @@ import io.github.tobinstultiens.setsmith.core.data.db.category
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
+import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -255,6 +258,11 @@ class BackupRoundTripTest {
         assertEquals(UnitSystem.IMPERIAL, app.settings.unitSystem.first())
         assertEquals(true, app.settings.skipEmptyDays.first())
         assertEquals(CategoryOrder.MANUAL, app.settings.categoryOrder.first())
+        assertEquals(WeekStart.SATURDAY, app.settings.weekStart.first())
+        assertEquals(
+            CalendarDisplayOptions(CalendarView.LIST, true, false, false, false),
+            app.settings.calendarDisplayOptions.first(),
+        )
         assertEquals(1.25, app.settings.weightIncrement(UnitSystem.METRIC).first(), 0.0)
         assertEquals(3.0, app.settings.weightIncrement(UnitSystem.IMPERIAL).first(), 0.0)
         assertEquals(
@@ -273,6 +281,12 @@ class BackupRoundTripTest {
                 "weight_increment_metric",
                 "weight_increment_imperial",
                 "category_order",
+                "week_start",
+                "calendar_view",
+                "calendar_one_dot",
+                "calendar_list_dots",
+                "calendar_list_category_names",
+                "calendar_list_sets",
             ),
             app.snapshot().settings.keys,
         )

@@ -66,6 +66,40 @@ class RoomWorkoutRepositoryTest {
         }
 
     @Test
+    fun `sets between two dates include both edges, exclude outside dates and are ordered by date then id`() =
+        runTest(dispatcher) {
+            val before = repository.addSet(WorkoutSet(exerciseId = bench, date = day.minusDays(1)))
+            val lastOfDay = repository.addSet(WorkoutSet(exerciseId = bench, date = day.plusDays(2)))
+            val firstEdge = repository.addSet(WorkoutSet(exerciseId = running, date = day))
+            val secondOfFirstEdge = repository.addSet(WorkoutSet(exerciseId = bench, date = day))
+            val after = repository.addSet(WorkoutSet(exerciseId = bench, date = day.plusDays(3)))
+
+            val between = repository.observeSetsBetween(day, day.plusDays(2)).first()
+
+            assertEquals(listOf(firstEdge, secondOfFirstEdge, lastOfDay), between)
+            assertTrue(before !in between && after !in between)
+            assertEquals(emptyList<WorkoutSet>(), repository.observeSetsBetween(day.plusDays(2), day).first())
+            assertEquals(listOf(firstEdge, secondOfFirstEdge), repository.observeSetsBetween(day, day).first())
+        }
+
+    @Test
+    fun `a range across a year boundary uses date order, not text of the month`() =
+        runTest(dispatcher) {
+            val december =
+                repository.addSet(
+                    WorkoutSet(exerciseId = bench, date = java.time.LocalDate.of(2025, 12, 31)),
+                )
+            val january = repository.addSet(WorkoutSet(exerciseId = bench, date = java.time.LocalDate.of(2026, 1, 1)))
+
+            val range =
+                repository
+                    .observeSetsBetween(java.time.LocalDate.of(2025, 12, 1), java.time.LocalDate.of(2026, 1, 31))
+                    .first()
+
+            assertEquals(listOf(december, january), range)
+        }
+
+    @Test
     fun everyFieldSurvivesTheRoundTrip() =
         runTest(dispatcher) {
             DistanceUnit.entries.forEach { unit ->

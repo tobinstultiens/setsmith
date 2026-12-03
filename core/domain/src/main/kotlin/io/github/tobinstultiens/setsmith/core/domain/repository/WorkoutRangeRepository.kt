@@ -11,8 +11,8 @@ import java.time.LocalDate
  */
 interface WorkoutRangeRepository {
     /**
-     * The sets logged from [from] to [to], both included, ordered by date and then by the order they were logged
-     * (id); empty if [from] is after [to]. Emits again whenever they change.
+     * The sets logged from [from] to [to], both included, ordered by date and then in workout order within each
+     * date (`WorkoutOrder`); empty if [from] is after [to]. Emits again whenever they change.
      */
     fun observeSetsBetween(
         from: LocalDate,

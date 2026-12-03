@@ -25,8 +25,8 @@ class CsvExportWriter
         private val settings: SettingsRepository,
     ) {
         /**
-         * One row per set logged in [range], by date, then in the order of the day's workout (exercises in the order
-         * they were first logged, then the sets of each by their order).
+         * One row per set logged in [range], by date, then in the order of the day's workout (the exercises in the
+         * day's order, `WorkoutOrder`, then the sets of each by their order).
          */
         suspend fun writeWorkouts(
             range: ExportDateRange,

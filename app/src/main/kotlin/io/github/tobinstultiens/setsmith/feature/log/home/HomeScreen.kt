@@ -1,7 +1,10 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +44,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -84,49 +89,48 @@ fun HomeScreen(
     onCommentSave: (String) -> Unit = {},
     onCommentDelete: () -> Unit = {},
     onCommentDismiss: () -> Unit = {},
+    selection: HomeSelectionActions = HomeSelectionActions(),
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val dateText = dayTitle(state, locale)
+    // Back leaves selection mode before it leaves the screen.
+    BackHandler(enabled = state.isSelecting, onBack = selection.onClose)
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            Column {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
-                    actions = {
-                        IconButton(onClick = onCalendarClick) {
-                            Icon(SetsmithIcons.Calendar, contentDescription = stringResource(R.string.action_calendar))
-                        }
-                        IconButton(onClick = onAddExerciseClick) {
-                            Icon(SetsmithIcons.Add, contentDescription = stringResource(R.string.action_add_exercise))
-                        }
-                        OverflowMenu(
-                            themeMode = state.themeMode,
-                            onMenuItemClick = onMenuItemClick,
-                            onThemeClick = onThemeClick,
-                            onCommentWorkoutClick = onCommentWorkoutClick,
-                        )
-                    },
-                )
-                DayNavigator(
+            val selected = state.selection
+            if (selected != null) {
+                SelectionTopBar(selected, selection)
+            } else {
+                DayTopBar(
+                    state = state,
                     dateText = dateText,
                     onPreviousDayClick = onPreviousDayClick,
                     onNextDayClick = onNextDayClick,
                     onTodayClick = onTodayClick,
+                    onCalendarClick = onCalendarClick,
+                    onAddExerciseClick = onAddExerciseClick,
+                    onMenuItemClick = onMenuItemClick,
+                    onThemeClick = onThemeClick,
+                    onCommentWorkoutClick = onCommentWorkoutClick,
                 )
             }
         },
     ) { padding ->
-        // Swiping left shows the next day and swiping right the previous one, like turning pages of a log.
+        // Swiping left shows the next day and swiping right the previous one, like turning pages of a log; not while
+        // exercises are selected, since the selection belongs to this day.
         Column(
-            modifier = Modifier.padding(padding).fillMaxSize().swipeBetweenDays(onPreviousDayClick, onNextDayClick),
+            modifier =
+                Modifier.padding(padding).fillMaxSize().let {
+                    if (state.isSelecting) it else it.swipeBetweenDays(onPreviousDayClick, onNextDayClick)
+                },
         ) {
             state.workoutComment?.let { WorkoutCommentRow(text = it, onClick = onCommentWorkoutClick) }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     state.isLoading -> Unit
                     state.isEmpty -> EmptyDay(onStartWorkoutClick = onAddExerciseClick)
-                    else -> WorkoutList(state, locale, onExerciseClick)
+                    else -> WorkoutList(state, locale, onExerciseClick, selection)
                 }
             }
         }
@@ -138,6 +142,71 @@ fun HomeScreen(
             onCommentSave = onCommentSave,
             onCommentDelete = onCommentDelete,
             onCommentDismiss = onCommentDismiss,
+        )
+    }
+    state.selection?.let { selected ->
+        if (selected.isReordering) ReorderSheet(state, selection)
+        selected.deletion?.let { DeleteExercisesDialog(it, selection) }
+    }
+}
+
+/**
+ * What selection mode on the home screen does (LOG-07). [onLongClick] starts it with an exercise (or adds one),
+ * [onToggle] selects or deselects one with a tap, [onClose] leaves it. The action bar offers Reorder, Replace (with
+ * exactly one exercise selected; [onReplaceClick] gets it) and Delete; it has room for Superset (LOG-11) later.
+ */
+data class HomeSelectionActions(
+    val onLongClick: (exerciseId: Long) -> Unit = {},
+    val onToggle: (exerciseId: Long) -> Unit = {},
+    val onClose: () -> Unit = {},
+    val onReorderClick: () -> Unit = {},
+    val onReorderDone: () -> Unit = {},
+    val onExercisesReorder: (exerciseIds: List<Long>) -> Unit = {},
+    val onExerciseMove: (exerciseId: Long, by: Int) -> Unit = { _, _ -> },
+    val onReplaceClick: (exerciseId: Long) -> Unit = {},
+    val onDeleteClick: () -> Unit = {},
+    val onDeleteConfirm: () -> Unit = {},
+    val onDeleteDismiss: () -> Unit = {},
+)
+
+/** The usual top bar: the app's actions and below them the day with its arrows. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DayTopBar(
+    state: HomeUiState,
+    dateText: String,
+    onPreviousDayClick: () -> Unit,
+    onNextDayClick: () -> Unit,
+    onTodayClick: () -> Unit,
+    onCalendarClick: () -> Unit,
+    onAddExerciseClick: () -> Unit,
+    onMenuItemClick: (HomeMenuItem) -> Unit,
+    onThemeClick: () -> Unit,
+    onCommentWorkoutClick: () -> Unit,
+) {
+    Column {
+        TopAppBar(
+            title = { Text(stringResource(R.string.app_name)) },
+            actions = {
+                IconButton(onClick = onCalendarClick) {
+                    Icon(SetsmithIcons.Calendar, contentDescription = stringResource(R.string.action_calendar))
+                }
+                IconButton(onClick = onAddExerciseClick) {
+                    Icon(SetsmithIcons.Add, contentDescription = stringResource(R.string.action_add_exercise))
+                }
+                OverflowMenu(
+                    themeMode = state.themeMode,
+                    onMenuItemClick = onMenuItemClick,
+                    onThemeClick = onThemeClick,
+                    onCommentWorkoutClick = onCommentWorkoutClick,
+                )
+            },
+        )
+        DayNavigator(
+            dateText = dateText,
+            onPreviousDayClick = onPreviousDayClick,
+            onNextDayClick = onNextDayClick,
+            onTodayClick = onTodayClick,
         )
     }
 }
@@ -229,81 +298,6 @@ private fun EmptyDay(onStartWorkoutClick: () -> Unit) {
         Spacer(Modifier.height(Spacing.Lg))
         Button(onClick = onStartWorkoutClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
             Text(stringResource(R.string.home_start_workout))
-        }
-    }
-}
-
-@Composable
-private fun WorkoutList(
-    state: HomeUiState,
-    locale: Locale,
-    onExerciseClick: (Long) -> Unit,
-) {
-    val labels =
-        UnitLabels(
-            kilograms = stringResource(R.string.unit_kilograms),
-            pounds = stringResource(R.string.unit_pounds),
-            metres = stringResource(R.string.unit_metres),
-            kilometres = stringResource(R.string.unit_kilometres),
-            miles = stringResource(R.string.unit_miles),
-            feet = stringResource(R.string.unit_feet),
-            reps = stringResource(R.string.unit_reps),
-        )
-    // Each exercise shows its weights in its own resolved unit.
-    val formatters =
-        remember(locale, labels) { UnitSystem.entries.associateWith { SetFormatter(it, locale, labels) } }
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        for (exercise in state.exercises) {
-            item(key = "exercise-${exercise.exerciseId}") {
-                ExerciseHeader(
-                    exercise,
-                    showProgress = state.showProgress,
-                    onClick = { onExerciseClick(exercise.exerciseId) },
-                )
-            }
-            items(exercise.sets, key = { "set-${exercise.exerciseId}-${it.set.id}" }) { numbered ->
-                SetRow(
-                    number = numbered.number,
-                    summary = formatters.getValue(exercise.weightUnits).format(numbered.set, exercise.type),
-                    onClick = { onExerciseClick(exercise.exerciseId) },
-                    isPersonalRecord = numbered.set.isPersonalRecord,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExerciseHeader(
-    exercise: HomeExerciseUi,
-    showProgress: Boolean,
-    onClick: () -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
-        Box {
-            SectionHeader(title = exercise.name)
-            if (showProgress) {
-                ProgressCount(
-                    progress = exercise.progress,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
-                )
-            }
-        }
-        if (exercise.categoryName != null || exercise.categoryColor != null) {
-            Row(
-                modifier = Modifier.padding(horizontal = Spacing.Lg, vertical = Spacing.Xs),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-            ) {
-                if (exercise.categoryColor != null) CategoryMarker(color = Color(exercise.categoryColor))
-                if (exercise.categoryName != null) {
-                    Text(
-                        text = exercise.categoryName,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
         }
     }
 }

@@ -11,11 +11,13 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseProgress
+import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
@@ -27,6 +29,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
@@ -39,6 +42,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -46,8 +51,12 @@ import kotlin.math.roundToInt
  * Drives the training screen of one exercise on one day. Every change to the sets is written at once; the
  * typed-but-unsaved field values and the selected set are kept in [SavedStateHandle] so they survive rotation
  * and the app being killed, as are whether the delete dialog is open and which set's comment dialog is open with
- * the text typed in it. Weights are held in kilograms and distances in
+ * the text typed in it, and whether the sets are being reordered. Weights are held in kilograms and distances in
  * metres and converted for the fields, so a unit switch never changes what was typed.
+ *
+ * The order of the sets (Track tab) and of the day's exercises (the "Exercises" panel) is changed here (LOG-07): each
+ * drop or TalkBack move is one write, and the writes are made one after the other, each against the order stored
+ * when it runs, so quick moves never undo each other.
  */
 @HiltViewModel(assistedFactory = TrainingViewModel.Factory::class)
 class TrainingViewModel
@@ -62,6 +71,7 @@ class TrainingViewModel
         private val saveSet: SaveSetUseCase,
         private val updateSet: UpdateSetUseCase,
         private val deleteSet: DeleteSetUseCase,
+        private val reorderSets: ReorderSetsUseCase,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -87,6 +97,12 @@ class TrainingViewModel
 
         // Whether the "New personal record" notice is waiting to be shown; cleared by onRecordNoticeShown.
         private val recordNotice = savedState.getStateFlow(KEY_RECORD_NOTICE, false)
+
+        // Whether the set rows show drag handles instead of their checkbox and comment icon.
+        private val isReorderingSets = savedState.getStateFlow(KEY_REORDERING_SETS, false)
+
+        // One order write at a time, so each one reads the order the previous one stored.
+        private val orderWrites = Mutex()
 
         // The unit this exercise's weights are shown and entered in: its own setting resolved against the app's.
         private val unitSystem =
@@ -122,8 +138,14 @@ class TrainingViewModel
                     combine(selectedSetId, isConfirmingDelete, commentSetId, commentDraft, ::Selection),
                     ::Pair,
                 ),
-                combine(settings.trackPersonalRecords, recordNotice, ::Pair),
-            ) { (allExercises, sets), (units, increment), completion, (entry, selection), (trackRecords, notice) ->
+                combine(settings.trackPersonalRecords, recordNotice, isReorderingSets, ::Triple),
+            ) {
+                (allExercises, sets),
+                (units, increment),
+                completion,
+                (entry, selection),
+                (trackRecords, notice, reorder),
+                ->
                 val exercise = allExercises.firstOrNull { it.id == exerciseId }
                 stateFor(
                     exercise,
@@ -133,8 +155,11 @@ class TrainingViewModel
                     increment,
                     entry,
                     selection,
-                ).copy(showRecords = trackRecords, recordNotice = notice && trackRecords)
-                    .withCompletion(completionState(exercise, completion, allExercises))
+                ).copy(
+                    showRecords = trackRecords,
+                    recordNotice = notice && trackRecords,
+                    isReorderingSets = reorder && sets.size > 1,
+                ).withCompletion(completionState(exercise, completion, allExercises))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrainingUiState())
 
         private val currentUnit: DistanceUnit get() = DistanceUnit.valueOf(distanceUnitName.value)
@@ -324,6 +349,39 @@ class TrainingViewModel
 
         fun onCommentDismiss() = closeCommentDialog()
 
+        /** Turns reordering the sets on or off: the rows show drag handles instead of their other controls. */
+        fun onReorderSetsClick() {
+            savedState[KEY_REORDERING_SETS] = !isReorderingSets.value
+        }
+
+        /** The sets were dropped in the order [setIds]: stores it, renumbered 1, 2, 3, ... */
+        fun onSetsReorder(setIds: List<Long>) = changeOrder { reorderSets(date, exerciseId, setIds) }
+
+        /** Moves the set [setId] one place up ([by] -1) or down (1), as TalkBack's "Move up" and "Move down" do. */
+        fun onSetMove(
+            setId: Long,
+            by: Int,
+        ) = changeOrder {
+            val ids = workouts.observeSetsOn(date, exerciseId).first().map { it.id }
+            moved(ids, setId, by)?.let { reorderSets(date, exerciseId, it) }
+        }
+
+        /** The day's exercises were dropped in the order [exerciseIds] (in the "Exercises" panel): stores it. */
+        fun onExercisesReorder(exerciseIds: List<Long>) = changeOrder { workouts.reorderExercises(date, exerciseIds) }
+
+        /** Moves the exercise [id] one place up ([by] -1) or down (1) in the day's order. */
+        fun onExerciseMove(
+            id: Long,
+            by: Int,
+        ) = changeOrder {
+            val ids = WorkoutOrder.exerciseIds(workouts.observeSetsOn(date).first())
+            moved(ids, id, by)?.let { workouts.reorderExercises(date, it) }
+        }
+
+        private fun changeOrder(write: suspend () -> Unit) {
+            viewModelScope.launch { orderWrites.withLock { write() } }
+        }
+
         private fun closeCommentDialog() {
             savedState[KEY_COMMENT_SET] = null
             savedState[KEY_COMMENT_DRAFT] = ""
@@ -341,6 +399,7 @@ class TrainingViewModel
             const val KEY_COMMENT_DRAFT = "commentDraft"
             const val KEY_OFFERED_EXERCISE = "offeredExercise"
             const val KEY_RECORD_NOTICE = "recordNotice"
+            const val KEY_REORDERING_SETS = "reorderingSets"
         }
     }
 
@@ -372,6 +431,17 @@ private data class CompletionState(
     val question: NextExerciseQuestionUi?,
 )
 
+/** [ids] with [id] moved [by] places, or null when it is not there or cannot move that far. */
+private fun moved(
+    ids: List<Long>,
+    id: Long,
+    by: Int,
+): List<Long>? {
+    val from = ids.indexOf(id)
+    val to = from + by
+    return if (from < 0 || to !in ids.indices) null else ListOrdering.move(ids, from, to)
+}
+
 /** The exercise list and the question from the day's sets, read fresh each time so deleted sets and exercises drop out. */
 private fun completionState(
     exercise: Exercise?,
@@ -390,7 +460,14 @@ private fun completionState(
     val dayExercises =
         entries.mapNotNull { entry ->
             names[entry.exerciseId]?.let { name ->
-                DayExerciseUi(entry.exerciseId, name, entry.progress, isCurrent = entry.exerciseId == exercise?.id)
+                DayExerciseUi(
+                    entry.exerciseId,
+                    name,
+                    entry.progress,
+                    isCurrent = entry.exerciseId == exercise?.id,
+                    // Before its first set the open exercise is not part of the day's order yet.
+                    canMove = entry.progress.total > 0,
+                )
             }
         }
     val offered = day.firstOrNull { it.exerciseId == completion.offeredExerciseId && it.progress.remaining > 0 }

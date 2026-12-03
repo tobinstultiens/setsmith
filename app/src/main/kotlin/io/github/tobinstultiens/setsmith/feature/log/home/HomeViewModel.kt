@@ -10,13 +10,17 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayDirection
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayNavigation
+import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetSelection
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
@@ -26,6 +30,8 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteExercisesFromWorkoutUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ReplaceExerciseInWorkoutUseCase
 import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -42,9 +48,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
+/**
+ * Drives the home screen: the selected day and its workout. A long press on an exercise starts selection mode (LOG-07)
+ * with Reorder, Replace and Delete for the selected exercises; the selection, the open reorder list and the open
+ * delete question with the counts it states are kept in [SavedStateHandle], so they survive rotation and the app
+ * being killed. Changing the day or leaving selection mode clears them.
+ */
 @HiltViewModel(assistedFactory = HomeViewModel.Factory::class)
 class HomeViewModel
     @AssistedInject
@@ -55,6 +69,8 @@ class HomeViewModel
         private val workouts: WorkoutRepository,
         private val exercises: ExerciseRepository,
         private val categories: CategoryRepository,
+        private val replaceExercise: ReplaceExerciseInWorkoutUseCase,
+        private val deleteExercises: DeleteExercisesFromWorkoutUseCase,
         // The key the home screen was opened with; it may carry the date to start on (the calendar's "Go to day").
         @Assisted key: HomeKey = HomeKey(),
     ) : ViewModel() {
@@ -80,6 +96,17 @@ class HomeViewModel
 
         // Bumped when the screen comes back to the foreground, which restarts the midnight timer below.
         private val foregrounds = MutableStateFlow(0)
+
+        // Selection mode: the selected exercises in the order they were selected; empty when not selecting.
+        private val selectedIds = savedStateHandle.getStateFlow(SELECTED_EXERCISES, LongArray(0))
+        private val isReordering = savedStateHandle.getStateFlow(REORDERING, false)
+
+        // The open delete question: what it states (exercises, sets, comments), and whether that changed meanwhile.
+        private val deletion = savedStateHandle.getStateFlow<IntArray?>(DELETION, null)
+        private val deletionChanged = savedStateHandle.getStateFlow(DELETION_CHANGED, false)
+
+        // One write to the day's order or exercises at a time, each against what is stored when it runs.
+        private val workoutWrites = Mutex()
 
         /**
          * Today's date according to the clock. It is read again at every midnight (the timer may oversleep while
@@ -127,18 +154,31 @@ class HomeViewModel
                 ),
                 today,
                 combine(
-                    workouts.observeWorkoutComment(date),
-                    savedStateHandle.getStateFlow(COMMENT_DIALOG_OPEN, false),
-                    savedStateHandle.getStateFlow(COMMENT_DRAFT, ""),
-                    ::CommentState,
+                    combine(
+                        workouts.observeWorkoutComment(date),
+                        savedStateHandle.getStateFlow(COMMENT_DIALOG_OPEN, false),
+                        savedStateHandle.getStateFlow(COMMENT_DRAFT, ""),
+                        ::CommentState,
+                    ),
+                    combine(selectedIds, isReordering, deletion, deletionChanged, ::SelectionState),
+                    ::Pair,
                 ),
-            ) { (sets, allExercises, allCategories), (options, unitSystem, themeAndProgress), today, comment ->
+            ) {
+                (sets, allExercises, allCategories),
+                (options, unitSystem, themeAndProgress),
+                today,
+                (comment, selecting),
+                ->
                 val (themeMode, markSetsComplete) = themeAndProgress
+                val dayExercises = exerciseList(sets, allExercises, allCategories, options, unitSystem)
+                // Exercises that left the day (deleted, replaced elsewhere) leave the selection too.
+                val selected = selecting.ids.filter { id -> dayExercises.any { it.exerciseId == id } }
                 HomeUiState(
                     date = date,
                     relativeDay = RelativeDay.of(date, today),
                     isLoading = false,
-                    exercises = exerciseList(sets, allExercises, allCategories, options, unitSystem),
+                    exercises = dayExercises.map { it.copy(isSelected = it.exerciseId in selected) },
+                    selection = selecting.toUi(selected),
                     unitSystem = unitSystem,
                     themeMode = themeMode,
                     showProgress = markSetsComplete,
@@ -199,9 +239,126 @@ class HomeViewModel
             savedStateHandle[COMMENT_DRAFT] = ""
         }
 
-        /** Shows the workout of [date]. */
+        /** Shows the workout of [date]. Selection mode ends: it belongs to the day it was started on. */
         fun selectDate(date: LocalDate) {
+            if (date.toString() != savedStateHandle.get<String>(SELECTED_DATE)) onCloseSelection()
             savedStateHandle[SELECTED_DATE] = date.toString()
+        }
+
+        /** A long press on the exercise [id]: starts selection mode with it, or adds it to the selection. */
+        fun onExerciseLongClick(id: Long) {
+            val ids = selectedIds.value
+            if (id !in ids) savedStateHandle[SELECTED_EXERCISES] = ids + id
+        }
+
+        /** A tap on the exercise [id] in selection mode: selects it, or deselects it (the last one ends the mode). */
+        fun onExerciseSelectionToggle(id: Long) {
+            val ids = selectedIds.value
+            savedStateHandle[SELECTED_EXERCISES] = if (id in ids) ids.filter { it != id }.toLongArray() else ids + id
+            if (selectedIds.value.isEmpty()) onCloseSelection()
+        }
+
+        /** Leaves selection mode (the close button, back): nothing is changed. */
+        fun onCloseSelection() {
+            savedStateHandle[SELECTED_EXERCISES] = LongArray(0)
+            savedStateHandle[REORDERING] = false
+            savedStateHandle[DELETION] = null
+            savedStateHandle[DELETION_CHANGED] = false
+            savedStateHandle[REPLACING] = null
+        }
+
+        /** "Reorder": opens the list of the day's exercises to drag into a new order. */
+        fun onReorderClick() {
+            if (selectedIds.value.isNotEmpty()) savedStateHandle[REORDERING] = true
+        }
+
+        /** The reorder list was closed; the selection stays. */
+        fun onReorderDone() {
+            savedStateHandle[REORDERING] = false
+        }
+
+        /** The day's exercises were dropped in the order [exerciseIds]: stores it. */
+        fun onExercisesReorder(exerciseIds: List<Long>) {
+            val date = currentSelection()
+            write { workouts.reorderExercises(date, exerciseIds) }
+        }
+
+        /** Moves the exercise [id] one place up ([by] -1) or down (1) in the day's order (TalkBack's moves). */
+        fun onExerciseMove(
+            id: Long,
+            by: Int,
+        ) {
+            val date = currentSelection()
+            write {
+                val ids = WorkoutOrder.exerciseIds(workouts.observeSetsOn(date).first())
+                val from = ids.indexOf(id)
+                if (from >= 0 && from + by in ids.indices) {
+                    workouts.reorderExercises(date, ListOrdering.move(ids, from, from + by))
+                }
+            }
+        }
+
+        /**
+         * "Replace" with exactly one exercise selected: remembers it, so the exercise chosen in the picker (limited
+         * to its type) replaces it in [onReplacementPicked], even after the app was killed in between.
+         */
+        fun onReplaceStarted(exerciseId: Long) {
+            savedStateHandle[REPLACING] = exerciseId
+        }
+
+        /**
+         * The exercise [replacementId] was chosen to replace the remembered one: the day's sets of the replaced
+         * exercise move to it ([ReplaceExerciseInWorkoutUseCase]) and selection mode ends.
+         */
+        fun onReplacementPicked(replacementId: Long) {
+            val replacedId = savedStateHandle.get<Long>(REPLACING) ?: return
+            val date = currentSelection()
+            onCloseSelection()
+            write { replaceExercise(date, replacedId, replacementId) }
+        }
+
+        /** "Delete": counts what deleting the selected exercises from this day removes, and asks to confirm that. */
+        fun onDeleteClick() {
+            val ids = selectedIds.value.toList()
+            if (ids.isEmpty()) return
+            val date = currentSelection()
+            viewModelScope.launch { askToDelete(deleteExercises.removal(date, ids), changed = false) }
+        }
+
+        private fun askToDelete(
+            removal: WorkoutExerciseRemoval,
+            changed: Boolean,
+        ) {
+            savedStateHandle[DELETION] = intArrayOf(removal.exerciseCount, removal.setCount, removal.commentCount)
+            savedStateHandle[DELETION_CHANGED] = changed
+        }
+
+        /**
+         * The delete was confirmed: removes the selected exercises' sets of this day if what that removes is still
+         * what the question stated. If the day changed meanwhile nothing is removed and the question asks again
+         * with the new counts.
+         */
+        fun onDeleteConfirm() {
+            val counts = deletion.value ?: return
+            val ids = selectedIds.value.toList()
+            val date = currentSelection()
+            val confirmed = WorkoutExerciseRemoval(counts[0], counts[1], counts[2])
+            write {
+                when (val result = deleteExercises(date, ids, confirmed)) {
+                    is WorkoutExerciseDeletion.Deleted -> onCloseSelection()
+                    is WorkoutExerciseDeletion.Changed -> askToDelete(result.current, changed = true)
+                }
+            }
+        }
+
+        /** The delete question was dismissed: nothing is deleted and the selection stays. */
+        fun onDeleteDismiss() {
+            savedStateHandle[DELETION] = null
+            savedStateHandle[DELETION_CHANGED] = false
+        }
+
+        private fun write(block: suspend () -> Unit) {
+            viewModelScope.launch { workoutWrites.withLock { block() } }
         }
 
         /** Moves to the day before the selected one, or with "skip empty days" on to the nearest earlier workout day. */
@@ -241,8 +398,36 @@ class HomeViewModel
             const val APPLIED_REQUEST = "applied_open_request"
             const val COMMENT_DIALOG_OPEN = "comment_dialog_open"
             const val COMMENT_DRAFT = "comment_draft"
+            const val SELECTED_EXERCISES = "selected_exercises"
+            const val REORDERING = "reordering_exercises"
+            const val DELETION = "deletion_counts"
+            const val DELETION_CHANGED = "deletion_changed"
+            const val REPLACING = "replacing_exercise"
         }
     }
+
+/** The selection mode part of the saved state. */
+private class SelectionState(
+    val ids: LongArray,
+    val isReordering: Boolean,
+    val deletion: IntArray?,
+    val deletionChanged: Boolean,
+) {
+    /** What the screen shows of it, for the [selected] exercises still on the day; null when not selecting. */
+    fun toUi(selected: List<Long>): HomeSelectionUi? =
+        if (selected.isEmpty()) {
+            null
+        } else {
+            HomeSelectionUi(
+                exerciseIds = selected,
+                isReordering = isReordering,
+                deletion =
+                    deletion?.let {
+                        HomeDeletionUi(WorkoutExerciseRemoval(it[0], it[1], it[2]), hasChanged = deletionChanged)
+                    },
+            )
+        }
+}
 
 private data class CommentState(
     val stored: WorkoutComment?,

@@ -4,6 +4,8 @@ import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
 import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRangeRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
@@ -97,6 +99,39 @@ internal class RoomWorkoutRepository
         override suspend fun deleteSet(id: Long) =
             withContext(ioDispatcher) {
                 setDao.deleteById(id)
+            }
+
+        override suspend fun reorderSets(
+            date: LocalDate,
+            exerciseId: Long,
+            setIds: List<Long>,
+        ) = withContext(ioDispatcher) {
+            setDao.reorderSets(date, exerciseId, setIds)
+        }
+
+        override suspend fun reorderExercises(
+            date: LocalDate,
+            exerciseIds: List<Long>,
+        ) = withContext(ioDispatcher) {
+            setDao.reorderExercises(date, exerciseIds)
+        }
+
+        override suspend fun moveSetsToExercise(
+            date: LocalDate,
+            fromExerciseId: Long,
+            toExerciseId: Long,
+        ): Int =
+            withContext(ioDispatcher) {
+                setDao.moveSets(date, fromExerciseId, toExerciseId)
+            }
+
+        override suspend fun deleteExercisesOn(
+            date: LocalDate,
+            exerciseIds: List<Long>,
+            confirmed: WorkoutExerciseRemoval,
+        ): WorkoutExerciseDeletion =
+            withContext(ioDispatcher) {
+                setDao.deleteIfRemovalIs(date, exerciseIds, confirmed)
             }
 
         override fun observeWorkoutComment(date: LocalDate): Flow<WorkoutComment?> =

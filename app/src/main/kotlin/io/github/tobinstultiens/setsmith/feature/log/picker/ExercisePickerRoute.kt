@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseFilter
 import io.github.tobinstultiens.setsmith.navigation.ExerciseEditorKey
 import io.github.tobinstultiens.setsmith.navigation.ManageCategoriesKey
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
@@ -21,7 +22,7 @@ fun ExercisePickerRoute(
     onExerciseChosen: (NavKey) -> Unit,
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
-    viewModel: ExercisePickerViewModel = hiltViewModel(),
+    viewModel: ExercisePickerViewModel = pickerViewModel(ExerciseFilter()),
 ) {
     ExercisePickerRoute(
         onExercisePicked = { exerciseId -> onExerciseChosen(TrainingKey(exerciseId, date)) },
@@ -33,14 +34,16 @@ fun ExercisePickerRoute(
 
 /**
  * The exercise picker in "choose and return" mode: search, the category list, "New exercise" and "Edit exercise"
- * work as when logging, and the chosen exercise's id goes to [onExercisePicked] (a routine day adds it).
+ * work as when logging, and the chosen exercise's id goes to [onExercisePicked] (a routine day adds it, the home
+ * screen replaces an exercise with it). Only the exercises [filter] accepts are listed.
  */
 @Composable
 fun ExercisePickerRoute(
     onExercisePicked: (exerciseId: Long) -> Unit,
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
-    viewModel: ExercisePickerViewModel = hiltViewModel(),
+    filter: ExerciseFilter = ExerciseFilter(),
+    viewModel: ExercisePickerViewModel = pickerViewModel(filter),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     BackHandler(enabled = state.canStepBack, onBack = viewModel::onStepBack)
@@ -57,3 +60,10 @@ fun ExercisePickerRoute(
         onEditExerciseClick = { exerciseId -> onNavigate(ExerciseEditorKey(exerciseId = exerciseId)) },
     )
 }
+
+/** The picker's ViewModel of this navigation entry, listing what [filter] accepts. */
+@Composable
+private fun pickerViewModel(filter: ExerciseFilter): ExercisePickerViewModel =
+    hiltViewModel<ExercisePickerViewModel, ExercisePickerViewModel.Factory>(
+        creationCallback = { factory -> factory.create(filter) },
+    )

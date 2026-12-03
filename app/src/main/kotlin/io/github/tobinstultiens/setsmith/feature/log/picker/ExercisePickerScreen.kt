@@ -88,6 +88,7 @@ fun ExercisePickerScreen(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (state.showsSearchField) SearchField(state.query, onQueryChange)
+            if (state.isLimitedToType) SameTypeOnlyNote()
             if (!state.isLoading) {
                 when (state.mode) {
                     PickerMode.CATEGORIES -> {
@@ -117,6 +118,17 @@ fun ExercisePickerScreen(
             }
         }
     }
+}
+
+/** Says that only exercises of the replaced exercise's type are listed (Replace on the home screen, LOG-07). */
+@Composable
+private fun SameTypeOnlyNote() {
+    Text(
+        text = stringResource(R.string.picker_same_type_only),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = Spacing.Lg, vertical = Spacing.Xs),
+    )
 }
 
 /** Test tag of the colour marker next to the open category's name in the top bar. */
@@ -157,120 +169,6 @@ private fun SearchField(
         singleLine = true,
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
     )
-}
-
-@Composable
-private fun CategoryList(
-    state: ExercisePickerUiState,
-    onCategoryClick: (Long) -> Unit,
-) {
-    if (state.categories.isEmpty()) {
-        EmptyMessage(stringResource(R.string.picker_no_categories))
-        return
-    }
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        item(key = "header") { SectionHeader(stringResource(R.string.picker_categories)) }
-        items(state.categories, key = { it.id }) { category ->
-            PickerRow(onClick = { onCategoryClick(category.id) }) {
-                CategoryMarker(color = Color(category.color))
-                Text(category.name, style = MaterialTheme.typography.bodyLarge)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExerciseList(
-    header: String,
-    emptyText: String,
-    exercises: List<PickerExerciseUi>,
-    onExerciseClick: (Long) -> Unit,
-    onEditExerciseClick: (Long) -> Unit,
-) {
-    if (exercises.isEmpty()) {
-        EmptyMessage(emptyText)
-        return
-    }
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        item(key = "header") { SectionHeader(header) }
-        items(exercises, key = { it.id }) { exercise ->
-            PickerRow(onClick = { onExerciseClick(exercise.id) }) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(exercise.name, style = MaterialTheme.typography.bodyLarge)
-                    if (exercise.categoryName != null) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                        ) {
-                            if (exercise.categoryColor != null) CategoryMarker(color = Color(exercise.categoryColor))
-                            Text(
-                                text = exercise.categoryName,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-                ExerciseMenu(exercise.name, onEdit = { onEditExerciseClick(exercise.id) })
-            }
-        }
-    }
-}
-
-/** The menu of one exercise row: "Edit exercise". The row's own tap chooses the exercise. */
-@Composable
-private fun ExerciseMenu(
-    name: String,
-    onEdit: () -> Unit,
-) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(SetsmithIcons.MoreVert, contentDescription = stringResource(R.string.picker_exercise_options, name))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.picker_edit_exercise)) },
-                onClick = {
-                    expanded = false
-                    onEdit()
-                },
-            )
-        }
-    }
-}
-
-/** A flat, divided row of at least 48 dp that is one tap target. */
-@Composable
-private fun PickerRow(
-    onClick: () -> Unit,
-    content: @Composable RowScope.() -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button, onClick = onClick)
-                    .heightIn(min = Spacing.MinTouchTarget)
-                    .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
-            content = content,
-        )
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-@Composable
-private fun EmptyMessage(text: String) {
-    Box(modifier = Modifier.fillMaxSize().padding(Spacing.Lg), contentAlignment = Alignment.Center) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
 }
 
 @PreviewLightDark

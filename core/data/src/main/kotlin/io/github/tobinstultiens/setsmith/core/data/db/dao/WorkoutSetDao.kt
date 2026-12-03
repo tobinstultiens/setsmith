@@ -8,21 +8,30 @@ import androidx.room3.Update
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import io.github.tobinstultiens.setsmith.core.data.repository.toDomain
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseReplacement
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutRemoval
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
+/** How many ids go into one `IN (...)` list, well under SQLite's limit on variables. */
+private const val MAX_IDS_PER_STATEMENT = 500
+
 @Dao
 internal abstract class WorkoutSetDao {
     /**
-     * The sets of [date] in workout order: exercises in the order they were first logged that day
-     * (lowest set id), then each exercise's sets by their order.
+     * The sets of [date] in workout order (`WorkoutOrder`): exercises by their position in the day, equal positions
+     * in the order they were first logged that day (lowest set id), then each exercise's sets by their order.
      */
     @Query(
         """
         SELECT * FROM workout_set
         WHERE date = :date
         ORDER BY
+            exercise_position,
             (SELECT MIN(earliest.id) FROM workout_set AS earliest
              WHERE earliest.date = workout_set.date AND earliest.exercise_id = workout_set.exercise_id),
             set_order,
@@ -37,8 +46,23 @@ internal abstract class WorkoutSetDao {
         exerciseId: Long,
     ): Flow<List<WorkoutSetEntity>>
 
-    /** The sets from [from] to [to], both included. Dates are stored as ISO text, which sorts by date. */
-    @Query("SELECT * FROM workout_set WHERE date BETWEEN :from AND :to ORDER BY date, id")
+    /**
+     * The sets from [from] to [to], both included, by date and then in workout order within each date, as
+     * [observeByDate]. Dates are stored as ISO text, which sorts by date.
+     */
+    @Query(
+        """
+        SELECT * FROM workout_set
+        WHERE date BETWEEN :from AND :to
+        ORDER BY
+            date,
+            exercise_position,
+            (SELECT MIN(earliest.id) FROM workout_set AS earliest
+             WHERE earliest.date = workout_set.date AND earliest.exercise_id = workout_set.exercise_id),
+            set_order,
+            id
+        """,
+    )
     abstract fun observeBetween(
         from: LocalDate,
         to: LocalDate,
@@ -109,18 +133,134 @@ internal abstract class WorkoutSetDao {
         date: LocalDate,
     ): Int?
 
+    /** Every set of [date], in no particular order. */
+    @Query("SELECT * FROM workout_set WHERE date = :date")
+    abstract suspend fun getByDate(date: LocalDate): List<WorkoutSetEntity>
+
+    @Query("SELECT * FROM workout_set WHERE date = :date AND exercise_id = :exerciseId ORDER BY set_order, id")
+    abstract suspend fun getByDateAndExercise(
+        date: LocalDate,
+        exerciseId: Long,
+    ): List<WorkoutSetEntity>
+
     @Insert
     abstract suspend fun insert(set: WorkoutSetEntity): Long
 
     /**
-     * Stores [set] after the existing sets of its exercise on its date and returns it as stored.
-     * Reading the last position and inserting happen in one write transaction, so two sets added
-     * at the same time never get the same position.
+     * Stores [set] after the existing sets of its exercise on its date and returns it as stored. Its exercise keeps
+     * its place in the day, or goes to the end of the day with its first set there
+     * (`WorkoutOrder.positionForNewSet`). Reading the day and inserting happen in one write transaction, so two
+     * sets added at the same time never get the same position.
      */
     @Transaction
     open suspend fun insertAtEnd(set: WorkoutSetEntity): WorkoutSetEntity {
-        val positioned = set.copy(id = 0, order = (lastOrder(set.exerciseId, set.date) ?: 0) + 1)
+        val day = getByDate(set.date).map { it.toDomain() }
+        val positioned =
+            set.copy(
+                id = 0,
+                order = (lastOrder(set.exerciseId, set.date) ?: 0) + 1,
+                exercisePosition = WorkoutOrder.positionForNewSet(day, set.exerciseId),
+            )
         return positioned.copy(id = insert(positioned))
+    }
+
+    /** Writes only the set order of the set [id]. */
+    @Query("UPDATE workout_set SET set_order = :order WHERE id = :id")
+    abstract suspend fun setOrder(
+        id: Long,
+        order: Int,
+    )
+
+    /** Writes only the exercise position of the sets of [exerciseId] on [date]. */
+    @Query("UPDATE workout_set SET exercise_position = :position WHERE date = :date AND exercise_id = :exerciseId")
+    abstract suspend fun setExercisePosition(
+        date: LocalDate,
+        exerciseId: Long,
+        position: Int,
+    )
+
+    /** Gives the set [id] to the exercise [exerciseId] at [order] and [position]; nothing else of it changes. */
+    @Query(
+        "UPDATE workout_set SET exercise_id = :exerciseId, set_order = :order, exercise_position = :position " +
+            "WHERE id = :id",
+    )
+    abstract suspend fun moveSet(
+        id: Long,
+        exerciseId: Long,
+        order: Int,
+        position: Int,
+    )
+
+    @Query("DELETE FROM workout_set WHERE date = :date AND exercise_id IN (:exerciseIds)")
+    abstract suspend fun deleteOn(
+        date: LocalDate,
+        exerciseIds: List<Long>,
+    )
+
+    /**
+     * Renumbers the sets of [exerciseId] on [date] 1, 2, 3, ... in the order [WorkoutOrder.renumbered] makes of
+     * [setIds] and the sets stored now. Only set orders that change are written.
+     */
+    @Transaction
+    open suspend fun reorderSets(
+        date: LocalDate,
+        exerciseId: Long,
+        setIds: List<Long>,
+    ) {
+        val stored = getByDateAndExercise(date, exerciseId)
+        val orders = WorkoutOrder.renumbered(setIds, stored.map { it.id })
+        for (set in stored) {
+            val order = orders.getValue(set.id)
+            if (order != set.order) setOrder(set.id, order)
+        }
+    }
+
+    /**
+     * Gives the exercises of [date] the positions [WorkoutOrder.positions] makes of [exerciseIds] and the exercises
+     * the day has now. Only positions that change are written.
+     */
+    @Transaction
+    open suspend fun reorderExercises(
+        date: LocalDate,
+        exerciseIds: List<Long>,
+    ) {
+        val day = getByDate(date).map { it.toDomain() }
+        val positions = WorkoutOrder.positions(exerciseIds, WorkoutOrder.exerciseIds(day))
+        val current = day.groupBy({ it.exerciseId }, { it.exercisePosition })
+        for ((exerciseId, position) in positions) {
+            if (current.getValue(exerciseId).any { it != position }) setExercisePosition(date, exerciseId, position)
+        }
+    }
+
+    /**
+     * Moves the sets of [fromExerciseId] on [date] to [toExerciseId] as [ExerciseReplacement.moves] says and
+     * returns how many moved. Reading the day and moving are one transaction.
+     */
+    @Transaction
+    open suspend fun moveSets(
+        date: LocalDate,
+        fromExerciseId: Long,
+        toExerciseId: Long,
+    ): Int {
+        val moves = ExerciseReplacement.moves(getByDate(date).map { it.toDomain() }, fromExerciseId, toExerciseId)
+        for (move in moves) moveSet(move.setId, toExerciseId, move.order, move.exercisePosition)
+        return moves.size
+    }
+
+    /**
+     * Deletes the sets of [exerciseIds] on [date] if what that removes ([WorkoutRemoval.of]) is [confirmed].
+     * Counting and deleting are one transaction, so the rows removed are the rows counted.
+     */
+    @Transaction
+    open suspend fun deleteIfRemovalIs(
+        date: LocalDate,
+        exerciseIds: List<Long>,
+        confirmed: WorkoutExerciseRemoval,
+    ): WorkoutExerciseDeletion {
+        val current = WorkoutRemoval.of(getByDate(date).map { it.toDomain() }, exerciseIds)
+        if (current != confirmed) return WorkoutExerciseDeletion.Changed(current)
+        exerciseIds.distinct().chunked(MAX_IDS_PER_STATEMENT).forEach { deleteOn(date, it) }
+        return WorkoutExerciseDeletion.Deleted(current)
     }
 
     @Update

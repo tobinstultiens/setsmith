@@ -27,6 +27,10 @@
     <string name="picker_no_categories">No categories.</string>
     <string name="picker_no_exercises">No exercises in this category.</string>
     <string name="picker_no_results">No exercises found.</string>
+    <string name="picker_same_type_only">Only exercises of the same type are shown.</string>
+    <string name="workout_exercise_current">Current exercise</string>
+    <string name="workout_exercise_move_up">Move %1$s up</string>
+    <string name="workout_exercise_move_down">Move %1$s down</string>
 
     <string name="menu_theme">Theme: %1$s</string>
     <string name="theme_system">Follow system</string>

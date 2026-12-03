@@ -108,6 +108,16 @@ internal class TestApp(
                     .mapKeys { it.key.name },
         )
 
+    /**
+     * Workout order (LOG-07, schema version 6): on the first day the exercises and the sets of [stretch] were
+     * reordered by hand, so the starter exercise comes first although the stretch was logged first.
+     */
+    private suspend fun reorderFirstDay(stretch: Long) {
+        val sets = database.workoutSetDao()
+        sets.reorderExercises(day, listOf(1, stretch))
+        sets.reorderSets(day, stretch, sets.getByDateAndExercise(day, stretch).map { it.id }.reversed())
+    }
+
     /** Adds workouts and comments, changes the starter data and stores a value for every setting. */
     suspend fun populate() {
         val mobility = database.categoryDao().insertAtEnd(category("Mobility"))
@@ -136,6 +146,7 @@ internal class TestApp(
             set(stretch, date = day, weightKg = 0.0, reps = 0)
                 .copy(distanceMetres = 8046.72, distanceUnit = "mi", durationSeconds = 3723),
         )
+        reorderFirstDay(stretch)
         populateComments()
         // Personal record marks (PRG-02) are stored data: they must come back exactly as they were.
         val marked = database.workoutSetDao().rebuildAllMarks(RecordRule(PersonalRecords::recordSetIds))

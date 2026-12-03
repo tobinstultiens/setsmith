@@ -5,6 +5,33 @@
     <string name="home_day_tomorrow">Tomorrow</string>
     <string name="home_empty_title">No workout logged for this day.</string>
     <string name="home_start_workout">Start new workout</string>
+    <plurals name="home_selection_title">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="home_selection_close">Close selection</string>
+    <string name="home_selection_reorder">Reorder</string>
+    <string name="home_selection_replace">Replace</string>
+    <string name="home_selection_delete">Delete</string>
+    <string name="home_select_exercise">Select</string>
+    <string name="home_reorder_title">Order of the workout</string>
+    <string name="home_reorder_done">Done</string>
+    <string name="home_delete_title">Delete from this workout?</string>
+    <plurals name="home_delete_exercises">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <plurals name="home_delete_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="home_delete_comments">
+        <item quantity="one">The comment on %1$d of them is deleted with it.</item>
+        <item quantity="other">The comments on %1$d of them are deleted with them.</item>
+    </plurals>
+    <string name="home_delete_message">%1$s with %2$s of this day will be deleted. Other days and the workout comment stay.</string>
+    <string name="home_delete_changed">The workout changed meanwhile. Check the new numbers before deleting.</string>
+    <string name="home_delete_confirm">Delete</string>
     <string name="unit_kilograms">kg</string>
     <string name="unit_pounds">lb</string>
     <string name="unit_metres">m</string>

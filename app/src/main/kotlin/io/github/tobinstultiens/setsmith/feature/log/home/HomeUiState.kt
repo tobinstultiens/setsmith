@@ -4,6 +4,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import java.time.LocalDate
@@ -13,7 +14,7 @@ import java.time.LocalDate
  * overflow menu. [isLoading] is true until the first workout has been read, so the empty state does not flash.
  * [showProgress] is whether "Mark sets complete" is on, so each exercise shows its [HomeExerciseUi.progress].
  * [workoutComment] is the comment on the day's workout, or null; [commentDialog] is the dialog to change it while
- * it is open.
+ * it is open. [selection] is selection mode (LOG-07) while it is on, else null.
  */
 data class HomeUiState(
     val date: LocalDate,
@@ -25,9 +26,35 @@ data class HomeUiState(
     val showProgress: Boolean = false,
     val workoutComment: String? = null,
     val commentDialog: WorkoutCommentDialogUi? = null,
+    val selection: HomeSelectionUi? = null,
 ) {
     val isEmpty: Boolean get() = !isLoading && exercises.isEmpty()
+
+    val isSelecting: Boolean get() = selection != null
 }
+
+/**
+ * Selection mode on the home screen: the selected [exerciseIds] (in the order they were selected), whether the
+ * reorder list is open, and the open delete question, if any. Replace needs exactly one selected exercise.
+ */
+data class HomeSelectionUi(
+    val exerciseIds: List<Long>,
+    val isReordering: Boolean = false,
+    val deletion: HomeDeletionUi? = null,
+) {
+    val count: Int get() = exerciseIds.size
+
+    val canReplace: Boolean get() = exerciseIds.size == 1
+}
+
+/**
+ * The question whether to delete the selected exercises from this day: what that removes, and whether it
+ * [hasChanged] since the user was last asked (then nothing was deleted and the new counts are asked again).
+ */
+data class HomeDeletionUi(
+    val removal: WorkoutExerciseRemoval,
+    val hasChanged: Boolean = false,
+)
 
 /**
  * One exercise of the day. [categoryName] and [categoryColor] are null when the display options hide them
@@ -44,6 +71,7 @@ data class HomeExerciseUi(
     val sets: List<NumberedSet>,
     val progress: CompletionProgress = CompletionProgress(0, 0),
     val weightUnits: UnitSystem = UnitSystem.Default,
+    val isSelected: Boolean = false,
 )
 
 /** The dialog to add, change or delete the workout comment: [text] is what is in the field, [canDelete] whether a comment is stored. */

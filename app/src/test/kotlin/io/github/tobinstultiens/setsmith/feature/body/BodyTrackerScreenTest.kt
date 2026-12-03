@@ -18,6 +18,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeMeasurementRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDateTime
@@ -25,6 +26,8 @@ import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
+import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
+import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
 import io.github.tobinstultiens.setsmith.navigation.MeasurementEntryKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementHistoryKey
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
@@ -80,6 +83,8 @@ class BodyTrackerScreenTest {
                 FakeWorkoutRepository(),
                 FakeExerciseRepository(),
                 FakeCategoryRepository(),
+                replaceExerciseIn(),
+                deleteExercisesIn(),
             )
         composeRule.setContent {
             SetsmithTheme {

@@ -3,7 +3,11 @@ package io.github.tobinstultiens.setsmith.feature.log.picker
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseFilter
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseSearch
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
@@ -16,21 +20,27 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import javax.inject.Inject
 
 /**
  * Drives the exercise picker. Which category is open and the search text are kept in [SavedStateHandle], so
  * they survive the app being killed; the lists come from the repositories and update when they change. Categories
- * are listed in the order the user chose (alphabetical or by hand).
+ * are listed in the order the user chose (alphabetical or by hand). Only the exercises [filter] accepts are
+ * listed (in search results and in a category); by default that is every exercise.
  */
-@HiltViewModel
+@HiltViewModel(assistedFactory = ExercisePickerViewModel.Factory::class)
 class ExercisePickerViewModel
-    @Inject
+    @AssistedInject
     constructor(
         private val savedState: SavedStateHandle,
         orderedCategories: ObserveCategoriesInOrderUseCase,
         private val exercises: ExerciseRepository,
+        @Assisted private val filter: ExerciseFilter = ExerciseFilter(),
     ) : ViewModel() {
+        @AssistedFactory
+        interface Factory {
+            fun create(filter: ExerciseFilter): ExercisePickerViewModel
+        }
+
         private val categories: Flow<List<Category>> = orderedCategories().map { it.categories }
         private val openCategoryId = savedState.getStateFlow<Long?>(KEY_CATEGORY, null)
         private val query = savedState.getStateFlow(KEY_QUERY, "")
@@ -42,7 +52,7 @@ class ExercisePickerViewModel
                 .stateIn(
                     viewModelScope,
                     SharingStarted.WhileSubscribed(5_000),
-                    ExercisePickerUiState(query = query.value),
+                    ExercisePickerUiState(query = query.value, isLimitedToType = filter.type != null),
                 )
 
         private fun stateFor(
@@ -57,8 +67,9 @@ class ExercisePickerViewModel
                             mode = PickerMode.SEARCH_RESULTS,
                             query = text,
                             isLoading = false,
+                            isLimitedToType = filter.type != null,
                             exercises =
-                                ExerciseSearch.filter(all, text).map {
+                                ExerciseSearch.filter(filter.apply(all), text).map {
                                     val category = categoriesById[it.categoryId]
                                     PickerExerciseUi(it.id, it.name, category?.name, category?.color)
                                 },
@@ -80,7 +91,9 @@ class ExercisePickerViewModel
                                 query = text,
                                 isLoading = false,
                                 category = open.toUi(),
-                                exercises = inCategory.map { PickerExerciseUi(it.id, it.name, null, null) },
+                                isLimitedToType = filter.type != null,
+                                exercises =
+                                    filter.apply(inCategory).map { PickerExerciseUi(it.id, it.name, null, null) },
                             )
                         }
                     }
@@ -98,6 +111,7 @@ class ExercisePickerViewModel
             mode = PickerMode.CATEGORIES,
             query = text,
             isLoading = false,
+            isLimitedToType = filter.type != null,
             categories = all.map { it.toUi() },
         )
 

@@ -1,0 +1,172 @@
+package io.github.tobinstultiens.setsmith.core.data.db
+
+import androidx.room3.useReaderConnection
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
+import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
+
+// What installations of earlier schema versions hold, for the migration tests: each version's data builds on
+// the one before. The SQL is frozen at the version it describes.
+
+/**
+ * What a version 5 installation holds: version 4's data, a routine, and workouts logged the way people log:
+ * exercises interleaved, a day continued later, a set deleted (so an exercise's first set moves), set orders
+ * with a gap, comments and ticks.
+ */
+internal fun SQLiteConnection.fillLikeAVersion5Installation() {
+    fillLikeAVersion4Installation()
+    execSQL("INSERT INTO routine (name) VALUES ('Upper / Lower')")
+    execSQL("INSERT INTO routine_day (routine_id, name, position) VALUES (1, 'Upper', 0)")
+    execSQL(
+        "INSERT INTO routine_exercise (routine_day_id, exercise_id, position) " +
+            "SELECT 1, id, 0 FROM exercise WHERE name = 'Barbell Row'",
+    )
+    val log =
+        listOf(
+            "2026-02-01" to "Barbell Squat",
+            "2026-02-01" to "Barbell Bench Press",
+            "2026-02-01" to "Barbell Squat",
+            "2026-02-03" to "Barbell Row",
+            "2026-02-01" to "Barbell Row",
+            "2026-02-01" to "Barbell Bench Press",
+            "2026-02-03" to "Barbell Squat",
+            "2026-02-01" to "Deadlift",
+            "2026-02-01" to "Barbell Bench Press",
+            "2026-02-03" to "Barbell Bench Press",
+            "2026-02-03" to "Barbell Squat",
+            "2026-02-01" to "Barbell Squat",
+            "2026-02-01" to "Deadlift",
+            "2026-02-03" to "Barbell Row",
+            "2026-02-01" to "Barbell Row",
+            "2026-02-03" to "Barbell Bench Press",
+            "2026-02-01" to "Barbell Bench Press",
+            "2026-02-03" to "Barbell Row",
+            "2026-02-01" to "Barbell Squat",
+            "2026-02-03" to "Barbell Squat",
+        )
+    log.forEachIndexed { index, (date, name) ->
+        execSQL(
+            "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps, comment, is_completed) " +
+                "SELECT id, '$date', " +
+                "(SELECT COUNT(*) + 1 FROM workout_set WHERE date = '$date' AND exercise_id = exercise.id), " +
+                "${60 + index * 2.5}, ${5 + index % 4}, '${if (index % 5 == 0) "note $index" else ""}', " +
+                "${if (index % 3 == 0) 1 else 0} FROM exercise WHERE name = '$name'",
+        )
+    }
+    // The first squat set of 2026-02-01 is deleted: from then on the bench press was logged first that day.
+    execSQL(
+        "DELETE FROM workout_set WHERE id = (SELECT MIN(workout_set.id) FROM workout_set " +
+            "JOIN exercise ON exercise.id = workout_set.exercise_id " +
+            "WHERE date = '2026-02-01' AND exercise.name = 'Barbell Squat')",
+    )
+}
+
+/** What a version 4 installation holds: version 3's data, and exercises with notes and their own unit. */
+internal fun SQLiteConnection.fillLikeAVersion4Installation() {
+    fillLikeAVersion3Installation()
+    execSQL("UPDATE exercise SET notes = 'Slow', weight_unit = 'lb' WHERE name = 'Wrist Curl'")
+    execSQL("UPDATE exercise SET weight_unit = 'kg' WHERE name = 'Barbell Bench Press'")
+}
+
+/** What a version 3 installation holds: version 2's data, its categories ordered, and sets with comments. */
+internal fun SQLiteConnection.fillLikeAVersion3Installation() {
+    fillLikeAVersion2Installation()
+    execSQL(
+        "UPDATE category SET position = (SELECT COUNT(*) FROM category AS earlier WHERE earlier.id < category.id)",
+    )
+}
+
+/**
+ * What a version 2 installation holds: the starter data, a user's own categories (one in lower case, to
+ * check the order ignores case), exercises, sets and a comment, and body tracker measurements with entries.
+ */
+internal fun SQLiteConnection.fillLikeAVersion2Installation() {
+    fillLikeAVersion1Installation()
+    execSQL("INSERT INTO category (name, color) VALUES ('arms', -1)")
+    execSQL(
+        "INSERT INTO exercise (name, category_id, type) " +
+            "SELECT 'Wrist Curl', MAX(id), 'WEIGHT_AND_REPS' FROM category",
+    )
+    execSQL(
+        "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps) " +
+            "SELECT id, '2026-01-17', 1, 12.5, 15 FROM exercise WHERE name = 'Wrist Curl'",
+    )
+    execSQL(
+        "INSERT INTO measurement (name, unit, custom_unit, built_in, is_enabled, position) VALUES " +
+            "('Body Weight', 'weight', '', 'BODY_WEIGHT', 1, 0), ('Body Fat', '%', '', 'BODY_FAT', 1, 1), " +
+            "('Resting pulse', 'custom', 'bpm', NULL, 1, 2)",
+    )
+    execSQL(
+        "INSERT INTO measurement_entry (measurement_id, date_time, value, comment) VALUES " +
+            "(1, '2026-01-15T07:30', 81.5, 'morning'), (1, '2026-01-16T07:30', 81.2, ''), " +
+            "(3, '2026-01-16T07:31', 52, '')",
+    )
+}
+
+/**
+ * The starter categories and exercises with the SQL versions 1 and 2 seeded them with (categories had no
+ * position yet). The rows come from today's [StarterData] definition, which has not changed since.
+ */
+internal fun SQLiteConnection.insertStarterDataAsVersion1Did() {
+    val insertCategory = prepare("INSERT INTO category (name, color) VALUES (?, ?)")
+    val insertExercise =
+        prepare("INSERT INTO exercise (category_id, name, type) SELECT MAX(id), ?, ? FROM category")
+    try {
+        StarterData.categories.forEach { category ->
+            insertCategory.reset()
+            insertCategory.bindText(1, category.name)
+            insertCategory.bindLong(2, category.color.toLong())
+            insertCategory.step()
+            category.exercises.forEach { exercise ->
+                insertExercise.reset()
+                insertExercise.bindText(1, exercise.name)
+                insertExercise.bindText(2, StorageCodes.of(exercise.type))
+                insertExercise.step()
+            }
+        }
+    } finally {
+        insertCategory.close()
+        insertExercise.close()
+    }
+}
+
+/** Starter data as version 1 seeded it, plus a user's own category, sets and comment. */
+internal fun SQLiteConnection.fillLikeAVersion1Installation() {
+    insertStarterDataAsVersion1Did()
+    execSQL("INSERT INTO category (name, color) VALUES ('Mobility', -16777216)")
+    execSQL("INSERT INTO exercise (name, category_id, type) SELECT 'Hip Opener', MAX(id), 'TIME' FROM category")
+    for (order in 1..8) {
+        execSQL(
+            "INSERT INTO workout_set " +
+                "(exercise_id, date, set_order, weight_kg, reps, comment, is_personal_record) " +
+                "SELECT id, '2026-01-15', $order, ${80 + order * 2.5}, 8, 'set $order', ${order % 2} " +
+                "FROM exercise WHERE name = 'Barbell Bench Press'",
+        )
+    }
+    execSQL(
+        "INSERT INTO workout_set (exercise_id, date, set_order, duration_s) " +
+            "SELECT id, '2026-01-16', 1, 90 FROM exercise WHERE name = 'Hip Opener'",
+    )
+    execSQL("INSERT INTO workout_comment (date, comment) VALUES ('2026-01-15', 'felt strong')")
+}
+
+internal suspend fun SetsmithDatabase.schema(): List<List<String>> =
+    useReaderConnection { connection ->
+        connection.usePrepared(
+            "SELECT type, name, tbl_name, sql FROM sqlite_master " +
+                "WHERE name NOT IN ('room_master_table', 'android_metadata', 'sqlite_sequence') " +
+                "AND sql IS NOT NULL ORDER BY name",
+        ) { statement ->
+            buildList {
+                while (statement.step()) add((0..3).map { statement.getText(it) })
+            }
+        }
+    }
+
+internal fun SQLiteConnection.tableNames(): List<String> =
+    prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' " +
+            "AND name NOT IN ('room_master_table', 'android_metadata') ORDER BY name",
+    ).use { statement ->
+        buildList { while (statement.step()) add(statement.getText(0)) }
+    }

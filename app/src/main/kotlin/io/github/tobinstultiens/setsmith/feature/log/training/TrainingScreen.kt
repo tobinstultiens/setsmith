@@ -10,7 +10,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -44,6 +45,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
@@ -56,9 +58,8 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.NumberStepper
-import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
-import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
 import io.github.tobinstultiens.setsmith.core.ui.component.TimeEntry
+import io.github.tobinstultiens.setsmith.core.ui.component.rememberDragReorderState
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
@@ -106,6 +107,7 @@ fun TrainingScreen(
     onNextExerciseStay: () -> Unit = {},
     onRecordNoticeShown: () -> Unit = {},
     onRecordsClick: () -> Unit = {},
+    reordering: TrainingReorderActions = TrainingReorderActions(),
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     // Kept across rotation; the sheet is only composed while open, so it is not read out or found behind the screen.
@@ -130,6 +132,7 @@ fun TrainingScreen(
         onSetCompletedChange = onSetCompletedChange,
         onRecordNoticeShown = onRecordNoticeShown,
         onRecordsClick = onRecordsClick,
+        reordering = reordering,
         historyTab = historyTab,
         modifier = modifier,
     )
@@ -143,6 +146,8 @@ fun TrainingScreen(
                     onExerciseClick(exerciseId)
                 }
             },
+            onExercisesReorder = reordering.onExercisesReorder,
+            onExerciseMove = reordering.onExerciseMove,
         )
     }
     state.nextExerciseQuestion?.let { question ->
@@ -212,6 +217,7 @@ private fun TrainingContent(
     onSetCompletedChange: (Long, Boolean) -> Unit,
     onRecordNoticeShown: () -> Unit,
     onRecordsClick: () -> Unit,
+    reordering: TrainingReorderActions,
     historyTab: @Composable (showTrack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -248,6 +254,7 @@ private fun TrainingContent(
                             onSetClick = onSetClick,
                             onCommentClick = onCommentClick,
                             onSetCompletedChange = onSetCompletedChange,
+                            reordering = reordering,
                         )
                     }
                 }
@@ -331,10 +338,18 @@ private fun TrackTab(
     onSetClick: (Long) -> Unit,
     onCommentClick: (Long) -> Unit,
     onSetCompletedChange: (Long, Boolean) -> Unit,
+    reordering: TrainingReorderActions,
 ) {
     val formatter = rememberFormatter(state.unitSystem)
+    val listState = rememberLazyListState()
+    val storedIds = state.sets.map { it.set.id }
+    val drag = rememberDragReorderState(listState, storedIds, reordering.onSetsReorder)
+    val setsById = state.sets.associateBy { it.set.id }
+    // While dragging, the rows follow the finger; the numbers stay with the places (renumbered on the drop).
+    val shownSets =
+        drag.shownIds(storedIds).mapIndexedNotNull { index, id -> setsById[id]?.copy(number = index + 1) }
     // The list ends above the keyboard, so every set row stays reachable (and scrollable) while typing.
-    LazyColumn(modifier = Modifier.fillMaxSize().imePadding()) {
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().imePadding()) {
         item(key = "input") {
             state.exerciseType?.let { type ->
                 TypeFields(
@@ -354,28 +369,42 @@ private fun TrackTab(
         }
         val type = state.exerciseType
         if (type != null && state.sets.isNotEmpty()) {
-            item(key = "header") { SectionHeader(stringResource(R.string.training_sets_header)) }
-            items(state.sets, key = { it.set.id }) { numbered ->
-                SetRow(
-                    number = numbered.number,
+            item(key = "header") {
+                SetsHeader(
+                    canReorder = state.sets.size > 1,
+                    isReordering = state.isReorderingSets,
+                    onReorderClick = reordering.onReorderSetsClick,
+                )
+            }
+            itemsIndexed(shownSets, key = { _, numbered -> numbered.set.id }) { index, numbered ->
+                TrackSetRow(
+                    numbered = numbered,
                     summary = formatter.format(numbered.set, type),
-                    onClick = { onSetClick(numbered.set.id) },
-                    comment = numbered.set.comment.ifEmpty { null },
-                    isPersonalRecord = state.showRecords && numbered.set.isPersonalRecord,
-                    isSelected = numbered.set.id == state.selectedSetId,
-                    onCommentClick = { onCommentClick(numbered.set.id) },
-                    isCompleted = numbered.set.isCompleted,
-                    onCompletedChange =
-                        if (state.markSetsComplete) {
-                            { checked -> onSetCompletedChange(numbered.set.id, checked) }
-                        } else {
-                            null
-                        },
+                    place = index to shownSets.size,
+                    state = state,
+                    drag = drag,
+                    onSetClick = onSetClick,
+                    onCommentClick = onCommentClick,
+                    onSetCompletedChange = onSetCompletedChange,
+                    onSetMove = reordering.onSetMove,
                 )
             }
         }
     }
 }
+
+/**
+ * What reordering does on the training screen (LOG-07): [onReorderSetsClick] turns the set rows' drag handles on and
+ * off, [onSetsReorder] and [onSetMove] store a new order of the sets (a drop, a TalkBack move), and
+ * [onExercisesReorder] and [onExerciseMove] the same for the day's exercises in the "Exercises" panel.
+ */
+data class TrainingReorderActions(
+    val onReorderSetsClick: () -> Unit = {},
+    val onSetsReorder: (setIds: List<Long>) -> Unit = {},
+    val onSetMove: (setId: Long, by: Int) -> Unit = { _, _ -> },
+    val onExercisesReorder: (exerciseIds: List<Long>) -> Unit = {},
+    val onExerciseMove: (exerciseId: Long, by: Int) -> Unit = { _, _ -> },
+)
 
 @Composable
 private fun rememberFormatter(unitSystem: UnitSystem): SetFormatter {

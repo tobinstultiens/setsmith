@@ -27,6 +27,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
@@ -38,6 +39,8 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
+import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
+import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
@@ -118,7 +121,16 @@ class RoutinesFlowTest {
 
     private fun setContent() {
         val home =
-            HomeViewModel(SavedStateHandle(), CurrentDate(clock), settings, workouts, exercises, categories)
+            HomeViewModel(
+                SavedStateHandle(),
+                CurrentDate(clock),
+                settings,
+                workouts,
+                exercises,
+                categories,
+                replaceExerciseIn(workouts, exercises),
+                deleteExercisesIn(workouts),
+            )
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(

@@ -14,7 +14,7 @@ data class WorkoutDayExercise(
 )
 
 /**
- * A day with at least one logged set. [exercises] are in workout order (the order they were first logged) and
+ * A day with at least one logged set. [exercises] are in workout order ([WorkoutOrder]: the day's order) and
  * [categories] are the trained categories, each once, in the order the user chose for categories.
  */
 data class WorkoutDay(
@@ -49,15 +49,15 @@ object WorkoutDays {
             .toSortedMap()
             .map { (date, daySets) ->
                 val dayExercises =
-                    daySets
-                        .sortedBy { it.id }
+                    WorkoutOrder
+                        .sort(daySets)
                         .groupBy { it.exerciseId }
                         .mapNotNull { (exerciseId, exerciseSets) ->
                             val exercise = exercises[exerciseId] ?: return@mapNotNull null
                             WorkoutDayExercise(
                                 exercise = exercise,
                                 category = categoryById[exercise.categoryId],
-                                sets = exerciseSets.sortedWith(compareBy({ it.order }, { it.id })),
+                                sets = exerciseSets,
                             )
                         }
                 val trained = dayExercises.mapNotNullTo(mutableSetOf()) { it.category?.id }

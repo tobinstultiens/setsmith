@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.core.data.backup
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.category
+import io.github.tobinstultiens.setsmith.core.data.db.day
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
@@ -53,6 +54,8 @@ class BackupRoundTripTest {
             assertTrue("sqlite_sequence" in before.tables)
             assertCommentsAndExerciseFieldsAreCompared(before.tables)
             assertRoutinesAreCompared(before.tables)
+            val handMadeOrder = original.workoutOrderOfFirstDay()
+            assertEquals("the starter exercise was moved before the stretch", 1L, handMadeOrder.first().first)
             // The latest writes are still in the WAL file: the backup must include them.
             assertTrue(File(original.locations.databaseFile.path + "-wal").length() > 0)
             val backup = folder.newFile("setsmith_backup.setsmith")
@@ -93,6 +96,7 @@ class BackupRoundTripTest {
             assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
             assertEquals(before, restored.snapshot())
             assertPersonalRecordMarksSurvived(before.tables.getValue("workout_set"), restored)
+            assertEquals("the hand-made workout order comes back", handMadeOrder, restored.workoutOrderOfFirstDay())
             assertSettingsOfPopulatedApp(restored)
             assertNoRestoreFilesLeft(restored.locations)
             assertFalse(restored.backups.takeFailedRestore())
@@ -272,6 +276,14 @@ class BackupRoundTripTest {
             },
         )
     }
+
+    /** The first populated day as the app shows it: (exercise id, set id) in workout order (LOG-07). */
+    private suspend fun TestApp.workoutOrderOfFirstDay(): List<Pair<Long, Long>> =
+        database
+            .workoutSetDao()
+            .observeByDate(day)
+            .first()
+            .map { it.exerciseId to it.id }
 
     /** The personal record marks travel in the backup and are still what the rule says after the restore. */
     private suspend fun assertPersonalRecordMarksSurvived(

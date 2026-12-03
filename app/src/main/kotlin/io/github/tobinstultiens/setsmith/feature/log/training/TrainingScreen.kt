@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,17 +25,22 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
@@ -57,6 +64,7 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.unitLabels
+import kotlinx.coroutines.flow.filter
 import java.time.LocalDate
 
 private enum class TrainingTab(
@@ -96,6 +104,8 @@ fun TrainingScreen(
     onExerciseClick: (exerciseId: Long) -> Unit = {},
     onNextExerciseGo: (exerciseId: Long) -> Unit = {},
     onNextExerciseStay: () -> Unit = {},
+    onRecordNoticeShown: () -> Unit = {},
+    onRecordsClick: () -> Unit = {},
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     // Kept across rotation; the sheet is only composed while open, so it is not read out or found behind the screen.
@@ -118,6 +128,8 @@ fun TrainingScreen(
         onSetClick = onSetClick,
         onCommentClick = onCommentClick,
         onSetCompletedChange = onSetCompletedChange,
+        onRecordNoticeShown = onRecordNoticeShown,
+        onRecordsClick = onRecordsClick,
         historyTab = historyTab,
         modifier = modifier,
     )
@@ -136,6 +148,27 @@ fun TrainingScreen(
     state.nextExerciseQuestion?.let { question ->
         NextExerciseDialog(question = question, onGo = onNextExerciseGo, onStay = onNextExerciseStay)
     }
+    TrainingDialogs(
+        state = state,
+        onDeleteConfirm = onDeleteConfirm,
+        onDeleteDismiss = onDeleteDismiss,
+        onCommentChange = onCommentChange,
+        onCommentSave = onCommentSave,
+        onCommentDelete = onCommentDelete,
+        onCommentDismiss = onCommentDismiss,
+    )
+}
+
+@Composable
+private fun TrainingDialogs(
+    state: TrainingUiState,
+    onDeleteConfirm: () -> Unit,
+    onDeleteDismiss: () -> Unit,
+    onCommentChange: (String) -> Unit,
+    onCommentSave: (String) -> Unit,
+    onCommentDelete: () -> Unit,
+    onCommentDismiss: () -> Unit,
+) {
     if (state.isConfirmingDelete) {
         ConfirmationDialog(
             title = stringResource(R.string.training_delete_title),
@@ -177,14 +210,24 @@ private fun TrainingContent(
     onSetClick: (Long) -> Unit,
     onCommentClick: (Long) -> Unit,
     onSetCompletedChange: (Long, Boolean) -> Unit,
+    onRecordNoticeShown: () -> Unit,
+    onRecordsClick: () -> Unit,
     historyTab: @Composable (showTrack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    RecordNotice(state.recordNotice, snackbarHostState, onRecordNoticeShown)
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TrainingTopBar(title = state.exerciseName, onBackClick = onBackClick, onExercisesClick = onExercisesClick)
+            TrainingTopBar(
+                title = state.exerciseName,
+                onBackClick = onBackClick,
+                onExercisesClick = onExercisesClick,
+                onRecordsClick = onRecordsClick.takeIf { state.exerciseType == ExerciseType.WEIGHT_AND_REPS },
+            )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             TrainingTabs(selectedTab = selectedTab, onTabClick = onTabClick)
@@ -227,6 +270,7 @@ private fun TrainingTopBar(
     title: String,
     onBackClick: () -> Unit,
     onExercisesClick: () -> Unit,
+    onRecordsClick: (() -> Unit)?,
 ) {
     TopAppBar(
         title = { Text(title) },
@@ -234,6 +278,7 @@ private fun TrainingTopBar(
             TextButton(onClick = onExercisesClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
                 Text(stringResource(R.string.training_exercises_action))
             }
+            if (onRecordsClick != null) RecordsMenu(onRecordsClick)
         },
         navigationIcon = {
             IconButton(onClick = onBackClick) {
@@ -316,6 +361,7 @@ private fun TrackTab(
                     summary = formatter.format(numbered.set, type),
                     onClick = { onSetClick(numbered.set.id) },
                     comment = numbered.set.comment.ifEmpty { null },
+                    isPersonalRecord = state.showRecords && numbered.set.isPersonalRecord,
                     isSelected = numbered.set.id == state.selectedSetId,
                     onCommentClick = { onCommentClick(numbered.set.id) },
                     isCompleted = numbered.set.isCompleted,

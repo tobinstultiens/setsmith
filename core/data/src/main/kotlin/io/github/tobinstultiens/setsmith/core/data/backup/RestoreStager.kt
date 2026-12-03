@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.util.Log
 import androidx.sqlite.SQLiteDriver
 import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
+import io.github.tobinstultiens.setsmith.core.data.db.rebuildAndStampMarks
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
@@ -145,7 +146,12 @@ internal class RestoreStager(
     ): Boolean {
         val staged = openDatabase(source)
         return try {
-            guarded("migrate") { snapshotDatabase(staged, target) } != null
+            // Whatever marks the backup has (none, or another version's rule) are rebuilt before it is installed,
+            // so a restored database never shows marks the rule of this app would not give.
+            guarded("migrate") {
+                staged.rebuildAndStampMarks()
+                snapshotDatabase(staged, target)
+            } != null
         } finally {
             staged.close()
         }

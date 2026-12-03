@@ -10,6 +10,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
@@ -60,7 +61,7 @@ class HistoryViewModelTest {
                 settings = FakeSettingsRepository(),
                 history = history,
                 exercises = exercises,
-                copySets = CopySetsUseCase(SaveSetUseCase(workouts)),
+                copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords())),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
@@ -406,7 +407,7 @@ class HistoryViewModelTest {
                         settings = settings,
                         history = history,
                         exercises = allExercises,
-                        copySets = CopySetsUseCase(SaveSetUseCase(workouts)),
+                        copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords())),
                     )
                 viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
                 return viewModel

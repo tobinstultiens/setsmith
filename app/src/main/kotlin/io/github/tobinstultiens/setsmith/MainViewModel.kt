@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.repository.BackupRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
+import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +36,7 @@ class MainViewModel
     constructor(
         settings: SettingsRepository,
         backups: BackupRepository,
+        rebuildRecords: RebuildPersonalRecordsUseCase,
     ) : ViewModel() {
         private val restoreFailed = MutableStateFlow(false)
 
@@ -47,6 +49,9 @@ class MainViewModel
             viewModelScope.launch {
                 if (backups.takeFailedRestore()) restoreFailed.value = true
             }
+            // Marks of sets logged before personal records existed: rebuilt once, off the main thread, while
+            // trophies are simply absent. Does nothing when the database says its marks are current.
+            viewModelScope.launch { rebuildRecords.ifStale() }
         }
 
         fun onRestoreFailureShown() {

@@ -1,0 +1,62 @@
+package io.github.tobinstultiens.setsmith.feature.log.training
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.res.stringResource
+import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
+import kotlinx.coroutines.flow.filter
+
+/**
+ * Shows the "New personal record" notice as a snackbar when [show] turns true. The ViewModel is told as soon as
+ * it is on screen, so the state is cleared and a rotation does not show it again.
+ */
+@Composable
+internal fun RecordNotice(
+    show: Boolean,
+    snackbarHostState: SnackbarHostState,
+    onShown: () -> Unit,
+) {
+    val message = stringResource(R.string.training_record_notice)
+    val currentOnShown by rememberUpdatedState(onShown)
+    val currentShow by rememberUpdatedState(show)
+    LaunchedEffect(Unit) {
+        snapshotFlow { currentShow }.filter { it }.collect {
+            currentOnShown()
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+}
+
+/** The top bar menu of an exercise with weight and reps: the way to its records. */
+@Composable
+internal fun RecordsMenu(onRecordsClick: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(SetsmithIcons.MoreVert, contentDescription = stringResource(R.string.action_more_options))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.training_menu_records)) },
+                onClick = {
+                    expanded = false
+                    onRecordsClick()
+                },
+            )
+        }
+    }
+}

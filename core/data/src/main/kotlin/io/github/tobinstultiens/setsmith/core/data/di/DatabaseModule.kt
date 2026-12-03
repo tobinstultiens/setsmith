@@ -23,12 +23,14 @@ import io.github.tobinstultiens.setsmith.core.data.repository.BackupSchedulingWo
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomCategoryRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomRecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupScheduler
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.RecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineDayRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineRepository
@@ -60,6 +62,10 @@ internal abstract class DatabaseModule {
 
     @Binds
     abstract fun bindRoutineExerciseRepository(repository: RoomRoutineRepository): RoutineExerciseRepository
+
+    /** Marks are derived data, rebuilt after the set change that was already scheduled for backup. */
+    @Binds
+    abstract fun bindRecordMarkRepository(repository: RoomRecordMarkRepository): RecordMarkRepository
 
     companion object {
         /** Every change to the logged workouts reschedules the automatic backup (DAT-02). */

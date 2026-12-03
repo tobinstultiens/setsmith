@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
@@ -145,9 +146,28 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[AUTO_SELECT_NEXT_SET] = enabled }
     }
 
+    override val trackPersonalRecords: Flow<Boolean> =
+        dataStore.data.map { preferences -> preferences[TRACK_PERSONAL_RECORDS] ?: true }
+
+    override suspend fun setTrackPersonalRecords(track: Boolean) {
+        dataStore.edit { it[TRACK_PERSONAL_RECORDS] = track }
+    }
+
+    override val recordRepCap: Flow<Int> =
+        dataStore.data.map { preferences ->
+            (preferences[RECORD_REP_CAP] ?: OneRepMax.DEFAULT_REP_CAP).coerceIn(1, OneRepMax.MAX_RECORD_REPS)
+        }
+
+    override suspend fun setRecordRepCap(cap: Int) {
+        require(cap in 1..OneRepMax.MAX_RECORD_REPS) { "cap must be from 1 to ${OneRepMax.MAX_RECORD_REPS}" }
+        dataStore.edit { it[RECORD_REP_CAP] = cap }
+    }
+
     private companion object {
         val MARK_SETS_COMPLETE = booleanPreferencesKey("mark_sets_complete")
         val AUTO_SELECT_NEXT_SET = booleanPreferencesKey("auto_select_next_set")
+        val TRACK_PERSONAL_RECORDS = booleanPreferencesKey("track_personal_records")
+        val RECORD_REP_CAP = intPreferencesKey("record_rep_cap")
         val WEEK_START = stringPreferencesKey("week_start")
         val CALENDAR_VIEW = stringPreferencesKey("calendar_view")
         val CALENDAR_ONE_DOT = booleanPreferencesKey("calendar_one_dot")

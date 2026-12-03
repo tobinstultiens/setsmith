@@ -27,6 +27,9 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
  * @property markSetsComplete whether set rows have a checkbox and progress is shown (LOG-09).
  * @property dayExercises the day's exercises in workout order, for the exercise list; the current one is marked.
  * @property nextExerciseQuestion the open question whether to go to the next exercise with incomplete sets, or null.
+ * @property showRecords whether trophies are shown on the set rows (the setting "Track personal records").
+ * @property recordNotice whether the "New personal record" notice is to be shown now; the screen calls
+ *   `onRecordNoticeShown` when it starts showing it, which clears it. Never true while [showRecords] is false.
  */
 data class TrainingUiState(
     val isLoading: Boolean = true,
@@ -48,6 +51,8 @@ data class TrainingUiState(
     val markSetsComplete: Boolean = false,
     val dayExercises: List<DayExerciseUi> = emptyList(),
     val nextExerciseQuestion: NextExerciseQuestionUi? = null,
+    val showRecords: Boolean = true,
+    val recordNotice: Boolean = false,
 ) {
     val isEditing: Boolean get() = selectedSetId != null
 }

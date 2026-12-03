@@ -6,6 +6,8 @@ import io.github.tobinstultiens.setsmith.core.data.db.category
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
+import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
+import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
@@ -49,16 +51,7 @@ class BackupRoundTripTest {
                 before.tables.getValue("measurement_entry").any { "value=81.7" in it && "After breakfast" in it },
             )
             assertTrue("sqlite_sequence" in before.tables)
-            // Both kinds of comment are in the compared data.
-            assertTrue(before.tables.getValue("workout_set").any { "comment=Felt easy\nleft shoulder sore" in it })
-            assertTrue(before.tables.getValue("workout_comment").any { "comment=Felt strong, slept 8 hours" in it })
-            // An exercise's notes and its own weight unit (schema version 4) are in the compared data.
-            assertTrue(
-                before.tables.getValue("exercise").any {
-                    "name=Renamed starter exercise" in it && "notes=Slow negatives\nno belt" in it &&
-                        "weight_unit=lb" in it
-                },
-            )
+            assertCommentsAndExerciseFieldsAreCompared(before.tables)
             assertRoutinesAreCompared(before.tables)
             // The latest writes are still in the WAL file: the backup must include them.
             assertTrue(File(original.locations.databaseFile.path + "-wal").length() > 0)
@@ -99,6 +92,7 @@ class BackupRoundTripTest {
             val restored = TestApp()
             assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
             assertEquals(before, restored.snapshot())
+            assertPersonalRecordMarksSurvived(before.tables.getValue("workout_set"), restored)
             assertSettingsOfPopulatedApp(restored)
             assertNoRestoreFilesLeft(restored.locations)
             assertFalse(restored.backups.takeFailedRestore())
@@ -266,6 +260,28 @@ class BackupRoundTripTest {
             restarted.stop()
         }
 
+    private fun assertCommentsAndExerciseFieldsAreCompared(tables: Map<String, List<String>>) {
+        // Both kinds of comment are in the compared data.
+        assertTrue(tables.getValue("workout_set").any { "comment=Felt easy\nleft shoulder sore" in it })
+        assertTrue(tables.getValue("workout_comment").any { "comment=Felt strong, slept 8 hours" in it })
+        // An exercise's notes and its own weight unit (schema version 4) are in the compared data.
+        assertTrue(
+            tables.getValue("exercise").any {
+                "name=Renamed starter exercise" in it && "notes=Slow negatives\nno belt" in it &&
+                    "weight_unit=lb" in it
+            },
+        )
+    }
+
+    /** The personal record marks travel in the backup and are still what the rule says after the restore. */
+    private suspend fun assertPersonalRecordMarksSurvived(
+        workoutSetRows: Collection<*>,
+        restored: TestApp,
+    ) {
+        assertTrue(workoutSetRows.any { "is_personal_record=1" in it.toString() })
+        assertEquals(0, restored.database.workoutSetDao().rebuildAllMarks(RecordRule(PersonalRecords::recordSetIds)))
+    }
+
     /** The settings `TestApp.populate` wrote, read back through the repository, and every key the app has today. */
     private suspend fun assertSettingsOfPopulatedApp(app: TestApp) {
         assertEquals(ThemeMode.DARK, app.settings.themeMode.first())
@@ -279,6 +295,8 @@ class BackupRoundTripTest {
             CalendarDisplayOptions(CalendarView.LIST, true, false, false, false),
             app.settings.calendarDisplayOptions.first(),
         )
+        assertEquals(false, app.settings.trackPersonalRecords.first())
+        assertEquals(8, app.settings.recordRepCap.first())
         assertEquals(1.25, app.settings.weightIncrement(UnitSystem.METRIC).first(), 0.0)
         assertEquals(3.0, app.settings.weightIncrement(UnitSystem.IMPERIAL).first(), 0.0)
         assertEquals(
@@ -305,6 +323,8 @@ class BackupRoundTripTest {
                 "calendar_list_dots",
                 "calendar_list_category_names",
                 "calendar_list_sets",
+                "track_personal_records",
+                "record_rep_cap",
             ),
             app.snapshot().settings.keys,
         )

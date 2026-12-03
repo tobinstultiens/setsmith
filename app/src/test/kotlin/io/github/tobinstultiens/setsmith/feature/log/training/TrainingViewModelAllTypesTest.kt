@@ -7,7 +7,9 @@ import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
@@ -65,8 +67,9 @@ class TrainingViewModelAllTypesTest(
                 workouts = workouts,
                 exercises = exercises,
                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                saveSet = SaveSetUseCase(workouts),
-                updateSet = UpdateSetUseCase(workouts),
+                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
+                deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

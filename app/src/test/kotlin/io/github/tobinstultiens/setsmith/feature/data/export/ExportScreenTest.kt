@@ -18,6 +18,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCsvExportRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
@@ -59,7 +60,7 @@ class ExportScreenTest {
                 FakeCategoryRepository(),
             )
         val viewModel = ExportViewModel(handle, exports, CurrentDate(clock))
-        val settingsViewModel = SettingsViewModel(FakeSettingsRepository())
+        val settingsViewModel = SettingsViewModel(FakeSettingsRepository(), FakeWorkoutRepository().rebuildRecords())
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(

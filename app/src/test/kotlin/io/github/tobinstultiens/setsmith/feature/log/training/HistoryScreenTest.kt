@@ -17,8 +17,10 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
@@ -60,8 +62,9 @@ class HistoryScreenTest {
                 workouts = workouts,
                 exercises = exercises,
                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                saveSet = SaveSetUseCase(workouts),
-                updateSet = UpdateSetUseCase(workouts),
+                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
+                deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
             )
         composeRule.setContent {
             SetsmithTheme {
@@ -78,7 +81,7 @@ class HistoryScreenTest {
                                 settings = FakeSettingsRepository(),
                                 history = FakeExerciseHistoryRepository(workouts),
                                 exercises = exercises,
-                                copySets = CopySetsUseCase(SaveSetUseCase(workouts)),
+                                copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords())),
                             )
                         }
                     },
@@ -237,8 +240,9 @@ class HistoryScreenTest {
                             workouts = workouts,
                             exercises = exercises,
                             getInitialValues = GetInitialSetValuesUseCase(workouts),
-                            saveSet = SaveSetUseCase(workouts),
-                            updateSet = UpdateSetUseCase(workouts),
+                            saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                            updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
+                            deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                         )
                     }
                 TrainingRoute(
@@ -254,7 +258,7 @@ class HistoryScreenTest {
                                 settings = FakeSettingsRepository(),
                                 history = FakeExerciseHistoryRepository(workouts),
                                 exercises = exercises,
-                                copySets = CopySetsUseCase(SaveSetUseCase(workouts)),
+                                copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords())),
                             )
                         }
                     },

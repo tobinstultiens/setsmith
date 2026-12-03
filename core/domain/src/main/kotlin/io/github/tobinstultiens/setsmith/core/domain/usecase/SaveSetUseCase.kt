@@ -11,9 +11,14 @@ import javax.inject.Inject
 
 /** What happened when a set was saved or updated. */
 sealed interface SaveSetResult {
-    /** The set is stored; [set] is it as stored. */
+    /**
+     * The set is stored; [set] is it as stored, with the personal record mark it has after the marks of its
+     * exercise were rebuilt. [isNewRecord] when the set holds a record it did not hold before (a tie does not
+     * count): the training screen then tells the user.
+     */
     data class Saved(
         val set: WorkoutSet,
+        val isNewRecord: Boolean = false,
     ) : SaveSetResult
 
     /** The values are not allowed; nothing was written. */
@@ -26,13 +31,14 @@ sealed interface SaveSetResult {
 }
 
 /**
- * Adds a new set after the exercise's sets of that day, if its values are valid. Values the exercise's type does
- * not record are stored as zero.
+ * Adds a new set after the exercise's sets of that day, if its values are valid, and rebuilds the personal record
+ * marks of the exercise. Values the exercise's type does not record are stored as zero.
  */
 class SaveSetUseCase
     @Inject
     constructor(
         private val workouts: WorkoutRepository,
+        private val rebuildRecords: RebuildPersonalRecordsUseCase,
     ) {
         suspend operator fun invoke(
             exercise: Exercise,
@@ -51,6 +57,9 @@ class SaveSetUseCase
                     durationSeconds = stored.durationSeconds,
                 )
             SetValidation.validate(exercise.type, set)?.let { return SaveSetResult.Invalid(it) }
-            return SaveSetResult.Saved(workouts.addSet(set))
+            val added = workouts.addSet(set)
+            rebuildRecords(exercise.id)
+            val marked = workouts.getSet(added.id) ?: added
+            return SaveSetResult.Saved(marked, isNewRecord = marked.isPersonalRecord)
         }
     }

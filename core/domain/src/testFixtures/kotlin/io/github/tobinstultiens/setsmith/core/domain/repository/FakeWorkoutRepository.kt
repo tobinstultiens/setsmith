@@ -47,6 +47,29 @@ class FakeWorkoutRepository(
     ): Flow<List<WorkoutSet>> =
         sets.map { all -> all.filter { it.date in from..to }.sortedWith(compareBy({ it.date }, { it.id })) }
 
+    /**
+     * Sets the personal record mark of every set of [exerciseId] to whether its id is in [markedIds] and touches
+     * nothing else; returns how many sets changed their mark. Used by [FakeRecordMarkRepository].
+     */
+    fun replaceMarks(
+        exerciseId: Long,
+        markedIds: Set<Long>,
+    ): Int {
+        var changed = 0
+        sets.update { all ->
+            all.map { set ->
+                val marked = set.id in markedIds
+                if (set.exerciseId != exerciseId || set.isPersonalRecord == marked) {
+                    set
+                } else {
+                    changed++
+                    set.copy(isPersonalRecord = marked)
+                }
+            }
+        }
+        return changed
+    }
+
     override suspend fun getWorkoutDates(): Set<LocalDate> = sets.value.mapTo(mutableSetOf()) { it.date }
 
     override suspend fun getSet(id: Long): WorkoutSet? = sets.value.firstOrNull { it.id == id }

@@ -18,11 +18,13 @@ import kotlinx.coroutines.flow.update
  * ignoring case, and updates and deletes that only write when the history is what was confirmed.
  *
  * The logged sets it rewrites and counts are its own ([loggedSets], given with [initialSets] or [setLoggedSets]);
- * they are not shared with a [FakeWorkoutRepository].
+ * they are not shared with a [FakeWorkoutRepository], except for reading: with [sharedWorkouts], [getLoggedSets] reads
+ * the sets of that repository (for tests where one screen logs sets and another reads them back).
  */
 class FakeExerciseRepository(
     initial: List<Exercise> = emptyList(),
     initialSets: List<WorkoutSet> = emptyList(),
+    private val sharedWorkouts: FakeWorkoutRepository? = null,
 ) : ExerciseRepository {
     private val exercises = MutableStateFlow(initial)
     private val sets = MutableStateFlow(initialSets)
@@ -57,7 +59,7 @@ class FakeExerciseRepository(
     }
 
     override suspend fun getLoggedSets(exerciseId: Long): List<WorkoutSet> =
-        sets.value.filter { it.exerciseId == exerciseId }
+        (sharedWorkouts?.allSets ?: sets.value).filter { it.exerciseId == exerciseId }
 
     override suspend fun updateExercise(update: ExerciseUpdate): ExerciseUpdateResult {
         val updated = update.exercise

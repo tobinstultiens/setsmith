@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -68,6 +70,13 @@ fun SettingsRoute(
         onBackupClick = { onNavigate(BackupKey) },
         onExportClick = { onNavigate(ExportKey) },
         onBack = onBack,
+        records =
+            PersonalRecordSettings(
+                state = state,
+                onTrackChange = viewModel::onTrackRecordsChange,
+                onRepCapChange = viewModel::onRepCapChange,
+                onRecalculateClick = viewModel::onRecalculateClick,
+            ),
     )
 }
 
@@ -85,6 +94,7 @@ fun SettingsScreen(
     onMarkSetsCompleteChange: (Boolean) -> Unit = {},
     autoSelectNextSet: Boolean = false,
     onAutoSelectNextSetChange: (Boolean) -> Unit = {},
+    records: PersonalRecordSettings? = null,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -99,7 +109,7 @@ fun SettingsScreen(
             )
         },
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
             WeekStartRow(weekStart = weekStart, onWeekStartChange = onWeekStartChange)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(
@@ -141,6 +151,7 @@ fun SettingsScreen(
                     onCheckedChange = onAutoSelectNextSetChange,
                 )
             }
+            records?.let { PersonalRecordRows(it) }
         }
     }
 }

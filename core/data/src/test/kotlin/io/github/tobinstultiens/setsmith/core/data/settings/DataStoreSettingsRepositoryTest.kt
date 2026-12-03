@@ -21,6 +21,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -245,6 +246,30 @@ class DataStoreSettingsRepositoryTest {
             repository.setMarkSetsComplete(false)
             assertEquals(false, repository.markSetsComplete.first())
             assertEquals(true, repository.autoSelectNextSet.first())
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `personal records are tracked by default and the rep cap is 15, both stored`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(true, repository.trackPersonalRecords.first())
+            assertEquals(15, repository.recordRepCap.first())
+
+            repository.setTrackPersonalRecords(false)
+            repository.setRecordRepCap(8)
+            assertEquals(false, repository.trackPersonalRecords.first())
+            assertEquals(8, repository.recordRepCap.first())
+
+            // A stored value outside 1 to 15 is clamped into the range; a cap outside it is refused.
+            store.edit { it[intPreferencesKey("record_rep_cap")] = 40 }
+            assertEquals(15, repository.recordRepCap.first())
+            store.edit { it[intPreferencesKey("record_rep_cap")] = 0 }
+            assertEquals(1, repository.recordRepCap.first())
+            assertThrows(IllegalArgumentException::class.java) { runBlocking { repository.setRecordRepCap(16) } }
+            assertThrows(IllegalArgumentException::class.java) { runBlocking { repository.setRecordRepCap(0) } }
             scope.coroutineContext[Job]!!.cancelAndJoin()
         }
 }

@@ -1,12 +1,17 @@
 package io.github.tobinstultiens.setsmith
 
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeBackupRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRecordMarkRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
+import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -16,6 +21,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDate
 
 /** A restore that could not be installed is reported when the app starts, not only on the backup screen (DAT-01). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -29,8 +35,11 @@ class MainViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    private val workouts = FakeWorkoutRepository()
+    private val marks = FakeRecordMarkRepository(workouts)
+
     private fun TestScope.viewModel(): MainViewModel =
-        MainViewModel(settings, backups).also {
+        MainViewModel(settings, backups, RebuildPersonalRecordsUseCase(marks)).also {
             it.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         }
 
@@ -38,6 +47,20 @@ class MainViewModelTest {
     fun `a normal start reports nothing`() =
         runTest {
             assertEquals(MainUiState.Ready(ThemeMode.DARK, restoreFailed = false), viewModel().uiState.value)
+        }
+
+    @Test
+    fun `the start rebuilds the marks of sets logged before the feature, once`() =
+        runTest {
+            runBlocking {
+                workouts.addSet(WorkoutSet(exerciseId = 1, date = LocalDate.of(2026, 12, 1), weightKg = 80.0, reps = 5))
+            }
+            assertEquals(listOf(false), workouts.allSets.map { it.isPersonalRecord })
+
+            viewModel()
+
+            assertEquals(listOf(true), workouts.allSets.map { it.isPersonalRecord })
+            assertEquals(false, marks.isStale)
         }
 
     @Test

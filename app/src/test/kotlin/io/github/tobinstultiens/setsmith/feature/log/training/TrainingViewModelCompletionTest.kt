@@ -7,7 +7,9 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
@@ -61,8 +63,9 @@ class TrainingViewModelCompletionTest {
                 workouts = workouts,
                 exercises = exercises,
                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                saveSet = SaveSetUseCase(workouts),
-                updateSet = UpdateSetUseCase(workouts),
+                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
+                deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
@@ -361,5 +364,47 @@ class TrainingViewModelCompletionTest {
             workouts.deleteSet(squatSets[0].id)
 
             assertNull(viewModel.uiState.value.nextExerciseQuestion)
+        }
+
+    @Test
+    fun `the record notice and the next exercise question are both kept when saving and ticking come together`() =
+        runTest {
+            log(squat, 1)
+            val viewModel = viewModel()
+            viewModel.onWeightChange(100.0)
+            viewModel.onRepsChange(5.0)
+            viewModel.onSaveClick()
+            val saved = stored(bench).single()
+
+            viewModel.onSetCompletedChange(saved.id, true)
+
+            val state = viewModel.uiState.value
+            assertTrue(state.recordNotice)
+            assertEquals(NextExerciseQuestionUi(2, "Squat"), state.nextExerciseQuestion)
+            assertTrue(
+                state.sets
+                    .single()
+                    .set.isPersonalRecord,
+            )
+
+            // Showing the notice clears only the notice; the question stays open until it is answered.
+            viewModel.onRecordNoticeShown()
+            assertFalse(viewModel.uiState.value.recordNotice)
+            assertEquals(NextExerciseQuestionUi(2, "Squat"), viewModel.uiState.value.nextExerciseQuestion)
+        }
+
+    @Test
+    fun `an unticked set counts for records like any other`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onWeightChange(100.0)
+            viewModel.onRepsChange(5.0)
+            viewModel.onSaveClick()
+
+            val set =
+                viewModel.uiState.value.sets
+                    .single()
+            assertFalse(set.set.isCompleted)
+            assertTrue(set.set.isPersonalRecord)
         }
 }

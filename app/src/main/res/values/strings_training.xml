@@ -30,4 +30,6 @@
     <string name="training_next_exercise_stay">Stay</string>
     <string name="progress_count">%1$d/%2$d</string>
     <string name="progress_count_description">%1$d of %2$d sets done</string>
+  <string name="training_menu_records">Records</string>
+  <string name="training_record_notice">New personal record</string>
 </resources>

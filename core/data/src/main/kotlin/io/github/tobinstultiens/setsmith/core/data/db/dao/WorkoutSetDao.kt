@@ -5,7 +5,10 @@ import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Update
+import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
+import io.github.tobinstultiens.setsmith.core.data.repository.toDomain
+import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -139,4 +142,40 @@ internal abstract class WorkoutSetDao {
 
     @Query("DELETE FROM workout_set WHERE id = :id")
     abstract suspend fun deleteById(id: Long)
+
+    @Query("SELECT * FROM workout_set WHERE exercise_id = :exerciseId ORDER BY date, set_order, id")
+    abstract suspend fun getByExercise(exerciseId: Long): List<WorkoutSetEntity>
+
+    /** The storage code of the type of the exercise [id], or null if there is no such exercise. */
+    @Query("SELECT type FROM exercise WHERE id = :id")
+    abstract suspend fun getExerciseType(id: Long): String?
+
+    @Query("SELECT id FROM exercise")
+    abstract suspend fun getExerciseIds(): List<Long>
+
+    /** Writes only the personal record column of the sets [ids]. */
+    @Query("UPDATE workout_set SET is_personal_record = :marked WHERE id IN (:ids)")
+    abstract suspend fun setMarked(
+        ids: List<Long>,
+        marked: Boolean,
+    )
+
+    /**
+     * Makes the marks of the sets of [exerciseId] what [rule] says for the type the exercise has and the sets it
+     * has now, and returns how many sets changed their mark. Reading and writing are one transaction.
+     */
+    @Transaction
+    open suspend fun rebuildMarks(
+        exerciseId: Long,
+        rule: RecordRule,
+    ): Int {
+        val type = StorageCodes.exerciseType(getExerciseType(exerciseId) ?: return 0)
+        val sets = getByExercise(exerciseId)
+        val wanted = rule.recordIds(type, sets.map { it.toDomain() })
+        return applyRecordMarks(sets, wanted, ::setMarked)
+    }
+
+    /** [rebuildMarks] for every exercise, in one transaction. */
+    @Transaction
+    open suspend fun rebuildAllMarks(rule: RecordRule): Int = getExerciseIds().sumOf { rebuildMarks(it, rule) }
 }

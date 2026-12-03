@@ -28,6 +28,7 @@ import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
+import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsRoute
 import io.github.tobinstultiens.setsmith.feature.routines.HiltRoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.RoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.routineEntries
@@ -52,13 +53,14 @@ import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
  * [trainingViewModel] supplies the ViewModel of the real training screen.
  * [backup] is the content of the backup and restore screen.
  * [categories] supplies the ViewModels of category management.
+ * [records] is the content of the records screen of one weight-and-reps exercise (PRG-02).
  * [export] is the content of the CSV export screen.
  * [exercises] supplies the ViewModels of exercise management.
  * [exercisePicker] is the content of the exercise picker in pick mode: its `onPicked` stores the chosen exercise in
  * [ExercisePickResults] under the key's request name and goes back.
  * [routines] supplies the ViewModels of the routine screens.
  * Tests replace [home], [picker], [training], [bodyTracker], [backup], [categories], [export], [exercises],
- * [calendar], [settings], [exercisePicker] and [routines] to run the shell without Hilt.
+ * [calendar], [settings], [exercisePicker], [routines] and [records] to run the shell without Hilt.
  */
 @Composable
 fun SetsmithNavDisplay(
@@ -106,6 +108,8 @@ fun SetsmithNavDisplay(
             ExercisePickerRoute(onExercisePicked = onPicked, onNavigate = onNavigate, onBack = onBack)
         },
     routines: RoutineViewModels = HiltRoutineViewModels,
+    records: @Composable (key: RecordsKey, onBack: () -> Unit) -> Unit =
+        { key, onBack -> RecordsRoute(key = key, onBack = onBack) },
 ) {
     val backStack = rememberNavBackStack(HomeKey())
     val navigate: (NavKey) -> Unit = { backStack.add(it) }
@@ -150,6 +154,7 @@ fun SetsmithNavDisplay(
                         )
                     }
                     entry<TrainingKey> { key -> training(key, back, navigate) }
+                    entry<RecordsKey> { key -> records(key, back) }
                     entry<AddExerciseKey> { key -> picker(key, replaceTop, back, navigate) }
                     exercisePickEntry(exercisePickResults, exercisePicker, back, navigate)
                     categoryEntries(onNavigate = navigate, onBack = back, viewModels = categories)

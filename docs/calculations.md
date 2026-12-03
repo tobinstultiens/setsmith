@@ -73,7 +73,7 @@ Implemented in `calc/WorkoutTotals.kt` and `calc/SetDetails.kt`; the History tab
 - **A workout** in the history is one day on which the exercise has at least one set; the day open in the Track tab is listed like any other. Workouts are listed newest first, a day's sets in set order, numbered from 1 within the day.
 - **Paging**: by date. A page is the sets of the next 30 dates before the last date already loaded (`ExerciseHistoryRepository.getHistoryPage`, a keyset on `(exercise_id, date)`), so a set added between two loads never repeats or skips a day, and a page costs the same however long the history is. A page with fewer workouts than asked for is the last one; a page that is exactly full is followed by an empty one.
 - **Totals of a workout** (tap its date): the number of sets always, plus what the exercise type records.
-  - weight and reps: **volume** = the sum of weight times reps (kilograms, rounded to 4 decimals, shown in the unit system's weight unit with 2 decimals), and the sum of the reps;
+  - weight and reps: **volume** = the sum of weight times reps (kilograms, rounded to 4 decimals, shown in the unit system's weight unit with 2 decimals), the sum of the reps, and the **best estimated 1RM** of the workout (the highest estimate of its sets, `WorkoutTotals.bestOneRepMaxKg`; the rep cap setting does not apply here, it belongs to the records views);
   - types with a weight but no reps (weight, weight and distance, weight and time): the sum of the weights;
   - types with reps (without a weight): the sum of the reps;
   - types with a distance: the **total distance**, summed in metres and shown in **one unit: the unit of the most recent set of that workout** (highest set order), whatever units the other sets were entered in; shown with the 2-decimal rule of distances;
@@ -82,8 +82,44 @@ Implemented in `calc/WorkoutTotals.kt` and `calc/SetDetails.kt`; the History tab
   - weight and reps: **volume** = weight times reps;
   - distance and time: **speed** = distance in the unit / (time in hours), rounded to 2 decimals, and **pace** = time / distance in the unit, rounded to whole seconds and shown as `m:ss` (minutes may exceed 59). The unit follows the unit the distance was entered in when that is km (km/h, min/km) or mi (mph, min/mi); a distance entered in m or ft uses the app's unit system (metric: km, imperial: mi);
   - a zero distance or zero time gives no speed and no pace (the screen says so) rather than infinity;
-  - the other types show just their values. There is no estimated 1RM and no record marker (PRG-02).
+  - weight and reps also show the **estimated 1RM** of the set (see below); the other types show just their values.
 - **Copying sets** (`CopySetsUseCase`): the selected sets are saved to the open day through `SaveSetUseCase`, in the order they had (oldest date first, then set order), after the sets the exercise already has that day. A copy carries the values only (weight, reps, distance with its unit, time), not the comment.
+
+## Estimated one-rep max
+
+Implemented in `calc/OneRepMax.kt`. The estimated one-rep maximum (1RM) of `reps` repetitions of `weight` is
+
+- **Brzycki** below 10 reps: `weight / (1.0278 - 0.0278 x reps)`;
+- **Epley** from 10 reps up: `weight x (1 + reps / 30)`;
+- one rep: the weight itself; zero reps or zero weight (or less): **no estimate** (null), not zero.
+
+It is calculated on the stored kilograms and not rounded in the calculation; the screens convert it to the exercise's resolved weight unit (`WeightUnitRules.resolve`) and show it with 2 decimals rounded half up (`UnitConverter.toDisplayWeight`). Two values were confirmed in the reference app and are unit tests: 59 kg x 8 gives 73.26 (59 / 0.8054 = 73.2555) and 32 kg x 12 gives 44.8 (32 x 1.4).
+
+The estimated records view needs the inverse, `OneRepMax.weightForReps(oneRepMax, n)`: the weight that n reps are worth when the 1RM is known. Brzycki solved for the weight is `1RM x (1.0278 - 0.0278 x n)` (2 to 9 reps) and Epley solved for the weight is `1RM / (1 + n / 30)` (10 to 15 reps); n = 1 is the 1RM itself. `OneRepMaxTest` checks that the forward formula gives the 1RM back for 1 to 30 reps.
+
+## Personal records
+
+Implemented in `calc/PersonalRecords.kt`; the one function `PersonalRecords.recordSetIds(type, sets)` says which sets of an exercise carry the trophy. It is a pure function of the exercise's sets, so the marks never depend on the order the sets were logged in. Ties are always won by the **earliest** set: by date, then position within the day, then id.
+
+**Actual records (weight and reps).** For each rep count, the heaviest weight lifted at exactly that many reps is the record, with the date of the set. A record is **faded** when a set with the **same or more weight at more reps** exists (100 kg x 5 is faded by 100 kg x 6, and by 110 kg x 6). The trophy goes to exactly the records that are not faded: for each rep count the earliest set with the heaviest weight, unless a set with the same or more weight at more reps exists. A set that only ties a record gets no trophy and no notice.
+
+**Zero weight.** Sets without weight (bodyweight work such as 0 kg x 12) or without reps take part in no record, no estimate and carry no trophy. This keeps the rule simple: a record is a weight that was lifted.
+
+**Other types.** Every other exercise type has the trophy for the single best entry in its main measure: the weight for types with weight (weight, weight and distance, weight and time), otherwise the reps (reps, reps and distance, reps and time), otherwise the distance in metres (distance, distance and time), otherwise the time (time). The earliest of tied entries holds it; an exercise with no entry above zero in its main measure has none. These types have no records view.
+
+**Estimated records (weight and reps).** The best estimated 1RM among the sets with a weight and at most `cap` reps (the setting "Most reps for the estimated 1RM": 1 to 15, default 15; the earliest set of equal estimates is named as the source), and from it 1RM to 15RM by the inverse above. Sets above the cap still count for the actual records and the trophies.
+
+**Date range.** Both records views can be limited to an optional start and end date, both inclusive. The range chooses the sets the two views are calculated from (a record is faded only by sets in the range); the trophy marks always consider the whole history.
+
+**Keeping the marks correct.** The mark is stored (`workout_set.is_personal_record`) so lists need no calculation. It is derived data: `RebuildPersonalRecordsUseCase` rebuilds the marks of one exercise from its sets in one transaction and writes only the mark column (values and comments stay bit for bit as they were). It is called after every path that changes the sets of an exercise: saving, updating, deleting and copying sets, and, inside the transaction that rewrites the sets, a change of the exercise's type (the marks are rebuilt under the new type's rule) and "keep the numbers" on a weight unit change. Deleting an exercise or a category removes its sets and with them their marks, and the marks of other exercises do not depend on it. The marks are part of a backup and come back with a restore. "Recalculate personal records" in the settings rebuilds the marks of every exercise (`forAllExercises`) and reports how many marks changed. The marks are maintained whether or not "Track personal records" is on; the setting only hides the trophies and the notice, so switching it on shows correct trophies at once.
+
+**Marks of existing data and of restored backups.** The marks are right without the user doing anything. The database file carries a stamp next to them (SQLite's `application_id`, a header field Room does not use, so no schema change); it says the marks were built by this app's record rule. At every start `MainViewModel` asks `RebuildPersonalRecordsUseCase.ifStale()` on a background coroutine, never blocking the first frame: a stamp that is missing or different (sets logged before this feature, a database from another rule) means every exercise is rebuilt once and the database is stamped as the last step, so a process killed in between simply rebuilds again, and a normal start only reads one pragma. Until it is done trophies are simply absent, never wrong (all marks are false). A restore rebuilds and stamps the staged database while the backup is checked, before it is installed, so whatever marks a backup of any version carries (none, or another rule's) are replaced and the user never sees them; `VACUUM INTO` keeps the stamp, so the first start after the restore has nothing left to do. Nothing of this runs in the `:restart` process: it is started from the main activity's ViewModel, and the restore step runs in the main process during the check. Whoever changes the rule changes `RECORD_MARKS_STAMP`, and every database is rebuilt once on its next start. The rule itself never reads the stored marks, so a set saved before the first rebuild is judged against the sets, not against unmarked history; only the "newly a record" notice of an update compares with the old mark.
+
+**The notice.** Saving (or updating) a set that becomes a trophy set it was not before shows "New personal record" once (state `TrainingUiState.recordNotice`, cleared by `onRecordNoticeShown` as soon as it is on screen, so a rotation does not show it again).
+
+## Fixture dataset
+
+`FixtureDataset` in the test fixtures of `:core:domain` (`io.github.tobinstultiens.setsmith.core.domain.fixture`) is the dataset with known expected values that every calculation is tested against; later calculations (graphs, statistics) are tested against it too, so add to it rather than inventing a second dataset. It holds eleven exercises, one of each of the ten types plus a second weight-and-reps exercise in pounds, with sets from August to November 2026: ties, faded records, a deload week, bodyweight (zero weight) sets, sets above the default rep cap of 15, and weights typed in pounds. Its comment explains each set, and the expected records (`benchActualRecords`, `squatActualRecords`, the date range variants), trophy ids (`expectedRecordSetIds`) and estimates (`benchEstimatedKg`, `squatEstimatedLb`) are written out by hand next to the sets; none is computed by the code under test. Use `FixtureDataset.exercises` and `FixtureDataset.sets` to fill a fake repository or a database, and `FixtureDataset.setsOf(exercise)` for one exercise. The numbers of the bench press: the best estimate is 90 kg x 4 = 90 / 0.9166 = 98.19 kg, 1RM to 15RM are 98.19, 95.46, 92.73, 90.00, 87.27, 84.54, 81.81, 79.08, 76.35, 73.64, 71.85, 70.13, 68.50, 66.95 and 65.46 kg; with the cap at 3 reps the best is 90 x 3 = 95.30. The squat's best, 255 lb x 3, is 115.6661 kg and 122.4758 kg estimated, shown as 270.01 lb.
 
 ## CSV export
 

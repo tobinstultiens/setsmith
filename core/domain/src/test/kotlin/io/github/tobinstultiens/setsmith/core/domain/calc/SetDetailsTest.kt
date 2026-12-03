@@ -129,4 +129,23 @@ class SetDetailsTest {
         assertEquals(990.0, SetDetails.of(type, set(weightKg = 82.5, reps = 12), UnitSystem.METRIC).volumeKg!!, 0.0)
         assertEquals(0.0, SetDetails.of(type, set(weightKg = 0.0, reps = 12), UnitSystem.METRIC).volumeKg!!, 0.0)
     }
+
+    @Test
+    fun `only weight and reps sets have an estimated 1RM, and not without weight or reps`() {
+        val weightAndReps = ExerciseType.WEIGHT_AND_REPS
+
+        assertEquals(
+            73.26,
+            UnitConverter.toDisplayWeight(
+                SetDetails.of(weightAndReps, set(weightKg = 59.0, reps = 8), UnitSystem.METRIC).oneRepMaxKg!!,
+                UnitSystem.METRIC,
+            ),
+            0.0,
+        )
+        assertNull(SetDetails.of(weightAndReps, set(weightKg = 0.0, reps = 12), UnitSystem.METRIC).oneRepMaxKg)
+        assertNull(SetDetails.of(weightAndReps, set(weightKg = 50.0, reps = 0), UnitSystem.METRIC).oneRepMaxKg)
+        for (type in ExerciseType.entries - weightAndReps) {
+            assertNull(type.name, SetDetails.of(type, set(weightKg = 59.0, reps = 8), UnitSystem.METRIC).oneRepMaxKg)
+        }
+    }
 }

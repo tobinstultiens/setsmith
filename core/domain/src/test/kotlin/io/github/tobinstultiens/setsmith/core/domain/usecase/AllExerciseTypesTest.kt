@@ -6,6 +6,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -30,8 +31,8 @@ class AllExerciseTypesTest(
     private val today = LocalDate.of(2026, 12, 2)
     private val exercise = Exercise(id = 1, name = "Any", categoryId = 1, type = type)
     private val workouts = FakeWorkoutRepository()
-    private val save = SaveSetUseCase(workouts)
-    private val update = UpdateSetUseCase(workouts)
+    private val save = SaveSetUseCase(workouts, workouts.rebuildRecords())
+    private val update = UpdateSetUseCase(workouts, workouts.rebuildRecords())
     private val initialValues = GetInitialSetValuesUseCase(workouts)
 
     /** Every field filled, so what a type does not record shows up if it leaks into storage. */

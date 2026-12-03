@@ -171,6 +171,7 @@ private fun SetItem(
             summary = setFormatter.format(set, type),
             onClick = { onSetClick(set.id) },
             comment = set.comment.ifEmpty { null },
+            isPersonalRecord = state.showRecords && set.isPersonalRecord,
             isSelected = set.id in state.selectedSetIds,
         )
         if (state.details?.set?.id == set.id) {

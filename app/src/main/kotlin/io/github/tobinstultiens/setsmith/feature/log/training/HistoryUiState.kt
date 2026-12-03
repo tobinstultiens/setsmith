@@ -43,7 +43,8 @@ sealed interface HistoryExit {
 /**
  * What the History tab shows. [days] are the loaded pages, newest first; more are loaded while [endReached] is
  * false. [selectedSetIds] are only meaningful while [isSelecting]. [copyDate] is the day the training screen is
- * open on, where selected sets are copied to.
+ * open on, where selected sets are copied to. [showRecords] is whether the trophy is shown on record sets (the
+ * setting "Track personal records").
  */
 data class HistoryUiState(
     val isLoading: Boolean = true,
@@ -58,6 +59,7 @@ data class HistoryUiState(
     val details: HistoryDetails? = null,
     val copyDate: LocalDate = LocalDate.MIN,
     val exit: HistoryExit? = null,
+    val showRecords: Boolean = true,
 ) {
     val isEmpty: Boolean get() = !isLoading && days.isEmpty()
 }

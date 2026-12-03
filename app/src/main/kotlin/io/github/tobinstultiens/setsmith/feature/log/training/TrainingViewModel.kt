@@ -25,7 +25,9 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseReposito
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
@@ -59,6 +61,7 @@ class TrainingViewModel
         private val getInitialValues: GetInitialSetValuesUseCase,
         private val saveSet: SaveSetUseCase,
         private val updateSet: UpdateSetUseCase,
+        private val deleteSet: DeleteSetUseCase,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -81,6 +84,9 @@ class TrainingViewModel
 
         // The exercise offered after the last set was ticked, until the question is answered; kept across rotation.
         private val offeredExerciseId = savedState.getStateFlow<Long?>(KEY_OFFERED_EXERCISE, null)
+
+        // Whether the "New personal record" notice is waiting to be shown; cleared by onRecordNoticeShown.
+        private val recordNotice = savedState.getStateFlow(KEY_RECORD_NOTICE, false)
 
         // The unit this exercise's weights are shown and entered in: its own setting resolved against the app's.
         private val unitSystem =
@@ -116,7 +122,8 @@ class TrainingViewModel
                     combine(selectedSetId, isConfirmingDelete, commentSetId, commentDraft, ::Selection),
                     ::Pair,
                 ),
-            ) { (allExercises, sets), (units, increment), completion, (entry, selection) ->
+                combine(settings.trackPersonalRecords, recordNotice, ::Pair),
+            ) { (allExercises, sets), (units, increment), completion, (entry, selection), (trackRecords, notice) ->
                 val exercise = allExercises.firstOrNull { it.id == exerciseId }
                 stateFor(
                     exercise,
@@ -126,7 +133,8 @@ class TrainingViewModel
                     increment,
                     entry,
                     selection,
-                ).withCompletion(completionState(exercise, completion, allExercises))
+                ).copy(showRecords = trackRecords, recordNotice = notice && trackRecords)
+                    .withCompletion(completionState(exercise, completion, allExercises))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrainingUiState())
 
         private val currentUnit: DistanceUnit get() = DistanceUnit.valueOf(distanceUnitName.value)
@@ -183,8 +191,19 @@ class TrainingViewModel
             val values = currentValues
             viewModelScope.launch {
                 val exercise = exercises.getExercise(exerciseId) ?: return@launch
-                saveSet(exercise, date, values)
+                noteNewRecord(saveSet(exercise, date, values))
             }
+        }
+
+        /** Raises the notice when the stored set is a new record and the user tracks records. */
+        private suspend fun noteNewRecord(result: SaveSetResult) {
+            val isNewRecord = result is SaveSetResult.Saved && result.isNewRecord
+            if (isNewRecord && settings.trackPersonalRecords.first()) savedState[KEY_RECORD_NOTICE] = true
+        }
+
+        /** The "New personal record" notice is on screen: clears it so it is not shown again (not after rotation). */
+        fun onRecordNoticeShown() {
+            savedState[KEY_RECORD_NOTICE] = false
         }
 
         /** Writes the field values to the selected set and deselects it. */
@@ -193,7 +212,7 @@ class TrainingViewModel
             val values = currentValues
             viewModelScope.launch {
                 val exercise = exercises.getExercise(exerciseId) ?: return@launch
-                updateSet(exercise, id, values)
+                noteNewRecord(updateSet(exercise, id, values))
                 savedState[KEY_SELECTED_SET] = null
             }
         }
@@ -272,7 +291,7 @@ class TrainingViewModel
             savedState[KEY_CONFIRMING_DELETE] = false
             val id = selectedSetId.value ?: return
             savedState[KEY_SELECTED_SET] = null
-            viewModelScope.launch { workouts.deleteSet(id) }
+            viewModelScope.launch { deleteSet(id) }
         }
 
         /** Opens the comment dialog of the set, filled with its comment. The set is not selected. */
@@ -321,6 +340,7 @@ class TrainingViewModel
             const val KEY_COMMENT_SET = "commentSet"
             const val KEY_COMMENT_DRAFT = "commentDraft"
             const val KEY_OFFERED_EXERCISE = "offeredExercise"
+            const val KEY_RECORD_NOTICE = "recordNotice"
         }
     }
 

@@ -13,6 +13,8 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutDays
 import io.github.tobinstultiens.setsmith.core.domain.export.CsvExportWriter
 import io.github.tobinstultiens.setsmith.core.domain.export.ExportDateRange
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.HistoryDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.HistoryScope
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
@@ -22,6 +24,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddWorkoutToRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteExercisesFromWorkoutUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteWorkoutHistoryUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReplaceExerciseInWorkoutUseCase
@@ -211,6 +214,49 @@ class RoomWorkoutDayWriterTest {
             log(squat)
             assertEquals("logged again, it comes back at the end", listOf(row, bench, squat), exerciseOrder())
             assertEquals(null, workouts.getSet(first.id))
+        }
+
+    /**
+     * DAT-04's bulk deletes leave every remaining row as it was, positions included, so they can leave gaps in a day's
+     * positions. The order rule sorts by position (then first logged), so a gap changes no order; a new exercise takes
+     * one after the highest remaining position, and on an emptied day it starts at 0.
+     */
+    @Test
+    fun bulkHistoryDeletesKeepTheRemainingOrderAndAnEmptiedDayStartsAFreshOne() =
+        runTest(dispatcher) {
+            logTwoDays()
+            workouts.reorderExercises(day, listOf(row, squat, bench))
+            workouts.reorderExercises(otherDay, listOf(squat, bench))
+            val deletions = RoomHistoryDeletionRepository(database.workoutSetDao(), dispatcher)
+            val deleteHistory = DeleteWorkoutHistoryUseCase(deletions)
+
+            suspend fun delete(scope: HistoryScope) =
+                assertTrue(deleteHistory(scope, deletions.observeCounts(scope).first()) is HistoryDeletion.Deleted)
+
+            delete(HistoryScope.OneExercise(squat))
+
+            assertEquals(listOf(row, bench), exerciseOrder())
+            assertEquals(
+                "a gap is left",
+                setOf(0, 2),
+                workouts
+                    .observeSetsOn(day)
+                    .first()
+                    .map { it.exercisePosition }
+                    .toSet(),
+            )
+            assertEquals(listOf(bench), exerciseOrder(otherDay))
+            log(squat)
+            assertEquals("logged again, it goes after the remaining ones", listOf(row, bench, squat), exerciseOrder())
+
+            delete(HistoryScope.DateRange(otherDay, otherDay))
+
+            assertEquals(emptyList<Long>(), exerciseOrder(otherDay))
+            assertEquals("the other day is untouched", listOf(row, bench, squat), exerciseOrder())
+            log(row, date = otherDay)
+            log(bench, date = otherDay)
+            assertEquals(listOf(row, bench), exerciseOrder(otherDay))
+            assertEquals(listOf(0, 1), workouts.observeSetsOn(otherDay).first().map { it.exercisePosition })
         }
 
     @Test

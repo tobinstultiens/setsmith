@@ -17,6 +17,7 @@ import io.github.tobinstultiens.setsmith.feature.body.HiltBodyTrackerViewModels
 import io.github.tobinstultiens.setsmith.feature.body.bodyTrackerEntries
 import io.github.tobinstultiens.setsmith.feature.data.BackupRoute
 import io.github.tobinstultiens.setsmith.feature.data.export.ExportRoute
+import io.github.tobinstultiens.setsmith.feature.data.history.DeleteHistoryRoute
 import io.github.tobinstultiens.setsmith.feature.exercises.CategoryViewModels
 import io.github.tobinstultiens.setsmith.feature.exercises.ExerciseViewModels
 import io.github.tobinstultiens.setsmith.feature.exercises.HiltCategoryViewModels
@@ -64,8 +65,11 @@ import io.github.tobinstultiens.setsmith.feature.tools.SetCalculatorRoute
  * [routines] supplies the ViewModels of the routine screens.
  * [oneRepMaxCalculator] and [setCalculator] are the content of the two calculators of one exercise (TLS-02).
  * [statistics] is the content of the statistics screen of one exercise (PRG-04).
+ * [deleteHistory] is the content of the screen that deletes workout history in bulk (DAT-04); it opens the calendar
+ * and the exercise picker in pick mode and the backup screen.
  * Tests replace [home], [picker], [training], [bodyTracker], [backup], [categories], [export], [exercises],
- * [calendar], [settings], [exercisePicker], [routines], [records], [oneRepMaxCalculator], [setCalculator] and [statistics] to run the shell without Hilt.
+ * [calendar], [settings], [exercisePicker], [routines], [records], [oneRepMaxCalculator], [setCalculator], [statistics]
+ * and [deleteHistory] to run the shell without Hilt.
  */
 @Composable
 fun SetsmithNavDisplay(
@@ -126,6 +130,8 @@ fun SetsmithNavDisplay(
         { key, onBack -> SetCalculatorRoute(key = key, onBack = onBack) },
     statistics: @Composable (key: StatisticsKey, onBack: () -> Unit) -> Unit =
         { key, onBack -> StatisticsRoute(key = key, onBack = onBack) },
+    deleteHistory: @Composable (onNavigate: (NavKey) -> Unit, onBack: () -> Unit) -> Unit =
+        { onNavigate, onBack -> DeleteHistoryRoute(onNavigate = onNavigate, onBack = onBack) },
 ) {
     val backStack = rememberNavBackStack(HomeKey())
     val navigate: (NavKey) -> Unit = { backStack.add(it) }
@@ -181,8 +187,7 @@ fun SetsmithNavDisplay(
                     entry<AnalysisKey> { PlaceholderScreen(stringResource(R.string.destination_analysis), back) }
                     entry<ToolsKey> { PlaceholderScreen(stringResource(R.string.destination_tools), back) }
                     entry<SettingsKey> { settings(navigate, back) }
-                    entry<BackupKey> { backup(back) }
-                    entry<ExportKey> { export(back) }
+                    dataEntries(backup, export, deleteHistory, navigate, back)
                 },
         )
     }
@@ -222,4 +227,17 @@ private fun EntryProviderScope<NavKey>.calculatorEntries(
 ) {
     entry<OneRepMaxCalculatorKey> { key -> oneRepMaxCalculator(key, onBack) }
     entry<SetCalculatorKey> { key -> setCalculator(key, onBack) }
+}
+
+/** The data screens reached from Settings: backup and restore (DAT-01), export (DAT-03), delete history (DAT-04). */
+private fun EntryProviderScope<NavKey>.dataEntries(
+    backup: @Composable (() -> Unit) -> Unit,
+    export: @Composable (() -> Unit) -> Unit,
+    deleteHistory: @Composable ((NavKey) -> Unit, () -> Unit) -> Unit,
+    onNavigate: (NavKey) -> Unit,
+    onBack: () -> Unit,
+) {
+    entry<BackupKey> { backup(onBack) }
+    entry<ExportKey> { export(onBack) }
+    entry<DeleteHistoryKey> { deleteHistory(onNavigate, onBack) }
 }

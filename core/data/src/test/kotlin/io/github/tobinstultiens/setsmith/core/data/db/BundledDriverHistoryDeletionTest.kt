@@ -1,0 +1,290 @@
+package io.github.tobinstultiens.setsmith.core.data.db
+
+import androidx.room3.Room
+import androidx.room3.useReaderConnection
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomHistoryDeletionRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomRecordMarkRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.calc.HistoryCoverage
+import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
+import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.HistoryDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.HistoryScope
+import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteWorkoutHistoryUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetResult
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDate
+
+/**
+ * A bulk delete of workout history (DAT-04) on the database as the app opens it (bundled driver, seeded starter
+ * data), for each of the three choices: a full dump of every table before and after, where the only differences are
+ * the covered rows of `workout_set` and `workout_comment` (and the record marks of the sets that are left, which are
+ * rebuilt). The tables are read from `sqlite_master`, so a table added to the schema later is compared too without
+ * anyone adding it here; the database header (`application_id`, `user_version`) is compared as well.
+ */
+@RunWith(AndroidJUnit4::class)
+class BundledDriverHistoryDeletionTest {
+    private lateinit var database: SetsmithDatabase
+    private lateinit var exercises: RoomExerciseRepository
+    private lateinit var workouts: RoomWorkoutRepository
+    private lateinit var deletions: RoomHistoryDeletionRepository
+    private lateinit var bench: Exercise
+    private lateinit var squat: Exercise
+    private lateinit var custom: Exercise
+
+    private val day1 = LocalDate.of(2026, 11, 23)
+    private val day2 = day1.plusDays(2)
+    private val day3 = day1.plusDays(4)
+    private val day4 = day1.plusDays(6)
+    private val restDay = day1.plusDays(5)
+
+    @Before
+    fun setUp() {
+        context.deleteDatabase(FILE)
+        database =
+            Room
+                .databaseBuilder(context, SetsmithDatabase::class.java, FILE)
+                .applySetsmithConfiguration(BundledSQLiteDriver())
+                .build()
+        exercises = RoomExerciseRepository(database.exerciseDao(), Dispatchers.IO)
+        workouts = RoomWorkoutRepository(database.workoutSetDao(), database.workoutCommentDao(), Dispatchers.IO)
+        deletions = RoomHistoryDeletionRepository(database.workoutSetDao(), Dispatchers.IO)
+        runBlocking { fill() }
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+        context.deleteDatabase(FILE)
+    }
+
+    /**
+     * Three exercises (two starter ones and a custom one with notes and its own unit) logged on four days, with set
+     * comments and ticks; workout comments on two of those days and on a day without sets; a routine with two days;
+     * two body tracker entries. The record marks are built and stamped as on a first start.
+     */
+    private suspend fun fill() {
+        val all = exercises.observeExercises().first()
+        bench = all.single { it.name == "Barbell Bench Press" }
+        squat = all.single { it.name == "Barbell Squat" }
+        custom =
+            exercises.getExercise(
+                exercises.addExercise(
+                    Exercise(
+                        name = "Landmine Press",
+                        categoryId = bench.categoryId,
+                        type = ExerciseType.WEIGHT_AND_REPS,
+                        notes = "Elbows in",
+                        weightUnit = ExerciseWeightUnit.KILOGRAMS,
+                    ),
+                ),
+            )!!
+        val save =
+            SaveSetUseCase(
+                workouts,
+                RebuildPersonalRecordsUseCase(
+                    RoomRecordMarkRepository(database.workoutSetDao(), database, Dispatchers.IO),
+                ),
+            )
+
+        suspend fun log(
+            exercise: Exercise,
+            date: LocalDate,
+            weightKg: Double,
+            comment: String = "",
+            completed: Boolean = false,
+        ) {
+            val set = (save(exercise, date, SetValues(weightKg = weightKg, reps = 5)) as SaveSetResult.Saved).set
+            if (comment.isNotEmpty()) workouts.updateSetComment(set.id, comment)
+            if (completed) workouts.updateSetCompleted(set.id, true)
+        }
+        log(bench, day1, 100.0, comment = "paused", completed = true)
+        log(bench, day1, 90.0, completed = true)
+        log(squat, day1, 140.0)
+        log(bench, day2, 95.0)
+        log(custom, day2, 40.0, comment = "new exercise")
+        log(squat, day3, 150.0, completed = true)
+        log(custom, day3, 45.0)
+        log(bench, day4, 102.5, comment = "best")
+        log(squat, day4, 130.0)
+        workouts.saveWorkoutComment(WorkoutComment(day1, "short on time"))
+        workouts.saveWorkoutComment(WorkoutComment(day3, "tired"))
+        workouts.saveWorkoutComment(WorkoutComment(restDay, "rest day, walked"))
+
+        val routines = database.routineDao()
+        val push = routines.insertIfNameFree(routine("Push", notes = "Mondays"))
+        val dayA = routines.insertDayAtEnd(push, "A")!!
+        val dayB = routines.insertDayAtEnd(push, "B")!!
+        routines.appendExercises(dayA, listOf(bench.id, custom.id))
+        routines.appendExercises(dayB, listOf(squat.id))
+
+        val measurements = database.measurementDao().observeAll().first()
+        database.measurementEntryDao().insert(entry(measurements[0].id, value = 82.5, comment = "morning"))
+        database.measurementEntryDao().insert(entry(measurements[1].id, value = 15.0))
+        database.rebuildAndStampMarks()
+    }
+
+    /** Every table of the database by name, each as its column names followed by its rows (as `dump` gives them). */
+    private suspend fun dumpEverything(): Map<String, List<List<String>>> =
+        database.useReaderConnection { connection ->
+            val tables =
+                connection.usePrepared("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name") {
+                    buildList { while (it.step()) add(it.getText(0)) }
+                }
+            val header =
+                listOf("PRAGMA application_id", "PRAGMA user_version").associateWith { pragma ->
+                    connection.usePrepared(pragma) {
+                        it.step()
+                        listOf(listOf(it.getLong(0).toString()))
+                    }
+                }
+            header +
+                tables.associateWith { table ->
+                    connection.usePrepared("SELECT * FROM \"$table\" ORDER BY 1") { statement ->
+                        val columns = (0 until statement.getColumnCount()).map { statement.getColumnName(it) }
+                        val rows =
+                            buildList {
+                                while (statement.step()) {
+                                    add(
+                                        (0 until statement.getColumnCount()).map {
+                                            if (statement.isNull(it)) "null" else statement.getText(it)
+                                        },
+                                    )
+                                }
+                            }
+                        listOf(columns) + rows
+                    }
+                }
+        }
+
+    private suspend fun pragmaRows(pragma: String): List<String> =
+        database.useReaderConnection { connection ->
+            connection.usePrepared(pragma) { buildList { while (it.step()) add(it.getText(0)) } }
+        }
+
+    /**
+     * Deletes [scope] the way the screen does (count, then delete with those counts) and checks the dumps: the
+     * removed `workout_set` and `workout_comment` rows are exactly those the domain rule covers and as many as were
+     * counted; the sets that are left differ at most in their record mark, which is what the rule says; every other
+     * table and the header are unchanged; integrity and foreign keys hold.
+     */
+    private suspend fun deleteAndCompare(scope: HistoryScope) {
+        val coverage = HistoryCoverage.of(scope)
+        val before = dumpEverything()
+        assertTrue(before.keys.containsAll(dataTables))
+
+        val shown = deletions.observeCounts(scope).first()
+        val result = DeleteWorkoutHistoryUseCase(deletions)(scope, shown)
+        val after = dumpEverything()
+
+        assertEquals(HistoryDeletion.Deleted(shown), result)
+        assertEquals(before.keys, after.keys)
+        for (table in before.keys - setOf("workout_set", "workout_comment")) {
+            assertEquals(table, before.getValue(table), after.getValue(table))
+        }
+
+        val setColumns = before.getValue("workout_set").first()
+        val exerciseColumn = setColumns.indexOf("exercise_id")
+        val dateColumn = setColumns.indexOf("date")
+        val markColumn = setColumns.indexOf("is_personal_record")
+        val setsBefore = before.getValue("workout_set").drop(1)
+        val setsAfter = after.getValue("workout_set").drop(1)
+        val covered =
+            setsBefore.filter {
+                coverage.coversSet(
+                    WorkoutSet(exerciseId = it[exerciseColumn].toLong(), date = LocalDate.parse(it[dateColumn])),
+                )
+            }
+        assertEquals(shown.sets, covered.size)
+        assertEquals(after.getValue("workout_set").first(), setColumns)
+
+        fun withoutMark(row: List<String>) = row.filterIndexed { index, _ -> index != markColumn }
+        assertEquals((setsBefore - covered.toSet()).map(::withoutMark), setsAfter.map(::withoutMark))
+
+        val commentsBefore = before.getValue("workout_comment").drop(1)
+        val coveredComments =
+            commentsBefore.filter {
+                coverage.coversWorkoutComment(WorkoutComment(LocalDate.parse(it[0]), it[1]))
+            }
+        assertEquals(shown.workoutComments, coveredComments.size)
+        assertEquals(
+            listOf(before.getValue("workout_comment").first()) + (commentsBefore - coveredComments.toSet()),
+            after.getValue("workout_comment"),
+        )
+
+        for (exercise in listOf(bench, squat, custom)) {
+            val sets = exercises.getLoggedSets(exercise.id)
+            assertEquals(
+                exercise.name,
+                PersonalRecords.recordSetIds(exercise.type, sets),
+                sets.filter { it.isPersonalRecord }.map { it.id }.toSet(),
+            )
+        }
+        assertTrue(database.marksAreCurrent())
+        assertEquals(listOf("ok"), pragmaRows("PRAGMA integrity_check"))
+        assertEquals(emptyList<String>(), pragmaRows("PRAGMA foreign_key_check"))
+    }
+
+    @Test
+    fun deletingOneExercisesHistoryChangesNothingButItsSets() =
+        runTest {
+            deleteAndCompare(HistoryScope.OneExercise(bench.id))
+
+            assertTrue(exercises.getLoggedSets(bench.id).isEmpty())
+            assertEquals(3, exercises.getLoggedSets(squat.id).size)
+            // The workout comment of every day stays, also where only bench sets were logged.
+            assertEquals(3, workouts.getWorkoutComments(day1, day4).size)
+        }
+
+    @Test
+    fun deletingADateRangeChangesNothingButItsSetsAndWorkoutComments() =
+        runTest {
+            // From the second to the fourth workout day, including the rest day with only a workout comment.
+            deleteAndCompare(HistoryScope.DateRange(day2, day4.minusDays(1)))
+
+            assertEquals(
+                setOf(
+                    day1,
+                    day4,
+                ),
+                (exercises.getLoggedSets(bench.id) + exercises.getLoggedSets(squat.id))
+                    .map {
+                        it.date
+                    }.toSet(),
+            )
+            assertEquals(listOf(day1), workouts.getWorkoutComments(day1, day4).map { it.date })
+        }
+
+    @Test
+    fun deletingAllWorkoutHistoryChangesNothingButTheSetsAndWorkoutComments() =
+        runTest {
+            deleteAndCompare(HistoryScope.All)
+
+            assertTrue(listOf(bench, squat, custom).all { exercises.getLoggedSets(it.id).isEmpty() })
+            assertTrue(workouts.getWorkoutComments(day1, day4).isEmpty())
+            assertEquals("Elbows in", exercises.getExercise(custom.id)!!.notes)
+        }
+
+    private companion object {
+        const val FILE = "bundled-history-deletion.db"
+    }
+}

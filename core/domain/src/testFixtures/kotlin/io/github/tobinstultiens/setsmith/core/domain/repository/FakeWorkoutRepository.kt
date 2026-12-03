@@ -9,6 +9,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemova
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import java.time.LocalDate
@@ -24,6 +25,22 @@ class FakeWorkoutRepository(
 
     /** Every stored set, in the order they were added. */
     val allSets: List<WorkoutSet> get() = sets.value
+
+    /** Every stored workout comment, by date. */
+    val allComments: List<WorkoutComment> get() = comments.value.values.sortedBy { it.date }
+
+    /** Every stored set and workout comment; emits again when either changes. Used by [FakeHistoryDeletionRepository]. */
+    fun observeHistory(): Flow<Pair<List<WorkoutSet>, List<WorkoutComment>>> =
+        combine(sets, comments) { all, byDate -> all to byDate.values.sortedBy { it.date } }
+
+    /** Removes the sets and comments that match, in one update each. Used by [FakeHistoryDeletionRepository]. */
+    fun removeHistory(
+        set: (WorkoutSet) -> Boolean,
+        comment: (WorkoutComment) -> Boolean,
+    ) {
+        sets.update { all -> all.filterNot(set) }
+        comments.update { byDate -> byDate.filterValues { !comment(it) } }
+    }
 
     private var nextId = (initialSets.maxOfOrNull { it.id } ?: 0) + 1
 

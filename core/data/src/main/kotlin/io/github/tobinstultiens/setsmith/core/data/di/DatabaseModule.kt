@@ -19,10 +19,12 @@ import io.github.tobinstultiens.setsmith.core.data.db.dao.RoutineDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
 import io.github.tobinstultiens.setsmith.core.data.repository.BackupSchedulingExerciseRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.BackupSchedulingHistoryDeletionRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.BackupSchedulingWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomCategoryRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomHistoryDeletionRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
@@ -30,6 +32,7 @@ import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupSched
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.HistoryDeletionRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineDayRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineExerciseRepository
@@ -81,6 +84,13 @@ internal abstract class DatabaseModule {
             repository: RoomExerciseRepository,
             scheduler: AutomaticBackupScheduler,
         ): ExerciseRepository = BackupSchedulingExerciseRepository(repository, scheduler)
+
+        /** A bulk delete of workout history (DAT-04) is a change to logged sets, so it reschedules the backup too. */
+        @Provides
+        fun provideHistoryDeletionRepository(
+            repository: RoomHistoryDeletionRepository,
+            scheduler: AutomaticBackupScheduler,
+        ): HistoryDeletionRepository = BackupSchedulingHistoryDeletionRepository(repository, scheduler)
 
         @Provides
         @Singleton

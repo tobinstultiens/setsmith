@@ -137,4 +137,12 @@ class FakeSettingsRepository(
     override suspend fun setShowExerciseUsage(show: Boolean) {
         usageState.value = show
     }
+
+    private val graphOptionsState = MutableStateFlow(GraphOptions.Default)
+
+    override val graphOptions: Flow<GraphOptions> = graphOptionsState
+
+    override suspend fun setGraphOptions(options: GraphOptions) {
+        graphOptionsState.value = options
+    }
 }

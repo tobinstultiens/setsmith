@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
+import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
@@ -324,6 +325,29 @@ class DataStoreSettingsRepositoryTest {
             assertEquals(
                 WorkoutShareOptions(includeVolume = false, includeSetCounts = true),
                 repository.workoutShareOptions.first(),
+            )
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `graph options default to points only, are stored together and a missing one falls back on its own`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(
+                GraphOptions(showPoints = true, showTrendLine = false, startAtZero = false),
+                repository.graphOptions.first(),
+            )
+            repository.setGraphOptions(GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true))
+            assertEquals(
+                GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true),
+                repository.graphOptions.first(),
+            )
+            store.edit { it.remove(booleanPreferencesKey("graph_show_points")) }
+            assertEquals(
+                GraphOptions(showPoints = true, showTrendLine = true, startAtZero = true),
+                repository.graphOptions.first(),
             )
             scope.coroutineContext[Job]!!.cancelAndJoin()
         }

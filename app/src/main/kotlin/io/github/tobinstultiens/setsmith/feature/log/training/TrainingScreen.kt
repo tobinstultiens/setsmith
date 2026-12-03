@@ -101,6 +101,7 @@ fun TrainingScreen(
     onCommentDismiss: () -> Unit,
     historyTab: @Composable (showTrack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    graphTab: @Composable () -> Unit = {},
     onSetCompletedChange: (setId: Long, isCompleted: Boolean) -> Unit = { _, _ -> },
     onExerciseClick: (exerciseId: Long) -> Unit = {},
     onNextExerciseGo: (exerciseId: Long) -> Unit = {},
@@ -142,21 +143,12 @@ fun TrainingScreen(
         onNotesClick = notes.onOpen,
         reordering = reordering,
         historyTab = historyTab,
+        graphTab = graphTab,
         modifier = modifier,
     )
     state.notesPanel?.let { panel -> NotesPanelSheet(state = state, panel = panel, actions = notes) }
     if (isListOpen) {
-        DayExercisesSheet(
-            state = state,
-            onDismiss = { isListOpen = false },
-            onExerciseClick = { exerciseId ->
-                isListOpen = false
-                if (state.dayExercises.none { it.exerciseId == exerciseId && it.isCurrent }) {
-                    onExerciseClick(exerciseId)
-                }
-            },
-            reordering = reordering,
-        )
+        ExercisesSheetHost(state, reordering, onExerciseClick) { isListOpen = false }
     }
     state.nextExerciseQuestion?.let { question ->
         NextExerciseDialog(question = question, onGo = onNextExerciseGo, onStay = onNextExerciseStay)
@@ -169,6 +161,27 @@ fun TrainingScreen(
         onCommentSave = onCommentSave,
         onCommentDelete = onCommentDelete,
         onCommentDismiss = onCommentDismiss,
+    )
+}
+
+/** The "Exercises" sheet of the day: closes itself, and opens another exercise unless it is the current one. */
+@Composable
+private fun ExercisesSheetHost(
+    state: TrainingUiState,
+    reordering: TrainingReorderActions,
+    onExerciseClick: (exerciseId: Long) -> Unit,
+    onClose: () -> Unit,
+) {
+    DayExercisesSheet(
+        state = state,
+        onDismiss = onClose,
+        onExerciseClick = { exerciseId ->
+            onClose()
+            if (state.dayExercises.none { it.exerciseId == exerciseId && it.isCurrent }) {
+                onExerciseClick(exerciseId)
+            }
+        },
+        reordering = reordering,
     )
 }
 
@@ -231,6 +244,7 @@ private fun TrainingContent(
     onNotesClick: () -> Unit,
     reordering: TrainingReorderActions,
     historyTab: @Composable (showTrack: () -> Unit) -> Unit,
+    graphTab: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -281,7 +295,7 @@ private fun TrainingContent(
                 }
 
                 TrainingTab.Graph -> {
-                    ComingSoon()
+                    graphTab()
                 }
             }
         }
@@ -331,17 +345,6 @@ private fun TrainingTabs(
                 text = { Text(stringResource(tab.title)) },
             )
         }
-    }
-}
-
-@Composable
-private fun ComingSoon() {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(
-            text = stringResource(R.string.placeholder_coming_soon),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

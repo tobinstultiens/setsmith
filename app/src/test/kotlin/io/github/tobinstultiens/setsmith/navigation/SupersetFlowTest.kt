@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -42,6 +43,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
@@ -55,6 +57,8 @@ import io.github.tobinstultiens.setsmith.feature.log.home.copySupersetEntryTag
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
 import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
+import io.github.tobinstultiens.setsmith.feature.log.training.GraphViewModel
+import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarViewModel
@@ -96,8 +100,8 @@ class SupersetFlowTest {
     private val row = Exercise(id = 3, name = "Row", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)
     private val curl = Exercise(id = 4, name = "Curl", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)
     private val all = listOf(squat, bench, row, curl)
-    private val exercises = FakeExerciseRepository(all)
     private val workouts = FakeWorkoutRepository()
+    private val exercises = FakeExerciseRepository(all, sharedWorkouts = workouts)
     private val typeOf = { id: Long -> all.firstOrNull { it.id == id }?.type }
     private val supersets = FakeSupersetRepository(workouts, typeOf)
     private val transfers = FakeWorkoutTransferRepository(workouts, typeOf)
@@ -120,6 +124,26 @@ class SupersetFlowTest {
             workouts.allSupersets.last().id
         }
 
+    /** The Graph tab's ViewModel of each training screen opened, by its exercise. */
+    private val graphs = mutableMapOf<Long, GraphViewModel>()
+
+    private fun trainingViewModel(
+        key: TrainingKey,
+        rebuild: RebuildPersonalRecordsUseCase,
+    ) = TrainingViewModel(
+        key = key,
+        savedState = SavedStateHandle(),
+        settings = settings,
+        workouts = workouts,
+        exercises = exercises,
+        getInitialValues = GetInitialSetValuesUseCase(workouts),
+        saveSet = SaveSetUseCase(workouts, rebuild),
+        updateSet = UpdateSetUseCase(workouts, rebuild),
+        deleteSet = DeleteSetUseCase(workouts, rebuild),
+        reorderSets = ReorderSetsUseCase(workouts, rebuild),
+        supersets = supersets,
+    )
+
     private fun setContent() {
         val home =
             HomeViewModel(
@@ -138,22 +162,20 @@ class SupersetFlowTest {
             SetsmithTheme {
                 SetsmithNavDisplay(
                     home = { key, onNavigate -> HomeRoute(onNavigate = onNavigate, key = key, viewModel = home) },
-                    trainingViewModel = { key ->
-                        remember(key) {
-                            TrainingViewModel(
-                                key = key,
-                                savedState = SavedStateHandle(),
-                                settings = settings,
-                                workouts = workouts,
-                                exercises = exercises,
-                                getInitialValues = GetInitialSetValuesUseCase(workouts),
-                                saveSet = SaveSetUseCase(workouts, rebuild),
-                                updateSet = UpdateSetUseCase(workouts, rebuild),
-                                deleteSet = DeleteSetUseCase(workouts, rebuild),
-                                reorderSets = ReorderSetsUseCase(workouts, rebuild),
-                                supersets = supersets,
-                            )
-                        }
+                    training = { key, onBack, onNavigate ->
+                        TrainingRoute(
+                            key = key,
+                            onBack = onBack,
+                            onNavigate = onNavigate,
+                            viewModel = remember(key) { trainingViewModel(key, rebuild) },
+                            graphViewModel = {
+                                remember(key) {
+                                    GraphViewModel(key, SavedStateHandle(), settings, exercises, clock).also {
+                                        graphs[key.exerciseId] = it
+                                    }
+                                }
+                            },
+                        )
                     },
                     calendar = { key, onGoToDay, onPicked, onBack -> TestCalendar(key, onGoToDay, onPicked, onBack) },
                     copyWorkout = { key, onBack -> TestCopy(key, onBack) },
@@ -346,6 +368,41 @@ class SupersetFlowTest {
         save()
         assertTraining(bench)
         assertEquals(5, setsOf(bench).size)
+    }
+
+    @Test
+    fun `after a jump or a switch from the sheet the graph tab shows the new exercise`() {
+        log(squat, 100.0)
+        log(bench, 80.0)
+        log(row, 60.0)
+        group(squat, bench)
+        setContent()
+
+        composeRule.onNodeWithText("Squat").performClick()
+        assertGraphOf(squat)
+
+        // The jump replaces the screen: the bench press's own Graph tab, not the squat's.
+        composeRule.onNodeWithText("Track").performClick()
+        save()
+        assertTraining(bench)
+        assertGraphOf(bench)
+
+        // So does a switch from the "Exercises" sheet.
+        composeRule.onNodeWithText("Exercises").performClick()
+        composeRule.onNode(hasText("Row") and hasClickAction()).performClick()
+        assertTraining(row)
+        assertGraphOf(row)
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
+    }
+
+    private fun assertGraphOf(exercise: Exercise) {
+        composeRule.onNodeWithText("Graph").performClick()
+        composeRule.waitForIdle()
+        val graph = graphs.getValue(exercise.id).uiState.value
+        assertEquals(exercise.name, graph.exerciseName)
+        assertTrue(graph.hasSets)
     }
 
     private fun setsOf(exercise: Exercise) =

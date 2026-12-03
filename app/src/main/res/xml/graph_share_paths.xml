@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the directory of the shared graph picture (GraphShare.DIRECTORY) is reachable, nothing else of the cache. -->
+<paths>
+  <cache-path name="shared_graphs" path="shared_graphs/" />
+</paths>

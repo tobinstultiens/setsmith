@@ -13,6 +13,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
+import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
@@ -353,12 +354,21 @@ class BackupRoundTripTest {
             WorkoutShareOptions(includeVolume = true, includeSetCounts = false),
             app.settings.workoutShareOptions.first(),
         )
+        assertEquals(
+            GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true),
+            app.settings.graphOptions.first(),
+        )
         assertEquals(1.25, app.settings.weightIncrement(UnitSystem.METRIC).first(), 0.0)
         assertEquals(3.0, app.settings.weightIncrement(UnitSystem.IMPERIAL).first(), 0.0)
         assertEquals(
             HomeDisplayOptions(3, SetsShown.LAST, showCategoryName = false, showCategoryColor = false),
             app.settings.homeDisplayOptions.first(),
         )
+        assertSettingKeys(app)
+    }
+
+    /** Every key of the settings store a backup carries: a new setting must be added here on purpose. */
+    private suspend fun assertSettingKeys(app: TestApp) {
         assertEquals(
             setOf(
                 "theme_mode",
@@ -385,6 +395,9 @@ class BackupRoundTripTest {
                 "picker_show_usage",
                 "share_include_volume",
                 "share_include_set_counts",
+                "graph_show_points",
+                "graph_show_trend_line",
+                "graph_start_at_zero",
             ),
             app.snapshot().settings.keys,
         )

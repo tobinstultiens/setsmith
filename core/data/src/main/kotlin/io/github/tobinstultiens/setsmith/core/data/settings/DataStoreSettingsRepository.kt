@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
+import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
@@ -197,7 +198,28 @@ internal class DataStoreSettingsRepository(
         }
     }
 
+    override val graphOptions: Flow<GraphOptions> =
+        dataStore.data.map { preferences ->
+            val default = GraphOptions.Default
+            GraphOptions(
+                showPoints = preferences[GRAPH_SHOW_POINTS] ?: default.showPoints,
+                showTrendLine = preferences[GRAPH_SHOW_TREND_LINE] ?: default.showTrendLine,
+                startAtZero = preferences[GRAPH_START_AT_ZERO] ?: default.startAtZero,
+            )
+        }
+
+    override suspend fun setGraphOptions(options: GraphOptions) {
+        dataStore.edit {
+            it[GRAPH_SHOW_POINTS] = options.showPoints
+            it[GRAPH_SHOW_TREND_LINE] = options.showTrendLine
+            it[GRAPH_START_AT_ZERO] = options.startAtZero
+        }
+    }
+
     private companion object {
+        val GRAPH_SHOW_POINTS = booleanPreferencesKey("graph_show_points")
+        val GRAPH_SHOW_TREND_LINE = booleanPreferencesKey("graph_show_trend_line")
+        val GRAPH_START_AT_ZERO = booleanPreferencesKey("graph_start_at_zero")
         val SHARE_INCLUDE_VOLUME = booleanPreferencesKey("share_include_volume")
         val SHARE_INCLUDE_SET_COUNTS = booleanPreferencesKey("share_include_set_counts")
         val CALCULATOR_ROUNDING = stringPreferencesKey("calculator_rounding")

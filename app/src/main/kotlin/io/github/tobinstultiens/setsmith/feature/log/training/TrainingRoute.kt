@@ -20,8 +20,8 @@ import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 
 /**
  * Entry point of the training feature: obtains the ViewModel for [key] and connects it to the screen.
- * [onNavigate] opens another key (a set of another day, from the history). [historyViewModel] is only called when
- * the History tab is shown.
+ * [onNavigate] opens another key (a set of another day, from the history). [historyViewModel] and [graphViewModel] are only called when
+ * their tab is shown.
  * Another exercise of the same day (from the exercise list, the "next exercise" question or a superset jump) is opened
  * through [onNavigate] too; the navigation replaces this screen with it rather than stacking it.
  */
@@ -36,6 +36,11 @@ fun TrainingRoute(
         ),
     historyViewModel: @Composable () -> HistoryViewModel = {
         hiltViewModel<HistoryViewModel, HistoryViewModel.Factory>(
+            creationCallback = { factory -> factory.create(key) },
+        )
+    },
+    graphViewModel: @Composable () -> GraphViewModel = {
+        hiltViewModel<GraphViewModel, GraphViewModel.Factory>(
             creationCallback = { factory -> factory.create(key) },
         )
     },
@@ -77,6 +82,7 @@ fun TrainingRoute(
                 showTrack = showTrack,
             )
         },
+        graphTab = { GraphRoute(viewModel = graphViewModel()) },
         onSetCompletedChange = viewModel::onSetCompletedChange,
         onExerciseClick = { exerciseId -> onNavigate(TrainingKey(exerciseId, key.date)) },
         onNextExerciseGo = { exerciseId ->

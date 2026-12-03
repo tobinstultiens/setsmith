@@ -4,12 +4,13 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * App-wide preferences. Reads that can change return a [Flow]; writes are main-safe. The picker's option is declared
- * in [PickerSettings] and the share dialog's options in [WorkoutShareSettings], which keeps this interface under the
- * detekt limit of functions per interface.
+ * in [PickerSettings], the share dialog's options in [WorkoutShareSettings] and the Graph tab's in [GraphSettings],
+ * which keeps this interface under the detekt limit of functions per interface.
  */
 interface SettingsRepository :
     PickerSettings,
-    WorkoutShareSettings {
+    WorkoutShareSettings,
+    GraphSettings {
     /** The stored theme choice; [ThemeMode.Default] until one is stored. */
     val themeMode: Flow<ThemeMode>
 

@@ -22,7 +22,12 @@ object LineChartImage {
     private const val WIDTH_DP = 360
     private const val HEIGHT_DP = 240
     private const val SCALE = 3f
+    private const val CACHE_SIZE = 8
+    private const val SUBTITLE_OFFSET_DP = 24
+    private const val LABEL_SP = 11
+    private const val TITLE_SP = 16
     private val Padding = 16.dp
+    private val TitleColor = Color(0xFF1B1F1F)
     private val TitleHeight = 52.dp
 
     /**
@@ -40,8 +45,8 @@ object LineChartImage {
         val width = (WIDTH_DP * SCALE).toInt()
         val height = (HEIGHT_DP * SCALE).toInt() + with(density) { TitleHeight.roundToPx() }
         val bitmap = ImageBitmap(width, height)
-        val measurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr, 8)
-        val label = TextStyle(color = colors.label, fontSize = 11.sp)
+        val measurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr, CACHE_SIZE)
+        val label = TextStyle(color = colors.label, fontSize = LABEL_SP.sp)
         val padding = with(density) { Padding.toPx() }
         val titleHeight = with(density) { TitleHeight.toPx() }
         val chartWidth = width - 2 * padding
@@ -54,10 +59,10 @@ object LineChartImage {
                 measurer,
                 title,
                 Offset(padding, padding / 2),
-                TextStyle(color = Color(0xFF1B1F1F), fontSize = 16.sp, fontWeight = FontWeight.Medium),
+                TextStyle(color = TitleColor, fontSize = TITLE_SP.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
-            drawText(measurer, subtitle, Offset(padding, padding / 2 + 24 * SCALE), label, maxLines = 1)
+            drawText(measurer, subtitle, Offset(padding, padding / 2 + SUBTITLE_OFFSET_DP * SCALE), label, maxLines = 1)
             drawContext.transform.translate(padding, titleHeight)
             drawLineChart(spec, layout, colors, measurer, label, selectedIndex = null)
         }

@@ -87,6 +87,8 @@ class LineChartLayout private constructor(
         private const val Y_MARGIN_FRACTION = 0.08
         private const val FLAT_MARGIN_FRACTION = 0.1
         private const val TARGET_TICKS = 4
+        private const val TICK_EPSILON = 1e-9
+        private val NICE_STEPS = listOf(1.0, 2.0, 2.5, 5.0, 10.0)
 
         /** The layout of [spec] on a chart of [width] by [height] pixels at [density], with the chart's own margins. */
         fun forScreen(
@@ -143,9 +145,9 @@ class LineChartLayout private constructor(
             if (rough <= 0.0 || !rough.isFinite()) return listOf(min)
             val magnitude = 10.0.pow(floor(log10(rough)))
             val step =
-                listOf(1.0, 2.0, 2.5, 5.0, 10.0).map { it * magnitude }.firstOrNull { it >= rough } ?: (10 * magnitude)
-            val first = ceil(min / step - 1e-9)
-            val last = floor(max / step + 1e-9)
+                NICE_STEPS.map { it * magnitude }.firstOrNull { it >= rough } ?: (NICE_STEPS.last() * magnitude)
+            val first = ceil(min / step - TICK_EPSILON)
+            val last = floor(max / step + TICK_EPSILON)
             return (first.toLong()..last.toLong()).map { it * step }
         }
     }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -164,5 +166,67 @@ class LineChartTest {
     fun `nice ticks are round numbers inside the range`() {
         assertEquals(listOf(0.0, 25.0, 50.0, 75.0, 100.0), LineChartLayout.niceTicks(0.0, 100.0, 4))
         assertEquals(listOf(60.0, 70.0, 80.0, 90.0), LineChartLayout.niceTicks(55.0, 95.0, 4))
+    }
+
+    @Test
+    fun `equal values and negative ranges still get a range and round ticks`() {
+        val flat = listOf(ChartPoint(0.0, 50.0), ChartPoint(5.0, 50.0), ChartPoint(9.0, 50.0))
+        val layout = LineChartLayout.of(spec(points = flat), 360f, 240f, margins)
+        assertTrue(layout.yMin < 50.0 && layout.yMax > 50.0)
+        assertTrue(layout.yTicks.isNotEmpty() && layout.yTicks.all { it in layout.yMin..layout.yMax })
+        assertEquals(listOf(-10.0, -5.0, 0.0, 5.0, 10.0), LineChartLayout.niceTicks(-10.0, 10.0, 4))
+        assertEquals(listOf(5.0), LineChartLayout.niceTicks(5.0, 5.0, 4))
+        val only = listOf(ChartPoint(1.0, 0.0))
+        val zero = LineChartLayout.of(spec(points = only, startAtZero = true), 360f, 240f, margins)
+        assertTrue(zero.yMax > zero.yMin)
+    }
+
+    @Test
+    fun `an inverted pace axis draws a falling trend upwards and the range holds the trend`() {
+        val pace = listOf(ChartPoint(0.0, 360.0), ChartPoint(10.0, 330.0), ChartPoint(20.0, 300.0))
+        val trend = ChartPoint(0.0, 360.0) to ChartPoint(20.0, 300.0)
+        val layout = LineChartLayout.of(spec(points = pace, trend = trend, invertY = true), 360f, 240f, margins)
+        assertTrue(layout.yPx(300.0) < layout.yPx(360.0))
+        assertTrue(layout.position(trend.second).y < layout.position(trend.first).y)
+        assertTrue(layout.yTicks.all { it in layout.yMin..layout.yMax })
+        val wide = ChartPoint(0.0, 400.0) to ChartPoint(20.0, 250.0)
+        val withWide = LineChartLayout.of(spec(points = pace, trend = wide, invertY = true), 360f, 240f, margins)
+        assertTrue(withWide.yMin <= 250.0 && withWide.yMax >= 400.0)
+    }
+
+    @Test
+    fun `tick labels come from the formatters and a tap beyond the radius selects nothing`() {
+        val s = spec()
+        assertEquals(listOf("day 0", "day 20", "day 40"), s.xTicks.map(s.formatX))
+        val layout = LineChartLayout.of(s, 360f, 240f, margins)
+        assertEquals(layout.yTicks.map { "%.0f".format(it) }, layout.yTicks.map(s.formatY))
+        val at = layout.position(points[1])
+        assertEquals(1, layout.nearest(points, at + Offset(20f, 0f), 24f))
+        assertNull(layout.nearest(points, at + Offset(30f, 0f), 24f))
+    }
+
+    @Test
+    fun `the chart draws in the light and in the dark theme with each theme's colours`() {
+        val seen = mutableListOf<LineChartColors>()
+        var mode by mutableStateOf(ThemeMode.LIGHT)
+        composeRule.setContent {
+            SetsmithTheme(mode) {
+                seen += LineChartColors.current()
+                LineChart(
+                    spec(trend = points.first() to points.last()),
+                    1,
+                    {},
+                    "Chart",
+                    { "" },
+                    Modifier.width(300.dp).height(200.dp),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        mode = ThemeMode.DARK
+        composeRule.waitForIdle()
+        assertEquals(0xFF00695C.toInt(), seen.first().line.toArgb())
+        assertEquals(0xFF4DB6AC.toInt(), seen.last().line.toArgb())
+        assertTrue(seen.first().background != seen.last().background)
     }
 }

@@ -100,6 +100,34 @@ class ExerciseLinkTest {
     }
 
     @Test
+    fun `only a stored link the rule accepts may be opened`() {
+        // As a restored backup could hold them: never checked by the field.
+        val stored =
+            mapOf(
+                "javascript:alert(1)" to false,
+                "JAVASCRIPT:alert(document.cookie)" to false,
+                "intent://scan/#Intent;scheme=zxing;package=com.example;end" to false,
+                "content://com.android.contacts/contacts" to false,
+                "file:///sdcard/Download/video.mp4" to false,
+                "FILE:///data/data/io.github.tobinstultiens.setsmith/databases/setsmith.db" to false,
+                "data:text/html,<script>alert(1)</script>" to false,
+                "/relative/path" to false,
+                "videos/bench.mp4" to false,
+                "keep your back straight" to false,
+                "https://exa mple.com/bench" to false,
+                "https://" to false,
+                "" to false,
+                "   \n" to false,
+                "HTTPS://Example.COM/Bench?V=AbC" to true,
+                "HTTP://WWW.EXAMPLE.COM/SQUAT" to true,
+                "https://example.com/bench" to true,
+                "http://example.com" to true,
+                " https://example.com/padded \n" to true,
+            )
+        for ((link, canOpen) in stored) assertEquals(link, canOpen, ExerciseLink.canOpen(link))
+    }
+
+    @Test
     fun `a refused text is only trimmed`() {
         assertEquals("JavaScript:Alert(1)", ExerciseLink.normalize(" JavaScript:Alert(1) "))
         assertEquals("HTTPS://Exa mple.com", ExerciseLink.normalize("HTTPS://Exa mple.com\n"))

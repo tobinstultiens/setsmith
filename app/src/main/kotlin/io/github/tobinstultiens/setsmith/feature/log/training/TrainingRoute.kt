@@ -111,17 +111,29 @@ private fun notesActions(
  * Asks the system to show [link] in the browser or the app that handles it (EXR-03). Returns false when nothing on
  * the device can open it, so the screen can say so instead of crashing. Nothing is fetched by the app itself.
  *
+ * Only a link that [ExerciseLink.canOpen] accepts is handed to the system; for any other text (a `javascript:`,
+ * `intent:`, `content:` or `file:` address from a restored backup) nothing is started and false is returned. The
+ * panel does not offer to open such a link at all; this check is the last line, so no stored text reaches the system.
+ *
  * Android matches the scheme and host of an app's link filter case-sensitively, so the link is normalised here as
  * well as when it is stored: a link that reached the database another way (a restored backup) still opens.
  */
 internal fun openLink(
     context: Context,
     link: String,
-): Boolean =
-    try {
+): Boolean {
+    if (!ExerciseLink.canOpen(link)) return false
+    return try {
         val uri = ExerciseLink.normalize(link).toUri().normalizeScheme()
         context.startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
         true
     } catch (_: ActivityNotFoundException) {
+        // Nothing on the device handles the address.
+        false
+    } catch (_: RuntimeException) {
+        // Whatever else starting an activity throws: the handling app does not let others start it
+        // (SecurityException), a `file:` address (FileUriExposedException), or the system refusing the request
+        // ("Failure from system", for example a link too long to pass to it).
         false
     }
+}

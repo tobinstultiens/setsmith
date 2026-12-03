@@ -24,14 +24,12 @@ object CategoryOrdering {
 
     /**
      * [ids] (first to last) with the id at index [from] moved to index [to], as a drag does; [to] is clamped to
-     * the list. An index outside the list leaves the order as it is.
+     * the list. An index outside the list leaves the order as it is. The rule of every hand-ordered list,
+     * [ListOrdering.move].
      */
     fun move(
         ids: List<Long>,
         from: Int,
         to: Int,
-    ): List<Long> {
-        if (from !in ids.indices) return ids
-        return ids.toMutableList().apply { add(to.coerceIn(0, ids.lastIndex), removeAt(from)) }
-    }
+    ): List<Long> = ListOrdering.move(ids, from, to)
 }

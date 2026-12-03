@@ -15,6 +15,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.exercise
 import io.github.tobinstultiens.setsmith.core.data.db.fileDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.measurement
 import io.github.tobinstultiens.setsmith.core.data.db.morning
+import io.github.tobinstultiens.setsmith.core.data.db.routine
 import io.github.tobinstultiens.setsmith.core.data.db.set
 import io.github.tobinstultiens.setsmith.core.data.settings.DataStoreSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
@@ -135,6 +136,7 @@ internal class TestApp(
         )
         populateComments()
         populateBody()
+        populateRoutines(stretch)
         settings.setThemeMode(ThemeMode.DARK)
         settings.setUnitSystem(UnitSystem.IMPERIAL)
         settings.setSkipEmptyDays(true)
@@ -188,6 +190,22 @@ internal class TestApp(
                 .map { it.id }
                 .reversed(),
         )
+    }
+
+    /**
+     * Routines (schema version 5): one with notes and two days, a starter exercise twice in the first day and the
+     * user's own exercise in both, the days and the exercises reordered; a second routine copied from it.
+     */
+    private suspend fun populateRoutines(stretch: Long) {
+        val routines = database.routineDao()
+        val split = routines.insertIfNameFree(routine("Upper / Lower", notes = "Deload every 4th week\nno belt"))
+        val upper = routines.insertDayAtEnd(split, "Upper")!!
+        val lower = routines.insertDayAtEnd(split, "Lower")!!
+        routines.appendExercises(upper, listOf(1, stretch, 1))
+        routines.appendExercises(lower, listOf(stretch, 1))
+        routines.reorderDays(split, listOf(lower, upper))
+        routines.reorderExercises(upper, routines.exercisesOf(upper).map { it.id }.reversed())
+        routines.copy(split, "Upper / Lower (copy)")
     }
 
     /** A set comment (with a line break) and a workout comment: both are compared after a restore. */

@@ -59,6 +59,7 @@ class BackupRoundTripTest {
                         "weight_unit=lb" in it
                 },
             )
+            assertRoutinesAreCompared(before.tables)
             // The latest writes are still in the WAL file: the backup must include them.
             assertTrue(File(original.locations.databaseFile.path + "-wal").length() > 0)
             val backup = folder.newFile("setsmith_backup.setsmith")
@@ -103,6 +104,19 @@ class BackupRoundTripTest {
             assertFalse(restored.backups.takeFailedRestore())
             restored.stop()
         }
+
+    /** Routines (schema version 5) are in the compared data: two routines, four days and ten day exercises. */
+    private fun assertRoutinesAreCompared(tables: Map<String, List<String>>) {
+        assertEquals(2, tables.getValue("routine").size)
+        assertEquals(4, tables.getValue("routine_day").size)
+        assertEquals(10, tables.getValue("routine_exercise").size)
+        assertTrue(
+            tables
+                .getValue(
+                    "routine",
+                ).any { "name=Upper / Lower" in it && "notes=Deload every 4th week\nno belt" in it },
+        )
+    }
 
     @Test
     fun `restoring replaces data entered after the backup instead of merging with it`() =

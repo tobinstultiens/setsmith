@@ -10,6 +10,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import io.github.tobinstultiens.setsmith.core.data.db.entity.CategoryEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -75,9 +76,15 @@ internal fun SQLiteConnection.count(table: String): Int =
         statement.getLong(0).toInt()
     }
 
-/** The tables that hold the user's data, every one but Room's own. */
-internal val dataTables =
+/** The tables that hold the user's data at versions 2 to 4 (version 1 had no body tracker). */
+internal val version4Tables =
     listOf("category", "exercise", "measurement", "measurement_entry", "workout_comment", "workout_set")
+
+/** The routine tables added in version 5 (RTN-01). */
+internal val routineTables = listOf("routine", "routine_day", "routine_exercise")
+
+/** The tables that hold the user's data, every one but Room's own. */
+internal val dataTables = (version4Tables + routineTables).sorted()
 
 /** Every row of every table in [dataTables], as [dump] gives them. */
 internal suspend fun SetsmithDatabase.dumpAll(): Map<String, List<List<String>>> =
@@ -116,3 +123,8 @@ internal fun set(
     setType = "NORMAL",
     parentSetId = null,
 )
+
+internal fun routine(
+    name: String = "Push",
+    notes: String = "",
+) = RoutineEntity(name = name, notes = notes)

@@ -23,6 +23,25 @@ fun ExercisePickerRoute(
     onBack: () -> Unit,
     viewModel: ExercisePickerViewModel = hiltViewModel(),
 ) {
+    ExercisePickerRoute(
+        onExercisePicked = { exerciseId -> onExerciseChosen(TrainingKey(exerciseId, date)) },
+        onNavigate = onNavigate,
+        onBack = onBack,
+        viewModel = viewModel,
+    )
+}
+
+/**
+ * The exercise picker in "choose and return" mode: search, the category list, "New exercise" and "Edit exercise"
+ * work as when logging, and the chosen exercise's id goes to [onExercisePicked] (a routine day adds it).
+ */
+@Composable
+fun ExercisePickerRoute(
+    onExercisePicked: (exerciseId: Long) -> Unit,
+    onNavigate: (NavKey) -> Unit,
+    onBack: () -> Unit,
+    viewModel: ExercisePickerViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     BackHandler(enabled = state.canStepBack, onBack = viewModel::onStepBack)
     ExercisePickerScreen(
@@ -30,7 +49,7 @@ fun ExercisePickerRoute(
         onBackClick = { if (state.canStepBack) viewModel.onStepBack() else onBack() },
         onQueryChange = viewModel::onQueryChange,
         onCategoryClick = viewModel::onCategoryClick,
-        onExerciseClick = { exerciseId -> onExerciseChosen(TrainingKey(exerciseId, date)) },
+        onExerciseClick = onExercisePicked,
         onEditCategoriesClick = { onNavigate(ManageCategoriesKey) },
         onNewExerciseClick = {
             onNavigate(ExerciseEditorKey(categoryId = state.category?.id ?: ExerciseEditorKey.NO_CATEGORY))

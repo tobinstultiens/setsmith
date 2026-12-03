@@ -4,11 +4,14 @@ import androidx.room3.Room
 import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineDayEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterMeasurements
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomCategoryRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
 import io.github.tobinstultiens.setsmith.core.domain.model.CategoryContents
@@ -16,6 +19,9 @@ import io.github.tobinstultiens.setsmith.core.domain.model.CategoryDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseContents
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineContents
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineDayDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineDeletion
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseUpdate
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseUpdateResult
 import kotlinx.coroutines.Dispatchers
@@ -271,6 +277,156 @@ class BundledDriverForeignKeyTest {
             }
         }
 
+    /**
+     * Two routines with days; the bench press is in three days of both routines, twice in one of them. Returns the
+     * ids of the routine exercise rows that hold the bench press.
+     */
+    private suspend fun routinesWithBench(
+        bench: Long,
+        others: List<Long>,
+    ): RoutineFixture {
+        val dao = database.routineDao()
+        val push = dao.insertIfNameFree(routine("Push"))
+        val full = dao.insertIfNameFree(routine("Full body"))
+        val pushA = dao.insertDayAtEnd(push, "A")!!
+        val pushB = dao.insertDayAtEnd(push, "B")!!
+        val fullA = dao.insertDayAtEnd(full, "Monday")!!
+        dao.appendExercises(pushA, listOf(bench, others[0], bench))
+        dao.appendExercises(pushB, listOf(others[1], others[2]))
+        dao.appendExercises(fullA, listOf(others[0], bench))
+        val benchRows =
+            listOf(pushA, pushB, fullA).flatMap { day -> dao.exercisesOf(day).filter { it.exerciseId == bench } }
+        return RoutineFixture(push, full, pushA, pushB, fullA, benchRows.map { it.id.toString() }.toSet())
+    }
+
+    private data class RoutineFixture(
+        val push: Long,
+        val full: Long,
+        val pushA: Long,
+        val pushB: Long,
+        val fullA: Long,
+        val benchRows: Set<String>,
+    )
+
+    /** The rows of each data table in [before] that are not in [after]. */
+    private fun removedRows(
+        before: Map<String, List<List<String>>>,
+        after: Map<String, List<List<String>>>,
+    ): Map<String, List<List<String>>> =
+        dataTables.associateWith { table -> before.getValue(table) - after.getValue(table).toSet() }
+
+    /** Nothing but [removed] differs between [before] and [after], and the foreign keys all hold. */
+    private suspend fun assertOnlyRemoved(
+        before: Map<String, List<List<String>>>,
+        removed: Map<String, List<List<String>>>,
+        after: Map<String, List<List<String>>>,
+    ) {
+        dataTables.forEach { table ->
+            assertEquals(table, before.getValue(table) - removed.getValue(table).toSet(), after.getValue(table))
+        }
+        val violations =
+            database.useWriterConnection { connection ->
+                connection.usePrepared("PRAGMA foreign_key_check") { statement ->
+                    buildList { while (statement.step()) add(statement.getText(0)) }
+                }
+            }
+        assertEquals(emptyList<String>(), violations)
+    }
+
+    @Test
+    fun deletingAnExerciseThroughTheExerciseEditorPathRemovesItFromEveryRoutineAndNothingElse() =
+        runTest {
+            val exercises = database.exerciseDao().observeAll().first()
+            val bench = exercises.single { it.name == "Barbell Bench Press" }.id
+            val others = exercises.filter { it.id != bench }.take(3).map { it.id }
+            val fixture = routinesWithBench(bench, others)
+            repeat(2) { order -> database.workoutSetDao().insert(set(bench, order = order + 1)) }
+            database.workoutSetDao().insert(set(others[0]))
+            val repository = RoomExerciseRepository(database.exerciseDao(), Dispatchers.IO)
+            val before = database.dumpAll()
+
+            val shown = repository.getExerciseContents(bench)!!
+            assertEquals(ExerciseDeletion.Deleted(shown), repository.deleteExercise(bench, shown))
+            val after = database.dumpAll()
+
+            val removed = removedRows(before, after)
+            assertEquals(listOf(bench.toString()), removed.getValue("exercise").map { it[0] })
+            assertEquals(2, removed.getValue("workout_set").size)
+            // Exactly the three routine rows of the bench press, in both routines; days and routines stay.
+            assertEquals(fixture.benchRows, removed.getValue("routine_exercise").map { it[0] }.toSet())
+            assertEquals(3, fixture.benchRows.size)
+            assertTrue(removed.getValue("routine").isEmpty())
+            assertTrue(removed.getValue("routine_day").isEmpty())
+            assertOnlyRemoved(before, removed, after)
+            assertEquals(listOf(others[0]), database.routineDao().exercisesOf(fixture.pushA).map { it.exerciseId })
+            assertEquals(listOf(others[0]), database.routineDao().exercisesOf(fixture.fullA).map { it.exerciseId })
+            assertEquals(4, after.getValue("routine_exercise").size)
+        }
+
+    @Test
+    fun deletingACategoryRemovesItsExercisesFromEveryRoutine() =
+        runTest {
+            val exercises = database.exerciseDao().observeAll().first()
+            val benchEntity = exercises.single { it.name == "Barbell Bench Press" }
+            val chestIds = exercises.filter { it.categoryId == benchEntity.categoryId }.map { it.id }.toSet()
+            val others = exercises.filter { it.categoryId != benchEntity.categoryId }.take(3).map { it.id }
+            routinesWithBench(benchEntity.id, others)
+            val before = database.dumpAll()
+
+            database.categoryDao().deleteById(benchEntity.categoryId)
+            val after = database.dumpAll()
+
+            val removed = removedRows(before, after)
+            assertEquals(3, removed.getValue("routine_exercise").size)
+            assertTrue(after.getValue("routine_exercise").none { it[2].toLong() in chestIds })
+            assertOnlyRemoved(before, removed, after)
+        }
+
+    @Test
+    fun deletingARoutineRemovesItsDaysAndTheirExercisesAndNothingElse() =
+        runTest {
+            val exercises = database.exerciseDao().observeAll().first()
+            val bench = exercises.single { it.name == "Barbell Bench Press" }.id
+            val fixture = routinesWithBench(bench, exercises.filter { it.id != bench }.take(3).map { it.id })
+            val before = database.dumpAll()
+            val repository = RoomRoutineRepository(database.routineDao(), Dispatchers.IO)
+
+            val shown = repository.getRoutineContents(fixture.push)!!
+            assertEquals(RoutineDeletion.Deleted(shown), repository.deleteRoutine(fixture.push, shown))
+            val after = database.dumpAll()
+
+            assertEquals(RoutineContents(dayCount = 2, exerciseCount = 5), shown)
+            val removed = removedRows(before, after)
+            assertEquals(listOf(fixture.push.toString()), removed.getValue("routine").map { it[0] })
+            assertEquals(
+                setOf(fixture.pushA.toString(), fixture.pushB.toString()),
+                removed.getValue("routine_day").map { it[0] }.toSet(),
+            )
+            assertEquals(shown.exerciseCount, removed.getValue("routine_exercise").size)
+            assertTrue(removed.getValue("exercise").isEmpty())
+            assertOnlyRemoved(before, removed, after)
+            assertEquals(2, database.routineDao().exerciseCountOf(fixture.fullA))
+        }
+
+    @Test
+    fun deletingADayRemovesItsExercisesAndNothingElse() =
+        runTest {
+            val exercises = database.exerciseDao().observeAll().first()
+            val bench = exercises.single { it.name == "Barbell Bench Press" }.id
+            val fixture = routinesWithBench(bench, exercises.filter { it.id != bench }.take(3).map { it.id })
+            val before = database.dumpAll()
+            val repository = RoomRoutineRepository(database.routineDao(), Dispatchers.IO)
+
+            assertEquals(RoutineDayDeletion.Deleted(3), repository.deleteDay(fixture.pushA, confirmedExerciseCount = 3))
+            val after = database.dumpAll()
+
+            val removed = removedRows(before, after)
+            assertEquals(listOf(fixture.pushA.toString()), removed.getValue("routine_day").map { it[0] })
+            assertEquals(3, removed.getValue("routine_exercise").size)
+            assertTrue(removed.getValue("routine").isEmpty())
+            assertOnlyRemoved(before, removed, after)
+        }
+
     @Test
     fun deletingAMeasurementDeletesItsEntries() =
         runTest {
@@ -330,6 +486,16 @@ class BundledDriverForeignKeyTest {
                     runCatching { database.exerciseDao().insert(exercise(categoryId = 9_999)) },
                     runCatching { database.workoutSetDao().insert(set(exerciseId = 9_999)) },
                     runCatching { database.measurementEntryDao().insert(entry(measurementId = 9_999)) },
+                    runCatching {
+                        database.routineDao().insertDay(RoutineDayEntity(routineId = 9_999, name = "A", position = 0))
+                    },
+                    runCatching {
+                        val routine = database.routineDao().insertIfNameFree(routine("Orphans"))
+                        val day = database.routineDao().insertDayAtEnd(routine, "A")!!
+                        database.routineDao().insertDayExercise(
+                            RoutineExerciseEntity(dayId = day, exerciseId = 9_999, position = 0),
+                        )
+                    },
                 ).map { it.exceptionOrNull() }
 
             failures.forEach { failure ->

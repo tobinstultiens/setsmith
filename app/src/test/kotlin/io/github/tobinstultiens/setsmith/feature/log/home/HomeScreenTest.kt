@@ -141,7 +141,7 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Today").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Routines").performClick()
+        composeRule.onNodeWithText("Analysis").performClick()
 
         composeRule.onNodeWithText("Coming soon.").assertIsDisplayed()
         composeRule.onNodeWithText("Today").assertDoesNotExist()

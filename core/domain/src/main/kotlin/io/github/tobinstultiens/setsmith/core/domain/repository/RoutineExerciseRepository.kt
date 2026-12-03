@@ -1,0 +1,46 @@
+package io.github.tobinstultiens.setsmith.core.domain.repository
+
+import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineExercise
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * The exercises of the routine days (RTN-01), in their order. The same exercise may be in a day more than once and
+ * in several days. Deleting an exercise from the database removes it from every routine. All functions are
+ * main-safe; every write is one transaction.
+ */
+interface RoutineExerciseRepository {
+    /** The exercises of the day [dayId] in order; emits again whenever they change. */
+    fun observeDayExercises(dayId: Long): Flow<List<RoutineExercise>>
+
+    /**
+     * Adds [exerciseIds] in the given order after the exercises the day [dayId] has, in one transaction; an id
+     * may repeat and may already be in the day. Ids of exercises that no longer exist are skipped. False if there
+     * is no such day (nothing is added).
+     */
+    suspend fun addExercisesToDay(
+        dayId: Long,
+        exerciseIds: List<Long>,
+    ): Boolean
+
+    /**
+     * Stores [ids] (routine exercise ids) as the order of the day [dayId], in one transaction, reconciled with what
+     * the day holds then ([ListOrdering.reconcile]).
+     */
+    suspend fun reorderDayExercises(
+        dayId: Long,
+        ids: List<Long>,
+    )
+
+    /**
+     * Moves the routine exercise [id] to the end of the day [targetDayId] of the same routine, in one transaction.
+     * False, and nothing changes, if either does not exist or the target day belongs to another routine.
+     */
+    suspend fun moveExerciseToDay(
+        id: Long,
+        targetDayId: Long,
+    ): Boolean
+
+    /** Removes the routine exercise [id] from its day; the exercise itself stays. Does nothing if it is gone. */
+    suspend fun removeExerciseFromDay(id: Long)
+}

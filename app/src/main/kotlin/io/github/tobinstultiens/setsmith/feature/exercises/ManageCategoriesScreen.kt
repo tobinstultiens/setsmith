@@ -2,16 +2,13 @@ package io.github.tobinstultiens.setsmith.feature.exercises
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -27,28 +24,22 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.zIndex
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
+import io.github.tobinstultiens.setsmith.core.ui.component.DragHandle
+import io.github.tobinstultiens.setsmith.core.ui.component.DragReorderState
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
+import io.github.tobinstultiens.setsmith.core.ui.component.moveActions
+import io.github.tobinstultiens.setsmith.core.ui.component.rememberDragReorderState
+import io.github.tobinstultiens.setsmith.core.ui.component.reorderableItem
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
@@ -107,23 +98,10 @@ private fun CategoryList(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    val reorder = remember(listState) { DragReorderState(listState) }
     val storedIds = state.categories.map { it.id }
-    LaunchedEffect(storedIds) { reorder.onStoredOrder() }
+    val reorder = rememberDragReorderState(listState, storedIds, actions.onReorder)
     val rowsById = state.categories.associateBy { it.id }
-    val rows = reorder.shown(storedIds).mapNotNull { rowsById[it] }
-    // Read by the drag gestures, which outlive a recomposition.
-    val currentShown by rememberUpdatedState(rows.map { it.id })
-    val currentStored by rememberUpdatedState(storedIds)
-    val currentOnReorder by rememberUpdatedState(actions.onReorder)
-    // Scroll while a row is held near the top or bottom edge, so it can go anywhere in a long list.
-    val density = LocalDensity.current
-    val edge = with(density) { Spacing.MinTouchTarget.toPx() }
-    val maxStep = with(density) { Spacing.Sm.toPx() }
-    val draggedId = reorder.draggedId
-    LaunchedEffect(draggedId, edge, maxStep) {
-        if (draggedId != null) reorder.scrollWhileDragging(edge, maxStep)
-    }
+    val rows = reorder.shownIds(storedIds).mapNotNull { rowsById[it] }
 
     LazyColumn(state = listState, modifier = modifier.fillMaxSize()) {
         orderChoices(state.order, actions.onOrderChange)
@@ -138,29 +116,14 @@ private fun CategoryList(
             }
         }
         items(rows, key = { it.id }) { row ->
-            val isDragged = row.id == reorder.draggedId
             CategoryItem(
                 row = row,
                 index = rows.indexOf(row),
                 count = rows.size,
                 canReorder = state.canReorder,
                 actions = actions,
-                modifier =
-                    Modifier
-                        .zIndex(if (isDragged) 1f else 0f)
-                        .graphicsLayer { translationY = if (isDragged) reorder.offset else 0f },
-                dragHandle =
-                    Modifier.pointerInput(row.id) {
-                        detectVerticalDragGestures(
-                            onDragStart = { reorder.start(row.id, currentShown) },
-                            onDragEnd = { reorder.end(currentStored)?.let(currentOnReorder) },
-                            onDragCancel = { reorder.cancel() },
-                            onVerticalDrag = { change, amount ->
-                                change.consume()
-                                reorder.dragBy(amount)
-                            },
-                        )
-                    },
+                reorder = reorder,
+                modifier = Modifier.reorderableItem(reorder, row.id),
             )
         }
     }
@@ -213,8 +176,8 @@ private fun CategoryItem(
     count: Int,
     canReorder: Boolean,
     actions: ManageCategoriesActions,
+    reorder: DragReorderState,
     modifier: Modifier,
-    dragHandle: Modifier,
 ) {
     val moveUp = stringResource(R.string.categories_move_up, row.name)
     val moveDown = stringResource(R.string.categories_move_down, row.name)
@@ -226,39 +189,20 @@ private fun CategoryItem(
                     .fillMaxWidth()
                     .heightIn(min = Spacing.MinTouchTarget)
                     .clickable(role = Role.Button) { actions.onCategoryClick(row.id) }
-                    .semantics {
+                    .then(
                         if (canReorder) {
-                            customActions =
-                                listOfNotNull(
-                                    CustomAccessibilityAction(moveUp) {
-                                        actions.onMove(row.id, -1)
-                                        true
-                                    }.takeIf { index > 0 },
-                                    CustomAccessibilityAction(moveDown) {
-                                        actions.onMove(row.id, 1)
-                                        true
-                                    }.takeIf { index < count - 1 },
-                                )
-                        }
-                    }.padding(start = Spacing.Lg),
+                            Modifier.moveActions(moveUp, moveDown, index, count) { actions.onMove(row.id, it) }
+                        } else {
+                            Modifier
+                        },
+                    ).padding(start = Spacing.Lg),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
         ) {
             CategoryMarker(color = Color(row.color))
             Text(row.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            if (canReorder) {
-                // Dragging needs a finger; TalkBack users move rows with the custom actions above.
-                Box(
-                    modifier = dragHandle.testTag(dragHandleTag(row.id)).size(Spacing.MinTouchTarget),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        SetsmithIcons.DragHandle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            // Dragging needs a finger; TalkBack users move rows with the custom actions above.
+            if (canReorder) DragHandle(reorder, row.id, Modifier.testTag(dragHandleTag(row.id)))
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }

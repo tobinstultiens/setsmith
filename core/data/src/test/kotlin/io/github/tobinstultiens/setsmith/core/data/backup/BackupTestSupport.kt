@@ -33,6 +33,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
@@ -157,7 +158,12 @@ internal class TestApp(
             database.supersetDao().create(
                 day.plusDays(1),
                 listOf(1, stretch),
-                SupersetSettings("Warm-up pair", CategoryRules.palette[3], jumpBetweenExercises = false),
+                SupersetSettings(
+                    "Warm-up pair",
+                    CategoryRules.palette[3],
+                    jumpBetweenExercises = false,
+                    restAfterFullRound = true,
+                ),
             )
         check(result is SupersetWriteResult.Done) { "the populated database should have a superset" }
     }
@@ -237,6 +243,10 @@ internal class TestApp(
         settings.setWorkoutShareOptions(WorkoutShareOptions(includeVolume = true, includeSetCounts = false))
         settings.setGraphOptions(GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true))
         settings.setWorkoutTimerOptions(WorkoutTimerOptions(autoStart = true, autoStop = true))
+        settings.setRestTimerOptions(
+            RestTimerOptions(autoStart = true, vibrate = false, beep = true, beepVolumePercent = 40),
+        )
+        settings.setLastRestSeconds(135)
         settings.setWeightIncrement(UnitSystem.METRIC, 1.25)
         settings.setWeightIncrement(UnitSystem.IMPERIAL, 3.0)
         settings.setHomeDisplayOptions(

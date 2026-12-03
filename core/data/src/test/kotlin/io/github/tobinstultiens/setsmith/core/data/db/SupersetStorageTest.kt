@@ -59,6 +59,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * Supersets (LOG-11) on the real repositories: on the bundled SQLite driver the app ships ([BundledDriverSupersetTest])
@@ -114,6 +115,7 @@ abstract class SupersetStorageTest {
                 RebuildPersonalRecordsUseCase(
                     RoomRecordMarkRepository(database.workoutSetDao(), database, Dispatchers.IO),
                 ),
+                FakeSetAutomation(),
             )
         runBlocking { fill() }
     }
@@ -164,8 +166,10 @@ abstract class SupersetStorageTest {
         date: LocalDate = day,
         name: String = "Superset 1",
         color: Int = red,
+        restAfterFullRound: Boolean = false,
     ): Long {
-        val result = supersets.createSuperset(date, exercises.map { it.id }, SupersetSettings(name, color))
+        val settings = SupersetSettings(name, color, restAfterFullRound = restAfterFullRound)
+        val result = supersets.createSuperset(date, exercises.map { it.id }, settings)
         return (result as SupersetWriteResult.Done).supersetId!!
     }
 
@@ -225,7 +229,8 @@ abstract class SupersetStorageTest {
                 },
             )
             assertEquals(
-                listOf(listOf(id.toString(), day.toString(), "Superset 1", red.toString(), "1")),
+                // Jump on, rest after a full round off: both options' defaults.
+                listOf(listOf(id.toString(), day.toString(), "Superset 1", red.toString(), "1", "0")),
                 after.getValue("superset").drop(1),
             )
             assertEquals(
@@ -247,12 +252,12 @@ abstract class SupersetStorageTest {
 
             assertEquals(
                 SupersetWriteResult.Done(id),
-                supersets.updateSuperset(id, SupersetSettings(" Arms ", blue, false)),
+                supersets.updateSuperset(id, SupersetSettings(" Arms ", blue, false, restAfterFullRound = true)),
             )
             val edited = database.dumpEverything()
             assertEquals(grouped - "superset", edited - "superset")
             assertEquals(
-                listOf(listOf(id.toString(), day.toString(), "Arms", blue.toString(), "0")),
+                listOf(listOf(id.toString(), day.toString(), "Arms", blue.toString(), "0", "1")),
                 edited.getValue("superset").drop(1),
             )
 
@@ -515,7 +520,7 @@ abstract class SupersetStorageTest {
     @Test
     fun copyRecreatesTheSupersetAndMoveCarriesItAsItIs() =
         runBlocking {
-            val id = group(bench, run, name = "Arms")
+            val id = group(bench, run, name = "Arms", restAfterFullRound = true)
             val seen = workouts.observeSetsOn(day).first()
             val seenSupersets = supersetsOn(day)
             val target = later.plusDays(1)
@@ -526,7 +531,10 @@ abstract class SupersetStorageTest {
             assertTrue(result is WorkoutCopyResult.Copied)
             val copied = supersetsOn(target).single()
             assertNotEquals(id, copied.id)
-            assertEquals(listOf("Arms", red, true), listOf(copied.name, copied.color, copied.jumpBetweenExercises))
+            assertEquals(
+                listOf("Arms", red, true, true),
+                listOf(copied.name, copied.color, copied.jumpBetweenExercises, copied.restAfterFullRound),
+            )
             assertEquals(listOf(bench.id, run.id), copied.exerciseIds)
             assertEquals(seenSupersets, supersetsOn(day))
             assertInvariants()
@@ -604,7 +612,7 @@ abstract class SupersetStorageTest {
     @Test
     fun copySupersetAddsItsExercisesAndSetsAsANewSupersetAndRebuildsTheMarks() =
         runBlocking {
-            group(bench, run, name = "Pair")
+            group(bench, run, name = "Pair", restAfterFullRound = true)
             val recent = supersets.observeRecentSupersets(later, 20).first()
             assertEquals(listOf("Pair"), recent.map { it.name })
             val target = later
@@ -616,6 +624,8 @@ abstract class SupersetStorageTest {
             assertEquals(listOf(bench.id, bench.id, run.id), copied.map { it.exerciseId })
             assertEquals(listOf(squat.id, bench.id, run.id), order(target))
             assertEquals(listOf(bench.id, run.id), supersetsOn(target).single().exerciseIds)
+            // The copy carries the superset's options too (TLS-01).
+            assertEquals(true, supersetsOn(target).single().restAfterFullRound)
             assertTrue(copied.none { it.isCompleted || it.comment.isNotEmpty() })
             val after = database.dumpEverything()
             val untouched = setOf("superset", "superset_exercise", "workout_set", "sqlite_sequence")

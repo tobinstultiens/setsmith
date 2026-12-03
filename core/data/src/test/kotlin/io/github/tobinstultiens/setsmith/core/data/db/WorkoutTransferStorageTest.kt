@@ -53,6 +53,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
 import java.time.ZoneOffset
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * "Copy workout", "Copy previous workout" and "Move workout" (LOG-08) on the real repositories, on a seeded database:
@@ -144,6 +145,7 @@ abstract class WorkoutTransferStorageTest {
                 RebuildPersonalRecordsUseCase(
                     RoomRecordMarkRepository(database.workoutSetDao(), database, Dispatchers.IO),
                 ),
+                FakeSetAutomation(),
             )
 
         suspend fun log(

@@ -40,6 +40,7 @@ import org.junit.runner.RunWith
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * A bulk delete of workout history (DAT-04) on the database as the app opens it (bundled driver, seeded starter
@@ -114,6 +115,7 @@ class BundledDriverHistoryDeletionTest {
                 RebuildPersonalRecordsUseCase(
                     RoomRecordMarkRepository(database.workoutSetDao(), database, Dispatchers.IO),
                 ),
+                FakeSetAutomation(),
             )
 
         suspend fun log(

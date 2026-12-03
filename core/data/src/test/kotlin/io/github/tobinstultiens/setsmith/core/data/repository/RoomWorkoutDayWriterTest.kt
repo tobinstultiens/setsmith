@@ -41,6 +41,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * Reordering sets and exercises, replacing and deleting exercises of one day (LOG-07) on the real repositories, on
@@ -148,7 +149,7 @@ class RoomWorkoutDayWriterTest {
             log(bench)
             val second = log(squat)
             workouts.reorderExercises(day, listOf(bench, squat))
-            val saveSet = SaveSetUseCase(workouts, rebuild)
+            val saveSet = SaveSetUseCase(workouts, rebuild, FakeSetAutomation())
 
             // What the 1RM and set calculators do (TLS-02): SaveSetUseCase on the day of the navigation key.
             saveSet(exercises.getExercise(squat)!!, day, SetValues(weightKg = 100.0, reps = 3))

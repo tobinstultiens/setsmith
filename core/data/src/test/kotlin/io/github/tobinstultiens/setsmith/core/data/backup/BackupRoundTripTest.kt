@@ -16,6 +16,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
@@ -123,12 +124,14 @@ class BackupRoundTripTest {
     private fun assertSupersetsAreCompared(tables: Map<String, List<String>>) {
         assertEquals(1, tables.getValue("superset").size)
         assertTrue(
-            tables.getValue("superset").single().let { "name=Warm-up pair" in it && "jump_between_exercises=0" in it },
+            tables.getValue("superset").single().let {
+                "name=Warm-up pair" in it && "jump_between_exercises=0" in it && "rest_after_full_round=1" in it
+            },
         )
         assertEquals(2, tables.getValue("superset_exercise").size)
     }
 
-    /** The restored app reads the superset back, with its members, name, colour and option. */
+    /** The restored app reads the superset back, with its members, name, colour and both options. */
     private suspend fun assertSupersetCameBack(restored: TestApp) {
         val supersets =
             RoomSupersetRepository(
@@ -138,8 +141,8 @@ class BackupRoundTripTest {
             )
         val superset = supersets.observeSupersetsOn(day.plusDays(1)).first().single()
         assertEquals(
-            listOf("Warm-up pair", false, 2),
-            listOf(superset.name, superset.jumpBetweenExercises, superset.exerciseIds.size),
+            listOf("Warm-up pair", false, true, 2),
+            listOf(superset.name, superset.jumpBetweenExercises, superset.restAfterFullRound, superset.exerciseIds.size),
         )
     }
 
@@ -381,6 +384,11 @@ class BackupRoundTripTest {
             app.settings.graphOptions.first(),
         )
         assertEquals(WorkoutTimerOptions(autoStart = true, autoStop = true), app.settings.workoutTimerOptions.first())
+        assertEquals(
+            RestTimerOptions(autoStart = true, vibrate = false, beep = true, beepVolumePercent = 40),
+            app.settings.restTimerOptions.first(),
+        )
+        assertEquals(135L, app.settings.lastRestSeconds.first())
         assertEquals(1.25, app.settings.weightIncrement(UnitSystem.METRIC).first(), 0.0)
         assertEquals(3.0, app.settings.weightIncrement(UnitSystem.IMPERIAL).first(), 0.0)
         assertEquals(
@@ -423,6 +431,11 @@ class BackupRoundTripTest {
                 "graph_start_at_zero",
                 "timer_auto_start",
                 "timer_auto_stop",
+                "rest_timer_auto_start",
+                "rest_timer_vibrate",
+                "rest_timer_beep",
+                "rest_timer_beep_volume",
+                "rest_timer_last_seconds",
             ),
             app.snapshot().settings.keys,
         )

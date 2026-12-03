@@ -5,12 +5,14 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
@@ -371,5 +373,60 @@ class DataStoreSettingsRepositoryTest {
                 repository.workoutTimerOptions.first(),
             )
             scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `the rest timer options default to no auto-start with vibration and an 80 percent beep, and are stored`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(
+                RestTimerOptions(autoStart = false, vibrate = true, beep = true, beepVolumePercent = 80),
+                repository.restTimerOptions.first(),
+            )
+            val changed = RestTimerOptions(autoStart = true, vibrate = false, beep = false, beepVolumePercent = 30)
+            repository.setRestTimerOptions(changed)
+            assertEquals(changed, repository.restTimerOptions.first())
+            store.edit { it.remove(booleanPreferencesKey("rest_timer_vibrate")) }
+            assertEquals(changed.copy(vibrate = true), repository.restTimerOptions.first())
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `a stored beep volume outside the range or between steps is read as the nearest step`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            val repository = DataStoreSettingsRepository(store)
+            for ((stored, read) in listOf(0 to 10, 250 to 100, 44 to 40, 46 to 50)) {
+                store.edit { it[intPreferencesKey("rest_timer_beep_volume")] = stored }
+                assertEquals(read, repository.restTimerOptions.first().beepVolumePercent)
+            }
+            repository.setRestTimerOptions(RestTimerOptions(beepVolumePercent = 3))
+            assertEquals(10, store.data.first()[intPreferencesKey("rest_timer_beep_volume")])
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `the last used rest duration is 1_30 until stored, survives reopening, and a broken value is the default`() =
+        runBlocking {
+            val firstScope = newScope()
+            val store = firstScope.dataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(90L, repository.lastRestSeconds.first())
+            repository.setLastRestSeconds(75)
+            assertEquals(75L, repository.lastRestSeconds.first())
+            assertThrows(IllegalArgumentException::class.java) { runBlocking { repository.setLastRestSeconds(0) } }
+            assertThrows(IllegalArgumentException::class.java) { runBlocking { repository.setLastRestSeconds(1801) } }
+            firstScope.coroutineContext[Job]!!.cancelAndJoin()
+
+            val secondScope = newScope()
+            val reopenedStore = secondScope.dataStore()
+            val reopened = DataStoreSettingsRepository(reopenedStore)
+            assertEquals(75L, reopened.lastRestSeconds.first())
+            reopenedStore.edit { it[longPreferencesKey("rest_timer_last_seconds")] = 5_000 }
+            assertEquals(90L, reopened.lastRestSeconds.first())
+            secondScope.coroutineContext[Job]!!.cancelAndJoin()
         }
 }

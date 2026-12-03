@@ -10,6 +10,19 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 // the one before. The SQL is frozen at the version it describes.
 
 /**
+ * What a version 9 installation holds: version 8's data (with its superset and triggers) and two workout times
+ * (LOG-10): a finished one on 3 February 2026 and one still running on 4 February, each with its UTC offset.
+ */
+internal fun SQLiteConnection.fillLikeAVersion9Installation() {
+    fillLikeAVersion8Installation()
+    execSQL(
+        "INSERT INTO workout_time (date, start_utc_ms, start_offset_s, end_utc_ms, end_offset_s) VALUES " +
+            "('2026-02-03', 1770138000250, 3600, 1770142200000, 3600), " +
+            "('2026-02-04', 1770224400000, 3600, NULL, NULL)",
+    )
+}
+
+/**
  * What a version 8 installation holds: version 7's data, the triggers version 8 created (the exported schema the
  * test helper builds from has none) and a superset (LOG-11) of the first two exercises of 3 February 2026, with its
  * jump option turned off.

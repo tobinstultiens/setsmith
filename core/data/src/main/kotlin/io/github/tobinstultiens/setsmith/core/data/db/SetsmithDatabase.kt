@@ -76,7 +76,7 @@ internal abstract class SetsmithDatabase : RoomDatabase() {
     abstract fun workoutTimeDao(): WorkoutTimeDao
 
     companion object {
-        const val VERSION = 9
+        const val VERSION = 10
         const val FILE_NAME = "setsmith.db"
     }
 }

@@ -74,6 +74,7 @@ class FakeSupersetRepository(
                 normalized.color,
                 normalized.jumpBetweenExercises,
                 exerciseIds.distinct(),
+                normalized.restAfterFullRound,
             )
         workouts.updateSupersets { it + created }
         regroup(date)
@@ -122,6 +123,7 @@ class FakeSupersetRepository(
                         name = normalized.name,
                         color = normalized.color,
                         jumpBetweenExercises = normalized.jumpBetweenExercises,
+                        restAfterFullRound = normalized.restAfterFullRound,
                     )
                 } else {
                     it

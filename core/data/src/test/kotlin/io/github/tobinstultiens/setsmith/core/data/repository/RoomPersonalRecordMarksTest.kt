@@ -35,6 +35,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 
 /**
  * The personal record marks on the real Room repositories (PRG-02): after every path that changes the sets of an
@@ -61,7 +62,7 @@ class RoomPersonalRecordMarksTest {
         workouts = RoomWorkoutRepository(database.workoutSetDao(), database.workoutCommentDao(), Dispatchers.IO)
         marks = RoomRecordMarkRepository(database.workoutSetDao(), database, Dispatchers.IO)
         rebuild = RebuildPersonalRecordsUseCase(marks)
-        save = SaveSetUseCase(workouts, rebuild)
+        save = SaveSetUseCase(workouts, rebuild, FakeSetAutomation())
         update = UpdateSetUseCase(workouts, rebuild)
         delete = DeleteSetUseCase(workouts, rebuild)
         runBlocking { chest = categories.addCategory(Category(name = "Chest", color = 1)) }

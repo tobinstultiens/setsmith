@@ -33,17 +33,16 @@ sealed interface SaveSetResult {
 
 /**
  * Adds a new set after the exercise's sets of that day, if its values are valid, and rebuilds the personal record
- * marks of the exercise. Values the exercise's type does not record are stored as zero. The first set of today may
- * then start the workout timer ([AutoStartWorkoutTimerUseCase], LOG-10) when the set comes from the user
- * ([SetOrigin.LOGGED]: the Track tab or a calculator); copied sets never do. [autoStartTimer] is null only where
- * there is no timer (tests of other features).
+ * marks of the exercise. Values the exercise's type does not record are stored as zero. The stored set is then handed
+ * to [automation]: it may start the workout timer (LOG-10, the first set of today) or the rest timer (TLS-01) when
+ * the set comes from the user ([SetOrigin.LOGGED]: the Track tab or a calculator); copied sets never do.
  */
 class SaveSetUseCase
     @Inject
     constructor(
         private val workouts: WorkoutRepository,
         private val rebuildRecords: RebuildPersonalRecordsUseCase,
-        private val autoStartTimer: AutoStartWorkoutTimerUseCase? = null,
+        private val automation: SetAutomation,
     ) {
         suspend operator fun invoke(
             exercise: Exercise,
@@ -66,7 +65,7 @@ class SaveSetUseCase
             val added = workouts.addSet(set)
             rebuildRecords(exercise.id)
             val marked = workouts.getSet(added.id) ?: added
-            autoStartTimer?.invoke(added, origin)
+            automation.afterSave(added, origin)
             return SaveSetResult.Saved(marked, isNewRecord = marked.isPersonalRecord)
         }
     }

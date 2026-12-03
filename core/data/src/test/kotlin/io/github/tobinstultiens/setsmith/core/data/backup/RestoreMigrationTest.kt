@@ -63,6 +63,9 @@ class RestoreMigrationTest {
     /** The schema version that added the workout timer (LOG-10). */
     private val workoutTimeVersion = 9
 
+    /** The schema version that added a superset's rest timer option (TLS-01). */
+    private val restAfterRoundVersion = 10
+
     /** The workout time every backup from [workoutTimeVersion] on holds: finished, past midnight. */
     private val finished =
         WorkoutTime(
@@ -248,60 +251,70 @@ class RestoreMigrationTest {
         }
 
     /**
-     * A version 8 backup with a superset (LOG-11) comes back with it. The file is made from the exported schema,
-     * which holds tables and indices but no triggers (like a backup written by another tool): the app creates the
-     * triggers when it opens the restored database, so a superset left with one member still dissolves itself.
+     * A backup with a superset (LOG-11), from every version that has them, comes back with it. The file is made from
+     * the exported schema, which holds tables and indices but no triggers (like a backup written by another tool): the
+     * app creates the triggers when it opens the restored database, so a superset left with one member still dissolves
+     * itself. From version 10 on the superset's rest timer option (TLS-01) comes back as stored; an older backup has
+     * it off.
      */
     @Test
-    fun `a version 8 backup keeps its supersets and gets the triggers that keep them whole`() =
+    fun `a backup with supersets keeps them, their options and gets the triggers that keep them whole`() =
         runBlocking {
-            val backup =
-                backupAtVersion(supersetVersion) { connection ->
-                    connection.execSQL(
-                        "INSERT INTO exercise (id, name, category_id, type) " +
-                            "VALUES (8, 'Legacy Row', 3, 'WEIGHT_AND_REPS')",
-                    )
-                    connection.execSQL(
-                        "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps, exercise_position) " +
-                            "VALUES (8, '$day', 1, 60, 10, 1)",
-                    )
-                    connection.execSQL(
-                        "INSERT INTO superset (id, date, name, color, jump_between_exercises) " +
-                            "VALUES (4, '$day', 'Legacy pair', -1, 0)",
-                    )
-                    connection.execSQL(
-                        "INSERT INTO superset_exercise (superset_id, date, exercise_id) " +
-                            "VALUES (4, '$day', 7), (4, '$day', 8)",
-                    )
-                }
-            wipeAppData()
-            val app = TestApp()
-            assertTrue(app.backups.prepareRestore(backup.absolutePath) is RestorePreparation.Ready)
-            assertTrue(app.backups.commitRestore())
-            app.stop()
-
-            val restored = TestApp()
-            assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
-            val supersets =
-                RoomSupersetRepository(
-                    restored.database.supersetDao(),
-                    restored.database.workoutTransferDao(),
-                    Dispatchers.IO,
-                )
-            assertEquals(
-                listOf(Superset(4, day, "Legacy pair", -1, false, listOf(7L, 8L))),
-                supersets.observeSupersetsOn(day).first(),
-            )
-            val row =
-                restored.database
-                    .workoutSetDao()
-                    .observeByDate(day)
-                    .first()
-                    .single { it.exerciseId == 8L }
-            restored.database.workoutSetDao().deleteById(row.id)
-            assertEquals(emptyList<Superset>(), supersets.observeSupersetsOn(day).first())
-            restored.stop()
+            for (version in supersetVersion..SetsmithDatabase.VERSION) {
+                restoresSupersets(version)
+            }
         }
+
+    private suspend fun restoresSupersets(version: Int) {
+        val withOption = version >= restAfterRoundVersion
+        val backup =
+            backupAtVersion(version) { connection ->
+                connection.execSQL(
+                    "INSERT INTO exercise (id, name, category_id, type) VALUES (8, 'Legacy Row', 3, 'WEIGHT_AND_REPS')",
+                )
+                connection.execSQL(
+                    "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps, exercise_position) " +
+                        "VALUES (8, '$day', 1, 60, 10, 1)",
+                )
+                connection.execSQL(
+                    "INSERT INTO superset (id, date, name, color, jump_between_exercises) " +
+                        "VALUES (4, '$day', 'Legacy pair', -1, 0)",
+                )
+                if (withOption) connection.execSQL("UPDATE superset SET rest_after_full_round = 1 WHERE id = 4")
+                connection.execSQL(
+                    "INSERT INTO superset_exercise (superset_id, date, exercise_id) " +
+                        "VALUES (4, '$day', 7), (4, '$day', 8)",
+                )
+            }
+        wipeAppData()
+        val app = TestApp()
+        assertTrue(app.backups.prepareRestore(backup.absolutePath) is RestorePreparation.Ready)
+        assertTrue(app.backups.commitRestore())
+        app.stop()
+
+        val restored = TestApp()
+        assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
+        val supersets =
+            RoomSupersetRepository(
+                restored.database.supersetDao(),
+                restored.database.workoutTransferDao(),
+                Dispatchers.IO,
+            )
+        assertEquals(
+            "version $version",
+            listOf(Superset(4, day, "Legacy pair", -1, false, listOf(7L, 8L), restAfterFullRound = withOption)),
+            supersets.observeSupersetsOn(day).first(),
+        )
+        val row =
+            restored.database
+                .workoutSetDao()
+                .observeByDate(day)
+                .first()
+                .single { it.exerciseId == 8L }
+        restored.database.workoutSetDao().deleteById(row.id)
+        assertEquals("version $version", emptyList<Superset>(), supersets.observeSupersetsOn(day).first())
+        restored.stop()
+    }
 
     @Test
     fun `a backup with links the link rule refuses restores and keeps them as stored`() =

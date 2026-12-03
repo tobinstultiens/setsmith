@@ -108,25 +108,31 @@ fun HomeRoute(
                 onDeleteConfirm = viewModel::onDeleteConfirm,
                 onDeleteDismiss = viewModel::onDeleteDismiss,
             ),
-        transfer =
-            HomeTransferActions(
-                onCopyWorkoutClick = {
-                    onNavigate(CalendarKey(pickRequest = COPY_SOURCE_REQUEST, date = state.date.toString()))
-                },
-                onCopyPreviousClick = viewModel::onCopyPreviousClick,
-                onMoveWorkoutClick = {
-                    onNavigate(CalendarKey(pickRequest = MOVE_TARGET_REQUEST, date = state.date.toString()))
-                },
-                onShareWorkoutClick = viewModel::onShareClick,
-                onMessageShown = viewModel::onTransferMessageShown,
-                onMoveConfirm = viewModel::onMoveConfirm,
-                onMoveDismiss = viewModel::onMoveDismiss,
-                onShareOptionsChange = viewModel::onShareOptionsChange,
-                onShareConfirm = viewModel::onShareConfirm,
-                onShareDismiss = viewModel::onShareDismiss,
-            ),
+        transfer = transferActions(state, viewModel, onNavigate),
     )
 }
+
+/** Copy and move open the calendar to pick a day; the rest goes to the ViewModel. */
+private fun transferActions(
+    state: HomeUiState,
+    viewModel: HomeViewModel,
+    onNavigate: (NavKey) -> Unit,
+) = HomeTransferActions(
+    onCopyWorkoutClick = {
+        onNavigate(CalendarKey(pickRequest = COPY_SOURCE_REQUEST, date = state.date.toString()))
+    },
+    onCopyPreviousClick = viewModel::onCopyPreviousClick,
+    onMoveWorkoutClick = {
+        onNavigate(CalendarKey(pickRequest = MOVE_TARGET_REQUEST, date = state.date.toString()))
+    },
+    onShareWorkoutClick = viewModel::onShareClick,
+    onMessageShown = viewModel::onTransferMessageShown,
+    onMoveConfirm = viewModel::onMoveConfirm,
+    onMoveDismiss = viewModel::onMoveDismiss,
+    onShareOptionsChange = viewModel::onShareOptionsChange,
+    onShareConfirm = viewModel::onShareConfirm,
+    onShareDismiss = viewModel::onShareDismiss,
+)
 
 /**
  * Takes the days picked in the calendar to copy from and move to, opens the copy screen when the state asks for it,

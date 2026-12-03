@@ -75,3 +75,20 @@ data class HomeMoveUi(
 data class HomeShareUi(
     val options: WorkoutShareOptions,
 )
+
+/**
+ * What copying, moving and sharing a workout (LOG-08) does on the home screen. [onCopyWorkoutClick] and
+ * [onMoveWorkoutClick] open the calendar to pick a day; the other actions go to the ViewModel.
+ */
+data class HomeTransferActions(
+    val onCopyWorkoutClick: () -> Unit = {},
+    val onCopyPreviousClick: () -> Unit = {},
+    val onMoveWorkoutClick: () -> Unit = {},
+    val onShareWorkoutClick: () -> Unit = {},
+    val onMessageShown: () -> Unit = {},
+    val onMoveConfirm: () -> Unit = {},
+    val onMoveDismiss: () -> Unit = {},
+    val onShareOptionsChange: (WorkoutShareOptions) -> Unit = {},
+    val onShareConfirm: () -> Unit = {},
+    val onShareDismiss: () -> Unit = {},
+)

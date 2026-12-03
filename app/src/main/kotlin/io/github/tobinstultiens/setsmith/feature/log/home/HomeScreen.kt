@@ -99,14 +99,7 @@ fun HomeScreen(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val dateText = dayTitle(state, locale)
-    val snackbar = remember { SnackbarHostState() }
-    val resources = LocalResources.current
-    val onMessageShown by rememberUpdatedState(transfer.onMessageShown)
-    LaunchedEffect(state.transfer.message) {
-        val message = state.transfer.message ?: return@LaunchedEffect
-        snackbar.showSnackbar(transferMessageText(message, resources, locale))
-        onMessageShown()
-    }
+    val snackbar = rememberTransferMessages(state.transfer.message, transfer.onMessageShown)
     // Back leaves selection mode before it leaves the screen.
     BackHandler(enabled = state.isSelecting, onBack = selection.onClose)
     Scaffold(
@@ -143,22 +136,7 @@ fun HomeScreen(
         ) {
             state.workoutComment?.let { WorkoutCommentRow(text = it, onClick = onCommentWorkoutClick) }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                when {
-                    state.isLoading -> {
-                        Unit
-                    }
-
-                    state.isEmpty -> {
-                        EmptyDay(
-                            onStartWorkoutClick = onAddExerciseClick,
-                            onCopyPreviousClick = transfer.onCopyPreviousClick.takeIf { state.transfer.hasPrevious },
-                        )
-                    }
-
-                    else -> {
-                        WorkoutList(state, locale, onExerciseClick, selection)
-                    }
-                }
+                DayBody(state, locale, onAddExerciseClick, onExerciseClick, selection, transfer)
             }
         }
     }
@@ -175,8 +153,35 @@ fun HomeScreen(
         if (selected.isReordering) ReorderSheet(state, selection)
         selected.deletion?.let { DeleteExercisesDialog(it, selection) }
     }
-    state.transfer.move?.let { MoveWorkoutDialog(it, transfer) }
-    state.transfer.share?.let { ShareWorkoutDialog(it, transfer) }
+    TransferDialogs(state.transfer, transfer)
+}
+
+/** The day's workout, or the empty state, which offers "Copy previous workout" when there is one to copy. */
+@Composable
+private fun DayBody(
+    state: HomeUiState,
+    locale: Locale,
+    onAddExerciseClick: () -> Unit,
+    onExerciseClick: (exerciseId: Long) -> Unit,
+    selection: HomeSelectionActions,
+    transfer: HomeTransferActions,
+) {
+    when {
+        state.isLoading -> {
+            Unit
+        }
+
+        state.isEmpty -> {
+            EmptyDay(
+                onStartWorkoutClick = onAddExerciseClick,
+                onCopyPreviousClick = transfer.onCopyPreviousClick.takeIf { state.transfer.hasPrevious },
+            )
+        }
+
+        else -> {
+            WorkoutList(state, locale, onExerciseClick, selection)
+        }
+    }
 }
 
 /**

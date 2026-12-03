@@ -124,15 +124,17 @@ internal object CopyEdits {
             .mapNotNull { entry ->
                 val parts = entry.split(',')
                 if (parts.size != FIELDS) return@mapNotNull null
-                val id = parts[0].toLongOrNull() ?: return@mapNotNull null
+                val fields = parts.iterator()
+                val id = fields.next().toLongOrNull() ?: return@mapNotNull null
                 val values =
                     runCatching {
+                        // In the order encode writes them.
                         SetValues(
-                            weightKg = Double.fromBits(parts[1].toLong()),
-                            reps = parts[2].toInt(),
-                            distanceMetres = Double.fromBits(parts[3].toLong()),
-                            distanceUnit = DistanceUnit.valueOf(parts[4]),
-                            durationSeconds = parts[5].toLong(),
+                            weightKg = Double.fromBits(fields.next().toLong()),
+                            reps = fields.next().toInt(),
+                            distanceMetres = Double.fromBits(fields.next().toLong()),
+                            distanceUnit = DistanceUnit.valueOf(fields.next()),
+                            durationSeconds = fields.next().toLong(),
                         )
                     }.getOrNull() ?: return@mapNotNull null
                 id to values

@@ -116,13 +116,10 @@ class HomeViewModel
         private val transfer =
             HomeTransfers(
                 savedState = savedStateHandle,
-                scope = viewModelScope,
                 transfers = transfers,
                 workouts = workouts,
                 settings = settings,
-                selection = ::currentSelection,
-                selectDate = ::selectDate,
-                write = ::write,
+                host = HomeTransferHost(::currentSelection, ::selectDate, ::write),
             )
 
         /**
@@ -210,12 +207,7 @@ class HomeViewModel
                     themeMode = themeMode,
                     showProgress = markSetsComplete,
                     workoutComment = comment.stored?.text,
-                    commentDialog =
-                        if (comment.isDialogOpen) {
-                            WorkoutCommentDialogUi(text = comment.draft, canDelete = comment.stored != null)
-                        } else {
-                            null
-                        },
+                    commentDialog = comment.dialog(),
                     transfer = transferState,
                 )
             }
@@ -405,20 +397,20 @@ class HomeViewModel
         fun onMoveDismiss() = transfer.onMoveDismiss()
 
         /** "Share workout": opens the share dialog. */
-        fun onShareClick() = transfer.onShareClick()
+        fun onShareClick() = transfer.share.onShareClick()
 
-        fun onShareOptionsChange(options: WorkoutShareOptions) = transfer.onShareOptionsChange(options)
+        fun onShareOptionsChange(options: WorkoutShareOptions) = transfer.share.onOptionsChange(options)
 
-        fun onShareDismiss() = transfer.onShareDismiss()
+        fun onShareDismiss() = transfer.share.onDismiss()
 
         /** "Share" in the dialog, with the options the dialog shows. */
         fun onShareConfirm() {
             uiState.value.transfer.share
-                ?.let { transfer.onShareConfirm(it.options) }
+                ?.let { transfer.share.onConfirm(it.options) }
         }
 
         /** The workout to share was handed to the share sheet. */
-        fun onShareRequestShown() = transfer.onShareRequestShown()
+        fun onShareRequestShown() = transfer.share.onRequestShown()
 
         private fun write(block: suspend () -> Unit) {
             viewModelScope.launch { workoutWrites.withLock { block() } }
@@ -496,7 +488,10 @@ private data class CommentState(
     val stored: WorkoutComment?,
     val isDialogOpen: Boolean,
     val draft: String,
-)
+) {
+    fun dialog(): WorkoutCommentDialogUi? =
+        if (isDialogOpen) WorkoutCommentDialogUi(text = draft, canDelete = stored != null) else null
+}
 
 /** Groups the day's sets (already in workout order) per exercise; an exercise without sets does not appear. */
 private fun exerciseList(

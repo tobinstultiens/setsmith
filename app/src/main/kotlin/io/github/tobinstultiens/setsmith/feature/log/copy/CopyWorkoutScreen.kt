@@ -58,17 +58,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-/** What the copy screen does: everything but back goes to the ViewModel. */
-data class CopyWorkoutActions(
-    val onBack: () -> Unit = {},
-    val onSetTickChange: (setId: Long, ticked: Boolean) -> Unit = { _, _ -> },
-    val onExerciseTickToggle: (exerciseId: Long) -> Unit = {},
-    val onSetClick: (setId: Long) -> Unit = {},
-    val onCopyClick: () -> Unit = {},
-    val onMessageShown: () -> Unit = {},
-    val editor: CopySetEditorActions = CopySetEditorActions(),
-)
-
 /**
  * The copy screen (LOG-08): the source day's exercises and sets in the day's order, each with a check box, all
  * ticked at first. Tapping a set changes its values for the copy only; "Copy" at the bottom adds the ticked sets to
@@ -82,27 +71,7 @@ fun CopyWorkoutScreen(
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val snackbar = remember { SnackbarHostState() }
-    val resources = LocalResources.current
-    val onMessageShown by rememberUpdatedState(actions.onMessageShown)
-    LaunchedEffect(state.message) {
-        val message = state.message ?: return@LaunchedEffect
-        val text =
-            when (message) {
-                CopyMessage.SOURCE_CHANGED -> {
-                    resources.getString(
-                        R.string.copy_source_changed,
-                        day(state.source, locale),
-                    )
-                }
-
-                CopyMessage.INVALID -> {
-                    resources.getString(R.string.copy_invalid)
-                }
-            }
-        snackbar.showSnackbar(text)
-        onMessageShown()
-    }
+    val snackbar = rememberCopyMessages(state, actions.onMessageShown)
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -115,23 +84,7 @@ fun CopyWorkoutScreen(
                 },
             )
         },
-        bottomBar = {
-            if (!state.isSourceEmpty) {
-                Surface(tonalElevation = Spacing.Xs) {
-                    Button(
-                        onClick = actions.onCopyClick,
-                        enabled = state.canCopy,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(Spacing.Lg)
-                                .heightIn(min = Spacing.MinTouchTarget),
-                    ) {
-                        Text(pluralStringResource(R.plurals.copy_action, state.tickedCount, state.tickedCount))
-                    }
-                }
-            }
-        },
+        bottomBar = { if (!state.isSourceEmpty) CopyBar(state, actions.onCopyClick) },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
@@ -141,27 +94,92 @@ fun CopyWorkoutScreen(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(horizontal = Spacing.Lg, vertical = Spacing.Md),
             )
-            when {
-                state.isLoading -> {
-                    Unit
-                }
-
-                state.isSourceEmpty -> {
-                    Text(
-                        text = stringResource(R.string.copy_source_empty, day(state.source, locale)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(Spacing.Lg),
-                    )
-                }
-
-                else -> {
-                    CopyList(state, actions, locale)
-                }
-            }
+            CopyBody(state, actions, locale)
         }
     }
     state.editor?.let { CopySetEditorDialog(it, actions.editor) }
+}
+
+/** Shows each [CopyWorkoutUiState.message] once in a snackbar of the returned host, then calls [onShown]. */
+@Composable
+private fun rememberCopyMessages(
+    state: CopyWorkoutUiState,
+    onShown: () -> Unit,
+): SnackbarHostState {
+    val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
+    val currentOnShown by rememberUpdatedState(onShown)
+    LaunchedEffect(state.message) {
+        val text =
+            when (state.message) {
+                null -> {
+                    return@LaunchedEffect
+                }
+
+                CopyMessage.SOURCE_CHANGED -> {
+                    resources.getString(
+                        R.string.copy_source_changed,
+                        day(state.source, locale),
+                    )
+                }
+
+                CopyMessage.INVALID -> {
+                    resources.getString(R.string.copy_invalid)
+                }
+            }
+        snackbar.showSnackbar(text)
+        currentOnShown()
+    }
+    return snackbar
+}
+
+/** "Copy N sets", at the bottom. */
+@Composable
+private fun CopyBar(
+    state: CopyWorkoutUiState,
+    onCopyClick: () -> Unit,
+) {
+    Surface(tonalElevation = Spacing.Xs) {
+        Button(
+            onClick = onCopyClick,
+            enabled = state.canCopy,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(Spacing.Lg)
+                    .heightIn(min = Spacing.MinTouchTarget),
+        ) {
+            Text(pluralStringResource(R.plurals.copy_action, state.tickedCount, state.tickedCount))
+        }
+    }
+}
+
+/** The source day's sets to tick, or what says it has none. */
+@Composable
+private fun CopyBody(
+    state: CopyWorkoutUiState,
+    actions: CopyWorkoutActions,
+    locale: Locale,
+) {
+    when {
+        state.isLoading -> {
+            Unit
+        }
+
+        state.isSourceEmpty -> {
+            Text(
+                text = stringResource(R.string.copy_source_empty, day(state.source, locale)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(Spacing.Lg),
+            )
+        }
+
+        else -> {
+            CopyList(state, actions, locale)
+        }
+    }
 }
 
 @Composable

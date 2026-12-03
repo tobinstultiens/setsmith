@@ -8,12 +8,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -32,21 +38,36 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 /**
- * What copying, moving and sharing a workout (LOG-08) does on the home screen. [onCopyWorkoutClick] and
- * [onMoveWorkoutClick] open the calendar to pick a day; the other actions go to the ViewModel.
+ * Shows [message] once in a snackbar of the returned host and then calls [onShown], so it is not shown again after
+ * rotation.
  */
-data class HomeTransferActions(
-    val onCopyWorkoutClick: () -> Unit = {},
-    val onCopyPreviousClick: () -> Unit = {},
-    val onMoveWorkoutClick: () -> Unit = {},
-    val onShareWorkoutClick: () -> Unit = {},
-    val onMessageShown: () -> Unit = {},
-    val onMoveConfirm: () -> Unit = {},
-    val onMoveDismiss: () -> Unit = {},
-    val onShareOptionsChange: (WorkoutShareOptions) -> Unit = {},
-    val onShareConfirm: () -> Unit = {},
-    val onShareDismiss: () -> Unit = {},
-)
+@Composable
+internal fun rememberTransferMessages(
+    message: HomeTransferMessage?,
+    onShown: () -> Unit,
+): SnackbarHostState {
+    val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
+    val currentOnShown by rememberUpdatedState(onShown)
+    LaunchedEffect(message) {
+        if (message != null) {
+            snackbar.showSnackbar(transferMessageText(message, resources, locale))
+            currentOnShown()
+        }
+    }
+    return snackbar
+}
+
+/** The open move question and share dialog, if any. */
+@Composable
+internal fun TransferDialogs(
+    state: HomeTransferUi,
+    actions: HomeTransferActions,
+) {
+    state.move?.let { MoveWorkoutDialog(it, actions) }
+    state.share?.let { ShareWorkoutDialog(it, actions) }
+}
 
 /** A day as the copy and move messages and questions name it, for example `Dec 2, 2026`. */
 internal fun transferDate(

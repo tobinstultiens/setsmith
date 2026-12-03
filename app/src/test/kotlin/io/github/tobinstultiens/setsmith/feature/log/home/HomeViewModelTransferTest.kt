@@ -1,0 +1,308 @@
+package io.github.tobinstultiens.setsmith.feature.log.home
+
+import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
+import io.github.tobinstultiens.setsmith.core.domain.model.Category
+import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.MoveRefusal
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutDaySnapshot
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTransferRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
+import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
+import io.github.tobinstultiens.setsmith.core.domain.time.MutableClock
+import io.github.tobinstultiens.setsmith.feature.routines.copyOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.plus
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.LocalDate
+
+/**
+ * Copy previous, the day to copy from, move and share (LOG-08) on the home screen's ViewModel, on fakes: what the menu
+ * offers, the message after a copy or move, the move question and its changes, the share request until it was handed
+ * over, and all of it after the process was restored from the saved state.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModelTransferTest {
+    private val today = LocalDate.of(2026, 12, 2)
+    private val earlier = LocalDate.of(2026, 11, 28)
+    private val later = LocalDate.of(2026, 12, 5)
+    private val bench = Exercise(id = 1, name = "Bench Press", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)
+    private val squat = Exercise(id = 2, name = "Squat", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)
+    private val clock = MutableClock("2026-12-02T12:00:00Z")
+    private val settings = FakeSettingsRepository()
+    private val workouts =
+        FakeWorkoutRepository(
+            initialSets =
+                listOf(
+                    WorkoutSet(id = 1, exerciseId = 1, date = earlier, order = 1, weightKg = 90.0, reps = 5),
+                    WorkoutSet(id = 2, exerciseId = 2, date = earlier, order = 1, weightKg = 120.0, reps = 5),
+                    WorkoutSet(id = 3, exerciseId = 1, date = today, order = 1, weightKg = 100.0, reps = 5),
+                    WorkoutSet(id = 4, exerciseId = 1, date = today, order = 2, weightKg = 102.5, reps = 3),
+                ),
+            initialComments = listOf(WorkoutComment(today, "Heavy day")),
+        )
+    private val exercises = FakeExerciseRepository(listOf(bench, squat))
+    private val transfers = FakeWorkoutTransferRepository(workouts)
+
+    @Before
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun TestScope.viewModel(savedState: SavedStateHandle = SavedStateHandle()): HomeViewModel {
+        val viewModel =
+            HomeViewModel(
+                savedState,
+                CurrentDate(clock),
+                settings,
+                workouts,
+                exercises,
+                FakeCategoryRepository(listOf(Category(id = 1, name = "Chest", color = 0))),
+                replaceExerciseIn(workouts, exercises),
+                deleteExercisesIn(workouts),
+                workoutTransfersIn(workouts, exercises, settings, transfers),
+            )
+        viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        return viewModel
+    }
+
+    private fun HomeViewModel.transfer() = uiState.value.transfer
+
+    private fun setsOn(date: LocalDate) = workouts.allSets.filter { it.date == date }
+
+    @Test
+    fun `copy previous is offered only when an earlier day has sets, move and share only for a day with sets`() =
+        runTest {
+            val viewModel = viewModel()
+            assertEquals(earlier, viewModel.transfer().previousWorkout)
+            assertTrue(viewModel.uiState.value.hasSets)
+
+            viewModel.selectDate(earlier)
+            assertNull("nothing before the earliest workout", viewModel.transfer().previousWorkout)
+
+            viewModel.selectDate(later)
+            assertEquals("the latest before, not the nearest after", today, viewModel.transfer().previousWorkout)
+            assertFalse(viewModel.uiState.value.hasSets)
+        }
+
+    @Test
+    fun `copy previous copies the latest earlier workout in one step and the message names it until shown`() =
+        runTest {
+            val savedState = SavedStateHandle()
+            val viewModel = viewModel(savedState)
+            viewModel.selectDate(later)
+
+            viewModel.onCopyPreviousClick()
+
+            assertEquals(listOf(100.0, 102.5), setsOn(later).map { it.weightKg })
+            assertTrue(setsOn(later).none { it.isCompleted || it.comment.isNotEmpty() })
+            assertEquals(HomeTransferMessage.CopiedPrevious(today, 2), viewModel.transfer().message)
+            assertNull("the workout comment is not copied", workouts.observeWorkoutComment(later).first())
+
+            // A restored process still shows the message once.
+            val restored = viewModel(copyOf(savedState))
+            assertEquals(HomeTransferMessage.CopiedPrevious(today, 2), restored.transfer().message)
+            restored.onTransferMessageShown()
+            assertNull(restored.transfer().message)
+        }
+
+    @Test
+    fun `copy previous with nothing earlier says so and copies nothing`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.selectDate(earlier)
+
+            viewModel.onCopyPreviousClick()
+
+            assertEquals(HomeTransferMessage.NoPreviousWorkout, viewModel.transfer().message)
+            assertEquals(4, workouts.allSets.size)
+        }
+
+    @Test
+    fun `a day to copy from opens the copy screen once, unless it is this day or has no sets`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onCopySourcePicked(today)
+            assertEquals(HomeTransferMessage.SourceIsTarget, viewModel.transfer().message)
+            viewModel.onCopySourcePicked(later)
+            assertEquals(HomeTransferMessage.SourceEmpty(later), viewModel.transfer().message)
+            assertNull(viewModel.transfer().copySource)
+
+            viewModel.onCopySourcePicked(earlier)
+            assertEquals(earlier, viewModel.transfer().copySource)
+            viewModel.onCopyScreenOpened()
+            assertNull(viewModel.transfer().copySource)
+        }
+
+    @Test
+    fun `a move onto an empty day happens at once and the selected day becomes the target`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onMoveTargetPicked(later)
+
+            assertNull(viewModel.transfer().move)
+            assertEquals(later, viewModel.uiState.value.date)
+            assertEquals(HomeTransferMessage.Moved(today), viewModel.transfer().message)
+            assertEquals(listOf(3L, 4L), setsOn(later).map { it.id })
+            assertEquals("Heavy day", workouts.observeWorkoutComment(later).first()?.text)
+            assertNull(workouts.observeWorkoutComment(today).first())
+        }
+
+    @Test
+    fun `a move onto a day with a workout asks first, survives a restore, and appends after confirmation`() =
+        runTest {
+            workouts.saveWorkoutComment(WorkoutComment(earlier, "Legs too"))
+            val savedState = SavedStateHandle()
+            val viewModel = viewModel(savedState)
+
+            viewModel.onMoveTargetPicked(earlier)
+
+            val asked = viewModel.transfer().move!!
+            assertEquals(WorkoutDaySnapshot(listOf(1, 2), 2, "Legs too"), asked.plan.target)
+            assertEquals(WorkoutDaySnapshot(listOf(3, 4), 1, "Heavy day"), asked.plan.moved)
+            assertTrue(asked.joinsComments)
+            assertFalse(asked.hasChanged)
+            assertNull(asked.refusal)
+            assertEquals("nothing moves before the answer", 2, setsOn(today).size)
+
+            val restored = viewModel(copyOf(savedState))
+            assertEquals(asked, restored.transfer().move)
+            restored.onMoveConfirm()
+
+            assertNull(restored.transfer().move)
+            assertEquals(earlier, restored.uiState.value.date)
+            assertEquals(listOf(1L, 2L, 3L, 4L), setsOn(earlier).map { it.id })
+            assertEquals("Legs too\nHeavy day", workouts.observeWorkoutComment(earlier).first()?.text)
+            assertEquals(listOf(asked.plan), transfers.moveRequests)
+        }
+
+    @Test
+    fun `a day that changed before the confirmation is asked about again and nothing moves`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onMoveTargetPicked(earlier)
+            workouts.addSet(WorkoutSet(exerciseId = 2, date = earlier, order = 2, weightKg = 125.0, reps = 5))
+
+            viewModel.onMoveConfirm()
+
+            val again = viewModel.transfer().move!!
+            assertTrue(again.hasChanged)
+            assertEquals(3, again.plan.target.setCount)
+            assertEquals(2, setsOn(today).size)
+            assertEquals(today, viewModel.uiState.value.date)
+
+            viewModel.onMoveConfirm()
+            assertEquals(5, setsOn(earlier).size)
+        }
+
+    @Test
+    fun `a joined comment over the limit only offers to close, and dismissing moves nothing`() =
+        runTest {
+            workouts.saveWorkoutComment(WorkoutComment(earlier, "e".repeat(CommentText.MAX_LENGTH - 9)))
+            val viewModel = viewModel()
+
+            viewModel.onMoveTargetPicked(earlier)
+
+            assertEquals(MoveRefusal.COMMENT_TOO_LONG, viewModel.transfer().move?.refusal)
+            viewModel.onMoveConfirm()
+            assertEquals(MoveRefusal.COMMENT_TOO_LONG, viewModel.transfer().move?.refusal)
+            assertEquals(2, setsOn(today).size)
+            viewModel.onMoveDismiss()
+            assertNull(viewModel.transfer().move)
+            assertEquals(2, setsOn(today).size)
+        }
+
+    @Test
+    fun `moving to the same day or from an empty day says so`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onMoveTargetPicked(today)
+            assertEquals(HomeTransferMessage.MoveToSameDay, viewModel.transfer().message)
+
+            viewModel.selectDate(later)
+            viewModel.onMoveTargetPicked(earlier)
+            assertEquals(HomeTransferMessage.NothingToMove, viewModel.transfer().message)
+            assertTrue(transfers.moveRequests.isEmpty())
+        }
+
+    @Test
+    fun `share opens the dialog with the remembered options, remembers a change, and is cleared once handed over`() =
+        runTest {
+            settings.setWorkoutShareOptions(WorkoutShareOptions(includeVolume = true))
+            val savedState = SavedStateHandle()
+            val viewModel = viewModel(savedState)
+
+            viewModel.onShareClick()
+            assertEquals(HomeShareUi(WorkoutShareOptions(includeVolume = true)), viewModel.transfer().share)
+            val restored = viewModel(copyOf(savedState))
+            assertEquals("the open dialog survives a restore", viewModel.transfer().share, restored.transfer().share)
+
+            restored.onShareOptionsChange(WorkoutShareOptions(includeVolume = true, includeSetCounts = true))
+            assertEquals(WorkoutShareOptions(true, true), settings.workoutShareOptions.first())
+            restored.onShareConfirm()
+
+            assertNull(restored.transfer().share)
+            val request = restored.transfer().shareRequest!!
+            assertEquals(today, request.date)
+            assertEquals("Heavy day", request.workoutComment)
+            assertEquals(listOf("Bench Press"), request.exercises.map { it.name })
+            assertEquals(2, request.totals?.setCount)
+            restored.onShareRequestShown()
+            assertNull(restored.transfer().shareRequest)
+        }
+
+    @Test
+    fun `dismissing the share dialog shares nothing`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onShareClick()
+            viewModel.onShareDismiss()
+
+            assertNull(viewModel.transfer().share)
+            viewModel.onShareConfirm()
+            assertNull(viewModel.transfer().shareRequest)
+        }
+
+    @Test
+    fun `messages round-trip through the saved state and unknown ones are dropped`() {
+        val messages =
+            listOf(
+                HomeTransferMessage.CopiedPrevious(today, 3),
+                HomeTransferMessage.SourceEmpty(later),
+                HomeTransferMessage.SourceIsTarget,
+                HomeTransferMessage.NoPreviousWorkout,
+                HomeTransferMessage.MoveToSameDay,
+                HomeTransferMessage.NothingToMove,
+                HomeTransferMessage.Moved(earlier),
+            )
+        assertEquals(messages, messages.map { decodeMessage(encodeMessage(it)) })
+        assertNull(decodeMessage("Unknown|2026-12-02"))
+        assertNull(decodeMessage("Moved|not a date"))
+        runBlocking { assertEquals(4, workouts.allSets.size) }
+    }
+}

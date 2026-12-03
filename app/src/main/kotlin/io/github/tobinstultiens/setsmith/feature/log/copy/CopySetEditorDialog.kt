@@ -30,18 +30,6 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 
-/** What the editor of a copied set does; every action goes to the ViewModel. */
-data class CopySetEditorActions(
-    val onWeightChange: (Double) -> Unit = {},
-    val onRepsChange: (Double) -> Unit = {},
-    val onDistanceChange: (Double) -> Unit = {},
-    val onDistanceUnitChange: (DistanceUnit) -> Unit = {},
-    val onDurationChange: (Long) -> Unit = {},
-    val onDone: () -> Unit = {},
-    val onReset: () -> Unit = {},
-    val onDismiss: () -> Unit = {},
-)
-
 /**
  * Changes the values of one set for the copy only, with the fields of the Track tab for the exercise's type (weight,
  * reps, distance with its unit, time, in that order) and its check for a set without any value. The logged set is

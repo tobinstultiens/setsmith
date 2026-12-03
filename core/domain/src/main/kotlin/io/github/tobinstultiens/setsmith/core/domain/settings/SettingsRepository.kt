@@ -2,8 +2,11 @@ package io.github.tobinstultiens.setsmith.core.domain.settings
 
 import kotlinx.coroutines.flow.Flow
 
-/** App-wide preferences. Reads that can change return a [Flow]; writes are main-safe. */
-interface SettingsRepository {
+/**
+ * App-wide preferences. Reads that can change return a [Flow]; writes are main-safe. The picker's option is declared
+ * in [PickerSettings], which this extends.
+ */
+interface SettingsRepository : PickerSettings {
     /** The stored theme choice; [ThemeMode.Default] until one is stored. */
     val themeMode: Flow<ThemeMode>
 

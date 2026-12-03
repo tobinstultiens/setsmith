@@ -121,4 +121,12 @@ class FakeSettingsRepository(
     override suspend fun setCalculatorRounding(rounding: RoundingStep) {
         roundingState.value = rounding
     }
+
+    private val usageState = MutableStateFlow(false)
+
+    override val showExerciseUsage: Flow<Boolean> = usageState
+
+    override suspend fun setShowExerciseUsage(show: Boolean) {
+        usageState.value = show
+    }
 }

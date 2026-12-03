@@ -1,11 +1,13 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseContents
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseUsage
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import kotlinx.coroutines.flow.Flow
@@ -19,7 +21,9 @@ import kotlinx.coroutines.flow.update
  *
  * The logged sets it rewrites and counts are its own ([loggedSets], given with [initialSets] or [setLoggedSets]);
  * they are not shared with a [FakeWorkoutRepository], except for reading: with [sharedWorkouts], [getLoggedSets] reads
- * the sets of that repository (for tests where one screen logs sets and another reads them back).
+ * the sets of that repository (for tests where one screen logs sets and another reads them back); the usage
+ * ([observeExerciseUsage]) is counted from the same sets. [routineCounts] says in how many routines an exercise is,
+ * for the delete confirmation.
  */
 class FakeExerciseRepository(
     initial: List<Exercise> = emptyList(),
@@ -32,6 +36,13 @@ class FakeExerciseRepository(
 
     /** Every update that was written, in order. */
     val writtenUpdates = mutableListOf<ExerciseUpdate>()
+
+    /** In how many routines each exercise is, by id (none when missing); deleting an exercise reports it. */
+    val routineCounts = mutableMapOf<Long, Int>()
+
+    /** How often [observeExerciseUsage] was asked for: the usage is one query, asked for only while it is shown. */
+    var usageQueries = 0
+        private set
 
     /** The sets this repository holds, of every exercise. */
     val loggedSets: List<WorkoutSet> get() = sets.value
@@ -85,7 +96,7 @@ class FakeExerciseRepository(
     }
 
     override suspend fun getExerciseContents(id: Long): ExerciseContents? =
-        if (getExercise(id) == null) null else ExerciseContents(getLoggedSets(id).size)
+        if (getExercise(id) == null) null else ExerciseContents(getLoggedSets(id).size, routineCounts[id] ?: 0)
 
     override suspend fun deleteExercise(
         id: Long,
@@ -95,7 +106,38 @@ class FakeExerciseRepository(
         if (current != confirmed) return ExerciseDeletion.Changed(current)
         sets.update { all -> all.filterNot { it.exerciseId == id } }
         exercises.update { all -> all.filterNot { it.id == id } }
+        routineCounts.remove(id)
         return ExerciseDeletion.Deleted(current)
+    }
+
+    override suspend fun setFavourite(
+        id: Long,
+        isFavourite: Boolean,
+    ) {
+        exercises.update { all -> all.map { if (it.id == id) it.copy(isFavourite = isFavourite) else it } }
+    }
+
+    override suspend fun updateNotes(
+        id: Long,
+        notes: String,
+        link: String,
+    ): Boolean {
+        require(ExerciseLink.isValid(link)) { "not an http or https address" }
+        if (getExercise(id) == null) return false
+        exercises.update { all ->
+            all.map { if (it.id == id) it.copy(notes = notes.trim(), link = ExerciseLink.normalize(link)) else it }
+        }
+        return true
+    }
+
+    override fun observeExerciseUsage(): Flow<Map<Long, ExerciseUsage>> {
+        usageQueries++
+        val source = sharedWorkouts?.observeHistory()?.map { it.first } ?: sets
+        return source.map { all ->
+            all.groupBy { it.exerciseId }.mapValues { (_, logged) ->
+                ExerciseUsage(logged.map { it.date }.distinct().size, logged.maxOf { it.date })
+            }
+        }
     }
 
     private fun WorkoutSet.rewritten(

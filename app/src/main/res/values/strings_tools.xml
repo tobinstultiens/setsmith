@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="tools_menu_one_rep_max">1RM calculator</string>
+  <string name="tools_menu_set_calculator">Set calculator</string>
+  <string name="calc_one_rep_max_title">1RM calculator: %1$s</string>
+  <string name="calc_set_title">Set calculator: %1$s</string>
+  <string name="calc_weight_label">Weight</string>
+  <string name="calc_reps_label">Reps</string>
+  <string name="calc_maximum_label">Maximum</string>
+  <string name="calc_custom_label">Custom percentage</string>
+  <string name="calc_reps_note">Up to %1$d reps. Above 15 reps the estimate still uses the Epley formula, and the table stops at 15RM.</string>
+  <string name="calc_empty_one_rep_max">Enter a weight and reps to see the estimate.</string>
+  <string name="calc_empty_set">Enter a maximum to see the percentages.</string>
+  <string name="calc_estimated_title">Estimated 1RM</string>
+  <string name="calc_table_title">Weight for 2 to 15 reps</string>
+  <string name="calc_percentages_title">Percentages of the maximum</string>
+  <string name="calc_row_one_rep_max">1RM</string>
+  <string name="calc_row_reps">%1$dRM</string>
+  <string name="calc_rounding_title">Round results to the nearest</string>
+  <string name="calc_rounding_none">No rounding</string>
+  <string name="calc_rounding_step">%1$s %2$s</string>
+  <string name="calc_use_best_estimate">Best estimated 1RM: %1$s</string>
+  <string name="calc_use_heaviest">Heaviest weight: %1$s</string>
+  <string name="calc_source_best_estimate">Best estimated 1RM</string>
+  <string name="calc_source_heaviest">Heaviest weight</string>
+  <string name="calc_no_estimate">No estimated 1RM yet. Log a set with weight and reps within the rep cap first.</string>
+  <string name="calc_no_heaviest">No weight lifted yet. Log a set with weight and reps first.</string>
+  <string name="calc_percent_row">%1$s%%</string>
+  <string name="calc_custom_row">%1$s%% (custom)</string>
+  <string name="calc_custom_invalid">Enter a percentage from 1 to 200.</string>
+  <string name="calc_add_hint">Tap a row to add it to the workout.</string>
+  <string name="calc_add_title">Add %1$s to the workout</string>
+  <string name="calc_add_reps_label">Reps of the set</string>
+  <string name="calc_add_button">Add to workout</string>
+  <string name="calc_added">Set added: %1$s × %2$d</string>
+  <string name="calc_added_record">Set added: %1$s × %2$d. New personal record</string>
+  <string name="calc_row_selected">Chosen</string>
+</resources>

@@ -24,6 +24,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOpt
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -160,6 +161,7 @@ internal class TestApp(
         )
         settings.setTrackPersonalRecords(false)
         settings.setRecordRepCap(8)
+        settings.setCalculatorRounding(RoundingStep.FIVE)
         settings.setWeightIncrement(UnitSystem.METRIC, 1.25)
         settings.setWeightIncrement(UnitSystem.IMPERIAL, 3.0)
         settings.setHomeDisplayOptions(

@@ -113,4 +113,12 @@ class FakeSettingsRepository(
         require(cap in 1..OneRepMax.MAX_RECORD_REPS) { "cap must be from 1 to ${OneRepMax.MAX_RECORD_REPS}" }
         repCap.value = cap
     }
+
+    private val roundingState = MutableStateFlow(RoundingStep.Default)
+
+    override val calculatorRounding: Flow<RoundingStep> = roundingState
+
+    override suspend fun setCalculatorRounding(rounding: RoundingStep) {
+        roundingState.value = rounding
+    }
 }

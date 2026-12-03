@@ -12,6 +12,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOpt
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
@@ -163,7 +164,17 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[RECORD_REP_CAP] = cap }
     }
 
+    override val calculatorRounding: Flow<RoundingStep> =
+        dataStore.data.map { preferences ->
+            RoundingStep.entries.firstOrNull { it.name == preferences[CALCULATOR_ROUNDING] } ?: RoundingStep.Default
+        }
+
+    override suspend fun setCalculatorRounding(rounding: RoundingStep) {
+        dataStore.edit { it[CALCULATOR_ROUNDING] = rounding.name }
+    }
+
     private companion object {
+        val CALCULATOR_ROUNDING = stringPreferencesKey("calculator_rounding")
         val MARK_SETS_COMPLETE = booleanPreferencesKey("mark_sets_complete")
         val AUTO_SELECT_NEXT_SET = booleanPreferencesKey("auto_select_next_set")
         val TRACK_PERSONAL_RECORDS = booleanPreferencesKey("track_personal_records")

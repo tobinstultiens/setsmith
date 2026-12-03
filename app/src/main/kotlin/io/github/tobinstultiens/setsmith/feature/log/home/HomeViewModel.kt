@@ -60,7 +60,7 @@ import java.time.format.DateTimeParseException
 
 /**
  * Drives the home screen: the selected day and its workout, copying, moving and sharing it (LOG-08, in
- * [HomeTransfers]) and its supersets (LOG-11, in [HomeSupersets]). A long press on an exercise starts selection mode (LOG-07)
+ * [HomeTransfers]), its supersets (LOG-11, in [HomeSupersets]) and its workout timer (LOG-10, in [HomeTimer]). A long press on an exercise starts selection mode (LOG-07)
  * with Reorder, Replace and Delete for the selected exercises; the selection, the open reorder list and the open
  * delete question with the counts it states are kept in [SavedStateHandle], so they survive rotation and the app
  * being killed. Changing the day or leaving selection mode clears them.
@@ -93,6 +93,7 @@ class HomeViewModel
             if (key.date != null && savedStateHandle.get<Int>(APPLIED_REQUEST) != key.request) {
                 savedStateHandle[APPLIED_REQUEST] = key.request
                 savedStateHandle[SELECTED_DATE] = parseDate(key.date, currentDate()).toString()
+                savedStateHandle[OPENED_ON_TODAY] = currentSelection() == currentDate()
             }
         }
 
@@ -123,6 +124,18 @@ class HomeViewModel
                 workouts = workouts,
                 host = HomeSupersetHost(::currentSelection, ::write, ::onCloseSelection),
             )
+
+        /** The workout timer of the selected day (LOG-10). */
+        internal val timer =
+            HomeTimer(
+                savedState = savedStateHandle,
+                tools = transfers.timer,
+                settings = settings,
+                host = HomeTimerHost(::currentSelection, ::selectDate, ::write),
+            ).also { timer ->
+                savedStateHandle.get<Boolean>(OPENED_ON_TODAY)?.let(timer::onDaySelected)
+                savedStateHandle[OPENED_ON_TODAY] = null
+            }
 
         // Copy, move and share (LOG-08).
         private val transfer =
@@ -179,7 +192,7 @@ class HomeViewModel
                     combine(settings.themeMode, settings.markSetsComplete, ::Pair),
                     ::Triple,
                 ),
-                today,
+                timer.state(date, today),
                 combine(
                     combine(
                         workouts.observeWorkoutComment(date),
@@ -199,7 +212,7 @@ class HomeViewModel
             ) {
                 (sets, allExercises, allCategories),
                 (options, unitSystem, themeAndProgress),
-                today,
+                timerState,
                 (comment, selecting),
                 (transferState, supersetList, supersetState),
                 ->
@@ -209,7 +222,7 @@ class HomeViewModel
                 val selected = selecting.ids.filter { id -> dayExercises.any { it.exerciseId == id } }
                 HomeUiState(
                     date = date,
-                    relativeDay = RelativeDay.of(date, today),
+                    relativeDay = RelativeDay.of(date, timerState.today),
                     isLoading = false,
                     exercises = dayExercises.map { it.copy(isSelected = it.exerciseId in selected) },
                     selection = selectionUi(selecting, selected, allExercises, dayExercises, supersetList),
@@ -220,6 +233,7 @@ class HomeViewModel
                     commentDialog = comment.dialog(),
                     transfer = transferState,
                     supersets = supersetState,
+                    timer = timerState,
                 )
             }
         }
@@ -271,12 +285,17 @@ class HomeViewModel
             savedStateHandle[COMMENT_DRAFT] = ""
         }
 
-        /** Shows the workout of [date]. Selection mode ends: it belongs to the day it was started on. */
+        /**
+         * Shows the workout of [date]. Selection mode ends, and so do the timer's dialog and question: they belong to
+         * the day they were opened on.
+         */
         fun selectDate(date: LocalDate) {
             if (date.toString() != savedStateHandle.get<String>(SELECTED_DATE)) {
                 onCloseSelection()
                 supersets.closeAll()
+                timer.closeAll()
             }
+            timer.onDaySelected(date == currentDate())
             savedStateHandle[SELECTED_DATE] = date.toString()
         }
 
@@ -478,6 +497,7 @@ class HomeViewModel
         private companion object {
             const val SELECTED_DATE = "selected_date"
             const val APPLIED_REQUEST = "applied_open_request"
+            const val OPENED_ON_TODAY = "opened_on_today"
             const val COMMENT_DIALOG_OPEN = "comment_dialog_open"
             const val COMMENT_DRAFT = "comment_draft"
             const val SELECTED_EXERCISES = "selected_exercises"

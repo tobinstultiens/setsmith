@@ -24,6 +24,7 @@
     <string name="move_target_sets_and_comment">That day already has %1$s with %2$s, and a workout comment.</string>
     <string name="move_target_comment">That day already has a workout comment.</string>
     <string name="move_appended">The moved workout is added after it.</string>
+    <string name="move_time_dropped">That day already has a workout time. It keeps its own, and the workout time of the day you move from is deleted.</string>
     <string name="move_comments_joined">The two workout comments are joined, that day\'s first.</string>
     <string name="move_comment_too_long">The two workout comments together are longer than %1$d characters. Shorten one of them, then move the workout again.</string>
     <string name="move_changed">One of the days changed meanwhile. Check the new numbers before moving.</string>

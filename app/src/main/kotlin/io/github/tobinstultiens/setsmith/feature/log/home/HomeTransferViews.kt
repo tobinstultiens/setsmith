@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
 import io.github.tobinstultiens.setsmith.core.domain.model.MoveRefusal
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutDaySnapshot
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMovePlan
@@ -119,7 +120,8 @@ internal fun transferMessageText(
 
 /**
  * The question before the workout moves onto a day that already has one: what is there, that the moved workout is
- * added after it and whether the comments are joined. When the joined comment would be too long, it says so and only
+ * added after it and whether the comments are joined, and that the moved day's workout time is dropped when the day
+ * already has one (LOG-10: that day keeps its own). When the joined comment would be too long, it says so and only
  * offers to close.
  */
 @Composable
@@ -129,24 +131,22 @@ internal fun MoveWorkoutDialog(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val target = move.plan.target
-    val exercises = pluralStringResource(R.plurals.home_delete_exercises, target.exerciseCount, target.exerciseCount)
-    val sets = pluralStringResource(R.plurals.home_delete_sets, target.setCount, target.setCount)
-    val there =
-        when {
-            target.setCount == 0 -> stringResource(R.string.move_target_comment)
-            target.comment != null -> stringResource(R.string.move_target_sets_and_comment, exercises, sets)
-            else -> stringResource(R.string.move_target_sets, exercises, sets)
-        }
+    val there = targetText(target)
+    val dropsTime = WorkoutMove.dropsMovedTime(move.plan)
     val tooLong = move.refusal == MoveRefusal.COMMENT_TOO_LONG
     val message =
         buildString {
             if (move.hasChanged) append(stringResource(R.string.move_changed)).append("\n\n")
-            append(there)
+            there?.let { append(it).append(' ') }
             if (tooLong) {
                 append("\n\n").append(stringResource(R.string.move_comment_too_long, CommentText.MAX_LENGTH))
             } else {
-                append(' ').append(stringResource(R.string.move_appended))
+                if (there != null) append(stringResource(R.string.move_appended))
                 if (move.joinsComments) append(' ').append(stringResource(R.string.move_comments_joined))
+                if (dropsTime) {
+                    if (there != null) append("\n\n")
+                    append(stringResource(R.string.move_time_dropped))
+                }
             }
         }
     AlertDialog(
@@ -164,6 +164,30 @@ internal fun MoveWorkoutDialog(
             if (!tooLong) TextButton(onClick = actions.onMoveDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
+}
+
+/** What the target day of a move already has, or null when it has neither sets nor a comment. */
+@Composable
+private fun targetText(target: WorkoutDaySnapshot): String? {
+    val exercises = pluralStringResource(R.plurals.home_delete_exercises, target.exerciseCount, target.exerciseCount)
+    val sets = pluralStringResource(R.plurals.home_delete_sets, target.setCount, target.setCount)
+    return when {
+        target.setCount > 0 && target.comment != null -> {
+            stringResource(R.string.move_target_sets_and_comment, exercises, sets)
+        }
+
+        target.setCount > 0 -> {
+            stringResource(R.string.move_target_sets, exercises, sets)
+        }
+
+        target.comment != null -> {
+            stringResource(R.string.move_target_comment)
+        }
+
+        else -> {
+            null
+        }
+    }
 }
 
 /** The share dialog: the two remembered options and Share. */

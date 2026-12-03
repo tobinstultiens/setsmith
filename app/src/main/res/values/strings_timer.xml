@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The workout timer (LOG-10): the home screen's timer row, its dialogs and its notification. -->
+<resources>
+    <!-- The timer row under the day. -->
+    <string name="timer_label">Workout time</string>
+    <string name="timer_not_started">Not started</string>
+    <string name="timer_running_since">Running since %1$s</string>
+    <string name="timer_finished_range">%1$s – %2$s</string>
+    <string name="timer_start">Start</string>
+    <string name="timer_stop">Stop</string>
+    <string name="timer_options">Workout timer options</string>
+    <string name="timer_other_running">A timer from %1$s is still running.</string>
+    <string name="timer_other_running_show">Show</string>
+    <string name="timer_today_is_now">Today is now %1$s.</string>
+    <string name="timer_today_go">Go to today</string>
+    <string name="timer_today_dismiss">Dismiss</string>
+
+    <!-- The timer row's menu, and the home screen's menu. -->
+    <string name="menu_workout_times">Workout times…</string>
+    <string name="timer_menu_enter">Enter times…</string>
+    <string name="timer_menu_correct">Correct times…</string>
+    <string name="timer_menu_resume">Resume…</string>
+    <string name="timer_menu_restart">Restart…</string>
+    <string name="timer_menu_clear">Clear times…</string>
+    <string name="timer_menu_auto_start">Start with the first set of today</string>
+    <string name="timer_menu_auto_stop">Stop when all sets of today are ticked</string>
+    <string name="timer_menu_auto_stop_needs">Works while “Mark sets complete” is on</string>
+
+    <!-- The dialog to enter or correct the times by hand. -->
+    <string name="timer_entry_title">Workout times of %1$s</string>
+    <string name="timer_entry_start">Start</string>
+    <string name="timer_entry_end">End</string>
+    <string name="timer_entry_choose">Choose</string>
+    <string name="timer_entry_on_day">on %1$s</string>
+    <string name="timer_entry_next_day">on the next day, %1$s</string>
+    <string name="timer_entry_keeps_running">No end: the timer keeps running</string>
+    <string name="timer_entry_remove_end">Keep running</string>
+    <string name="timer_entry_duration">Duration: %1$s</string>
+    <string name="timer_entry_hint">An end before the start is on the next day. A workout lasts at most 24 hours.</string>
+    <string name="timer_entry_end_missing">Choose an end time.</string>
+    <string name="timer_entry_too_long">A workout can last at most 24 hours.</string>
+    <string name="timer_entry_end_before_start">The end is before the start.</string>
+    <string name="timer_entry_in_future">The times cannot lie in the future.</string>
+    <string name="timer_entry_changed">These times were changed meanwhile, for example stopped from the notification. Nothing was saved. Close the dialog and open it again.</string>
+    <string name="timer_entry_other_running">Another day\'s timer is running. Stop it first, or enter an end here.</string>
+    <string name="timer_entry_save">Save</string>
+    <string name="timer_entry_clear">Clear</string>
+    <string name="timer_entry_ok">OK</string>
+
+    <!-- Questions before a change. -->
+    <string name="timer_clear_title">Clear the workout times?</string>
+    <string name="timer_clear_text">The start and end of %1$s are deleted. The sets stay.</string>
+    <string name="timer_clear_confirm">Clear</string>
+    <string name="timer_resume_title">Resume the timer?</string>
+    <string name="timer_resume_text">Today\'s timer runs on from its start at %1$s. The end at %2$s is dropped, so the time in between counts too.</string>
+    <string name="timer_resume_confirm">Resume</string>
+    <string name="timer_restart_title">Restart the timer?</string>
+    <string name="timer_restart_text">Today\'s timer starts again from now. The recorded times %1$s – %2$s are replaced.</string>
+    <string name="timer_restart_confirm">Restart</string>
+    <string name="timer_other_title">Another timer is running</string>
+    <string name="timer_other_text">The timer of %1$s, started at %2$s, is still running. Only one timer runs at a time. Stop it now and start today\'s, or first enter its end by hand.</string>
+    <string name="timer_other_stop_and_start">Stop it and start</string>
+    <string name="timer_other_enter_end">Enter its end</string>
+    <string name="timer_cancel">Cancel</string>
+
+    <!-- The notification permission, asked once. -->
+    <string name="timer_permission_title">Show the timer in a notification?</string>
+    <string name="timer_permission_text">While the timer runs, a notification shows the time and has a Stop button. Android asks for your permission next. The timer works the same without it.</string>
+    <string name="timer_permission_continue">Continue</string>
+    <string name="timer_permission_not_now">Not now</string>
+
+    <!-- Messages after a change that did not happen. -->
+    <string name="timer_message_changed">The workout time changed meanwhile, so nothing was changed.</string>
+    <string name="timer_message_other_running">Another day\'s timer is running. Stop it first.</string>
+
+    <!-- The notification. -->
+    <string name="timer_notification_channel">Workout timer</string>
+    <string name="timer_notification_channel_description">Shows the running workout timer, with a Stop button.</string>
+    <string name="timer_notification_title">Workout running</string>
+    <string name="timer_notification_text">Started at %1$s, %2$s</string>
+    <string name="timer_notification_stop">Stop</string>
+</resources>

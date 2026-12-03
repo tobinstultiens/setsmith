@@ -2,6 +2,11 @@ package io.github.tobinstultiens.setsmith.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -69,6 +74,8 @@ import io.github.tobinstultiens.setsmith.feature.tools.SetCalculatorRoute
  * [deleteHistory] is the content of the screen that deletes workout history in bulk (DAT-04); it opens the calendar
  * and the exercise picker in pick mode and the backup screen.
  * [copyWorkout] is the content of the screen that copies sets of another day to the selected one (LOG-08).
+ * [openDay] asks to open the home screen on a day (the workout timer notification's tap opens today, LOG-10); each
+ * request number is applied once, also across recreation.
  * Tests replace [home], [picker], [training], [bodyTracker], [backup], [categories], [export], [exercises],
  * [calendar], [settings], [exercisePicker], [routines], [records], [oneRepMaxCalculator], [setCalculator], [statistics],
  * [deleteHistory] and [copyWorkout] to run the shell without Hilt.
@@ -136,6 +143,7 @@ fun SetsmithNavDisplay(
         { onNavigate, onBack -> DeleteHistoryRoute(onNavigate = onNavigate, onBack = onBack) },
     copyWorkout: @Composable (key: CopyWorkoutKey, onBack: () -> Unit) -> Unit =
         { key, onBack -> CopyWorkoutRoute(key = key, onBack = onBack) },
+    openDay: DayRequest? = null,
 ) {
     val backStack = rememberNavBackStack(HomeKey())
     val navigate: (NavKey) -> Unit = { backStack.add(it) }
@@ -146,13 +154,8 @@ fun SetsmithNavDisplay(
     }
     val pickResults = rememberDatePickResults()
     val exercisePickResults = rememberExercisePickResults()
-    // Opens the home screen on [date] and drops everything above it; a new request number makes a new home screen
-    // that starts on the date even when the one it replaces was opened on the same date.
-    val goToDay: (String) -> Unit = { date ->
-        val request = backStack.filterIsInstance<HomeKey>().firstOrNull()?.request ?: 0
-        backStack.clear()
-        backStack.add(HomeKey(date = date, request = request + 1))
-    }
+    val goToDay = goToDayOn(backStack)
+    OpenDayEffect(openDay, goToDay)
     CompositionLocalProvider(
         LocalDatePickResults provides pickResults,
         LocalExercisePickResults provides exercisePickResults,
@@ -195,6 +198,32 @@ fun SetsmithNavDisplay(
                     dataEntries(backup, export, deleteHistory, navigate, back)
                 },
         )
+    }
+}
+
+/**
+ * Opens the home screen on a date and drops everything above it; a new request number makes a new home screen that
+ * starts on the date even when the one it replaces was opened on the same date.
+ */
+private fun goToDayOn(backStack: MutableList<NavKey>): (String) -> Unit =
+    { date ->
+        val request = backStack.filterIsInstance<HomeKey>().firstOrNull()?.request ?: 0
+        backStack.clear()
+        backStack.add(HomeKey(date = date, request = request + 1))
+    }
+
+/** Opens the home screen on the day [request] names, once per request number (also across recreation). */
+@Composable
+private fun OpenDayEffect(
+    request: DayRequest?,
+    goToDay: (String) -> Unit,
+) {
+    var applied by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(request) {
+        if (request != null && request.number > applied) {
+            applied = request.number
+            goToDay(request.date)
+        }
     }
 }
 

@@ -20,7 +20,7 @@ import java.time.LocalDate
  * [workoutComment] is the comment on the day's workout, or null; [commentDialog] is the dialog to change it while
  * it is open. [selection] is selection mode (LOG-07) while it is on, else null. [transfer] is copying, moving and
  * sharing the workout (LOG-08). [supersets] are the superset dialogs and message (LOG-11); which superset each exercise
- * is in is on the exercise ([HomeExerciseUi.superset]).
+ * is in is on the exercise ([HomeExerciseUi.superset]). [timer] is the day's workout timer (LOG-10), null until read.
  */
 data class HomeUiState(
     val date: LocalDate,
@@ -35,6 +35,7 @@ data class HomeUiState(
     val selection: HomeSelectionUi? = null,
     val transfer: HomeTransferUi = HomeTransferUi(),
     val supersets: HomeSupersetUi = HomeSupersetUi(),
+    val timer: HomeTimerUi? = null,
 ) {
     val isEmpty: Boolean get() = !isLoading && exercises.isEmpty()
 

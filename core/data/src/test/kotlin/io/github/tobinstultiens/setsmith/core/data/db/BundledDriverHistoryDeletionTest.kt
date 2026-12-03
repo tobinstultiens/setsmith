@@ -203,6 +203,27 @@ class BundledDriverHistoryDeletionTest {
             connection.usePrepared(pragma) { buildList { while (it.step()) add(it.getText(0)) } }
         }
 
+    /** The removed `workout_time` rows (LOG-10) are exactly those the rule covers, as many as [counted]. */
+    private fun assertWorkoutTimesFollowTheRule(
+        coverage: HistoryCoverage,
+        counted: Int,
+        before: Map<String, List<List<String>>>,
+        after: Map<String, List<List<String>>>,
+    ) {
+        val timesBefore = before.getValue(WORKOUT_TIME_TABLE).drop(1)
+        val coveredTimes =
+            timesBefore.filter {
+                coverage.coversWorkoutTime(
+                    WorkoutTime(LocalDate.parse(it[0]), TimePoint(Instant.EPOCH, ZoneOffset.UTC)),
+                )
+            }
+        assertEquals(counted, coveredTimes.size)
+        assertEquals(
+            listOf(before.getValue(WORKOUT_TIME_TABLE).first()) + (timesBefore - coveredTimes.toSet()),
+            after.getValue(WORKOUT_TIME_TABLE),
+        )
+    }
+
     /**
      * Deletes [scope] the way the screen does (count, then delete with those counts) and checks the dumps: the
      * removed `workout_set` and `workout_comment` rows are exactly those the domain rule covers and as many as were
@@ -254,18 +275,7 @@ class BundledDriverHistoryDeletionTest {
             after.getValue("workout_comment"),
         )
 
-        val timesBefore = before.getValue(WORKOUT_TIME_TABLE).drop(1)
-        val coveredTimes =
-            timesBefore.filter {
-                coverage.coversWorkoutTime(
-                    WorkoutTime(LocalDate.parse(it[0]), TimePoint(Instant.EPOCH, ZoneOffset.UTC)),
-                )
-            }
-        assertEquals(shown.workoutTimes, coveredTimes.size)
-        assertEquals(
-            listOf(before.getValue(WORKOUT_TIME_TABLE).first()) + (timesBefore - coveredTimes.toSet()),
-            after.getValue(WORKOUT_TIME_TABLE),
-        )
+        assertWorkoutTimesFollowTheRule(coverage, shown.workoutTimes, before, after)
 
         for (exercise in listOf(bench, squat, custom)) {
             val sets = exercises.getLoggedSets(exercise.id)

@@ -1,10 +1,15 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -91,7 +96,63 @@ fun HomeRoute(
         selection = selectionActions(state, viewModel, onNavigate),
         transfer = transferActions(state, viewModel, onNavigate),
         supersets = supersetActions(viewModel.supersets),
+        timer = timerActions(viewModel),
     )
+    TimerPermissionRequest(state.timer?.permission, viewModel.timer.permission::onRequestShown)
+}
+
+/** The workout timer (LOG-10) goes to the timer part of the ViewModel. */
+private fun timerActions(viewModel: HomeViewModel): HomeTimerActions {
+    val timer = viewModel.timer
+    return HomeTimerActions(
+        onStart = timer.questions::onStartClick,
+        onStop = timer::onStopClick,
+        onEntryOpen = { timer.entry.onOpen() },
+        onResume = timer.questions::onResumeClick,
+        onRestart = timer.questions::onRestartClick,
+        onClear = timer.questions::onClearClick,
+        onAutoStartChange = timer::onAutoStartChange,
+        onAutoStopChange = timer::onAutoStopChange,
+        onShowDay = viewModel::selectDate,
+        onGoToToday = viewModel::onTodayClick,
+        onTodayNoticeDismiss = timer::onTodayNoticeDismiss,
+        entry =
+            HomeTimerEntryActions(
+                onStartChange = timer.entry::onStartChange,
+                onEndChange = timer.entry::onEndChange,
+                onSave = timer.entry::onSave,
+                onClear = timer.entry::onClear,
+                onDismiss = timer.entry::onDismiss,
+            ),
+        onQuestionConfirm = timer.questions::onConfirm,
+        onQuestionDismiss = timer.questions::onDismiss,
+        onEnterOtherEnd = timer.questions::onEnterOtherEnd,
+        onPermissionContinue = timer.permission::onContinue,
+        onPermissionNotNow = timer.permission::onNotNow,
+        onMessageShown = timer::onMessageShown,
+    )
+}
+
+/**
+ * Shows the system's question for the notification permission when the state asks for it (after the reason, once,
+ * Android 13 and later), then reports it shown. The answer needs nothing here: the notification follows the
+ * permission when the app comes back to the front.
+ */
+@Composable
+private fun TimerPermissionRequest(
+    step: TimerPermissionStep?,
+    onShown: () -> Unit,
+) {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val currentOnShown by rememberUpdatedState(onShown)
+    LaunchedEffect(step) {
+        if (step == TimerPermissionStep.REQUEST) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            currentOnShown()
+        }
+    }
 }
 
 /** The superset dialogs (LOG-11) go to the superset part of the ViewModel. */

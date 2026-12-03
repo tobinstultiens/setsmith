@@ -178,5 +178,13 @@ internal fun countLines(
                     counts.workoutComments,
                 ),
             )
+            // Workout times (LOG-10) go with the workout comments of the same days.
+            add(
+                pluralStringResource(
+                    R.plurals.delete_history_count_workout_times,
+                    counts.workoutTimes,
+                    counts.workoutTimes,
+                ),
+            )
         }
     }

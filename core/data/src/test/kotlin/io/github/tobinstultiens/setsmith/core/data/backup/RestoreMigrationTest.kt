@@ -132,19 +132,7 @@ class RestoreMigrationTest {
                         .first()!!
                         .comment,
                 )
-                // A backup from before version 9 has no workout times; one from 9 on keeps both, the running one
-                // still running from its stored start (LOG-10).
-                val times = RoomWorkoutTimeRepository(database.workoutTimeDao(), Dispatchers.IO)
-                assertEquals(
-                    "version $version",
-                    if (version >= workoutTimeVersion) listOf(finished, running) else emptyList(),
-                    times.getWorkoutTimesBetween(LocalDate.MIN, LocalDate.MAX),
-                )
-                assertEquals(
-                    "version $version",
-                    if (version >= workoutTimeVersion) listOf(running) else emptyList(),
-                    times.observeRunningWorkoutTimes().first(),
-                )
+                assertWorkoutTimesRestored(version, database)
                 // Room opened the restored file at the app's version without falling back to an empty database.
                 assertEquals(SetsmithDatabase.VERSION, SqliteHeader.userVersion(restored.locations.databaseFile))
                 restored.stop()
@@ -357,6 +345,39 @@ class RestoreMigrationTest {
         }
 
     /**
+     * A backup from before version 9 has no workout times; one from 9 on keeps both, the running one still running
+     * from its stored start (LOG-10).
+     */
+    private suspend fun assertWorkoutTimesRestored(
+        version: Int,
+        database: SetsmithDatabase,
+    ) {
+        val times = RoomWorkoutTimeRepository(database.workoutTimeDao(), Dispatchers.IO)
+        assertEquals(
+            "version $version",
+            if (version >= workoutTimeVersion) listOf(finished, running) else emptyList(),
+            times.getWorkoutTimesBetween(LocalDate.MIN, LocalDate.MAX),
+        )
+        assertEquals(
+            "version $version",
+            if (version >= workoutTimeVersion) listOf(running) else emptyList(),
+            times.observeRunningWorkoutTimes().first(),
+        )
+    }
+
+    /** The workout times of the backup, from version 9 on: a finished one and a running one. */
+    private fun insertWorkoutTimes(connection: SQLiteConnection) {
+        for (time in listOf(finished, running)) {
+            connection.execSQL(
+                "INSERT INTO workout_time (date, start_utc_ms, start_offset_s, end_utc_ms, end_offset_s) " +
+                    "VALUES ('${time.date}', ${time.start.instant.toEpochMilli()}, " +
+                    "${time.start.offset.totalSeconds}, ${time.end?.instant?.toEpochMilli()}, " +
+                    "${time.end?.offset?.totalSeconds})",
+            )
+        }
+    }
+
+    /**
      * A backup file whose database was created from the exported schema of [version]; [extra] writes more rows into
      * it before it is packed.
      */
@@ -397,16 +418,7 @@ class RestoreMigrationTest {
                 connection.execSQL("UPDATE workout_set SET is_personal_record = 0 WHERE set_order = 1")
             }
             connection.execSQL("INSERT INTO workout_comment (date, comment) VALUES ('$day', 'Old comment')")
-            if (version >= workoutTimeVersion) {
-                for (time in listOf(finished, running)) {
-                    connection.execSQL(
-                        "INSERT INTO workout_time (date, start_utc_ms, start_offset_s, end_utc_ms, end_offset_s) " +
-                            "VALUES ('${time.date}', ${time.start.instant.toEpochMilli()}, " +
-                            "${time.start.offset.totalSeconds}, ${time.end?.instant?.toEpochMilli()}, " +
-                            "${time.end?.offset?.totalSeconds})",
-                    )
-                }
-            }
+            if (version >= workoutTimeVersion) insertWorkoutTimes(connection)
             extra(connection)
             // Everything into the main file, so the file alone is the whole database.
             connection.execSQL("PRAGMA wal_checkpoint(TRUNCATE)")

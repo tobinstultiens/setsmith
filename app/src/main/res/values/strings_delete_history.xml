@@ -21,9 +21,9 @@
   <string name="delete_history_exercise">Exercise</string>
   <string name="delete_history_exercise_pick">Choose an exercise</string>
 
-  <string name="delete_history_covers_all">Deletes every logged set, with its comment, tick and personal record mark, and the workout comment of every day, also of days that have no sets.</string>
-  <string name="delete_history_covers_range">Deletes the sets logged from the first to the last day, with their comments, ticks and personal record marks, and the workout comments of those days, also of days that have no sets.</string>
-  <string name="delete_history_covers_exercise">Deletes every set logged for this exercise, with its comments, ticks and personal record marks. Workout comments stay, also on days that are left without sets.</string>
+  <string name="delete_history_covers_all">Deletes every logged set, with its comment, tick and personal record mark, and the workout comment and workout time of every day, also of days that have no sets. A running workout timer is deleted too.</string>
+  <string name="delete_history_covers_range">Deletes the sets logged from the first to the last day, with their comments, ticks and personal record marks, and the workout comments and workout times of those days, also of days that have no sets. A running workout timer on one of those days is deleted too.</string>
+  <string name="delete_history_covers_exercise">Deletes every set logged for this exercise, with its comments, ticks and personal record marks. Workout comments and workout times stay, also on days that are left without sets.</string>
   <string name="delete_history_kept">Always kept: exercises with their notes and units, categories, routines, body tracker entries and settings. Personal records are recalculated from the sets that are left.</string>
 
   <string name="delete_history_section_counts">What will be removed</string>
@@ -46,7 +46,11 @@
     <item quantity="one">%1$d workout comment</item>
     <item quantity="other">%1$d workout comments</item>
   </plurals>
-  <string name="delete_history_count_workout_comments_kept">Workout comments are kept</string>
+  <plurals name="delete_history_count_workout_times">
+    <item quantity="one">%1$d workout time</item>
+    <item quantity="other">%1$d workout times</item>
+  </plurals>
+  <string name="delete_history_count_workout_comments_kept">Workout comments and workout times are kept</string>
 
   <string name="delete_history_section_backup">Back up first</string>
   <string name="delete_history_backup_hint">This cannot be undone. Make a backup first, so you can restore the history if you need it.</string>

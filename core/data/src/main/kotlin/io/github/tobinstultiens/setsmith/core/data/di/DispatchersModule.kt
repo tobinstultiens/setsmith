@@ -22,6 +22,7 @@ object DispatchersModule {
     @DefaultDispatcher
     fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
 
+    /** The system clock in the device's current time zone, which may change while the app runs ([DeviceClock]). */
     @Provides
-    fun provideClock(): Clock = Clock.systemDefaultZone()
+    fun provideClock(): Clock = DeviceClock
 }

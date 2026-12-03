@@ -76,31 +76,42 @@ object WorkoutTimeEntry {
                 unchanged(stored?.end, endDate, time)
                     ?: pointAt(endDate.atTime(time), zone, stored?.end ?: stored?.start)
             }
-        val problem =
-            when {
-                end == null && stored?.isRunning != true -> {
-                    WorkoutTimeProblem.END_MISSING
-                }
-
-                start.instant > now || (end != null && end.instant > now) -> {
-                    WorkoutTimeProblem.IN_FUTURE
-                }
-
-                end != null && end.instant < start.instant -> {
-                    WorkoutTimeProblem.END_BEFORE_START
-                }
-
-                end != null && Duration.between(start.instant, end.instant) > WorkoutTimeRules.MAX_DURATION -> {
-                    WorkoutTimeProblem.TOO_LONG
-                }
-
-                else -> {
-                    null
-                }
-            }
-        return problem?.let(WorkoutTimeEntryResult::Invalid)
+        return problem(start, end, now, mayRun = stored?.isRunning == true)?.let(WorkoutTimeEntryResult::Invalid)
             ?: WorkoutTimeEntryResult.Valid(WorkoutTime(date, start, end))
     }
+
+    /** Why [start] and [end] (null: none; allowed only if [mayRun]) cannot be stored at [now], or null if they can. */
+    private fun problem(
+        start: TimePoint,
+        end: TimePoint?,
+        now: Instant,
+        mayRun: Boolean,
+    ): WorkoutTimeProblem? =
+        when {
+            end == null && !mayRun -> {
+                WorkoutTimeProblem.END_MISSING
+            }
+
+            start.instant > now || (end != null && end.instant > now) -> {
+                WorkoutTimeProblem.IN_FUTURE
+            }
+
+            end == null -> {
+                null
+            }
+
+            end.instant < start.instant -> {
+                WorkoutTimeProblem.END_BEFORE_START
+            }
+
+            Duration.between(start.instant, end.instant) > WorkoutTimeRules.MAX_DURATION -> {
+                WorkoutTimeProblem.TOO_LONG
+            }
+
+            else -> {
+                null
+            }
+        }
 
     /**
      * The day the start is on: the start's own day for a stored record (a record moved with its workout keeps its

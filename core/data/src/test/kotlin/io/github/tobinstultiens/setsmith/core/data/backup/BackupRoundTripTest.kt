@@ -51,19 +51,7 @@ class BackupRoundTripTest {
             val original = TestApp()
             original.populate()
             val before = original.snapshot()
-            // Every table takes part, the body tracker's too: 11 built-in measurements and the custom one,
-            // 20 entries less the deleted one, and the autoincrement counters.
-            assertEquals(12, before.tables.getValue("measurement").size)
-            assertEquals(19, before.tables.getValue("measurement_entry").size)
-            assertTrue(before.tables.getValue("measurement").any { "Biceps (flexed)" in it })
-            assertTrue(
-                before.tables.getValue("measurement_entry").any { "value=81.7" in it && "After breakfast" in it },
-            )
-            assertTrue("sqlite_sequence" in before.tables)
-            assertCommentsAndExerciseFieldsAreCompared(before.tables)
-            assertRoutinesAreCompared(before.tables)
-            assertSupersetsAreCompared(before.tables)
-            assertEquals("a finished and a running workout time", 2, before.tables.getValue("workout_time").size)
+            assertEveryTableIsCompared(before.tables)
             val handMadeOrder = original.workoutOrderOfFirstDay()
             assertEquals("the starter exercise was moved before the stretch", 1L, handMadeOrder.first().first)
             // The latest writes are still in the WAL file: the backup must include them.
@@ -114,6 +102,22 @@ class BackupRoundTripTest {
             assertFalse(restored.backups.takeFailedRestore())
             restored.stop()
         }
+
+    /**
+     * Every table takes part, the body tracker's too: 11 built-in measurements and the custom one, 20 entries less
+     * the deleted one, and the autoincrement counters.
+     */
+    private fun assertEveryTableIsCompared(tables: Map<String, List<String>>) {
+        assertEquals(12, tables.getValue("measurement").size)
+        assertEquals(19, tables.getValue("measurement_entry").size)
+        assertTrue(tables.getValue("measurement").any { "Biceps (flexed)" in it })
+        assertTrue(tables.getValue("measurement_entry").any { "value=81.7" in it && "After breakfast" in it })
+        assertTrue("sqlite_sequence" in tables)
+        assertCommentsAndExerciseFieldsAreCompared(tables)
+        assertRoutinesAreCompared(tables)
+        assertSupersetsAreCompared(tables)
+        assertEquals("a finished and a running workout time", 2, tables.getValue("workout_time").size)
+    }
 
     /** Supersets (schema version 8) are in the compared data: one superset of two exercises on the second day. */
     private fun assertSupersetsAreCompared(tables: Map<String, List<String>>) {

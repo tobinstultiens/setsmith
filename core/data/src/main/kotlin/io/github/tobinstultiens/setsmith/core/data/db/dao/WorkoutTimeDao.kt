@@ -67,12 +67,22 @@ internal abstract class WorkoutTimeDao {
         time: WorkoutTimeEntity,
         stopRunning: Boolean,
     ): TimerStart {
-        if (get(time.date) != null) return TimerStart.ALREADY_RECORDED
         val others = getRunning()
-        if (others.isNotEmpty() && !stopRunning) return TimerStart.OTHER_RUNNING
-        others.forEach { check(stop(it.date, time.startUtcMillis, time.startOffsetSeconds) == 1) }
-        insert(time)
-        return TimerStart.STARTED
+        return when {
+            get(time.date) != null -> {
+                TimerStart.ALREADY_RECORDED
+            }
+
+            others.isNotEmpty() && !stopRunning -> {
+                TimerStart.OTHER_RUNNING
+            }
+
+            else -> {
+                others.forEach { check(stop(it.date, time.startUtcMillis, time.startOffsetSeconds) == 1) }
+                insert(time)
+                TimerStart.STARTED
+            }
+        }
     }
 
     /**
@@ -83,13 +93,21 @@ internal abstract class WorkoutTimeDao {
     open suspend fun saveIfSeen(
         time: WorkoutTimeEntity,
         seen: WorkoutTimeEntity?,
-    ): WorkoutTimeWrite {
-        if (get(time.date) != seen) return WorkoutTimeWrite.CHANGED
-        val running = time.endUtcMillis == null
-        if (running && getRunning().any { it.date != time.date }) return WorkoutTimeWrite.OTHER_RUNNING
-        upsert(time)
-        return WorkoutTimeWrite.DONE
-    }
+    ): WorkoutTimeWrite =
+        when {
+            get(time.date) != seen -> {
+                WorkoutTimeWrite.CHANGED
+            }
+
+            time.endUtcMillis == null && getRunning().any { it.date != time.date } -> {
+                WorkoutTimeWrite.OTHER_RUNNING
+            }
+
+            else -> {
+                upsert(time)
+                WorkoutTimeWrite.DONE
+            }
+        }
 
     /** Deletes the record of [date] if it is still [seen]. */
     @Transaction

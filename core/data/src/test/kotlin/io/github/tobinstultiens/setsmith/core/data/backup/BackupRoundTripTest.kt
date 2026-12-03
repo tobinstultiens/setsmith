@@ -13,6 +13,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOpt
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -309,6 +310,7 @@ class BackupRoundTripTest {
         )
         assertEquals(false, app.settings.trackPersonalRecords.first())
         assertEquals(8, app.settings.recordRepCap.first())
+        assertEquals(RoundingStep.FIVE, app.settings.calculatorRounding.first())
         assertEquals(1.25, app.settings.weightIncrement(UnitSystem.METRIC).first(), 0.0)
         assertEquals(3.0, app.settings.weightIncrement(UnitSystem.IMPERIAL).first(), 0.0)
         assertEquals(
@@ -337,6 +339,7 @@ class BackupRoundTripTest {
                 "calendar_list_sets",
                 "track_personal_records",
                 "record_rep_cap",
+                "calculator_rounding",
             ),
             app.snapshot().settings.keys,
         )

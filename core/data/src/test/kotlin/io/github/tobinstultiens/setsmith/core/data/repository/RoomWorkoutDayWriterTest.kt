@@ -14,6 +14,7 @@ import io.github.tobinstultiens.setsmith.core.domain.export.CsvExportWriter
 import io.github.tobinstultiens.setsmith.core.domain.export.ExportDateRange
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
+import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
@@ -25,6 +26,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalReco
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReplaceExerciseInWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReplaceExerciseResult
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -135,6 +137,26 @@ class RoomWorkoutDayWriterTest {
             .filter { it.isPersonalRecord }
             .map { it.id }
             .toSet()
+
+    @Test
+    fun `a set added by a calculator goes after its exercise's sets and a new exercise after the day's others`() =
+        runTest(dispatcher) {
+            val first = log(squat)
+            log(bench)
+            val second = log(squat)
+            workouts.reorderExercises(day, listOf(bench, squat))
+            val saveSet = SaveSetUseCase(workouts, rebuild)
+
+            // What the 1RM and set calculators do (TLS-02): SaveSetUseCase on the day of the navigation key.
+            saveSet(exercises.getExercise(squat)!!, day, SetValues(weightKg = 100.0, reps = 3))
+            saveSet(exercises.getExercise(row)!!, day, SetValues(weightKg = 60.0, reps = 8))
+
+            assertEquals(listOf(bench, squat, row), exerciseOrder())
+            val squatSets = workouts.observeSetsOn(day, squat).first()
+            assertEquals(listOf(first.id, second.id), squatSets.take(2).map { it.id })
+            assertEquals(100.0, squatSets.last().weightKg, 0.0)
+            assertEquals(listOf(1, 2, 3), squatSets.map { it.order })
+        }
 
     /** Makes the next matching write of the writer connection fail, as a crash or a full disk would. */
     private suspend fun failOn(trigger: String) =

@@ -83,4 +83,9 @@ interface SettingsRepository {
 
     /** Stores the rep cap; it must be from 1 to 15. */
     suspend fun setRecordRepCap(cap: Int)
+
+    /** What the results of the calculators are rounded to, shared by both (TLS-02); [RoundingStep.Default] until stored. */
+    val calculatorRounding: Flow<RoundingStep>
+
+    suspend fun setCalculatorRounding(rounding: RoundingStep)
 }

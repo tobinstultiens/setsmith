@@ -33,6 +33,8 @@ import io.github.tobinstultiens.setsmith.feature.routines.HiltRoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.RoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.routineEntries
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
+import io.github.tobinstultiens.setsmith.feature.tools.OneRepMaxCalculatorRoute
+import io.github.tobinstultiens.setsmith.feature.tools.SetCalculatorRoute
 
 /**
  * Root navigation display: owns the back stack and maps each key to its screen.
@@ -59,8 +61,9 @@ import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
  * [exercisePicker] is the content of the exercise picker in pick mode: its `onPicked` stores the chosen exercise in
  * [ExercisePickResults] under the key's request name and goes back.
  * [routines] supplies the ViewModels of the routine screens.
+ * [oneRepMaxCalculator] and [setCalculator] are the content of the two calculators of one exercise (TLS-02).
  * Tests replace [home], [picker], [training], [bodyTracker], [backup], [categories], [export], [exercises],
- * [calendar], [settings], [exercisePicker], [routines] and [records] to run the shell without Hilt.
+ * [calendar], [settings], [exercisePicker], [routines], [records], [oneRepMaxCalculator] and [setCalculator] to run the shell without Hilt.
  */
 @Composable
 fun SetsmithNavDisplay(
@@ -115,6 +118,10 @@ fun SetsmithNavDisplay(
     routines: RoutineViewModels = HiltRoutineViewModels,
     records: @Composable (key: RecordsKey, onBack: () -> Unit) -> Unit =
         { key, onBack -> RecordsRoute(key = key, onBack = onBack) },
+    oneRepMaxCalculator: @Composable (key: OneRepMaxCalculatorKey, onBack: () -> Unit) -> Unit =
+        { key, onBack -> OneRepMaxCalculatorRoute(key = key, onBack = onBack) },
+    setCalculator: @Composable (key: SetCalculatorKey, onBack: () -> Unit) -> Unit =
+        { key, onBack -> SetCalculatorRoute(key = key, onBack = onBack) },
 ) {
     val backStack = rememberNavBackStack(HomeKey())
     val navigate: (NavKey) -> Unit = { backStack.add(it) }
@@ -160,6 +167,7 @@ fun SetsmithNavDisplay(
                     }
                     entry<TrainingKey> { key -> training(key, back, navigate) }
                     entry<RecordsKey> { key -> records(key, back) }
+                    calculatorEntries(oneRepMaxCalculator, setCalculator, back)
                     entry<AddExerciseKey> { key -> picker(key, replaceTop, back, navigate) }
                     exercisePickEntry(exercisePickResults, exercisePicker, back, navigate)
                     categoryEntries(onNavigate = navigate, onBack = back, viewModels = categories)
@@ -190,4 +198,14 @@ private fun EntryProviderScope<NavKey>.exercisePickEntry(
         }
         content(key, onPicked, onBack, onNavigate)
     }
+}
+
+/** The two calculators of one exercise (TLS-02). */
+private fun EntryProviderScope<NavKey>.calculatorEntries(
+    oneRepMaxCalculator: @Composable (OneRepMaxCalculatorKey, () -> Unit) -> Unit,
+    setCalculator: @Composable (SetCalculatorKey, () -> Unit) -> Unit,
+    onBack: () -> Unit,
+) {
+    entry<OneRepMaxCalculatorKey> { key -> oneRepMaxCalculator(key, onBack) }
+    entry<SetCalculatorKey> { key -> setCalculator(key, onBack) }
 }

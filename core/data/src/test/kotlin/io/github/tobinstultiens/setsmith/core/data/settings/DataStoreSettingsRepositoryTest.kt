@@ -9,6 +9,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOpt
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -270,6 +271,20 @@ class DataStoreSettingsRepositoryTest {
             assertEquals(1, repository.recordRepCap.first())
             assertThrows(IllegalArgumentException::class.java) { runBlocking { repository.setRecordRepCap(16) } }
             assertThrows(IllegalArgumentException::class.java) { runBlocking { repository.setRecordRepCap(0) } }
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `calculator rounding is none by default, stored, and an unknown stored value falls back`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(RoundingStep.NONE, repository.calculatorRounding.first())
+            repository.setCalculatorRounding(RoundingStep.TWO_AND_A_HALF)
+            assertEquals(RoundingStep.TWO_AND_A_HALF, repository.calculatorRounding.first())
+            store.edit { it[stringPreferencesKey("calculator_rounding")] = "SEVEN" }
+            assertEquals(RoundingStep.NONE, repository.calculatorRounding.first())
             scope.coroutineContext[Job]!!.cancelAndJoin()
         }
 }

@@ -107,6 +107,8 @@ fun TrainingScreen(
     onNextExerciseStay: () -> Unit = {},
     onRecordNoticeShown: () -> Unit = {},
     onRecordsClick: () -> Unit = {},
+    onOneRepMaxClick: () -> Unit = {},
+    onSetCalculatorClick: () -> Unit = {},
     reordering: TrainingReorderActions = TrainingReorderActions(),
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -132,6 +134,8 @@ fun TrainingScreen(
         onSetCompletedChange = onSetCompletedChange,
         onRecordNoticeShown = onRecordNoticeShown,
         onRecordsClick = onRecordsClick,
+        onOneRepMaxClick = onOneRepMaxClick,
+        onSetCalculatorClick = onSetCalculatorClick,
         reordering = reordering,
         historyTab = historyTab,
         modifier = modifier,
@@ -217,6 +221,8 @@ private fun TrainingContent(
     onSetCompletedChange: (Long, Boolean) -> Unit,
     onRecordNoticeShown: () -> Unit,
     onRecordsClick: () -> Unit,
+    onOneRepMaxClick: () -> Unit,
+    onSetCalculatorClick: () -> Unit,
     reordering: TrainingReorderActions,
     historyTab: @Composable (showTrack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
@@ -231,6 +237,8 @@ private fun TrainingContent(
                 onBackClick = onBackClick,
                 onExercisesClick = onExercisesClick,
                 onRecordsClick = onRecordsClick.takeIf { state.exerciseType == ExerciseType.WEIGHT_AND_REPS },
+                onOneRepMaxClick = onOneRepMaxClick,
+                onSetCalculatorClick = onSetCalculatorClick,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -278,6 +286,8 @@ private fun TrainingTopBar(
     onBackClick: () -> Unit,
     onExercisesClick: () -> Unit,
     onRecordsClick: (() -> Unit)?,
+    onOneRepMaxClick: () -> Unit,
+    onSetCalculatorClick: () -> Unit,
 ) {
     TopAppBar(
         title = { Text(title) },
@@ -285,7 +295,7 @@ private fun TrainingTopBar(
             TextButton(onClick = onExercisesClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
                 Text(stringResource(R.string.training_exercises_action))
             }
-            if (onRecordsClick != null) RecordsMenu(onRecordsClick)
+            if (onRecordsClick != null) RecordsMenu(onRecordsClick, onOneRepMaxClick, onSetCalculatorClick)
         },
         navigationIcon = {
             IconButton(onClick = onBackClick) {

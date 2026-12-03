@@ -178,4 +178,131 @@ internal abstract class WorkoutSetDao {
     /** [rebuildMarks] for every exercise, in one transaction. */
     @Transaction
     open suspend fun rebuildAllMarks(rule: RecordRule): Int = getExerciseIds().sumOf { rebuildMarks(it, rule) }
+
+    /**
+     * What deleting the history that `HistoryCoverage` describes with these filters removes, in one statement so
+     * all four numbers describe the same moment. A set is covered if its exercise is [exerciseId] (any when null)
+     * and its date lies from [from] to [to] (open on a null side); a workout comment if [comments] and its date lies
+     * in the same dates. A day is emptied if it has covered sets and no set that is not covered.
+     */
+    @Query(
+        """
+        SELECT
+            (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S) AS sets,
+            (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S AND s.comment != '') AS setsWithComments,
+            (SELECT COUNT(DISTINCT s.date) FROM workout_set AS s
+                WHERE $COVERS_S
+                    AND NOT EXISTS (SELECT 1 FROM workout_set AS o WHERE o.date = s.date AND NOT ($COVERS_O))
+            ) AS emptiedDays,
+            (SELECT COUNT(*) FROM workout_comment AS c WHERE $COVERS_C) AS workoutComments
+        """,
+    )
+    abstract fun observeHistoryCounts(
+        from: LocalDate?,
+        to: LocalDate?,
+        exerciseId: Long?,
+        comments: Boolean,
+    ): Flow<HistoryCountsRow>
+
+    /** [observeHistoryCounts] read once. */
+    @Query(
+        """
+        SELECT
+            (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S) AS sets,
+            (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S AND s.comment != '') AS setsWithComments,
+            (SELECT COUNT(DISTINCT s.date) FROM workout_set AS s
+                WHERE $COVERS_S
+                    AND NOT EXISTS (SELECT 1 FROM workout_set AS o WHERE o.date = s.date AND NOT ($COVERS_O))
+            ) AS emptiedDays,
+            (SELECT COUNT(*) FROM workout_comment AS c WHERE $COVERS_C) AS workoutComments
+        """,
+    )
+    abstract suspend fun historyCounts(
+        from: LocalDate?,
+        to: LocalDate?,
+        exerciseId: Long?,
+        comments: Boolean,
+    ): HistoryCountsRow
+
+    /** Deletes the sets [historyCounts] counts, with their comments, ticks and marks (all columns of the row). */
+    @Query(
+        """
+        DELETE FROM workout_set
+        WHERE (:exerciseId IS NULL OR exercise_id = :exerciseId)
+            AND (:from IS NULL OR date >= :from)
+            AND (:to IS NULL OR date <= :to)
+        """,
+    )
+    abstract suspend fun deleteHistorySets(
+        from: LocalDate?,
+        to: LocalDate?,
+        exerciseId: Long?,
+    ): Int
+
+    /** Deletes the workout comments [historyCounts] counts. */
+    @Query(
+        """
+        DELETE FROM workout_comment
+        WHERE :comments AND (:from IS NULL OR date >= :from) AND (:to IS NULL OR date <= :to)
+        """,
+    )
+    abstract suspend fun deleteHistoryComments(
+        from: LocalDate?,
+        to: LocalDate?,
+        comments: Boolean,
+    ): Int
+
+    /**
+     * Deletes the history the filters describe (see [observeHistoryCounts]) if it holds exactly [confirmed], then
+     * rebuilds the record marks with [rule]: of [exerciseId], or of every exercise when it is null. Counting,
+     * deleting and rebuilding are one write transaction, so the rows removed are the rows counted, and a failure
+     * anywhere leaves everything as it was.
+     *
+     * @return what the history held when this ran: equal to [confirmed] if it was deleted, different if nothing
+     * was deleted because it changed.
+     */
+    @Transaction
+    open suspend fun deleteHistoryIfCountsAre(
+        from: LocalDate?,
+        to: LocalDate?,
+        exerciseId: Long?,
+        comments: Boolean,
+        confirmed: HistoryCountsRow,
+        rule: RecordRule,
+    ): HistoryCountsRow {
+        val current = historyCounts(from, to, exerciseId, comments)
+        if (current != confirmed) return current
+        val sets = deleteHistorySets(from, to, exerciseId)
+        val removedComments = deleteHistoryComments(from, to, comments)
+        // The statements delete what the count counted; anything else would be a mistake in the SQL, and the whole
+        // transaction is undone rather than leaving a different delete than the one confirmed.
+        check(sets == current.sets && removedComments == current.workoutComments) {
+            "Deleted $sets sets and $removedComments comments, counted ${current.sets} and ${current.workoutComments}"
+        }
+        if (exerciseId == null) rebuildAllMarks(rule) else rebuildMarks(exerciseId, rule)
+        return current
+    }
+
+    private companion object {
+        /** Whether the set `s` is covered; the parameters are those of [observeHistoryCounts]. */
+        const val COVERS_S =
+            "(:exerciseId IS NULL OR s.exercise_id = :exerciseId) AND (:from IS NULL OR s.date >= :from) " +
+                "AND (:to IS NULL OR s.date <= :to)"
+
+        /** [COVERS_S] for the set `o`. */
+        const val COVERS_O =
+            "(:exerciseId IS NULL OR o.exercise_id = :exerciseId) AND (:from IS NULL OR o.date >= :from) " +
+                "AND (:to IS NULL OR o.date <= :to)"
+
+        /** Whether the workout comment `c` is covered. */
+        const val COVERS_C = ":comments AND (:from IS NULL OR c.date >= :from) AND (:to IS NULL OR c.date <= :to)"
+    }
 }
+
+/** The four numbers of a history delete (DAT-04), as one row. */
+internal data class HistoryCountsRow(
+    val sets: Int,
+    val setsWithComments: Int,
+    val emptiedDays: Int,
+    val workoutComments: Int,
+)

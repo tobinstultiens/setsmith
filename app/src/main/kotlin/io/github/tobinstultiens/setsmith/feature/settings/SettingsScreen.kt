@@ -46,6 +46,7 @@ import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.navigation.BackupKey
+import io.github.tobinstultiens.setsmith.navigation.DeleteHistoryKey
 import io.github.tobinstultiens.setsmith.navigation.ExportKey
 import java.time.format.TextStyle
 
@@ -69,6 +70,7 @@ fun SettingsRoute(
         onAutoSelectNextSetChange = viewModel::onAutoSelectNextSetChange,
         onBackupClick = { onNavigate(BackupKey) },
         onExportClick = { onNavigate(ExportKey) },
+        onDeleteHistoryClick = { onNavigate(DeleteHistoryKey) },
         onBack = onBack,
         records =
             PersonalRecordSettings(
@@ -95,6 +97,7 @@ fun SettingsScreen(
     autoSelectNextSet: Boolean = false,
     onAutoSelectNextSetChange: (Boolean) -> Unit = {},
     records: PersonalRecordSettings? = null,
+    onDeleteHistoryClick: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -112,30 +115,9 @@ fun SettingsScreen(
         Column(modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
             WeekStartRow(weekStart = weekStart, onWeekStartChange = onWeekStartChange)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Text(
-                text = stringResource(R.string.settings_backup),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button, onClick = onBackupClick)
-                        .heightIn(min = Spacing.MinTouchTarget)
-                        .wrapContentHeight()
-                        .padding(horizontal = Spacing.Lg, vertical = Spacing.Md),
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Text(
-                text = stringResource(R.string.settings_export),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button, onClick = onExportClick)
-                        .heightIn(min = Spacing.MinTouchTarget)
-                        .wrapContentHeight()
-                        .padding(horizontal = Spacing.Lg, vertical = Spacing.Md),
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            LinkRow(stringResource(R.string.settings_backup), onBackupClick)
+            LinkRow(stringResource(R.string.settings_export), onExportClick)
+            LinkRow(stringResource(R.string.settings_delete_history), onDeleteHistoryClick)
             SwitchRow(
                 title = stringResource(R.string.settings_mark_sets_complete),
                 summary = stringResource(R.string.settings_mark_sets_complete_summary),
@@ -154,6 +136,26 @@ fun SettingsScreen(
             records?.let { PersonalRecordRows(it) }
         }
     }
+}
+
+/** An entry that opens another screen. */
+@Composable
+private fun LinkRow(
+    text: String,
+    onClick: () -> Unit,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = Spacing.MinTouchTarget)
+                .wrapContentHeight()
+                .padding(horizontal = Spacing.Lg, vertical = Spacing.Md),
+    )
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 /** A setting that is on or off: the whole row toggles it, and it is read out as one switch. */

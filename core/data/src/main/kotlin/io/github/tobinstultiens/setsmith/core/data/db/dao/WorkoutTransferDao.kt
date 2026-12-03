@@ -10,6 +10,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.SupersetEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.SupersetExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutTimeEntity
 import io.github.tobinstultiens.setsmith.core.data.repository.toDomain
 import io.github.tobinstultiens.setsmith.core.data.repository.toEntity
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
@@ -29,7 +30,8 @@ import java.time.LocalDate
 /**
  * Copying and moving a day's workout (LOG-08), with its supersets (LOG-11), and "Copy superset". Every write is one
  * write transaction: it reads both days, checks them against what the user saw, writes, and rebuilds the record marks
- * of the exercises it added or moved sets of, so a failure anywhere leaves every table as it was. Which rows change is decided by the domain ([WorkoutTransfer],
+ * of the exercises it added or moved sets of, so a failure anywhere leaves every table as it was. A move takes the
+ * workout time (LOG-10) along too; a copy never does. Which rows change is decided by the domain ([WorkoutTransfer],
  * [WorkoutMove]); this class only reads and writes them.
  */
 @Dao
@@ -67,6 +69,19 @@ internal abstract class WorkoutTransferDao {
 
     @Query("DELETE FROM workout_comment WHERE date = :date")
     abstract suspend fun deleteComment(date: LocalDate): Int
+
+    @Query("SELECT * FROM workout_time WHERE date = :date")
+    abstract suspend fun getWorkoutTime(date: LocalDate): WorkoutTimeEntity?
+
+    /** Gives the workout time of [from] the date [to], its start and end unchanged; returns how many rows changed. */
+    @Query("UPDATE workout_time SET date = :to WHERE date = :from")
+    abstract suspend fun moveWorkoutTime(
+        from: LocalDate,
+        to: LocalDate,
+    ): Int
+
+    @Query("DELETE FROM workout_time WHERE date = :date")
+    abstract suspend fun deleteWorkoutTime(date: LocalDate): Int
 
     /** The storage code of the type of the exercise [id], or null if there is no such exercise. */
     @Query("SELECT type FROM exercise WHERE id = :id")
@@ -235,7 +250,18 @@ internal abstract class WorkoutTransferDao {
         val fromSupersets = supersetsOn(from)
         val toSupersets = supersetsOn(to)
         val current =
-            WorkoutMove.plan(from, to, fromSets, getComment(from), toSets, getComment(to), fromSupersets, toSupersets)
+            WorkoutMove.plan(
+                from = from,
+                to = to,
+                fromSets = fromSets,
+                fromComment = getComment(from),
+                toSets = toSets,
+                toComment = getComment(to),
+                fromSupersets = fromSupersets,
+                toSupersets = toSupersets,
+                fromTime = getWorkoutTime(from)?.toDomain(),
+                toTime = getWorkoutTime(to)?.toDomain(),
+            )
         val notMoved =
             if (current != confirmed) {
                 WorkoutMoveResult.Changed(current)
@@ -251,6 +277,7 @@ internal abstract class WorkoutTransferDao {
         val joined = WorkoutMove.joinedComment(current)
         if (joined != null && joined != current.target.comment) upsertComment(WorkoutCommentEntity(to, joined))
         if (current.moved.comment != null) check(deleteComment(from) == 1) { "Comment of $from not moved" }
+        moveWorkoutTime(current)
         keepSupersetsTogether(to)
         rebuildMarks(fromSets.map { it.exerciseId }, rule)
         return WorkoutMoveResult.Moved(current)
@@ -280,6 +307,19 @@ internal abstract class WorkoutTransferDao {
                 (superset.exerciseIds - kept.exerciseIds.toSet()).forEach { deleteSupersetMember(superset.id, it) }
                 check(moveSuperset(superset.id, to) == 1) { "Superset ${superset.id} not moved" }
             }
+        }
+    }
+
+    /**
+     * The workout time (LOG-10) goes along with the workout unless the target day has one of its own: that one is
+     * kept and the moved day's is deleted ([WorkoutMove.timeAfter]), which the user confirmed.
+     */
+    private suspend fun moveWorkoutTime(plan: WorkoutMovePlan) {
+        if (plan.moved.time == null) return
+        if (WorkoutMove.dropsMovedTime(plan)) {
+            check(deleteWorkoutTime(plan.from) == 1) { "Workout time of ${plan.from} not dropped" }
+        } else {
+            check(moveWorkoutTime(plan.from, plan.to) == 1) { "Workout time of ${plan.from} not moved" }
         }
     }
 

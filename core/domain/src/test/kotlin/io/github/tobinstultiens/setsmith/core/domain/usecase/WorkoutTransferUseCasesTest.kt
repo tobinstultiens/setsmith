@@ -1,28 +1,34 @@
 package io.github.tobinstultiens.setsmith.core.domain.usecase
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
 import io.github.tobinstultiens.setsmith.core.domain.model.CopyPick
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.MoveRefusal
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyRequest
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMoveResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTransferRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 /** "Copy workout", "Copy previous workout" and "Move workout" (LOG-08) on the fakes. */
 class WorkoutTransferUseCasesTest {
@@ -39,7 +45,8 @@ class WorkoutTransferUseCasesTest {
     private val rebuild = RebuildPersonalRecordsUseCase(FakeRecordMarkRepository(workouts, typeOf))
     private val copy = CopyWorkoutUseCase(transfers, exercises)
     private val copyPrevious = CopyPreviousWorkoutUseCase(transfers)
-    private val move = MoveWorkoutUseCase(workouts, transfers, FakeSupersetRepository(workouts, typeOf))
+    private val times = FakeWorkoutTimeRepository(workouts)
+    private val move = MoveWorkoutUseCase(workouts, transfers, FakeSupersetRepository(workouts, typeOf), times)
 
     private suspend fun log(
         exercise: Exercise,
@@ -283,5 +290,70 @@ class WorkoutTransferUseCasesTest {
             move(move.plan(source, target.plusDays(1)))
 
             assertEquals(listOf(false, true), listOf(earlier, later).map { workouts.getSet(it.id)!!.isPersonalRecord })
+        }
+
+    private fun time(
+        date: LocalDate,
+        startHour: Int,
+        endHour: Int? = startHour + 1,
+    ) = WorkoutTime(
+        date,
+        TimePoint(date.atTime(startHour, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
+        endHour?.let { TimePoint(date.atTime(it, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC) },
+    )
+
+    @Test
+    fun `a move takes the workout time along with its instants and asks nothing more for it`() =
+        runTest {
+            log(bench)
+            val recorded = time(source, 18)
+            times.put(recorded)
+            val plan = move.plan(source, target)
+
+            assertEquals(recorded, plan.moved.time)
+            assertFalse(WorkoutMove.needsConfirmation(plan))
+            assertEquals(WorkoutMoveResult.Moved(plan), move(plan))
+            assertEquals(listOf(recorded.copy(date = target)), times.all)
+        }
+
+    @Test
+    fun `a move onto a day with its own time keeps that one, drops the moved one, and asks first`() =
+        runTest {
+            log(bench)
+            times.put(time(source, 18))
+            val kept = time(target, 7, endHour = null)
+            times.put(kept)
+            val plan = move.plan(source, target)
+
+            assertTrue(WorkoutMove.needsConfirmation(plan))
+            assertTrue(WorkoutMove.dropsMovedTime(plan))
+            move(plan)
+            assertEquals(listOf(kept), times.all)
+        }
+
+    @Test
+    fun `a time started or stopped since the confirmation moves nothing`() =
+        runTest {
+            log(bench)
+            times.put(time(source, 18, endHour = null))
+            val plan = move.plan(source, target)
+            times.stopWorkoutTime(source, time(source, 18).end!!)
+            val before = times.all
+
+            assertEquals(WorkoutMoveResult.Changed(move.plan(source, target)), move(plan))
+            assertEquals(before, times.all)
+            assertEquals(listOf(bench.id), day(source).map { it.exerciseId })
+        }
+
+    @Test
+    fun `copying a workout never copies its time`() =
+        runTest {
+            val first = log(bench)
+            times.put(time(source, 18))
+
+            copy(request(listOf(CopyPick(first.id, SetValues.of(first)))))
+            copyPrevious(target.plusDays(1))
+
+            assertEquals(listOf(time(source, 18)), times.all)
         }
 }

@@ -14,6 +14,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.dao.RoutineDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.SupersetDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutTimeDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutTransferDao
 import io.github.tobinstultiens.setsmith.core.data.db.entity.CategoryEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
@@ -26,6 +27,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.SupersetEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.SupersetExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutTimeEntity
 import io.github.tobinstultiens.setsmith.core.data.db.migration.ALL_MIGRATIONS
 import io.github.tobinstultiens.setsmith.core.data.db.migration.SupersetTriggers
 import io.github.tobinstultiens.setsmith.core.data.db.seed.SeedCallback
@@ -43,6 +45,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.SeedCallback
         RoutineExerciseEntity::class,
         SupersetEntity::class,
         SupersetExerciseEntity::class,
+        WorkoutTimeEntity::class,
     ],
     version = SetsmithDatabase.VERSION,
     exportSchema = true,
@@ -69,8 +72,11 @@ internal abstract class SetsmithDatabase : RoomDatabase() {
     /** Supersets of the logged workouts (LOG-11). */
     abstract fun supersetDao(): SupersetDao
 
+    /** The workout time of each day (LOG-10). */
+    abstract fun workoutTimeDao(): WorkoutTimeDao
+
     companion object {
-        const val VERSION = 8
+        const val VERSION = 9
         const val FILE_NAME = "setsmith.db"
     }
 }

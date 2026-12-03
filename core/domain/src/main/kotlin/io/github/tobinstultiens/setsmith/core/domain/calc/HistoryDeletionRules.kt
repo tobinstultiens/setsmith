@@ -4,6 +4,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.HistoryCounts
 import io.github.tobinstultiens.setsmith.core.domain.model.HistoryScope
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import java.time.LocalDate
 import java.util.Locale
 
@@ -15,6 +16,8 @@ import java.util.Locale
  * - A workout comment is covered if [includesWorkoutComments] and its date lies in the same dates, whether or not
  *   that day has sets. Deleting one exercise's history never deletes a workout comment, also not of a day that is
  *   left without sets.
+ * - A workout time (LOG-10) is covered exactly like a workout comment (the same flag and dates): deleting all history
+ *   or a range removes the times of those days, running or not; deleting one exercise's history keeps every time.
  * - Nothing else is ever covered: exercises, categories, routines, body tracker, settings and goals stay.
  * - The personal record marks of [marksToRebuild] are rebuilt afterwards (null means every exercise).
  *
@@ -36,10 +39,13 @@ data class HistoryCoverage(
 
     fun coversWorkoutComment(comment: WorkoutComment): Boolean = includesWorkoutComments && coversDate(comment.date)
 
-    /** What deleting the covered part of [sets] and [comments] (all that is stored) removes. */
+    fun coversWorkoutTime(time: WorkoutTime): Boolean = includesWorkoutComments && coversDate(time.date)
+
+    /** What deleting the covered part of [sets], [comments] and [times] (all that is stored) removes. */
     fun counts(
         sets: List<WorkoutSet>,
         comments: List<WorkoutComment>,
+        times: List<WorkoutTime> = emptyList(),
     ): HistoryCounts {
         val (covered, kept) = sets.partition(::coversSet)
         val keptDays = kept.mapTo(mutableSetOf()) { it.date }
@@ -48,6 +54,7 @@ data class HistoryCoverage(
             setsWithComments = covered.count { it.comment.isNotEmpty() },
             emptiedDays = covered.mapTo(mutableSetOf()) { it.date }.count { it !in keptDays },
             workoutComments = comments.count(::coversWorkoutComment),
+            workoutTimes = times.count(::coversWorkoutTime),
         )
     }
 

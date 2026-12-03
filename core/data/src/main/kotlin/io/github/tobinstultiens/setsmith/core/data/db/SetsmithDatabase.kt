@@ -8,12 +8,16 @@ import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementEntryDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.RoutineDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
 import io.github.tobinstultiens.setsmith.core.data.db.entity.CategoryEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntryEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineDayEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import io.github.tobinstultiens.setsmith.core.data.db.migration.ALL_MIGRATIONS
@@ -27,6 +31,9 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.SeedCallback
         WorkoutCommentEntity::class,
         MeasurementEntity::class,
         MeasurementEntryEntity::class,
+        RoutineEntity::class,
+        RoutineDayEntity::class,
+        RoutineExerciseEntity::class,
     ],
     version = SetsmithDatabase.VERSION,
     exportSchema = true,
@@ -45,8 +52,10 @@ internal abstract class SetsmithDatabase : RoomDatabase() {
 
     abstract fun measurementEntryDao(): MeasurementEntryDao
 
+    abstract fun routineDao(): RoutineDao
+
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
         const val FILE_NAME = "setsmith.db"
     }
 }

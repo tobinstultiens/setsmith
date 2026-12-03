@@ -1,0 +1,338 @@
+package io.github.tobinstultiens.setsmith.feature.routines
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.tobinstultiens.setsmith.core.domain.model.Category
+import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.Routine
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
+import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.AddWorkoutToRoutineDayUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyRoutineUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineDayUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineUseCase
+import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
+import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
+import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
+import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
+import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
+import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
+import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarViewModel
+import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
+import io.github.tobinstultiens.setsmith.navigation.RoutineDayKey
+import io.github.tobinstultiens.setsmith.navigation.RoutineKey
+import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+
+/**
+ * Routines end to end in the app's navigation, from the home screen's menu, with the real routine screens, the real
+ * exercise picker and the real calendar on fakes. It runs on a phone-sized screen, which the calendar's grid needs.
+ */
+@Config(qualifiers = "w411dp-h891dp")
+@RunWith(RobolectricTestRunner::class)
+class RoutinesFlowTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val clock = fixedClock("2026-12-02T12:00:00Z")
+    private val settings = FakeSettingsRepository()
+    private val chest = Category(id = 1, name = "Chest", color = 0xFFD32F2F.toInt(), position = 0)
+    private val legs = Category(id = 2, name = "Legs", color = 0xFF6D4C41.toInt(), position = 1)
+    private val bench = Exercise(id = 10, name = "Bench Press", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)
+    private val squat = Exercise(id = 11, name = "Squat", categoryId = 2, type = ExerciseType.WEIGHT_AND_REPS)
+    private val categories = FakeCategoryRepository(listOf(chest, legs))
+    private val exercises = FakeExerciseRepository(listOf(bench, squat))
+    private val workouts = FakeWorkoutRepository()
+    private val routines = FakeRoutineRepository(exerciseExists = { exercises.getExercise(it) != null })
+    private val orderedCategories = ObserveCategoriesInOrderUseCase(categories, settings)
+
+    private val fakeViewModels =
+        object : RoutineViewModels {
+            @Composable
+            override fun list() =
+                viewModel {
+                    RoutineListViewModel(routines, SaveRoutineUseCase(routines), createSavedStateHandle())
+                }
+
+            @Composable
+            override fun routine(key: RoutineKey) =
+                viewModel(key = key.toString()) {
+                    RoutineViewModel(
+                        key,
+                        routines,
+                        routines,
+                        SaveRoutineUseCase(routines),
+                        SaveRoutineDayUseCase(routines),
+                        CopyRoutineUseCase(routines),
+                        createSavedStateHandle(),
+                    )
+                }
+
+            @Composable
+            override fun day(key: RoutineDayKey) =
+                viewModel(key = key.toString()) {
+                    RoutineDayViewModel(
+                        key,
+                        routines,
+                        routines,
+                        exercises,
+                        categories,
+                        SaveRoutineDayUseCase(routines),
+                        AddWorkoutToRoutineDayUseCase(workouts, routines),
+                        createSavedStateHandle(),
+                    )
+                }
+        }
+
+    private fun setContent() {
+        val home =
+            HomeViewModel(SavedStateHandle(), CurrentDate(clock), settings, workouts, exercises, categories)
+        composeRule.setContent {
+            SetsmithTheme {
+                SetsmithNavDisplay(
+                    home = { _, onNavigate -> HomeRoute(onNavigate = onNavigate, viewModel = home) },
+                    exercisePicker = { _, onPicked, onBack, onNavigate ->
+                        ExercisePickerRoute(
+                            onExercisePicked = onPicked,
+                            onNavigate = onNavigate,
+                            onBack = onBack,
+                            viewModel =
+                                viewModel {
+                                    ExercisePickerViewModel(
+                                        createSavedStateHandle(),
+                                        orderedCategories,
+                                        exercises,
+                                    )
+                                },
+                        )
+                    },
+                    calendar = { key, onGoToDay, onPicked, onBack ->
+                        CalendarRoute(
+                            key,
+                            onGoToDay,
+                            onPicked,
+                            onBack,
+                            viewModel {
+                                CalendarViewModel(
+                                    key,
+                                    createSavedStateHandle(),
+                                    CurrentDate(clock),
+                                    settings,
+                                    workouts,
+                                    workouts,
+                                    exercises,
+                                    orderedCategories,
+                                )
+                            },
+                        )
+                    },
+                    // The real training screen needs Hilt; these tests never open it.
+                    training = { _, onBack, _ -> PlaceholderScreen("Training", onBack) },
+                    routines = fakeViewModels,
+                )
+            }
+        }
+    }
+
+    private fun openRoutines() {
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Routines").performClick()
+    }
+
+    private fun dialogButton(text: String) = composeRule.onNode(hasText(text) and hasAnyAncestor(isDialog()))
+
+    private fun menu(item: String) {
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText(item).performClick()
+    }
+
+    private fun createRoutine(
+        name: String,
+        notes: String,
+    ) {
+        composeRule.onNodeWithContentDescription("New routine").performClick()
+        composeRule.onNodeWithTag(ROUTINE_NAME_TAG).performTextInput(name)
+        composeRule.onNodeWithTag(ROUTINE_NOTES_TAG).performTextInput(notes)
+        dialogButton("Save").performClick()
+    }
+
+    private fun addDay(name: String) {
+        composeRule.onNodeWithContentDescription("Add day").performClick()
+        composeRule.onNodeWithTag(DAY_NAME_TAG).performTextInput(name)
+        dialogButton("Save").performClick()
+    }
+
+    private fun pickExercise(
+        category: String,
+        exercise: String,
+    ) {
+        composeRule.onNodeWithContentDescription("Add exercise").performClick()
+        composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
+        composeRule.onNodeWithText(category).performClick()
+        composeRule.onNodeWithText(exercise).performClick()
+    }
+
+    /** Drags the row whose handle is [handle] up by one row: to where the handle [above] is. */
+    private fun dragUpOneRow(
+        handle: SemanticsNodeInteraction,
+        above: SemanticsNodeInteraction,
+    ) {
+        val distance = handle.fetchSemanticsNode().boundsInRoot.top - above.fetchSemanticsNode().boundsInRoot.top
+        handle.performTouchInput {
+            down(center)
+            val step = (distance + viewConfiguration.touchSlop) / 20
+            repeat(20) { moveBy(Offset(0f, -step)) }
+            up()
+        }
+        composeRule.waitForIdle()
+    }
+
+    private suspend fun routineNamed(name: String) =
+        routines
+            .observeRoutines()
+            .first()
+            .map { it.routine }
+            .single { it.name == name }
+
+    private suspend fun dayNames(routineId: Long) = routines.observeDays(routineId).first().map { it.day.name }
+
+    private suspend fun exerciseIdsOf(dayId: Long) = routines.observeDayExercises(dayId).first().map { it.exerciseId }
+
+    @Test
+    fun `create a routine with two days, fill them through the picker, reorder, move, rename, copy and delete`() {
+        setContent()
+        openRoutines()
+        composeRule.onNodeWithText("No routines yet", substring = true).assertIsDisplayed()
+
+        // Create: the new routine opens, without days yet.
+        createRoutine("Push", "Heavy first")
+        composeRule.onNodeWithText("No days yet", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Heavy first").assertIsDisplayed()
+
+        addDay("Day A")
+        addDay("Day B")
+        val pushId = runBlocking { routineNamed("Push").id }
+        assertEquals(listOf("Day A", "Day B"), runBlocking { dayNames(pushId) })
+        val (dayA, dayB) = runBlocking { routines.observeDays(pushId).first().map { it.day.id } }
+
+        // Day A: two exercises through the picker, each added at the end.
+        composeRule.onNodeWithText("Day A").performClick()
+        composeRule.onNodeWithText("No exercises yet", substring = true).assertIsDisplayed()
+        // Leaving the picker without choosing adds nothing.
+        composeRule.onNodeWithContentDescription("Add exercise").performClick()
+        composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("No exercises yet", substring = true).assertIsDisplayed()
+        pickExercise("Chest", "Bench Press")
+        composeRule.onNodeWithText("Bench Press").assertIsDisplayed()
+        pickExercise("Legs", "Squat")
+        composeRule.onNodeWithText("Squat").assertIsDisplayed()
+        assertEquals(listOf(bench.id, squat.id), runBlocking { exerciseIdsOf(dayA) })
+
+        // Drag Squat above Bench Press: one write.
+        val (benchRow, squatRow) = runBlocking { routines.observeDayExercises(dayA).first().map { it.id } }
+        routines.reorders.clear()
+        dragUpOneRow(
+            composeRule.onNodeWithTag(exerciseDragHandleTag(squatRow), useUnmergedTree = true),
+            composeRule.onNodeWithTag(exerciseDragHandleTag(benchRow), useUnmergedTree = true),
+        )
+        assertEquals(listOf(squat.id, bench.id), runBlocking { exerciseIdsOf(dayA) })
+        assertEquals(1, routines.reorders.size)
+
+        // Move Bench Press to Day B.
+        composeRule.onNodeWithContentDescription("Options for Bench Press").performClick()
+        composeRule.onNodeWithText("Move to another day").performClick()
+        dialogButton("Day B").performClick()
+        composeRule.onNodeWithText("Bench Press").assertDoesNotExist()
+        assertEquals(listOf(squat.id), runBlocking { exerciseIdsOf(dayA) })
+        assertEquals(listOf(bench.id), runBlocking { exerciseIdsOf(dayB) })
+
+        // Back on the routine: the counts, then drag Day B above Day A.
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Day A").assertIsDisplayed()
+        dragUpOneRow(
+            composeRule.onNodeWithTag(dayDragHandleTag(dayB), useUnmergedTree = true),
+            composeRule.onNodeWithTag(dayDragHandleTag(dayA), useUnmergedTree = true),
+        )
+        assertEquals(listOf("Day B", "Day A"), runBlocking { dayNames(pushId) })
+
+        // Rename.
+        menu("Edit")
+        composeRule.onNodeWithTag(ROUTINE_NAME_TAG).performTextReplacement("Push A")
+        dialogButton("Save").performClick()
+        composeRule.onNodeWithText("Push A").assertIsDisplayed()
+
+        // Copy: the copy opens, with both days.
+        menu("Copy")
+        composeRule.onNodeWithText("Push A (copy)").assertIsDisplayed()
+        val copy = runBlocking { routineNamed("Push A (copy)") }
+        assertEquals(listOf("Day B", "Day A"), runBlocking { dayNames(copy.id) })
+
+        // Delete the copy after confirming its counts; the original stays.
+        menu("Delete")
+        composeRule.onNodeWithText("2 days with 2 exercises", substring = true).assertIsDisplayed()
+        dialogButton("Delete").performClick()
+        composeRule.onNodeWithText("Push A").assertIsDisplayed()
+        assertEquals(listOf("Push A"), runBlocking { routines.observeRoutines().first().map { it.routine.name } })
+        assertEquals(listOf(squat.id), runBlocking { exerciseIdsOf(dayA) })
+    }
+
+    @Test
+    fun `add from workout picks a logged day in the calendar and adds its exercises to the routine day`() {
+        val monday = LocalDate.of(2026, 11, 30)
+        runBlocking {
+            workouts.addSet(WorkoutSet(exerciseId = squat.id, date = monday, weightKg = 100.0, reps = 5))
+            workouts.addSet(WorkoutSet(exerciseId = bench.id, date = monday, weightKg = 80.0, reps = 8))
+            workouts.addSet(WorkoutSet(exerciseId = squat.id, date = monday, weightKg = 100.0, reps = 5))
+        }
+        val routineId = runBlocking { routines.addRoutine(Routine(name = "Lower body")) }
+        val dayId = runBlocking { routines.addDay(routineId, "Day A")!! }
+        runBlocking { routines.addExercisesToDay(dayId, listOf(bench.id)) }
+        setContent()
+        openRoutines()
+        composeRule.onNodeWithText("Lower body").performClick()
+        composeRule.onNodeWithText("Day A").performClick()
+
+        menu("Add from workout")
+        composeRule.onNodeWithText("Pick a date").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Previous month").performClick()
+        composeRule.onNodeWithTag("calendar-day-2026-11-30").performClick()
+
+        // Back on the day: the workout's exercises once each, in workout order, after the one already there.
+        composeRule.onNodeWithText("2 exercises added.").assertIsDisplayed()
+        composeRule.onNodeWithText("Squat").assertIsDisplayed()
+        assertEquals(listOf(bench.id, squat.id, bench.id), runBlocking { exerciseIdsOf(dayId) })
+    }
+}

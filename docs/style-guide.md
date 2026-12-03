@@ -89,6 +89,7 @@ Every component has `@PreviewLightDark` previews in its file, so Android Studio 
 | `ProgressCount` (in `:app` `shared`) | Completed and total sets of an exercise ("2/3", read as "2 of 3 sets done") in `labelLarge`, at the end of an exercise header on the home screen and in the exercise list of the training screen, only while "Mark sets complete" is on. |
 | `SectionHeader` | A heading for a group of rows, announced as a heading. |
 | `ConfirmationDialog` | Confirm a destructive or irreversible action. Title, message and both button labels are supplied by the caller. |
+| `DragReorderState` | Drag to reorder the rows of a lazy list keyed by id (the category list, a routine's days, a routine day's exercises). `rememberDragReorderState(listState, storedIds, onReorder)`; each row gets `Modifier.reorderableItem` and a `DragHandle` (a 48 dp handle, not announced), and `Modifier.moveActions` for the TalkBack moves. A drop that changes the order calls `onReorder` once, to be stored in one write; held near an edge, the list scrolls. |
 | `CommentDialog` | Add, change or delete a plain-text comment (set comments, the workout comment): a multi-line field with a character counter, Save, Cancel and, when a comment exists, Delete. Titles and labels are supplied by the caller; the length limit and the trimming rule are `CommentText` in `:core:domain` (1000 characters, blank means no comment). |
 
 ## Accessibility

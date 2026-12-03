@@ -15,6 +15,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.applySetsmithConfiguration
 import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.RoutineDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
 import io.github.tobinstultiens.setsmith.core.data.repository.BackupSchedulingExerciseRepository
@@ -22,11 +23,15 @@ import io.github.tobinstultiens.setsmith.core.data.repository.BackupSchedulingWo
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomCategoryRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupScheduler
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineDayRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRangeRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import javax.inject.Singleton
@@ -44,6 +49,17 @@ internal abstract class DatabaseModule {
     /** The calendar's range reads; reads never change the data, so they skip the backup wrapper. */
     @Binds
     abstract fun bindWorkoutRangeRepository(repository: RoomWorkoutRepository): WorkoutRangeRepository
+
+    // Routines (RTN-01): one implementation for the three interfaces. Routine changes are not part of the workout
+    // log, so they do not reschedule the automatic backup; the next backup includes them.
+    @Binds
+    abstract fun bindRoutineRepository(repository: RoomRoutineRepository): RoutineRepository
+
+    @Binds
+    abstract fun bindRoutineDayRepository(repository: RoomRoutineRepository): RoutineDayRepository
+
+    @Binds
+    abstract fun bindRoutineExerciseRepository(repository: RoomRoutineRepository): RoutineExerciseRepository
 
     companion object {
         /** Every change to the logged workouts reschedules the automatic backup (DAT-02). */
@@ -83,6 +99,9 @@ internal abstract class DatabaseModule {
 
         @Provides
         fun provideWorkoutSetDao(database: SetsmithDatabase): WorkoutSetDao = database.workoutSetDao()
+
+        @Provides
+        fun provideRoutineDao(database: SetsmithDatabase): RoutineDao = database.routineDao()
 
         @Provides
         fun provideWorkoutCommentDao(database: SetsmithDatabase): WorkoutCommentDao = database.workoutCommentDao()

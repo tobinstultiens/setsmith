@@ -181,12 +181,12 @@ class SetsmithDatabaseMigrationTest {
             val (before, shownOrder) =
                 helper.createDatabase(2).use { connection ->
                     connection.fillLikeAVersion2Installation()
-                    dataTables.associateWith { connection.dump(it) } to connection.idsInVersion2DisplayOrder()
+                    version4Tables.associateWith { connection.dump(it) } to connection.idsInVersion2DisplayOrder()
                 }
 
             helper.runMigrationsAndValidate(3, ALL_MIGRATIONS).use { connection ->
-                assertEquals(dataTables, connection.tableNames())
-                (dataTables - "category").forEach { table ->
+                assertEquals(version4Tables, connection.tableNames())
+                (version4Tables - "category").forEach { table ->
                     assertEquals(table, before.getValue(table), connection.dump(table))
                 }
                 val categories = connection.dump("category")
@@ -260,12 +260,12 @@ class SetsmithDatabaseMigrationTest {
             val before =
                 helper.createDatabase(3).use { connection ->
                     connection.fillLikeAVersion3Installation()
-                    dataTables.associateWith { connection.dump(it) }
+                    version4Tables.associateWith { connection.dump(it) }
                 }
 
             helper.runMigrationsAndValidate(4, ALL_MIGRATIONS).use { connection ->
-                assertEquals(dataTables, connection.tableNames())
-                (dataTables - "exercise").forEach { table ->
+                assertEquals(version4Tables, connection.tableNames())
+                (version4Tables - "exercise").forEach { table ->
                     assertEquals(table, before.getValue(table), connection.dump(table))
                 }
                 // Every exercise keeps id, name, category and type; it gets empty notes and follows the app's unit.
@@ -344,6 +344,99 @@ class SetsmithDatabaseMigrationTest {
                 } finally {
                     reopened.close()
                 }
+            }
+        }
+
+    @Test
+    fun version4WithStarterUserAndBodyTrackerDataMigratesTo5AndKeepsEveryRow() =
+        runTest {
+            val before =
+                helper.createDatabase(4).use { connection ->
+                    connection.fillLikeAVersion4Installation()
+                    version4Tables.associateWith { connection.dump(it) }
+                }
+
+            helper.runMigrationsAndValidate(5, ALL_MIGRATIONS).use { connection ->
+                assertEquals(dataTables, connection.tableNames())
+                // Every row of every existing table is kept exactly as it was.
+                version4Tables.forEach { table -> assertEquals(table, before.getValue(table), connection.dump(table)) }
+                assertEquals(StarterData.categories.sumOf { it.exercises.size } + 2, connection.count("exercise"))
+                assertEquals(10, connection.count("workout_set"))
+                assertEquals(3, connection.count("measurement_entry"))
+                assertTrue(before.getValue("exercise").any { it.containsAll(listOf("Wrist Curl", "Slow", "lb")) })
+                // The new tables start empty, and their foreign keys hold on the upgraded database.
+                routineTables.forEach { table -> assertEquals(table, 0, connection.count(table)) }
+                connection.execSQL("INSERT INTO routine (name) VALUES ('Upper / Lower')")
+                connection.execSQL("INSERT INTO routine_day (routine_id, name, position) VALUES (1, 'Upper', 0)")
+                connection.execSQL(
+                    "INSERT INTO routine_exercise (routine_day_id, exercise_id, position) " +
+                        "SELECT 1, id, 0 FROM exercise WHERE name = 'Wrist Curl'",
+                )
+                assertEquals(emptyList<List<String>>(), connection.foreignKeyCheck())
+                assertEquals(1, connection.count("routine_exercise"))
+            }
+        }
+
+    @Test
+    fun aFreshInstallAndAnInstallUpgradedFromVersion4HaveTheSameSchemaAndCascades() =
+        runTest {
+            helper.createDatabase(4).use { it.insertStarterDataAsVersion3Did() }
+            val upgraded = fileDatabase(databaseName)
+            val fresh = fileDatabase("fresh-install.db")
+            try {
+                assertEquals(fresh.schema(), upgraded.schema())
+                assertEquals(fresh.exerciseDao().observeAll().first(), upgraded.exerciseDao().observeAll().first())
+                // The app's routine writes work on the upgraded database, and deleting an exercise reaches into it.
+                val dao = upgraded.routineDao()
+                val bench =
+                    upgraded
+                        .exerciseDao()
+                        .observeAll()
+                        .first()
+                        .single { it.name == "Barbell Bench Press" }
+                val routine = dao.insertIfNameFree(routine("Push"))
+                val day = dao.insertDayAtEnd(routine, "A")!!
+                dao.appendExercises(day, listOf(bench.id, bench.id))
+                assertEquals(2, dao.exerciseCountOf(day))
+                upgraded.exerciseDao().deleteIfSetCountIs(bench.id, confirmedSetCount = 0)
+                assertEquals(0, dao.exerciseCountOf(day))
+            } finally {
+                upgraded.close()
+                fresh.close()
+            }
+        }
+
+    @Test
+    fun aVersion4DatabaseIsUpgradedOnceAndKeepsItsRoutinesAcrossAppStarts() =
+        runTest {
+            helper.createDatabase(4).use { it.fillLikeAVersion4Installation() }
+            val first = fileDatabase(databaseName)
+            val routine = first.routineDao().insertIfNameFree(routine("Full body"))
+            first.routineDao().insertDayAtEnd(routine, "Monday")
+            val stored = first.dumpAll()
+            first.close()
+
+            repeat(2) {
+                val reopened = fileDatabase(databaseName)
+                try {
+                    assertEquals(stored, reopened.dumpAll())
+                } finally {
+                    reopened.close()
+                }
+            }
+        }
+
+    /** What a version 4 installation holds: version 3's data, and exercises with notes and their own unit. */
+    private fun SQLiteConnection.fillLikeAVersion4Installation() {
+        fillLikeAVersion3Installation()
+        execSQL("UPDATE exercise SET notes = 'Slow', weight_unit = 'lb' WHERE name = 'Wrist Curl'")
+        execSQL("UPDATE exercise SET weight_unit = 'kg' WHERE name = 'Barbell Bench Press'")
+    }
+
+    private fun SQLiteConnection.foreignKeyCheck(): List<List<String>> =
+        prepare("PRAGMA foreign_key_check").use { statement ->
+            buildList {
+                while (statement.step()) add((0 until statement.getColumnCount()).map { statement.getText(it) })
             }
         }
 

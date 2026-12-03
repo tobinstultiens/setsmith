@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -27,6 +28,9 @@ import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
+import io.github.tobinstultiens.setsmith.feature.routines.HiltRoutineViewModels
+import io.github.tobinstultiens.setsmith.feature.routines.RoutineViewModels
+import io.github.tobinstultiens.setsmith.feature.routines.routineEntries
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 
 /**
@@ -50,8 +54,11 @@ import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
  * [categories] supplies the ViewModels of category management.
  * [export] is the content of the CSV export screen.
  * [exercises] supplies the ViewModels of exercise management.
+ * [exercisePicker] is the content of the exercise picker in pick mode: its `onPicked` stores the chosen exercise in
+ * [ExercisePickResults] under the key's request name and goes back.
+ * [routines] supplies the ViewModels of the routine screens.
  * Tests replace [home], [picker], [training], [bodyTracker], [backup], [categories], [export], [exercises],
- * [calendar] and [settings] to run the shell without Hilt.
+ * [calendar], [settings], [exercisePicker] and [routines] to run the shell without Hilt.
  */
 @Composable
 fun SetsmithNavDisplay(
@@ -89,6 +96,16 @@ fun SetsmithNavDisplay(
         },
     settings: @Composable (onNavigate: (NavKey) -> Unit, onBack: () -> Unit) -> Unit =
         { onNavigate, onBack -> SettingsRoute(onNavigate = onNavigate, onBack = onBack) },
+    exercisePicker: @Composable (
+        key: PickExerciseKey,
+        onPicked: (Long) -> Unit,
+        onBack: () -> Unit,
+        onNavigate: (NavKey) -> Unit,
+    ) -> Unit =
+        { _, onPicked, onBack, onNavigate ->
+            ExercisePickerRoute(onExercisePicked = onPicked, onNavigate = onNavigate, onBack = onBack)
+        },
+    routines: RoutineViewModels = HiltRoutineViewModels,
 ) {
     val backStack = rememberNavBackStack(HomeKey())
     val navigate: (NavKey) -> Unit = { backStack.add(it) }
@@ -98,6 +115,7 @@ fun SetsmithNavDisplay(
         backStack.add(it)
     }
     val pickResults = rememberDatePickResults()
+    val exercisePickResults = rememberExercisePickResults()
     // Opens the home screen on [date] and drops everything above it; a new request number makes a new home screen
     // that starts on the date even when the one it replaces was opened on the same date.
     val goToDay: (String) -> Unit = { date ->
@@ -105,7 +123,10 @@ fun SetsmithNavDisplay(
         backStack.clear()
         backStack.add(HomeKey(date = date, request = request + 1))
     }
-    CompositionLocalProvider(LocalDatePickResults provides pickResults) {
+    CompositionLocalProvider(
+        LocalDatePickResults provides pickResults,
+        LocalExercisePickResults provides exercisePickResults,
+    ) {
         NavDisplay(
             backStack = backStack,
             onBack = back,
@@ -130,9 +151,10 @@ fun SetsmithNavDisplay(
                     }
                     entry<TrainingKey> { key -> training(key, back, navigate) }
                     entry<AddExerciseKey> { key -> picker(key, replaceTop, back, navigate) }
+                    exercisePickEntry(exercisePickResults, exercisePicker, back, navigate)
                     categoryEntries(onNavigate = navigate, onBack = back, viewModels = categories)
                     exerciseEntries(onBack = back, viewModels = exercises)
-                    entry<RoutinesKey> { PlaceholderScreen(stringResource(R.string.destination_routines), back) }
+                    routineEntries(onNavigate = navigate, onBack = back, viewModels = routines)
                     bodyTrackerEntries(onNavigate = navigate, onBack = back, viewModels = bodyTracker)
                     entry<AnalysisKey> { PlaceholderScreen(stringResource(R.string.destination_analysis), back) }
                     entry<ToolsKey> { PlaceholderScreen(stringResource(R.string.destination_tools), back) }
@@ -141,5 +163,21 @@ fun SetsmithNavDisplay(
                     entry<ExportKey> { export(back) }
                 },
         )
+    }
+}
+
+/** The exercise picker in pick mode: stores the chosen exercise in [results] under the key's request and goes back. */
+private fun EntryProviderScope<NavKey>.exercisePickEntry(
+    results: ExercisePickResults,
+    content: @Composable (PickExerciseKey, (Long) -> Unit, () -> Unit, (NavKey) -> Unit) -> Unit,
+    onBack: () -> Unit,
+    onNavigate: (NavKey) -> Unit,
+) {
+    entry<PickExerciseKey> { key ->
+        val onPicked: (Long) -> Unit = { exerciseId ->
+            results.post(key.pickRequest, exerciseId.toString())
+            onBack()
+        }
+        content(key, onPicked, onBack, onNavigate)
     }
 }

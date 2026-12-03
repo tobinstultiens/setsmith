@@ -37,7 +37,7 @@ data class EstimatedRecords(
  */
 object PersonalRecords {
     /** Earliest first: by date, then position within the day, then id. */
-    private val earliestFirst = compareBy<WorkoutSet>({ it.date }, { it.order }, { it.id })
+    internal val earliestFirst = compareBy<WorkoutSet>({ it.date }, { it.order }, { it.id })
 
     /**
      * The ids of the sets of one exercise of [type] that carry the trophy. With weight and reps these are the

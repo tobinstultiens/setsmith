@@ -29,6 +29,7 @@ import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
 import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsRoute
+import io.github.tobinstultiens.setsmith.feature.progress.statistics.StatisticsRoute
 import io.github.tobinstultiens.setsmith.feature.routines.HiltRoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.RoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.routineEntries
@@ -62,8 +63,9 @@ import io.github.tobinstultiens.setsmith.feature.tools.SetCalculatorRoute
  * [ExercisePickResults] under the key's request name and goes back.
  * [routines] supplies the ViewModels of the routine screens.
  * [oneRepMaxCalculator] and [setCalculator] are the content of the two calculators of one exercise (TLS-02).
+ * [statistics] is the content of the statistics screen of one exercise (PRG-04).
  * Tests replace [home], [picker], [training], [bodyTracker], [backup], [categories], [export], [exercises],
- * [calendar], [settings], [exercisePicker], [routines], [records], [oneRepMaxCalculator] and [setCalculator] to run the shell without Hilt.
+ * [calendar], [settings], [exercisePicker], [routines], [records], [oneRepMaxCalculator], [setCalculator] and [statistics] to run the shell without Hilt.
  */
 @Composable
 fun SetsmithNavDisplay(
@@ -122,6 +124,8 @@ fun SetsmithNavDisplay(
         { key, onBack -> OneRepMaxCalculatorRoute(key = key, onBack = onBack) },
     setCalculator: @Composable (key: SetCalculatorKey, onBack: () -> Unit) -> Unit =
         { key, onBack -> SetCalculatorRoute(key = key, onBack = onBack) },
+    statistics: @Composable (key: StatisticsKey, onBack: () -> Unit) -> Unit =
+        { key, onBack -> StatisticsRoute(key = key, onBack = onBack) },
 ) {
     val backStack = rememberNavBackStack(HomeKey())
     val navigate: (NavKey) -> Unit = { backStack.add(it) }
@@ -166,7 +170,7 @@ fun SetsmithNavDisplay(
                         )
                     }
                     entry<TrainingKey> { key -> training(key, back, navigate) }
-                    entry<RecordsKey> { key -> records(key, back) }
+                    progressEntries(records, statistics, back)
                     calculatorEntries(oneRepMaxCalculator, setCalculator, back)
                     entry<AddExerciseKey> { key -> picker(key, replaceTop, back, navigate) }
                     exercisePickEntry(exercisePickResults, exercisePicker, back, navigate)
@@ -198,6 +202,16 @@ private fun EntryProviderScope<NavKey>.exercisePickEntry(
         }
         content(key, onPicked, onBack, onNavigate)
     }
+}
+
+/** The records (PRG-02) and the statistics (PRG-04) of one exercise. */
+private fun EntryProviderScope<NavKey>.progressEntries(
+    records: @Composable (RecordsKey, () -> Unit) -> Unit,
+    statistics: @Composable (StatisticsKey, () -> Unit) -> Unit,
+    onBack: () -> Unit,
+) {
+    entry<RecordsKey> { key -> records(key, onBack) }
+    entry<StatisticsKey> { key -> statistics(key, onBack) }
 }
 
 /** The two calculators of one exercise (TLS-02). */

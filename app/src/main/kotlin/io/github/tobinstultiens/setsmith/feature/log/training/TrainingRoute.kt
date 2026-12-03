@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.navigation.OneRepMaxCalculatorKey
 import io.github.tobinstultiens.setsmith.navigation.RecordsKey
 import io.github.tobinstultiens.setsmith.navigation.SetCalculatorKey
+import io.github.tobinstultiens.setsmith.navigation.StatisticsKey
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 
 /**
@@ -56,6 +57,7 @@ fun TrainingRoute(
         onRecordsClick = { onNavigate(RecordsKey(key.exerciseId)) },
         onOneRepMaxClick = { onNavigate(OneRepMaxCalculatorKey(key.exerciseId, key.date, state.selectedSetId)) },
         onSetCalculatorClick = { onNavigate(SetCalculatorKey(key.exerciseId, key.date)) },
+        onStatisticsClick = { onNavigate(StatisticsKey(key.exerciseId, key.date)) },
         historyTab = { showTrack ->
             HistoryRoute(
                 key = key,

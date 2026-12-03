@@ -142,9 +142,52 @@ The 1RM calculator and the set calculator (TLS-02) are opened from the menu of t
 - **Rounding** (`calc/WeightRounding.kt`, choice `RoundingStep`, one stored setting shared by both calculators, saved in the backup): results are rounded to the nearest multiple of 2.5, 5 or 10, halves up (51.25 with steps of 2.5 is 52.5; 2.5 with steps of 5 is 5), in decimal arithmetic. The steps are numbers in the unit being shown (2.5 kg, or 2.5 lb). Without rounding a result is shown with 2 decimals, half up. Rounding is applied to the results only, never to the maximum or to the inputs.
 - **Add to workout**: a chosen row and the reps typed for it (empty at first, at least 1) are saved through `SaveSetUseCase` as a set of the exercise on the day the training screen is open on, after the sets it already has that day. The set is an ordinary saved set: the record trophy and the "New personal record" notice come from the same rules as on the Track tab, and the calculator names it in its message when the setting is on.
 
+## Exercise statistics
+
+Implemented in `calc/StatisticsPeriod.kt` (the periods) and `calc/ExerciseStatistics.kt` (the numbers); the statistics screen of an exercise (PRG-04), reached from the training screen's menu, shows them. `ExerciseStatistics.of(type, sets, period, system)` is one pure function of an exercise's sets and the dates of a period; it needs no clock and no storage.
+
+**Periods** (`StatisticsPeriods.span`, a `DateSpan` of two dates, both included). The screen is open on a day (the day of the training screen it came from), and the periods are relative to it, not to today:
+
+- **This workout**: that day.
+- **Week**: the seven days of the calendar week that contains the day, starting on the weekday chosen in the settings (Monday, Saturday or Sunday). It is the calendar week, not the last 7 days. Tuesday 1 September 2026 is in 31 August to 6 September (Monday start), 30 August to 5 September (Sunday start) and 29 August to 4 September (Saturday start); a week may cross a month or a year.
+- **Month**: the calendar month that contains the day, from its first to its last day (29 days in February of a leap year).
+- **Year**: 1 January to 31 December of the day's year.
+- **All time**: no limit.
+- **Custom range**: a start and an end date, both included. A range whose start is after its end holds no date and gives the empty state, as the date range of the records screen does; a range with an open side (a start or end that was not given or could not be read from the saved state) is open on that side. The range the screen starts with is today (from the injected `Clock`) to today.
+
+The screen shows the dates the period covers.
+
+**What counts.** The sets of the exercise dated inside the period. A **workout** is a day with at least one set. A period with no sets has no statistics (`of` returns null) and the screen shows an empty state, not zeros.
+
+**Definitions.** Weights are in kilograms and converted for display like everywhere else (the exercise's resolved unit, 2 decimals), distances in metres, times in seconds.
+
+- **Sets**: the number of sets. **Reps**: the sum of the reps. **Total weight**: the sum of the weights. **Total distance**: the sum of the metres, shown in **one unit: the unit of the most recent set of the period** (latest date, then highest position in the day, then highest id), the rule `WorkoutTotals` uses for a workout. **Total time**: the sum of the durations.
+- **Volume**: the sum of weight times reps (weight and reps only), summed before rounding to 4 decimals, like the History totals. A set without weight adds nothing to it.
+- **Max weight, max reps, max distance, max time**: the highest value in one set. **Max set volume**: the highest weight times reps of one set. A maximum needs a value above zero; with none it is absent (a dash on the screen) and has no set behind it.
+- **Best estimated 1RM**: the highest `OneRepMax.estimate` of the sets (Brzycki below 10 reps, Epley from 10). It uses **no rep cap**: this is the History tab's best estimate (`WorkoutTotals.bestOneRepMaxKg`), not the records screen's, whose "Most reps for the estimated 1RM" setting does not apply here. Sets without weight or without reps give no estimate (zero-weight sets are sets and reps, but add nothing to volume and give no estimate, the rule personal records use).
+- **Max speed** and **best pace** (distance and time only): per set as `SetDetails` computes them: speed = distance in the unit / (time in hours) rounded to 2 decimals, pace = time / distance in the unit rounded to whole seconds (`m:ss`); a set with a zero distance or zero time has neither. The best pace is the **lowest**. All sets of the period are measured **in one unit**, so that they can be compared: the unit of the period's most recent set, km or mi when that set was entered in km or mi and otherwise the app's unit system (km/h and min/km, or mph and min/mi, `SetDetails.paceUnitFor`); `SetDetails.speedAndPaceIn` computes a set in a given unit. With every set in the same unit this is exactly what the History tab shows for each set. The fastest set and the best pace can be different sets (the speed is rounded to 2 decimals, the pace to a second).
+- **The set behind a maximum**: each maximum or best names its set. Tied values are compared at the stored 4 decimals, and the **earliest** set wins by the notion personal records use: date, then position within the day, then id. Tapping the value shows the set's date and its values in the row format of the app.
+
+**Per type.** A statistic exists only for a value the type records; workouts and sets always exist.
+
+| Type | Totals | Maxima and bests |
+|---|---|---|
+| weight and reps | reps, volume | max weight, max reps, max set volume, best estimated 1RM |
+| weight | total weight | max weight |
+| reps | reps | max reps |
+| distance | total distance | max distance |
+| time | total time | max time |
+| weight and distance | total weight, total distance | max weight, max distance |
+| weight and time | total weight, total time | max weight, max time |
+| reps and distance | reps, total distance | max reps, max distance |
+| reps and time | reps, total time | max reps, max time |
+| distance and time | total distance, total time | max distance, max time, max speed, best pace |
+
+Weights are shown in the exercise's resolved unit (`WeightUnitRules.resolve`), so an exercise in pounds shows pounds in a metric app. The period and an open "set behind it" panel are kept in the saved state (rotation and the app being restored). Tested in `FixtureStatisticsTest` against the hand-worked values of `FixtureStatistics`, in `StatisticsPeriodsTest` and in `ExerciseStatisticsTest`.
+
 ## Fixture dataset
 
-`FixtureDataset` in the test fixtures of `:core:domain` (`io.github.tobinstultiens.setsmith.core.domain.fixture`) is the dataset with known expected values that every calculation is tested against; later calculations (graphs, statistics) are tested against it too, so add to it rather than inventing a second dataset. It holds eleven exercises, one of each of the ten types plus a second weight-and-reps exercise in pounds, with sets from August to November 2026: ties, faded records, a deload week, bodyweight (zero weight) sets, sets above the default rep cap of 15, and weights typed in pounds. Its comment explains each set, and the expected records (`benchActualRecords`, `squatActualRecords`, the date range variants), trophy ids (`expectedRecordSetIds`) and estimates (`benchEstimatedKg`, `squatEstimatedLb`) are written out by hand next to the sets; none is computed by the code under test. Use `FixtureDataset.exercises` and `FixtureDataset.sets` to fill a fake repository or a database, and `FixtureDataset.setsOf(exercise)` for one exercise. The numbers of the bench press: the best estimate is 90 kg x 4 = 90 / 0.9166 = 98.19 kg, 1RM to 15RM are 98.19, 95.46, 92.73, 90.00, 87.27, 84.54, 81.81, 79.08, 76.35, 73.64, 71.85, 70.13, 68.50, 66.95 and 65.46 kg; with the cap at 3 reps the best is 90 x 3 = 95.30. The squat's best, 255 lb x 3, is 115.6661 kg and 122.4758 kg estimated, shown as 270.01 lb.
+`FixtureDataset` in the test fixtures of `:core:domain` (`io.github.tobinstultiens.setsmith.core.domain.fixture`) is the dataset with known expected values that every calculation is tested against; later calculations (graphs, statistics) are tested against it too, so add to it rather than inventing a second dataset. It holds eleven exercises (`FixtureStatistics` next to it holds the expected statistics of every exercise over all time and of the bench press, run, farmer walk and jumping jacks for several periods, with the sums in its comments; the sets of 29 August to 5 September, with weeks that straddle August and September under each week start, were added for it and change no record), one of each of the ten types plus a second weight-and-reps exercise in pounds, with sets from August to November 2026: ties, faded records, a deload week, bodyweight (zero weight) sets, sets above the default rep cap of 15, and weights typed in pounds. Its comment explains each set, and the expected records (`benchActualRecords`, `squatActualRecords`, the date range variants), trophy ids (`expectedRecordSetIds`) and estimates (`benchEstimatedKg`, `squatEstimatedLb`) are written out by hand next to the sets; none is computed by the code under test. Use `FixtureDataset.exercises` and `FixtureDataset.sets` to fill a fake repository or a database, and `FixtureDataset.setsOf(exercise)` for one exercise. The numbers of the bench press: the best estimate is 90 kg x 4 = 90 / 0.9166 = 98.19 kg, 1RM to 15RM are 98.19, 95.46, 92.73, 90.00, 87.27, 84.54, 81.81, 79.08, 76.35, 73.64, 71.85, 70.13, 68.50, 66.95 and 65.46 kg; with the cap at 3 reps the best is 90 x 3 = 95.30. The squat's best, 255 lb x 3, is 115.6661 kg and 122.4758 kg estimated, shown as 270.01 lb.
 
 ## CSV export
 

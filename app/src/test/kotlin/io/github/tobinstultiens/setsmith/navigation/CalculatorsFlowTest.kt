@@ -227,6 +227,10 @@ class CalculatorsFlowTest {
         composeRule.onNodeWithText("Open plank").performClick()
 
         composeRule.onNodeWithText("Plank").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("More options").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Statistics").assertIsDisplayed()
+        composeRule.onNodeWithText("Records").assertDoesNotExist()
+        composeRule.onNodeWithText("1RM calculator").assertDoesNotExist()
+        composeRule.onNodeWithText("Set calculator").assertDoesNotExist()
     }
 }

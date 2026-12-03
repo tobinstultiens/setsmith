@@ -16,7 +16,11 @@ import java.time.LocalDate
  * Eleven exercises, one of every type and two of weight and reps, over August to November 2026. Every set has
  * `isPersonalRecord = false`: the marks are what the calculations produce, listed in [expectedRecordSetIds].
  *
- * Set ids: 1 to 20 are the bench press, 21 to 28 the squat, and the other exercises use `exerciseId * 100 + n`.
+ * Set ids: 1 to 20 and 29 to 32 are the bench press, 21 to 28 the squat, and the other exercises use
+ * `exerciseId * 100 + n`. The sets 29 to 32 and, for the other exercises, those dated 29 August to 1 September or 4
+ * to 5 September (305 to 308, 405 to 407, 704 to 706) were added for the exercise statistics (PRG-04): they give
+ * the weeks around the end of August different contents, change no record, and are described, with the expected
+ * statistics of every period, in [FixtureStatistics].
  *
  * ## Bench press (id 1, weight and reps, kilograms): the story of the numbers
  *
@@ -69,6 +73,8 @@ object FixtureDataset {
     private const val PUSH_UPS = 9L
     private const val SWIM = 10L
     private const val PLANK = 11L
+    private val km = DistanceUnit.KILOMETRES
+    private val miles = DistanceUnit.MILES
 
     val benchPress = Exercise(BENCH, "Bench press", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)
     val squat =
@@ -126,6 +132,7 @@ object FixtureDataset {
         reps: Int = 0,
         distanceMetres: Double = 0.0,
         durationSeconds: Long = 0,
+        distanceUnit: DistanceUnit = DistanceUnit.METRES,
     ) = WorkoutSet(
         id = id,
         exerciseId = exerciseId,
@@ -134,7 +141,7 @@ object FixtureDataset {
         weightKg = weightKg,
         reps = reps,
         distanceMetres = distanceMetres,
-        distanceUnit = DistanceUnit.METRES,
+        distanceUnit = distanceUnit,
         durationSeconds = durationSeconds,
     )
 
@@ -161,6 +168,11 @@ object FixtureDataset {
             lifted(18, BENCH, date(11, 16), 1, 62.5, 9),
             lifted(19, BENCH, date(11, 23), 1, 70.0, 16),
             lifted(20, BENCH, date(11, 30), 1, 70.0, 16),
+            // The week around the end of August (statistics, see the class comment): light sets that change no record.
+            lifted(29, BENCH, date(8, 29), 1, 60.0, 8),
+            lifted(30, BENCH, date(8, 30), 1, 55.0, 8),
+            lifted(31, BENCH, date(8, 31), 1, 65.0, 5),
+            lifted(32, BENCH, date(8, 31), 2, 65.0, 5),
         )
 
     /** The squat sets, oldest first; the weights were typed in pounds (see the class comment for the kilograms). */
@@ -183,10 +195,18 @@ object FixtureDataset {
             other(302, RUN, date(9, 2), distanceMetres = 5000.0, durationSeconds = 1700),
             other(303, RUN, date(10, 7), distanceMetres = 10000.0, durationSeconds = 4000),
             other(304, RUN, date(11, 4), distanceMetres = 10000.0, durationSeconds = 3900),
+            // The week around the end of August: the units differ (m, km, mi, km), 4.5 km is the most recent.
+            other(305, RUN, date(8, 30), distanceMetres = 3000.0, durationSeconds = 900, distanceUnit = km),
+            other(306, RUN, date(8, 31), distanceMetres = 3218.688, durationSeconds = 1200, distanceUnit = miles),
+            other(307, RUN, date(9, 4), distanceMetres = 4500.0, durationSeconds = 1500, distanceUnit = km),
+            other(308, RUN, date(8, 29), distanceMetres = 1600.0, durationSeconds = 480),
             other(401, FARMER_WALK, date(8, 6), weightKg = 40.0, distanceMetres = 50.0),
             other(402, FARMER_WALK, date(9, 3), weightKg = 50.0, distanceMetres = 20.0),
             other(403, FARMER_WALK, date(10, 8), weightKg = 50.0, distanceMetres = 30.0),
             other(404, FARMER_WALK, date(11, 5), weightKg = 45.0, distanceMetres = 100.0),
+            other(405, FARMER_WALK, date(8, 30), weightKg = 40.0, distanceMetres = 60.0),
+            other(406, FARMER_WALK, date(8, 31), weightKg = 45.0, distanceMetres = 25.0),
+            other(407, FARMER_WALK, date(9, 5), weightKg = 45.0, distanceMetres = 60.0),
             other(501, WEIGHTED_PLANK, date(8, 7), weightKg = 10.0, durationSeconds = 60),
             other(502, WEIGHTED_PLANK, date(9, 4), weightKg = 0.0, durationSeconds = 90),
             other(503, WEIGHTED_PLANK, date(10, 9), weightKg = 15.0, durationSeconds = 45),
@@ -198,6 +218,9 @@ object FixtureDataset {
             other(701, JUMPING_JACKS, date(8, 9), reps = 50, durationSeconds = 60),
             other(702, JUMPING_JACKS, date(9, 6), reps = 80, durationSeconds = 120),
             other(703, JUMPING_JACKS, date(10, 11), reps = 80, durationSeconds = 100),
+            other(704, JUMPING_JACKS, date(8, 31), reps = 40, durationSeconds = 45),
+            other(705, JUMPING_JACKS, date(9, 1), reps = 60, durationSeconds = 75),
+            other(706, JUMPING_JACKS, date(8, 29), reps = 60, durationSeconds = 100),
             other(801, SHRUGS, date(8, 10), weightKg = 100.0),
             other(802, SHRUGS, date(9, 7), weightKg = 120.0),
             other(803, SHRUGS, date(10, 12), weightKg = 120.0),

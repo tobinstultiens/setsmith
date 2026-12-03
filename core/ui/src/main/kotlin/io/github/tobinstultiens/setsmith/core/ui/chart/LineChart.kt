@@ -76,11 +76,13 @@ internal object ChartDimensions {
 }
 
 /**
- * A line chart over x and y values (PRG-03, later the body tracker and the analysis screen): the y axis with its
- * name, the x axis with its labels, a line through [LineChartSpec.points], optional point markers and trend line.
+ * A line chart over x and y values (PRG-03, the body tracker and the workout durations of the analysis, PRG-06): the
+ * y axis with its name, the x axis with its labels, a line through [LineChartSpec.points], optional point markers, a
+ * trend line and a dashed horizontal reference line.
  * Tapping near a point selects it ([onSelect] with its index), tapping elsewhere deselects it (null); which point is
- * selected is the caller's state, so it can survive rotation. The point is also offered to TalkBack as a custom
- * action named by [pointDescription]. The chart is drawn on a canvas; [LineChartLayout] holds the geometry.
+ * selected is the caller's state, so it can survive rotation. The newest points are also offered to TalkBack as custom
+ * actions named by [pointDescription] (at most 10, see [accessiblePointIndices]).
+ * The chart is drawn on a canvas; [LineChartLayout] holds the geometry.
  */
 @Composable
 fun LineChart(
@@ -101,7 +103,7 @@ fun LineChart(
             LineChartLayout.forScreen(spec, size.width.toFloat(), size.height.toFloat(), density)
         }
     val actions =
-        spec.points.indices.map { index ->
+        accessiblePointIndices(spec.points.size).map { index ->
             CustomAccessibilityAction(pointDescription(index)) {
                 onSelect(index)
                 true
@@ -124,6 +126,15 @@ fun LineChart(
     }
 }
 
+/**
+ * The points offered to TalkBack as custom actions: the newest [MAX_POINT_ACTIONS] of [count]. Compose crashes the app
+ * when an accessibility service reads a node with too many custom actions (even 32 did on the device check), which a
+ * graph with a point for every day of a year would have.
+ */
+internal fun accessiblePointIndices(count: Int): IntRange = maxOf(0, count - MAX_POINT_ACTIONS) until count
+
+private const val MAX_POINT_ACTIONS = 10
+
 /** Draws [spec] into this scope the way [layout] places it; shared by the screen and the shared image. */
 internal fun DrawScope.drawLineChart(
     spec: LineChartSpec,
@@ -143,6 +154,16 @@ internal fun DrawScope.drawLineChart(
             color = colors.label,
             start = layout.position(from),
             end = layout.position(to),
+            strokeWidth = ChartDimensions.GridWidth.toPx() * 2,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+        )
+    }
+    spec.referenceY?.let { y ->
+        val dash = ChartDimensions.Dash.toPx()
+        drawLine(
+            color = colors.label,
+            start = Offset(layout.plot.left, layout.yPx(y)),
+            end = Offset(layout.plot.right, layout.yPx(y)),
             strokeWidth = ChartDimensions.GridWidth.toPx() * 2,
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
         )

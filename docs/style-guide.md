@@ -98,7 +98,7 @@ Every component has `@PreviewLightDark` previews in its file, so Android Studio 
 
 ## Charting
 
-The charts are drawn by our own code in `:core:ui` (`LineChart`, `LineChartLayout`, `LineChartImage`) on the Compose `Canvas`; there is no charting library dependency.
+The charts are drawn by our own code in `:core:ui` (`LineChart`, `LineChartLayout`, `LineChartImage`, and `BarChart` with `BarChartLayout` since PRG-06) on the Compose `Canvas`; there is no charting library dependency.
 
 Decision (PRG-03). Library looked at: Vico (`com.patrykandpatrick.vico`), Apache-2.0, a Compose charting library, stable release 3.4.0 on Maven Central. Checked on 3 December 2026 against its GitHub README and its guide at `guide.vico.patrykandpatrick.com` (the pages for `CartesianChartModelProducer`, `LineCartesianLayer`, `Axis`, `CartesianMarker` and `Decoration`); no prototype was built with it, so "not documented" below means the guide does not say it, not that the library cannot do it. Per requirement:
 
@@ -112,6 +112,8 @@ Decision (PRG-03). Library looked at: Vico (`com.patrykandpatrick.vico`), Apache
 - Weight and look: an extra dependency with its own theming (`VicoTheme`, fills, shapes, components) to be pushed into the flat look of this guide (one accent colour, thin lines, no gradients, no animation), for one chart type.
 
 Summary: Vico covers several series and probably explicit x values; it does not document the trend line, the inverted axis, externally held selection or image export, and each of those would be extension code that we would need to test against its internals. Our own drawing is about 400 lines with their tests. If other kinds of charts (bars, many series) are needed later, this decision should be looked at again.
+
+Update (PRG-06). The analysis needed two things after all, and neither was a reason to change the decision. The workout duration graph is a `LineChart` with one more optional value, `LineChartSpec.referenceY`: a dashed horizontal line (in the label colour, like the trend line) at the average; the y axis always reaches it, and a chart without one is drawn exactly as before. The yearly comparison is a `BarChart` (about 150 lines with its layout and tests): grouped bars, one group per month and one bar per year, the y axis from zero with the same grid and labels as the line chart, and a label under every second or third group when they do not fit. The bar colours are `primary`, `tertiary`, `secondary` and `outline` (at most four years are shown at once, with a legend of the years under the chart); the numbers are in the table under the chart, so the bars have no tap action and are described to TalkBack as one chart. Its geometry (`BarChartLayout`) is plain Kotlin, tested on the JVM like `LineChartLayout`. A `LineChart` offers at most its newest 10 points to TalkBack as custom actions (`accessiblePointIndices`): Compose crashes the app when an accessibility service reads a node with too many, which a graph with a point for every day showed on the device check.
 
 Chart colours: the line is `primary`, the axis `outline`, the grid `outlineVariant`, labels `onSurfaceVariant`, as everywhere else (legible in light and dark). The shared picture always uses the light theme's colours on white (accent `#00695C`, axis `#6F7979`, grid `#D0D7D7`, labels `#475252`, title `#1B1F1F`), because it is read in other apps.
 

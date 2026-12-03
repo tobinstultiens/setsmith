@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="analysis_back_up">Back to the previous level</string>
+  <string name="analysis_view_breakdown">Breakdown</string>
+  <string name="analysis_view_yearly">Yearly</string>
+  <string name="analysis_view_duration">Duration</string>
+
+  <string name="analysis_period_week">Week</string>
+  <string name="analysis_period_month">Month</string>
+  <string name="analysis_period_year">Year</string>
+  <string name="analysis_period_custom">Custom</string>
+  <string name="analysis_previous_period">Previous period</string>
+  <string name="analysis_next_period">Next period</string>
+  <string name="analysis_dates_range">%1$s to %2$s</string>
+  <string name="analysis_dates_from">From %1$s</string>
+  <string name="analysis_dates_until">Up to %1$s</string>
+  <string name="analysis_dates_all">All dates</string>
+  <string name="analysis_range_from">From</string>
+  <string name="analysis_range_to">To</string>
+  <string name="analysis_range_any">Any date</string>
+  <string name="analysis_date_ok">OK</string>
+
+  <string name="analysis_metric_workouts">Workouts</string>
+  <string name="analysis_metric_sets">Sets</string>
+  <string name="analysis_metric_reps">Reps</string>
+  <string name="analysis_metric_volume">Volume</string>
+  <string name="analysis_percent">%1$s%%</string>
+  <string name="analysis_volume_value">%1$s %2$s</string>
+  <string name="analysis_none">–</string>
+
+  <string name="analysis_total">Total</string>
+  <string name="analysis_total_description">Total: %1$s workouts, %2$s sets, %3$s reps, volume %4$s</string>
+  <string name="analysis_workouts_note">A day with sets of two categories counts as a workout of each, so the shares of the workouts can add up to more than 100 percent.</string>
+  <string name="analysis_exercises_of">Exercises of %1$s</string>
+  <string name="analysis_row_description">%1$s: %2$s workouts (%3$s%%), %4$s sets (%5$s%%), %6$s reps (%7$s%%), volume %8$s (%9$s%%)</string>
+  <string name="analysis_months_title">Months</string>
+  <string name="analysis_weeks_title">Weeks</string>
+  <string name="analysis_empty_period">No sets in this period.</string>
+  <string name="analysis_empty_inverted">The first date is after the last date, so no sets are counted.</string>
+  <string name="analysis_week_title">%1$s to %2$s</string>
+  <string name="analysis_child_description">%1$s: %2$s</string>
+
+  <string name="analysis_years_title">Years</string>
+  <string name="analysis_filter_title">Limit to</string>
+  <string name="analysis_filter_all_categories">All categories</string>
+  <string name="analysis_filter_all_exercises">All exercises</string>
+  <string name="analysis_yearly_empty">No sets in these years for this choice.</string>
+  <string name="analysis_yearly_table_month">Month</string>
+  <string name="analysis_yearly_total">Year</string>
+  <string name="analysis_yearly_chart_description">Bars of the %1$s per month for %2$s</string>
+
+  <string name="analysis_duration_range_1_month">1 month</string>
+  <string name="analysis_duration_range_3_months">3 months</string>
+  <string name="analysis_duration_range_6_months">6 months</string>
+  <string name="analysis_duration_range_1_year">1 year</string>
+  <string name="analysis_duration_range_all">All</string>
+  <string name="analysis_duration_range_custom">Custom</string>
+  <string name="analysis_duration_average">Average: %1$s over %2$d workouts</string>
+  <string name="analysis_duration_hint">Tap a point to see the workout.</string>
+  <string name="analysis_duration_selected">%1$s: %2$s</string>
+  <string name="analysis_duration_empty">No finished workout times in this range. A timer that is still running is left out.</string>
+  <string name="analysis_duration_empty_inverted">The first date is after the last date, so no workouts are counted.</string>
+  <string name="analysis_duration_axis">Minutes</string>
+  <string name="analysis_duration_chart_description">Graph of the workout duration in minutes, one point per workout, with the average as a dashed line</string>
+</resources>

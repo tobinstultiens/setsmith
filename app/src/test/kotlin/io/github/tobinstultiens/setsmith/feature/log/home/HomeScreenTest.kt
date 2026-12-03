@@ -102,6 +102,8 @@ class HomeScreenTest {
                     // The real training screen needs Hilt; these tests only check that it is opened.
                     training = { _, onBack, _ -> PlaceholderScreen("Training", onBack) },
                     calendar = { _, _, _, onBack -> PlaceholderScreen("Calendar", onBack) },
+                    // The real analysis screen needs Hilt too; the menu test only checks that it is opened.
+                    analysis = { onBack -> PlaceholderScreen("Analysis", onBack) },
                 )
             }
         }

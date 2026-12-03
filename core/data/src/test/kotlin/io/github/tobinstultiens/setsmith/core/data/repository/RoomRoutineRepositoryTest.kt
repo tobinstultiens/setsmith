@@ -113,25 +113,11 @@ class RoomRoutineRepositoryTest {
     @Test
     fun twoRoutinesCreatedAtTheSameMomentWithTheSameNameAreNotBothStored() =
         runTest {
+            val names = List(12) { if (it % 2 == 0) "Core" else "CORE" }
             val results =
-                (1..12)
-                    .map { attempt ->
-                        async(Dispatchers.IO) {
-                            runCatching {
-                                routines.addRoutine(
-                                    Routine(
-                                        name =
-                                            if (attempt % 2 ==
-                                                0
-                                            ) {
-                                                "Core"
-                                            } else {
-                                                "CORE"
-                                            },
-                                    ),
-                                )
-                            }
-                        }
+                names
+                    .map { name ->
+                        async(Dispatchers.IO) { runCatching { routines.addRoutine(Routine(name = name)) } }
                     }.awaitAll()
 
             assertEquals(1, results.count { it.isSuccess })
@@ -146,23 +132,19 @@ class RoomRoutineRepositoryTest {
             val other = routines.addRoutine(Routine(name = "Other"))
             routines.addDay(source, "A")
 
-            val results =
-                (1..10)
-                    .map { attempt ->
-                        async(Dispatchers.IO) {
-                            runCatching {
-                                if (attempt % 2 ==
-                                    0
-                                ) {
-                                    routines.copyRoutine(source, "Target")
-                                } else {
-                                    routines.updateRoutine(Routine(other, "target"))
-                                }
-                            }
-                        }
-                    }.awaitAll()
+            val copies = (1..5).map { async(Dispatchers.IO) { runCatching { routines.copyRoutine(source, "Target") } } }
+            val renames =
+                (1..5).map {
+                    async(
+                        Dispatchers.IO,
+                    ) { runCatching { routines.updateRoutine(Routine(other, "target")) } }
+                }
+            val copied = copies.awaitAll().count { it.isSuccess }
+            val renamed = renames.awaitAll().count { it.isSuccess }
 
-            assertEquals(1, results.count { it.isSuccess })
+            // Whichever write comes first takes the name. A copy can take it once; renaming "Other" to the name it
+            // already has is allowed again, so after a winning rename every later rename succeeds too.
+            assertTrue("copied=$copied renamed=$renamed", (copied == 1 && renamed == 0) || (copied == 0 && renamed > 0))
             assertEquals(
                 1,
                 routines.observeRoutines().first().count { it.routine.name.equals("target", ignoreCase = true) },

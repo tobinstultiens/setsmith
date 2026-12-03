@@ -243,6 +243,11 @@ class RoutinesFlowTest {
         // Day A: two exercises through the picker, each added at the end.
         composeRule.onNodeWithText("Day A").performClick()
         composeRule.onNodeWithText("No exercises yet", substring = true).assertIsDisplayed()
+        // Leaving the picker without choosing adds nothing.
+        composeRule.onNodeWithContentDescription("Add exercise").performClick()
+        composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("No exercises yet", substring = true).assertIsDisplayed()
         pickExercise("Chest", "Bench Press")
         composeRule.onNodeWithText("Bench Press").assertIsDisplayed()
         pickExercise("Legs", "Squat")

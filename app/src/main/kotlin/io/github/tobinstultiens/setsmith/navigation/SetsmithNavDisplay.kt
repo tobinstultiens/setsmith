@@ -28,10 +28,10 @@ import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
+import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsRoute
 import io.github.tobinstultiens.setsmith.feature.routines.HiltRoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.RoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.routineEntries
-import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 
 /**

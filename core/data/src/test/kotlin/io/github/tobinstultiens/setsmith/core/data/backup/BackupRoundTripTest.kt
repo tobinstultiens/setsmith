@@ -51,16 +51,7 @@ class BackupRoundTripTest {
                 before.tables.getValue("measurement_entry").any { "value=81.7" in it && "After breakfast" in it },
             )
             assertTrue("sqlite_sequence" in before.tables)
-            // Both kinds of comment are in the compared data.
-            assertTrue(before.tables.getValue("workout_set").any { "comment=Felt easy\nleft shoulder sore" in it })
-            assertTrue(before.tables.getValue("workout_comment").any { "comment=Felt strong, slept 8 hours" in it })
-            // An exercise's notes and its own weight unit (schema version 4) are in the compared data.
-            assertTrue(
-                before.tables.getValue("exercise").any {
-                    "name=Renamed starter exercise" in it && "notes=Slow negatives\nno belt" in it &&
-                        "weight_unit=lb" in it
-                },
-            )
+            assertCommentsAndExerciseFieldsAreCompared(before.tables)
             assertRoutinesAreCompared(before.tables)
             // The latest writes are still in the WAL file: the backup must include them.
             assertTrue(File(original.locations.databaseFile.path + "-wal").length() > 0)
@@ -268,6 +259,19 @@ class BackupRoundTripTest {
             assertEquals(current, restarted.snapshot())
             restarted.stop()
         }
+
+    private fun assertCommentsAndExerciseFieldsAreCompared(tables: Map<String, List<String>>) {
+        // Both kinds of comment are in the compared data.
+        assertTrue(tables.getValue("workout_set").any { "comment=Felt easy\nleft shoulder sore" in it })
+        assertTrue(tables.getValue("workout_comment").any { "comment=Felt strong, slept 8 hours" in it })
+        // An exercise's notes and its own weight unit (schema version 4) are in the compared data.
+        assertTrue(
+            tables.getValue("exercise").any {
+                "name=Renamed starter exercise" in it && "notes=Slow negatives\nno belt" in it &&
+                    "weight_unit=lb" in it
+            },
+        )
+    }
 
     /** The personal record marks travel in the backup and are still what the rule says after the restore. */
     private suspend fun assertPersonalRecordMarksSurvived(

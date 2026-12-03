@@ -113,8 +113,13 @@ fun SetsmithNavDisplay(
         onBack: () -> Unit,
         onNavigate: (NavKey) -> Unit,
     ) -> Unit =
-        { _, onPicked, onBack, onNavigate ->
-            ExercisePickerRoute(onExercisePicked = onPicked, onNavigate = onNavigate, onBack = onBack)
+        { key, onPicked, onBack, onNavigate ->
+            ExercisePickerRoute(
+                onExercisePicked = onPicked,
+                onNavigate = onNavigate,
+                onBack = onBack,
+                filter = key.filter,
+            )
         },
     routines: RoutineViewModels = HiltRoutineViewModels,
     records: @Composable (key: RecordsKey, onBack: () -> Unit) -> Unit =

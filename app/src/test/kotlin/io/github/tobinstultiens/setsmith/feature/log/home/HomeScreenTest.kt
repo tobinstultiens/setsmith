@@ -28,6 +28,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
@@ -73,6 +74,8 @@ class HomeScreenTest {
                 workouts,
                 exercises,
                 categories,
+                replaceExerciseIn(workouts, exercises),
+                deleteExercisesIn(workouts),
             )
         val pickerViewModel =
             ExercisePickerViewModel(

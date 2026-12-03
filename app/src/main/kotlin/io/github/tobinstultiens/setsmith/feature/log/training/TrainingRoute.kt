@@ -74,5 +74,13 @@ fun TrainingRoute(
             onNavigate(TrainingKey(exerciseId, key.date))
         },
         onNextExerciseStay = viewModel::onNextExerciseAnswered,
+        reordering =
+            TrainingReorderActions(
+                onReorderSetsClick = viewModel::onReorderSetsClick,
+                onSetsReorder = viewModel::onSetsReorder,
+                onSetMove = viewModel::onSetMove,
+                onExercisesReorder = viewModel::onExercisesReorder,
+                onExerciseMove = viewModel::onExerciseMove,
+            ),
     )
 }

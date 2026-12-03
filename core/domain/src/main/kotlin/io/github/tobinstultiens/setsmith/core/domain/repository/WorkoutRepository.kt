@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import kotlinx.coroutines.flow.Flow
@@ -7,13 +8,16 @@ import java.time.LocalDate
 
 /**
  * Logged sets and workout comments, both kept per date. A workout comment is not tied to a logged set: it can exist
- * for any date. All functions are main-safe. Ticking sets off ([updateSetCompleted]) comes from [SetCompletionWriter],
- * which keeps this interface under the detekt limit of functions per interface.
+ * for any date. All functions are main-safe. Ticking sets off ([updateSetCompleted]) comes from [SetCompletionWriter]
+ * and rearranging a day ([reorderSets] and the others) from [WorkoutDayWriter], which keeps this interface under the
+ * detekt limit of functions per interface.
  */
-interface WorkoutRepository : SetCompletionWriter {
+interface WorkoutRepository :
+    SetCompletionWriter,
+    WorkoutDayWriter {
     /**
-     * The sets logged on [date] in workout order: exercises in the order they were first
-     * logged that day, and each exercise's sets by [WorkoutSet.order]. Emits again whenever they change.
+     * The sets logged on [date] in workout order ([WorkoutOrder]): the exercises in the day's order, and each
+     * exercise's sets by [WorkoutSet.order]. Emits again whenever they change.
      */
     fun observeSetsOn(date: LocalDate): Flow<List<WorkoutSet>>
 
@@ -31,8 +35,9 @@ interface WorkoutRepository : SetCompletionWriter {
 
     /**
      * Stores [set] after the sets already logged for its exercise on its date and returns it as
-     * stored. [WorkoutSet.id] and [WorkoutSet.order] of the argument are ignored; the returned set
-     * carries the new id and its order.
+     * stored. [WorkoutSet.id], [WorkoutSet.order] and [WorkoutSet.exercisePosition] of the argument are ignored;
+     * the returned set carries the new id, its order and its exercise's place in the day
+     * ([WorkoutOrder.positionForNewSet]: the exercise's own place, or the end of the day for its first set).
      */
     suspend fun addSet(set: WorkoutSet): WorkoutSet
 
@@ -51,8 +56,12 @@ interface WorkoutRepository : SetCompletionWriter {
      */
     suspend fun getLatestSet(exerciseId: Long): WorkoutSet?
 
-    /** Replaces the stored set with the same id. */
-    suspend fun updateSet(set: WorkoutSet)
+    /**
+     * Writes the values of [set] (weight, reps, distance, distance unit and duration) to the stored set with the same
+     * id, and nothing else: its exercise, day, places, comment, tick and mark stay as stored, even when [set] was read
+     * before another write changed them. Does nothing if there is no such set.
+     */
+    suspend fun updateSetValues(set: WorkoutSet)
 
     /**
      * Sets the comment of the set with [id] and leaves all its other fields as they are; null removes the comment.

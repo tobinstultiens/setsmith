@@ -109,6 +109,30 @@ internal class TestApp(
                     .mapKeys { it.key.name },
         )
 
+    /** Thirty days of [stretch] and the first starter exercise, a run in miles, and a day reordered by hand. */
+    private suspend fun populateWorkouts(stretch: Long) {
+        for (offset in 0L until 30L) {
+            database.workoutSetDao().insertAtEnd(set(stretch, date = day.plusDays(offset), weightKg = 40.0 + offset))
+            database.workoutSetDao().insertAtEnd(set(1, date = day.plusDays(offset), weightKg = 82.5, reps = 5))
+        }
+        // A run entered in miles: distance, its unit and a duration must survive a backup too.
+        database.workoutSetDao().insertAtEnd(
+            set(stretch, date = day, weightKg = 0.0, reps = 0)
+                .copy(distanceMetres = 8046.72, distanceUnit = "mi", durationSeconds = 3723),
+        )
+        reorderFirstDay(stretch)
+    }
+
+    /**
+     * Workout order (LOG-07, schema version 6): on the first day the exercises and the sets of [stretch] were
+     * reordered by hand, so the starter exercise comes first although the stretch was logged first.
+     */
+    private suspend fun reorderFirstDay(stretch: Long) {
+        val sets = database.workoutSetDao()
+        sets.reorderExercises(day, listOf(1, stretch))
+        sets.reorderSets(day, stretch, sets.getByDateAndExercise(day, stretch).map { it.id }.reversed())
+    }
+
     /** Adds workouts and comments, changes the starter data and stores a value for every setting. */
     suspend fun populate() {
         val mobility = database.categoryDao().insertAtEnd(category("Mobility"))
@@ -128,15 +152,7 @@ internal class TestApp(
                 .map { it.id }
                 .reversed(),
         )
-        for (offset in 0L until 30L) {
-            database.workoutSetDao().insertAtEnd(set(stretch, date = day.plusDays(offset), weightKg = 40.0 + offset))
-            database.workoutSetDao().insertAtEnd(set(1, date = day.plusDays(offset), weightKg = 82.5, reps = 5))
-        }
-        // A run entered in miles: distance, its unit and a duration must survive a backup too.
-        database.workoutSetDao().insertAtEnd(
-            set(stretch, date = day, weightKg = 0.0, reps = 0)
-                .copy(distanceMetres = 8046.72, distanceUnit = "mi", durationSeconds = 3723),
-        )
+        populateWorkouts(stretch)
         populateComments()
         // Personal record marks (PRG-02) are stored data: they must come back exactly as they were.
         val marked = database.workoutSetDao().rebuildAllMarks(RecordRule(PersonalRecords::recordSetIds))

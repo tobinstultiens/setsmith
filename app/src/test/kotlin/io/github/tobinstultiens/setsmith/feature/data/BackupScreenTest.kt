@@ -37,6 +37,8 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.ChooseBackupFolderU
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
+import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
+import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
@@ -75,6 +77,8 @@ class BackupScreenTest {
                 FakeWorkoutRepository(),
                 FakeExerciseRepository(),
                 FakeCategoryRepository(),
+                replaceExerciseIn(),
+                deleteExercisesIn(),
             )
         val backupViewModel =
             BackupViewModel(

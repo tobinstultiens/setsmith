@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -12,14 +13,20 @@ import io.github.tobinstultiens.setsmith.navigation.AnalysisKey
 import io.github.tobinstultiens.setsmith.navigation.BodyTrackerKey
 import io.github.tobinstultiens.setsmith.navigation.CalendarKey
 import io.github.tobinstultiens.setsmith.navigation.HomeKey
+import io.github.tobinstultiens.setsmith.navigation.LocalExercisePickResults
+import io.github.tobinstultiens.setsmith.navigation.PickExerciseKey
 import io.github.tobinstultiens.setsmith.navigation.RoutinesKey
 import io.github.tobinstultiens.setsmith.navigation.SettingsKey
 import io.github.tobinstultiens.setsmith.navigation.ToolsKey
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 
+/** The request name under which the exercise picker returns the exercise that replaces a selected one. */
+internal const val REPLACE_EXERCISE_REQUEST = "home-replace-exercise"
+
 /**
  * Entry point of the home feature: obtains the ViewModel for [key] and turns taps into navigation keys. The key may
- * carry the day to open on (the calendar's "Go to day"); the ViewModel starts on it.
+ * carry the day to open on (the calendar's "Go to day"); the ViewModel starts on it. "Replace" in selection mode
+ * opens the exercise picker limited to the selected exercise's type, and the exercise chosen there replaces it.
  */
 @Composable
 fun HomeRoute(
@@ -31,6 +38,14 @@ fun HomeRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // A screen left open overnight must not keep calling the old day "Today".
     LifecycleEventEffect(Lifecycle.Event.ON_START, onEvent = viewModel::onScreenStarted)
+    val pickResults = LocalExercisePickResults.current
+    val replacement = pickResults.peek(REPLACE_EXERCISE_REQUEST)
+    LaunchedEffect(replacement) {
+        if (replacement != null) {
+            viewModel.onReplacementPicked(replacement)
+            pickResults.consume(REPLACE_EXERCISE_REQUEST)
+        }
+    }
     HomeScreen(
         state = state,
         onPreviousDayClick = viewModel::onPreviousDay,
@@ -56,5 +71,25 @@ fun HomeRoute(
         onCommentSave = viewModel::onCommentSave,
         onCommentDelete = viewModel::onCommentDelete,
         onCommentDismiss = viewModel::onCommentDismiss,
+        selection =
+            HomeSelectionActions(
+                onLongClick = viewModel::onExerciseLongClick,
+                onToggle = viewModel::onExerciseSelectionToggle,
+                onClose = viewModel::onCloseSelection,
+                onReorderClick = viewModel::onReorderClick,
+                onReorderDone = viewModel::onReorderDone,
+                onExercisesReorder = viewModel::onExercisesReorder,
+                onExerciseMove = viewModel::onExerciseMove,
+                onReplaceClick = { exerciseId ->
+                    // The picker offers what the state says may replace the exercise; the rule is in the domain.
+                    state.selection?.replacement?.let { candidates ->
+                        viewModel.onReplaceStarted(exerciseId)
+                        onNavigate(PickExerciseKey.limitedTo(REPLACE_EXERCISE_REQUEST, candidates))
+                    }
+                },
+                onDeleteClick = viewModel::onDeleteClick,
+                onDeleteConfirm = viewModel::onDeleteConfirm,
+                onDeleteDismiss = viewModel::onDeleteDismiss,
+            ),
     )
 }

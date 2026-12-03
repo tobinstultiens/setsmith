@@ -87,8 +87,8 @@ object RoutineRules {
     }
 
     /**
-     * The exercises "Add from workout" adds to a routine day, from the [sets] of one logged day in workout order:
-     * each exercise once, in the order it was first logged that day.
+     * The exercises "Add from workout" adds to a routine day, from the [sets] of one logged day in workout order
+     * ([WorkoutOrder]): each exercise once, in the day's order.
      */
     fun exercisesOfWorkout(sets: List<WorkoutSet>): List<Long> = sets.map { it.exerciseId }.distinct()
 }

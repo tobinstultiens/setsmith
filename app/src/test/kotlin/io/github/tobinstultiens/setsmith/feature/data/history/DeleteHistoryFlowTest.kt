@@ -37,8 +37,10 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteExercisesFromWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteWorkoutHistoryUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ReplaceExerciseInWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
@@ -117,7 +119,17 @@ class DeleteHistoryFlowTest {
     private var backupOpened = false
 
     private fun setContent() {
-        val home = HomeViewModel(SavedStateHandle(), CurrentDate(clock), settings, workouts, exercises, categories)
+        val home =
+            HomeViewModel(
+                SavedStateHandle(),
+                CurrentDate(clock),
+                settings,
+                workouts,
+                exercises,
+                categories,
+                ReplaceExerciseInWorkoutUseCase(workouts, exercises, workouts.rebuildRecords()),
+                DeleteExercisesFromWorkoutUseCase(workouts, workouts.rebuildRecords()),
+            )
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(

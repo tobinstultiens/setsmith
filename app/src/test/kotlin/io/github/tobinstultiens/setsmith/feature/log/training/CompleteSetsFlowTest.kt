@@ -31,11 +31,14 @@ import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
+import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
+import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
 import io.github.tobinstultiens.setsmith.navigation.HomeKey
@@ -86,6 +89,8 @@ class CompleteSetsFlowTest {
                 workouts,
                 exercises,
                 categories,
+                replaceExerciseIn(workouts, exercises),
+                deleteExercisesIn(workouts),
                 HomeKey(),
             )
         composeRule.setContent {
@@ -104,6 +109,7 @@ class CompleteSetsFlowTest {
                                 saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
                                 updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
+                                reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                             )
                         }
                     },
@@ -278,6 +284,7 @@ class CompleteSetsFlowTest {
                             saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
                             updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                             deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
+                            reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                         )
                     }
                 TrainingRoute(

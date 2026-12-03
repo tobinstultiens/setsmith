@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
@@ -66,6 +67,7 @@ class TrainingViewModelCompletionTest {
                 saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
                 updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
+                reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
@@ -231,7 +233,7 @@ class TrainingViewModelCompletionTest {
         }
 
     @Test
-    fun `an exercise without sets yet is listed last as the current one`() =
+    fun `an exercise without sets yet is listed last as the current one and cannot be moved`() =
         runTest {
             log(bench, 1)
 
@@ -240,7 +242,8 @@ class TrainingViewModelCompletionTest {
             assertEquals(
                 listOf(
                     DayExerciseUi(1, "Bench Press", CompletionProgress(0, 1), isCurrent = false),
-                    DayExerciseUi(2, "Squat", CompletionProgress(0, 0), isCurrent = true),
+                    // Not part of the day's order before its first set, so it has no handle and no moves (LOG-07).
+                    DayExerciseUi(2, "Squat", CompletionProgress(0, 0), isCurrent = true, canMove = false),
                 ),
                 viewModel.uiState.value.dayExercises,
             )

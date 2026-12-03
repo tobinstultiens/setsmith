@@ -1,7 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.ui.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,6 +42,11 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  *
  * With [onCompletedChange] the row also has a checkbox ([isCompleted]) before the comment icon, again its own 48 dp
  * tap target that does not trigger [onClick]; TalkBack reads it as "Mark set N complete".
+ *
+ * With [onLongClick] a long press on the row calls it (TalkBack offers it as [onLongClickLabel]). [trailing] is
+ * drawn at the very end of the row, after the other controls (a drag handle while the sets are reordered; the
+ * caller then leaves out the checkbox and the comment icon). [contentModifier] is applied to the row's single
+ * merged tap target, so semantics added there (such as `moveActions`) belong to the item TalkBack reads.
  */
 @Composable
 fun SetRow(
@@ -55,6 +60,10 @@ fun SetRow(
     onCommentClick: (() -> Unit)? = null,
     isCompleted: Boolean = false,
     onCompletedChange: ((Boolean) -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    contentModifier: Modifier = Modifier,
 ) {
     val recordDescription = stringResource(R.string.set_row_record)
     val description =
@@ -65,6 +74,9 @@ fun SetRow(
         }
     val colors = MaterialTheme.colorScheme
     val rowColor = if (isSelected) colors.primaryContainer else colors.surface
+    // Controls after the text bring their own touch padding.
+    val hasControls = onCommentClick != null || onCompletedChange != null || trailing != null
+    val endPadding = if (hasControls) Spacing.Sm else Spacing.Lg
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().background(rowColor),
@@ -74,17 +86,17 @@ fun SetRow(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .clickable(role = Role.Button, onClick = onClick)
-                        .heightIn(min = Spacing.MinTouchTarget)
-                        .padding(
-                            start = Spacing.Lg,
-                            end = if (onCommentClick == null && onCompletedChange == null) Spacing.Lg else Spacing.Sm,
-                            top = Spacing.Sm,
-                            bottom = Spacing.Sm,
-                        ).semantics(mergeDescendants = true) {
+                        .combinedClickable(
+                            role = Role.Button,
+                            onClick = onClick,
+                            onLongClick = onLongClick,
+                            onLongClickLabel = onLongClickLabel,
+                        ).heightIn(min = Spacing.MinTouchTarget)
+                        .padding(start = Spacing.Lg, end = endPadding, top = Spacing.Sm, bottom = Spacing.Sm)
+                        .semantics(mergeDescendants = true) {
                             contentDescription = description
                             selected = isSelected
-                        },
+                        }.then(contentModifier),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
             ) {
@@ -105,6 +117,7 @@ fun SetRow(
             }
             if (onCompletedChange != null) CompletedCheckbox(number, isCompleted, onCompletedChange)
             if (onCommentClick != null) CommentButton(hasComment = comment != null, onClick = onCommentClick)
+            trailing?.invoke()
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }

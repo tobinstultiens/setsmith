@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.core.data.repository
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tobinstultiens.setsmith.core.domain.backup.FakeAutomaticBackupScheduler
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
@@ -43,12 +44,26 @@ class BackupSchedulingWorkoutRepositoryTest {
     fun `editing and deleting sets and comments also push it back`() =
         runTest {
             val logged = workouts.addSet(set())
-            workouts.updateSet(logged.copy(reps = 6))
+            workouts.updateSetValues(logged.copy(reps = 6))
             workouts.deleteSet(logged.id)
             workouts.updateSetComment(logged.id, "Felt easy")
             workouts.saveWorkoutComment(WorkoutComment(day, "Good session"))
             workouts.deleteWorkoutComment(day)
             assertEquals(6, scheduler.scheduled)
+        }
+
+    @Test
+    fun `reordering, replacing and deleting a day's exercises and sets also push it back`() =
+        runTest {
+            val first = workouts.addSet(set())
+            val second = workouts.addSet(set())
+            workouts.addSet(set().copy(exerciseId = 2))
+            workouts.reorderSets(day, exerciseId = 1, setIds = listOf(second.id, first.id))
+            workouts.reorderExercises(day, listOf(2, 1))
+            assertEquals(2, workouts.moveSetsToExercise(day, fromExerciseId = 1, toExerciseId = 3))
+            workouts.deleteExercisesOn(day, listOf(3), WorkoutExerciseRemoval(1, 2, 0))
+            assertEquals(3 + 4, scheduler.scheduled)
+            assertEquals(listOf(2L), stored.observeSetsOn(day).first().map { it.exerciseId })
         }
 
     /**
@@ -102,14 +117,49 @@ class BackupSchedulingWorkoutRepositoryTest {
         logged: WorkoutSet,
     ): Any? =
         when (type) {
-            java.lang.Long.TYPE, java.lang.Long::class.java -> logged.id
-            java.lang.Integer.TYPE, java.lang.Integer::class.java -> 1
-            java.lang.Boolean.TYPE, java.lang.Boolean::class.java -> true
-            String::class.java -> "Felt easy"
-            LocalDate::class.java -> day
-            WorkoutSet::class.java -> logged.copy(reps = 6)
-            WorkoutComment::class.java -> WorkoutComment(day, "Good session")
-            else -> null
+            java.lang.Long.TYPE, java.lang.Long::class.java -> {
+                logged.id
+            }
+
+            java.lang.Integer.TYPE, java.lang.Integer::class.java -> {
+                1
+            }
+
+            java.lang.Boolean.TYPE, java.lang.Boolean::class.java -> {
+                true
+            }
+
+            String::class.java -> {
+                "Felt easy"
+            }
+
+            LocalDate::class.java -> {
+                day
+            }
+
+            WorkoutSet::class.java -> {
+                logged.copy(reps = 6)
+            }
+
+            WorkoutComment::class.java -> {
+                WorkoutComment(day, "Good session")
+            }
+
+            List::class.java -> {
+                listOf(logged.id)
+            }
+
+            WorkoutExerciseRemoval::class.java -> {
+                WorkoutExerciseRemoval(
+                    exerciseCount = 1,
+                    setCount = 1,
+                    commentCount = 0,
+                )
+            }
+
+            else -> {
+                null
+            }
         }
 
     @Test

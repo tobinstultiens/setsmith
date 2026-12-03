@@ -7,6 +7,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
 import io.github.tobinstultiens.setsmith.core.data.db.migration.ALL_MIGRATIONS
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterMeasurements
@@ -17,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 /**
  * The migration harness. Each schema change adds tests here that create the previous version from
@@ -426,13 +428,6 @@ class SetsmithDatabaseMigrationTest {
             }
         }
 
-    /** What a version 4 installation holds: version 3's data, and exercises with notes and their own unit. */
-    private fun SQLiteConnection.fillLikeAVersion4Installation() {
-        fillLikeAVersion3Installation()
-        execSQL("UPDATE exercise SET notes = 'Slow', weight_unit = 'lb' WHERE name = 'Wrist Curl'")
-        execSQL("UPDATE exercise SET weight_unit = 'kg' WHERE name = 'Barbell Bench Press'")
-    }
-
     private fun SQLiteConnection.foreignKeyCheck(): List<List<String>> =
         prepare("PRAGMA foreign_key_check").use { statement ->
             buildList {
@@ -440,47 +435,12 @@ class SetsmithDatabaseMigrationTest {
             }
         }
 
-    /** What a version 3 installation holds: version 2's data, its categories ordered, and sets with comments. */
-    private fun SQLiteConnection.fillLikeAVersion3Installation() {
-        fillLikeAVersion2Installation()
-        execSQL(
-            "UPDATE category SET position = (SELECT COUNT(*) FROM category AS earlier WHERE earlier.id < category.id)",
-        )
-    }
-
     /** The starter categories and exercises with the SQL version 3 seeded them with. */
     private fun SQLiteConnection.insertStarterDataAsVersion3Did() {
         insertStarterDataAsVersion1Did()
         StarterData.categories.forEachIndexed { index, category ->
             execSQL("UPDATE category SET position = ${StarterData.positions[index]} WHERE name = '${category.name}'")
         }
-    }
-
-    /**
-     * What a version 2 installation holds: the starter data, a user's own categories (one in lower case, to
-     * check the order ignores case), exercises, sets and a comment, and body tracker measurements with entries.
-     */
-    private fun SQLiteConnection.fillLikeAVersion2Installation() {
-        fillLikeAVersion1Installation()
-        execSQL("INSERT INTO category (name, color) VALUES ('arms', -1)")
-        execSQL(
-            "INSERT INTO exercise (name, category_id, type) " +
-                "SELECT 'Wrist Curl', MAX(id), 'WEIGHT_AND_REPS' FROM category",
-        )
-        execSQL(
-            "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps) " +
-                "SELECT id, '2026-01-17', 1, 12.5, 15 FROM exercise WHERE name = 'Wrist Curl'",
-        )
-        execSQL(
-            "INSERT INTO measurement (name, unit, custom_unit, built_in, is_enabled, position) VALUES " +
-                "('Body Weight', 'weight', '', 'BODY_WEIGHT', 1, 0), ('Body Fat', '%', '', 'BODY_FAT', 1, 1), " +
-                "('Resting pulse', 'custom', 'bpm', NULL, 1, 2)",
-        )
-        execSQL(
-            "INSERT INTO measurement_entry (measurement_id, date_time, value, comment) VALUES " +
-                "(1, '2026-01-15T07:30', 81.5, 'morning'), (1, '2026-01-16T07:30', 81.2, ''), " +
-                "(3, '2026-01-16T07:31', 52, '')",
-        )
     }
 
     /** The category ids in the order versions 1 and 2 listed them. */
@@ -496,74 +456,6 @@ class SetsmithDatabaseMigrationTest {
 
     private fun SQLiteConnection.namesByPosition(): List<String> =
         prepare("SELECT name FROM category ORDER BY position").use { statement ->
-            buildList { while (statement.step()) add(statement.getText(0)) }
-        }
-
-    /**
-     * The starter categories and exercises with the SQL versions 1 and 2 seeded them with (categories had no
-     * position yet). The rows come from today's [StarterData] definition, which has not changed since.
-     */
-    private fun SQLiteConnection.insertStarterDataAsVersion1Did() {
-        val insertCategory = prepare("INSERT INTO category (name, color) VALUES (?, ?)")
-        val insertExercise =
-            prepare("INSERT INTO exercise (category_id, name, type) SELECT MAX(id), ?, ? FROM category")
-        try {
-            StarterData.categories.forEach { category ->
-                insertCategory.reset()
-                insertCategory.bindText(1, category.name)
-                insertCategory.bindLong(2, category.color.toLong())
-                insertCategory.step()
-                category.exercises.forEach { exercise ->
-                    insertExercise.reset()
-                    insertExercise.bindText(1, exercise.name)
-                    insertExercise.bindText(2, StorageCodes.of(exercise.type))
-                    insertExercise.step()
-                }
-            }
-        } finally {
-            insertCategory.close()
-            insertExercise.close()
-        }
-    }
-
-    /** Starter data as version 1 seeded it, plus a user's own category, sets and comment. */
-    private fun SQLiteConnection.fillLikeAVersion1Installation() {
-        insertStarterDataAsVersion1Did()
-        execSQL("INSERT INTO category (name, color) VALUES ('Mobility', -16777216)")
-        execSQL("INSERT INTO exercise (name, category_id, type) SELECT 'Hip Opener', MAX(id), 'TIME' FROM category")
-        for (order in 1..8) {
-            execSQL(
-                "INSERT INTO workout_set " +
-                    "(exercise_id, date, set_order, weight_kg, reps, comment, is_personal_record) " +
-                    "SELECT id, '2026-01-15', $order, ${80 + order * 2.5}, 8, 'set $order', ${order % 2} " +
-                    "FROM exercise WHERE name = 'Barbell Bench Press'",
-            )
-        }
-        execSQL(
-            "INSERT INTO workout_set (exercise_id, date, set_order, duration_s) " +
-                "SELECT id, '2026-01-16', 1, 90 FROM exercise WHERE name = 'Hip Opener'",
-        )
-        execSQL("INSERT INTO workout_comment (date, comment) VALUES ('2026-01-15', 'felt strong')")
-    }
-
-    private suspend fun SetsmithDatabase.schema(): List<List<String>> =
-        useReaderConnection { connection ->
-            connection.usePrepared(
-                "SELECT type, name, tbl_name, sql FROM sqlite_master " +
-                    "WHERE name NOT IN ('room_master_table', 'android_metadata', 'sqlite_sequence') " +
-                    "AND sql IS NOT NULL ORDER BY name",
-            ) { statement ->
-                buildList {
-                    while (statement.step()) add((0..3).map { statement.getText(it) })
-                }
-            }
-        }
-
-    private fun SQLiteConnection.tableNames(): List<String> =
-        prepare(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' " +
-                "AND name NOT IN ('room_master_table', 'android_metadata') ORDER BY name",
-        ).use { statement ->
             buildList { while (statement.step()) add(statement.getText(0)) }
         }
 }

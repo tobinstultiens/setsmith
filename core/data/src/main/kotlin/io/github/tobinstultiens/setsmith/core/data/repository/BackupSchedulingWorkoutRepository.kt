@@ -2,14 +2,17 @@ package io.github.tobinstultiens.setsmith.core.data.repository
 
 import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupScheduler
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import java.time.LocalDate
 
 /**
  * The [WorkoutRepository] the app gets: [workouts], plus a reschedule of the automatic backup (DAT-02) after every
- * change to the logged workouts, so the backup runs about an hour after the last set of a workout. Each change
- * pushes the backup back, so one workout ends in one backup.
+ * change to the logged workouts (including reordering, replacing and deleting a day's exercises and sets), so the
+ * backup runs about an hour after the last set of a workout. Each change pushes the backup back, so one workout
+ * ends in one backup.
  *
  * It wraps the repository where it is bound instead of being called from the use cases, so every way a set is
  * logged, edited or deleted counts, now and later. Reads (`get...`, `observe...`) pass through unchanged; a test
@@ -22,8 +25,8 @@ internal class BackupSchedulingWorkoutRepository(
 ) : WorkoutRepository by workouts {
     override suspend fun addSet(set: WorkoutSet): WorkoutSet = workouts.addSet(set).also { changed() }
 
-    override suspend fun updateSet(set: WorkoutSet) {
-        workouts.updateSet(set)
+    override suspend fun updateSetValues(set: WorkoutSet) {
+        workouts.updateSetValues(set)
         changed()
     }
 
@@ -57,6 +60,35 @@ internal class BackupSchedulingWorkoutRepository(
         workouts.deleteWorkoutComment(date)
         changed()
     }
+
+    override suspend fun reorderSets(
+        date: LocalDate,
+        exerciseId: Long,
+        setIds: List<Long>,
+    ) {
+        workouts.reorderSets(date, exerciseId, setIds)
+        changed()
+    }
+
+    override suspend fun reorderExercises(
+        date: LocalDate,
+        exerciseIds: List<Long>,
+    ) {
+        workouts.reorderExercises(date, exerciseIds)
+        changed()
+    }
+
+    override suspend fun moveSetsToExercise(
+        date: LocalDate,
+        fromExerciseId: Long,
+        toExerciseId: Long,
+    ): Int = workouts.moveSetsToExercise(date, fromExerciseId, toExerciseId).also { changed() }
+
+    override suspend fun deleteExercisesOn(
+        date: LocalDate,
+        exerciseIds: List<Long>,
+        confirmed: WorkoutExerciseRemoval,
+    ): WorkoutExerciseDeletion = workouts.deleteExercisesOn(date, exerciseIds, confirmed).also { changed() }
 
     private suspend fun changed() = scheduler.scheduleAfterChangeQuietly()
 }

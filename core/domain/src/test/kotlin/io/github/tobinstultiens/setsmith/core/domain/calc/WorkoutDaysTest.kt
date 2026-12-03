@@ -53,6 +53,24 @@ class WorkoutDaysTest {
     }
 
     @Test
+    fun `a day whose exercises were reordered lists them in the stored order, sets by their order`() {
+        // Logged as 20, 10, 30; then reordered to 30, 20, 10 and the sets of 20 renumbered.
+        val sets =
+            listOf(
+                set(20, id = 1, order = 2).copy(exercisePosition = 1),
+                set(10, id = 2).copy(exercisePosition = 2),
+                set(20, id = 3, order = 1).copy(exercisePosition = 1),
+                set(30, id = 4).copy(exercisePosition = 0),
+            )
+
+        val day = WorkoutDays.build(sets, exercises, categories).single()
+
+        assertEquals(listOf(30L, 20L, 10L), day.exercises.map { it.exercise.id })
+        assertEquals(listOf(3L, 1L), day.exercises[1].sets.map { it.id })
+        assertEquals(WorkoutOrder.exerciseIds(sets), day.exercises.map { it.exercise.id })
+    }
+
+    @Test
     fun `days are oldest first and a day exists for every date with a set`() {
         val sets = listOf(set(10, day.plusDays(5), 1), set(10, day, 2), set(20, day.plusDays(2), 3))
 

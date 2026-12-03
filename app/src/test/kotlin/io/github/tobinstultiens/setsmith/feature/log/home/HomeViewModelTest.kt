@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
@@ -73,6 +74,8 @@ class HomeViewModelTest {
                 workouts,
                 exercises,
                 categories,
+                replaceExerciseIn(workouts, exercises),
+                deleteExercisesIn(workouts),
                 key,
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
@@ -107,6 +110,8 @@ class HomeViewModelTest {
                     workouts,
                     exercises,
                     categories,
+                    replaceExerciseIn(workouts, exercises),
+                    deleteExercisesIn(workouts),
                     HomeKey(date = target.toString(), request = 1),
                 )
 
@@ -258,7 +263,7 @@ class HomeViewModelTest {
                     .sets.size,
             )
 
-            workouts.updateSet(first.copy(weightKg = 85.0))
+            workouts.updateSetValues(first.copy(weightKg = 85.0))
             assertEquals(
                 85.0,
                 viewModel.uiState.value.exercises

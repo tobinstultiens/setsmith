@@ -1,6 +1,11 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseReplacement
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutRemoval
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,29 +45,17 @@ class FakeWorkoutRepository(
     private var nextId = (initialSets.maxOfOrNull { it.id } ?: 0) + 1
 
     override fun observeSetsOn(date: LocalDate): Flow<List<WorkoutSet>> =
-        sets.map { all ->
-            val onDate = all.filter { it.date == date }
-            val firstIdPerExercise = onDate.groupBy { it.exerciseId }.mapValues { (_, s) -> s.minOf { it.id } }
-            onDate.sortedWith(
-                compareBy<WorkoutSet>({ firstIdPerExercise.getValue(it.exerciseId) }, { it.order }, { it.id }),
-            )
-        }
+        sets.map { all -> WorkoutOrder.sort(all.filter { it.date == date }) }
 
     override fun observeSetsOn(
         date: LocalDate,
         exerciseId: Long,
-    ): Flow<List<WorkoutSet>> =
-        sets.map { all ->
-            all
-                .filter { it.date == date && it.exerciseId == exerciseId }
-                .sortedWith(compareBy({ it.order }, { it.id }))
-        }
+    ): Flow<List<WorkoutSet>> = sets.map { all -> WorkoutOrder.setsOf(all, date, exerciseId) }
 
     override fun observeSetsBetween(
         from: LocalDate,
         to: LocalDate,
-    ): Flow<List<WorkoutSet>> =
-        sets.map { all -> all.filter { it.date in from..to }.sortedWith(compareBy({ it.date }, { it.id })) }
+    ): Flow<List<WorkoutSet>> = sets.map { all -> WorkoutOrder.sort(all.filter { it.date in from..to }) }
 
     /**
      * Sets the personal record mark of every set of [exerciseId] to whether its id is in [markedIds] and touches
@@ -94,11 +87,10 @@ class FakeWorkoutRepository(
     override suspend fun addSet(set: WorkoutSet): WorkoutSet {
         lateinit var stored: WorkoutSet
         sets.update { all ->
-            val lastOrder =
-                all
-                    .filter { it.date == set.date && it.exerciseId == set.exerciseId }
-                    .maxOfOrNull { it.order } ?: 0
-            stored = set.copy(id = nextId++, order = lastOrder + 1)
+            val day = all.filter { it.date == set.date }
+            val lastOrder = day.filter { it.exerciseId == set.exerciseId }.maxOfOrNull { it.order } ?: 0
+            val position = WorkoutOrder.positionForNewSet(day, set.exerciseId)
+            stored = set.copy(id = nextId++, order = lastOrder + 1, exercisePosition = position)
             all + stored
         }
         return stored
@@ -118,8 +110,22 @@ class FakeWorkoutRepository(
             .filter { it.exerciseId == exerciseId }
             .maxWithOrNull(compareBy({ it.date }, { it.order }, { it.id }))
 
-    override suspend fun updateSet(set: WorkoutSet) {
-        sets.update { all -> all.map { if (it.id == set.id) set else it } }
+    override suspend fun updateSetValues(set: WorkoutSet) {
+        sets.update { all ->
+            all.map {
+                if (it.id == set.id) {
+                    it.copy(
+                        weightKg = set.weightKg,
+                        reps = set.reps,
+                        distanceMetres = set.distanceMetres,
+                        distanceUnit = set.distanceUnit,
+                        durationSeconds = set.durationSeconds,
+                    )
+                } else {
+                    it
+                }
+            }
+        }
     }
 
     override suspend fun updateSetComment(
@@ -138,6 +144,68 @@ class FakeWorkoutRepository(
 
     override suspend fun deleteSet(id: Long) {
         sets.update { all -> all.filterNot { it.id == id } }
+    }
+
+    override suspend fun reorderSets(
+        date: LocalDate,
+        exerciseId: Long,
+        setIds: List<Long>,
+    ) {
+        sets.update { all ->
+            val orders = WorkoutOrder.renumbered(setIds, WorkoutOrder.setsOf(all, date, exerciseId).map { it.id })
+            all.map { set -> orders[set.id]?.let { set.copy(order = it) } ?: set }
+        }
+    }
+
+    override suspend fun reorderExercises(
+        date: LocalDate,
+        exerciseIds: List<Long>,
+    ) {
+        sets.update { all ->
+            val stored = WorkoutOrder.exerciseIds(all.filter { it.date == date })
+            val positions = WorkoutOrder.positions(exerciseIds, stored)
+            all.map { set ->
+                if (set.date != date) set else positions[set.exerciseId]?.let { set.copy(exercisePosition = it) } ?: set
+            }
+        }
+    }
+
+    override suspend fun moveSetsToExercise(
+        date: LocalDate,
+        fromExerciseId: Long,
+        toExerciseId: Long,
+    ): Int {
+        var moved = 0
+        sets.update { all ->
+            val moves = ExerciseReplacement.moves(all.filter { it.date == date }, fromExerciseId, toExerciseId)
+            moved = moves.size
+            val byId = moves.associateBy { it.setId }
+            all.map { set ->
+                byId[set.id]?.let {
+                    set.copy(exerciseId = toExerciseId, order = it.order, exercisePosition = it.exercisePosition)
+                } ?: set
+            }
+        }
+        return moved
+    }
+
+    override suspend fun deleteExercisesOn(
+        date: LocalDate,
+        exerciseIds: List<Long>,
+        confirmed: WorkoutExerciseRemoval,
+    ): WorkoutExerciseDeletion {
+        lateinit var result: WorkoutExerciseDeletion
+        sets.update { all ->
+            val current = WorkoutRemoval.of(all.filter { it.date == date }, exerciseIds)
+            if (current == confirmed) {
+                result = WorkoutExerciseDeletion.Deleted(current)
+                all.filterNot { it.date == date && it.exerciseId in exerciseIds }
+            } else {
+                result = WorkoutExerciseDeletion.Changed(current)
+                all
+            }
+        }
+        return result
     }
 
     override fun observeWorkoutComment(date: LocalDate): Flow<WorkoutComment?> = comments.map { it[date] }

@@ -30,6 +30,8 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
  * @property showRecords whether trophies are shown on the set rows (the setting "Track personal records").
  * @property recordNotice whether the "New personal record" notice is to be shown now; the screen calls
  *   `onRecordNoticeShown` when it starts showing it, which clears it. Never true while [showRecords] is false.
+ * @property isReorderingSets whether the set rows show drag handles (and TalkBack moves) instead of their checkbox and
+ *   comment icon (LOG-07). Only with two or more sets.
  */
 data class TrainingUiState(
     val isLoading: Boolean = true,
@@ -53,6 +55,7 @@ data class TrainingUiState(
     val nextExerciseQuestion: NextExerciseQuestionUi? = null,
     val showRecords: Boolean = true,
     val recordNotice: Boolean = false,
+    val isReorderingSets: Boolean = false,
 ) {
     val isEditing: Boolean get() = selectedSetId != null
 }
@@ -67,12 +70,16 @@ data class SetCommentDialogUi(
     val canDelete: Boolean,
 )
 
-/** One entry of the exercise list: an exercise of the day with its [progress], and whether it is the one shown. */
+/**
+ * One entry of the exercise list: an exercise of the day with its [progress], and whether it is the one shown.
+ * [canMove] is false for the shown exercise before its first set, which is listed last and not part of the order.
+ */
 data class DayExerciseUi(
     val exerciseId: Long,
     val name: String,
     val progress: CompletionProgress,
     val isCurrent: Boolean,
+    val canMove: Boolean = true,
 )
 
 /** The question "go to the next exercise?": [exerciseId] is the exercise that would be opened. */

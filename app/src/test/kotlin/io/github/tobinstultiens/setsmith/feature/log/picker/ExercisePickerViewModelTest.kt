@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.feature.log.picker
 
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseFilter
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
@@ -24,6 +25,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -261,5 +263,43 @@ class ExercisePickerViewModelTest {
                 viewModel.uiState.value.categories
                     .map { it.name },
             )
+        }
+
+    @Test
+    fun `limited to a type and without one exercise, search and categories list only what may be picked`() =
+        runTest {
+            exercises.addExercise(
+                Exercise(id = 6, name = "Sled Push", categoryId = legs.id, type = ExerciseType.WEIGHT_AND_DISTANCE),
+            )
+            val viewModel =
+                ExercisePickerViewModel(
+                    SavedStateHandle(),
+                    ObserveCategoriesInOrderUseCase(categories, settings),
+                    exercises,
+                    ExerciseFilter(type = ExerciseType.WEIGHT_AND_REPS, excludedId = 4),
+                )
+            viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
+            assertTrue(viewModel.uiState.value.isLimitedToType)
+
+            viewModel.onCategoryClick(legs.id)
+            assertEquals(
+                listOf("Leg Press"),
+                viewModel.uiState.value.exercises
+                    .map { it.name },
+            )
+
+            viewModel.onStepBack()
+            viewModel.onQueryChange("s")
+            assertEquals(
+                listOf("Barbell Bench Press", "cable crossover", "Leg Press"),
+                viewModel.uiState.value.exercises
+                    .map { it.name },
+            )
+        }
+
+    @Test
+    fun `by default the picker is not limited`() =
+        runTest {
+            assertFalse(viewModel().uiState.value.isLimitedToType)
         }
 }

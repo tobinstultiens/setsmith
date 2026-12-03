@@ -56,6 +56,7 @@ internal fun WorkoutSetEntity.toDomain() =
         isPersonalRecord = isPersonalRecord,
         setType = StorageCodes.setType(setType),
         parentSetId = parentSetId,
+        exercisePosition = exercisePosition,
     )
 
 internal fun WorkoutSet.toEntity() =
@@ -74,6 +75,7 @@ internal fun WorkoutSet.toEntity() =
         isPersonalRecord = isPersonalRecord,
         setType = StorageCodes.of(setType),
         parentSetId = parentSetId,
+        exercisePosition = exercisePosition,
     )
 
 internal fun WorkoutCommentEntity.toDomain() = WorkoutComment(date = date, text = comment)

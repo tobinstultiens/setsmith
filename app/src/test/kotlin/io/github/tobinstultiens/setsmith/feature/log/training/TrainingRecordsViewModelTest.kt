@@ -10,6 +10,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsReposi
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
@@ -74,6 +75,7 @@ class TrainingRecordsViewModelTest {
                 saveSet = SaveSetUseCase(workouts, rebuild),
                 updateSet = UpdateSetUseCase(workouts, rebuild),
                 deleteSet = DeleteSetUseCase(workouts, rebuild),
+                reorderSets = ReorderSetsUseCase(workouts, rebuild),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

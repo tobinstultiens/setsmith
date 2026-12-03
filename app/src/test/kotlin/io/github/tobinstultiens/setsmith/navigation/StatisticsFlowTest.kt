@@ -24,6 +24,7 @@ import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
@@ -76,6 +77,7 @@ class StatisticsFlowTest {
                         saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
                         updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                         deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
+                        reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                     )
                 },
             historyViewModel = {

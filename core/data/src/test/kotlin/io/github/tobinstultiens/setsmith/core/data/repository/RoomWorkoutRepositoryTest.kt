@@ -182,8 +182,8 @@ class RoomWorkoutRepositoryTest {
             val added = repository.addSet(WorkoutSet(exerciseId = bench, date = day, weightKg = 80.0, reps = 8))
             assertEquals(listOf(added), emissions.receiveUntil { it.isNotEmpty() })
 
-            val updated = added.copy(reps = 10, comment = "felt easy")
-            repository.updateSet(updated)
+            val updated = added.copy(reps = 10)
+            repository.updateSetValues(updated)
             assertEquals(listOf(updated), emissions.receiveUntil { it == listOf(updated) })
 
             repository.deleteSet(added.id)
@@ -275,11 +275,35 @@ class RoomWorkoutRepositoryTest {
             repository.updateSetComment(set.id, "felt easy")
 
             val stored = checkNotNull(repository.getSet(set.id))
-            repository.updateSet(stored.copy(weightKg = 85.0))
+            repository.updateSetValues(stored.copy(weightKg = 85.0))
 
             assertEquals("felt easy", stored.comment)
             assertEquals("felt easy", repository.getSet(set.id)?.comment)
             assertEquals(85.0, repository.getSet(set.id)?.weightKg ?: 0.0, 0.0)
+        }
+
+    @Test
+    fun updatingValuesWritesOnlyTheValuesEvenFromAStaleCopy() =
+        runTest(dispatcher) {
+            val stored = repository.addSet(WorkoutSet(exerciseId = bench, date = day, weightKg = 80.0, reps = 5))
+            // A copy that differs from the stored set in every other field must not overwrite any of them.
+            val stale =
+                stored.copy(
+                    exerciseId = running,
+                    date = day.minusDays(1),
+                    order = 9,
+                    exercisePosition = 4,
+                    comment = "stale",
+                    isCompleted = true,
+                    weightKg = 85.0,
+                    reps = 6,
+                )
+
+            repository.updateSetValues(stale)
+
+            assertEquals(stored.copy(weightKg = 85.0, reps = 6), repository.getSet(stored.id))
+            repository.updateSetValues(stale.copy(id = stored.id + 100))
+            assertEquals(listOf(stored.copy(weightKg = 85.0, reps = 6)), repository.observeSetsOn(day).first())
         }
 
     @Test
@@ -421,7 +445,7 @@ class RoomWorkoutRepositoryTest {
             val stored = repository.addSet(WorkoutSet(exerciseId = bench, date = day, weightKg = 80.0, reps = 5))
             repository.updateSetCompleted(stored.id, true)
 
-            repository.updateSet(repository.getSet(stored.id)!!.copy(reps = 6))
+            repository.updateSetValues(repository.getSet(stored.id)!!.copy(reps = 6))
 
             assertEquals(true, repository.getSet(stored.id)!!.isCompleted)
         }

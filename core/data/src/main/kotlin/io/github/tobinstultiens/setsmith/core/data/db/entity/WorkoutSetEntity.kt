@@ -70,4 +70,10 @@ internal data class WorkoutSetEntity(
     val setType: String,
     @ColumnInfo(name = "parent_set_id")
     val parentSetId: Long?,
+    /**
+     * Position of the set's exercise among the exercises of its date (added in version 6, LOG-07), the same for all
+     * sets of one exercise on one date; see `WorkoutOrder`. Kept last, where `ALTER TABLE ... ADD COLUMN` puts it.
+     */
+    @ColumnInfo(name = "exercise_position", defaultValue = "0")
+    val exercisePosition: Int = 0,
 )

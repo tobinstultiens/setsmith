@@ -12,6 +12,9 @@ import java.time.LocalDate
  * @property comment the set's comment; empty when it has none (never blank text, see `CommentText`).
  * @property setType reserved for set types (EXT-01); always [SetType.NORMAL] for now.
  * @property parentSetId reserved for drop sets (EXT-02): the set this one belongs to, or null.
+ * @property exercisePosition the place of the set's exercise in the order of the exercises of its date (LOG-07),
+ *   the same for every set of that exercise on that date; lower comes first. It is kept by the repository
+ *   (`WorkoutOrder`): adding a set ignores it, and only the writes that rearrange a day change it.
  */
 data class WorkoutSet(
     val id: Long = 0,
@@ -28,4 +31,5 @@ data class WorkoutSet(
     val isPersonalRecord: Boolean = false,
     val setType: SetType = SetType.NORMAL,
     val parentSetId: Long? = null,
+    val exercisePosition: Int = 0,
 )

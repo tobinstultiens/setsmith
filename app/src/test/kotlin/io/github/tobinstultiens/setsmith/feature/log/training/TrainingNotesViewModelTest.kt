@@ -65,6 +65,7 @@ class TrainingNotesViewModelTest {
     private fun TestScope.viewModel(
         exercise: Exercise = bench,
         savedState: SavedStateHandle = SavedStateHandle(),
+        exercises: FakeExerciseRepository = this@TrainingNotesViewModelTest.exercises,
     ): TrainingViewModel {
         val viewModel =
             TrainingViewModel(
@@ -164,6 +165,45 @@ class TrainingNotesViewModelTest {
             assertEquals("", exercises.getExercise(squat.id)!!.notes)
             viewModel.onNotesOpen()
             assertEquals(NotesPanelUi(), viewModel.uiState.value.notesPanel)
+        }
+
+    @Test
+    fun `the state says whether the stored link may be opened, by the domain rule`() =
+        runTest {
+            // As a restored backup could hold them: put into storage without the field's check.
+            val stored =
+                mapOf(
+                    "javascript:alert(1)" to false,
+                    "intent://scan/#Intent;scheme=zxing;end" to false,
+                    "content://com.android.contacts/contacts" to false,
+                    "file:///sdcard/Download/video.mp4" to false,
+                    "HTTPS://Example.COM/Bench" to true,
+                    "https://example.com/bench" to true,
+                    "" to false,
+                )
+            for ((link, canOpen) in stored) {
+                val state =
+                    viewModel(bench, exercises = FakeExerciseRepository(listOf(bench.copy(link = link))))
+                        .uiState.value
+                assertEquals(link, link, state.exerciseLink)
+                assertEquals(link, canOpen, state.canOpenExerciseLink)
+            }
+
+            // Corrected through "Edit": the same state now lets it be opened.
+            val restored = FakeExerciseRepository(listOf(bench.copy(link = "file:///sdcard/Download/video.mp4")))
+            val viewModel = viewModel(bench, exercises = restored)
+            viewModel.onNotesOpen()
+            viewModel.onNotesEdit()
+            assertEquals(
+                LinkError.NOT_WEB,
+                viewModel.uiState.value.notesPanel!!
+                    .linkError,
+            )
+            viewModel.onLinkDraftChange("https://example.com/bench")
+            viewModel.onNotesSave()
+            assertEquals("https://example.com/bench", restored.getExercise(bench.id)!!.link)
+            assertEquals("https://example.com/bench", viewModel.uiState.value.exerciseLink)
+            assertTrue(viewModel.uiState.value.canOpenExerciseLink)
         }
 
     @Test

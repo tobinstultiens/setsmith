@@ -73,7 +73,8 @@ internal fun NotesAction(
 /**
  * The notes panel (a bottom sheet): the exercise's notes as selectable text and its link with "Open link"; "Edit"
  * changes both in place, with the link checked as in the exercise editor. When no app can open the link the panel says
- * so instead.
+ * so instead. A stored link that may not be opened ([TrainingUiState.canOpenExerciseLink] is false, as for a `file:`
+ * address from a restored backup) is shown as plain text with a note and has no "Open link".
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,7 +97,7 @@ internal fun NotesPanelSheet(
                 if (panel.isEditing) {
                     NotesEditor(panel, actions)
                 } else {
-                    NotesReader(state.exerciseNotes, state.exerciseLink, actions)
+                    NotesReader(state.exerciseNotes, state.exerciseLink, state.canOpenExerciseLink, actions)
                 }
             }
         }
@@ -107,6 +108,7 @@ internal fun NotesPanelSheet(
 private fun NotesReader(
     notes: String,
     link: String,
+    canOpenLink: Boolean,
     actions: TrainingNotesActions,
 ) {
     // Reset when the link changes; kept across rotation.
@@ -122,11 +124,22 @@ private fun NotesReader(
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
             if (notes.isNotEmpty()) Text(notes, style = MaterialTheme.typography.bodyLarge)
             if (link.isNotEmpty()) {
-                Text(link, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    link,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (canOpenLink) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }
-    if (link.isNotEmpty()) {
+    if (link.isNotEmpty() && !canOpenLink) {
+        Text(
+            stringResource(R.string.training_notes_link_cannot_open),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (canOpenLink) {
         OutlinedButton(
             onClick = { linkFailed = !actions.onOpenLink(link) },
             modifier = Modifier.heightIn(min = Spacing.MinTouchTarget),
@@ -205,7 +218,20 @@ private fun NotesPanelPreview() {
                 TrainingUiState(
                     exerciseNotes = "Elbows tucked\nPause on the chest",
                     exerciseLink = "https://example.com",
+                    canOpenExerciseLink = true,
                 ),
+            panel = NotesPanelUi(),
+            actions = TrainingNotesActions(),
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun NotesPanelLinkCannotOpenPreview() {
+    SetsmithTheme {
+        NotesPanelSheet(
+            state = TrainingUiState(exerciseLink = "file:///sdcard/video.mp4", canOpenExerciseLink = false),
             panel = NotesPanelUi(),
             actions = TrainingNotesActions(),
         )

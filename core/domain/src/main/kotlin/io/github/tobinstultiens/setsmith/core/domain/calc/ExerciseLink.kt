@@ -64,6 +64,14 @@ object ExerciseLink {
     fun isValid(raw: String): Boolean = error(raw) == null
 
     /**
+     * Whether the stored link [raw] may be handed to the system to open: it is a link (not empty) and this rule
+     * accepts it. Checked again when a link is shown and opened, because a link can reach the database without
+     * passing the field (a restored backup file made by hand), and nothing else may be started: not `javascript:`,
+     * `intent:`, `content:` or `file:`.
+     */
+    fun canOpen(raw: String): Boolean = raw.isNotBlank() && isValid(raw)
+
+    /**
      * The host of [uri] taken from its authority, without user info and port. `URI.host` is not used because it is
      * null for hosts it does not parse as ASCII host names (`bücher.de`, `my_host`), which are still addresses a
      * browser opens.

@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseIncrement
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
@@ -178,6 +179,7 @@ class TrainingViewModel
                     isReorderingSets = reorder && sets.size > 1,
                     exerciseNotes = exercise?.notes.orEmpty(),
                     exerciseLink = exercise?.link.orEmpty(),
+                    canOpenExerciseLink = ExerciseLink.canOpen(exercise?.link.orEmpty()),
                     notesPanel = panel,
                 ).withCompletion(completionState(exercise, completion, allExercises))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrainingUiState())

@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import android.os.FileUriExposedException
+import android.os.TransactionTooLargeException
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +56,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -62,6 +65,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+
+/** The panel's note for a stored link the link rule refuses (#73). */
+private const val CANNOT_OPEN_NOTE =
+    "This link cannot be opened: only complete web addresses starting with http:// or https:// can. " +
+        "Use Edit to correct or remove it."
 
 /**
  * An exercise's permanent extras end to end (EXR-03): what the editor stores is what the training screen and the
@@ -91,6 +99,15 @@ class ExerciseExtrasFlowTest {
     private val settings = FakeSettingsRepository(initialUnitSystem = UnitSystem.METRIC)
     private val workouts = FakeWorkoutRepository()
     private val exercises = FakeExerciseRepository(listOf(bench, press, squat), sharedWorkouts = workouts)
+
+    // The four schemes the issue names (#73): never handed to the system when they are stored.
+    private val badStoredLinks =
+        listOf(
+            "javascript:alert(document.cookie)",
+            "intent://scan/#Intent;scheme=zxing;package=com.example;end",
+            "content://com.android.contacts/contacts",
+            "file:///sdcard/Download/video.mp4",
+        )
 
     private fun field(label: String) = composeRule.onNode(hasSetTextAction() and hasText(label))
 
@@ -267,6 +284,106 @@ class ExerciseExtrasFlowTest {
             }
         assertFalse(openLink(nothingOpensLinks, "https://example.com"))
         assertTrue(openLink(composeRule.activity, "https://example.com"))
+    }
+
+    @Test
+    fun `whatever starting the activity throws is reported instead of crashing`() {
+        val failures =
+            listOf(
+                SecurityException("not exported"),
+                FileUriExposedException("file:///sdcard/x exposed beyond app through Intent.getData()"),
+                RuntimeException("Failure from system", TransactionTooLargeException()),
+                IllegalArgumentException("unknown"),
+            )
+        for (failure in failures) {
+            val failing =
+                object : ContextWrapper(composeRule.activity) {
+                    override fun startActivity(intent: Intent?): Unit = throw failure
+                }
+            assertFalse(failure.toString(), openLink(failing, "https://example.com/bench"))
+        }
+    }
+
+    @Test
+    fun `the Route's opening path starts nothing for a stored link the rule refuses`() {
+        val asked = mutableListOf<Intent?>()
+        val recording =
+            object : ContextWrapper(composeRule.activity) {
+                override fun startActivity(intent: Intent?) {
+                    asked += intent
+                }
+            }
+        val refused = badStoredLinks + listOf("data:text/html,<b>hi</b>", "/relative/path", "", "https://exa mple.com")
+        for (link in refused) {
+            assertFalse(link, openLink(recording, link))
+            assertFalse(link, openLink(composeRule.activity, link))
+        }
+        assertEquals(emptyList<Intent?>(), asked)
+        assertNull(shadowOf(composeRule.activity).nextStartedActivity)
+
+        // A valid link stored in capitals still opens, with the scheme and host lower-cased.
+        assertTrue(openLink(recording, "HTTPS://Example.COM/Bench"))
+        assertEquals(Uri.parse("https://example.com/Bench"), asked.single()!!.data)
+    }
+
+    @Test
+    fun `a stored javascript link is shown as text and cannot be opened until it is corrected`() =
+        badStoredLinkIsTextUntilCorrected("javascript:alert(document.cookie)")
+
+    @Test
+    fun `a stored intent link is shown as text and cannot be opened until it is corrected`() =
+        badStoredLinkIsTextUntilCorrected("intent://scan/#Intent;scheme=zxing;package=com.example;end")
+
+    @Test
+    fun `a stored content link is shown as text and cannot be opened until it is corrected`() =
+        badStoredLinkIsTextUntilCorrected("content://com.android.contacts/contacts")
+
+    @Test
+    fun `a stored file link is shown as text and cannot be opened until it is corrected`() =
+        badStoredLinkIsTextUntilCorrected("file:///sdcard/Download/video.mp4")
+
+    /**
+     * An exercise whose stored [link] the rule refuses, as a restored backup could hold it: the panel shows it as text
+     * with the note and no "Open link", nothing is started, and "Edit" replaces it with a valid link that then opens.
+     */
+    private fun badStoredLinkIsTextUntilCorrected(link: String) {
+        val restored = FakeExerciseRepository(listOf(squat.copy(link = link)), sharedWorkouts = workouts)
+        val key = TrainingKey(squat.id, "2026-12-02")
+        val viewModel = trainingViewModel(key, restored)
+        composeRule.setContent {
+            SetsmithTheme {
+                TrainingRoute(
+                    key = key,
+                    onBack = {},
+                    onNavigate = {},
+                    viewModel = remember { viewModel },
+                    historyViewModel = { error("not shown") },
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription("Notes (this exercise has notes)").performClick()
+        composeRule.onNodeWithText(link).assertIsDisplayed()
+        composeRule.onNodeWithText(CANNOT_OPEN_NOTE).assertIsDisplayed()
+        composeRule.onNodeWithText("Open link").assertDoesNotExist()
+        composeRule.onNodeWithText(link).performClick()
+        assertNull(shadowOf(composeRule.activity).nextStartedActivity)
+
+        // "Edit" shows the stored text with the field's message, and a valid link replaces it.
+        composeRule.onNodeWithText("Edit").performClick()
+        composeRule
+            .onNodeWithText("Only web addresses starting with http:// or https:// can be linked.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Save notes").assertIsNotEnabled()
+        field("Link").performTextReplacement("https://example.com/squat")
+        composeRule.onNodeWithText("Save notes").performClick()
+        assertEquals("https://example.com/squat", runBlocking { restored.getExercise(squat.id) }!!.link)
+
+        composeRule.onNodeWithText(CANNOT_OPEN_NOTE).assertDoesNotExist()
+        composeRule.onNodeWithText("Open link").performClick()
+        val started = shadowOf(composeRule.activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, started.action)
+        assertEquals(Uri.parse("https://example.com/squat"), started.data)
+        assertNull(shadowOf(composeRule.activity).nextStartedActivity)
     }
 
     @Test

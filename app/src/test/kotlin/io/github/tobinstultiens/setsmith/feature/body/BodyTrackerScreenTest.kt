@@ -28,6 +28,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
+import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
 import io.github.tobinstultiens.setsmith.navigation.MeasurementEntryKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementHistoryKey
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
@@ -85,6 +86,7 @@ class BodyTrackerScreenTest {
                 FakeCategoryRepository(),
                 replaceExerciseIn(),
                 deleteExercisesIn(),
+                workoutTransfersIn(),
             )
         composeRule.setContent {
             SetsmithTheme {

@@ -24,6 +24,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
+import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
@@ -67,6 +68,7 @@ class ExercisePickerScreenTest {
                 categories,
                 replaceExerciseIn(),
                 deleteExercisesIn(),
+                workoutTransfersIn(),
             )
         val pickerViewModel =
             ExercisePickerViewModel(

@@ -59,6 +59,7 @@ class HomeViewModelProgressTest {
                 FakeCategoryRepository(listOf(Category(id = 1, name = "Chest", color = 0xFFD32F2F.toInt()))),
                 replaceExerciseIn(workouts),
                 deleteExercisesIn(workouts),
+                workoutTransfersIn(workouts),
                 HomeKey(),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))

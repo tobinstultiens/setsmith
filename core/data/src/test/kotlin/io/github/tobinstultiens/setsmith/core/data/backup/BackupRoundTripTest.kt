@@ -18,6 +18,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -320,6 +321,10 @@ class BackupRoundTripTest {
         assertEquals(8, app.settings.recordRepCap.first())
         assertEquals(RoundingStep.FIVE, app.settings.calculatorRounding.first())
         assertEquals(true, app.settings.showExerciseUsage.first())
+        assertEquals(
+            WorkoutShareOptions(includeVolume = true, includeSetCounts = false),
+            app.settings.workoutShareOptions.first(),
+        )
         assertEquals(1.25, app.settings.weightIncrement(UnitSystem.METRIC).first(), 0.0)
         assertEquals(3.0, app.settings.weightIncrement(UnitSystem.IMPERIAL).first(), 0.0)
         assertEquals(
@@ -350,6 +355,8 @@ class BackupRoundTripTest {
                 "record_rep_cap",
                 "calculator_rounding",
                 "picker_show_usage",
+                "share_include_volume",
+                "share_include_set_counts",
             ),
             app.snapshot().settings.keys,
         )

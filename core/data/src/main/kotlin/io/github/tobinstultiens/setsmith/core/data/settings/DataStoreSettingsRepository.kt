@@ -19,6 +19,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -180,7 +181,25 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[SHOW_EXERCISE_USAGE] = show }
     }
 
+    override val workoutShareOptions: Flow<WorkoutShareOptions> =
+        dataStore.data.map { preferences ->
+            val default = WorkoutShareOptions.Default
+            WorkoutShareOptions(
+                includeVolume = preferences[SHARE_INCLUDE_VOLUME] ?: default.includeVolume,
+                includeSetCounts = preferences[SHARE_INCLUDE_SET_COUNTS] ?: default.includeSetCounts,
+            )
+        }
+
+    override suspend fun setWorkoutShareOptions(options: WorkoutShareOptions) {
+        dataStore.edit {
+            it[SHARE_INCLUDE_VOLUME] = options.includeVolume
+            it[SHARE_INCLUDE_SET_COUNTS] = options.includeSetCounts
+        }
+    }
+
     private companion object {
+        val SHARE_INCLUDE_VOLUME = booleanPreferencesKey("share_include_volume")
+        val SHARE_INCLUDE_SET_COUNTS = booleanPreferencesKey("share_include_set_counts")
         val CALCULATOR_ROUNDING = stringPreferencesKey("calculator_rounding")
         val SHOW_EXERCISE_USAGE = booleanPreferencesKey("picker_show_usage")
         val MARK_SETS_COMPLETE = booleanPreferencesKey("mark_sets_complete")

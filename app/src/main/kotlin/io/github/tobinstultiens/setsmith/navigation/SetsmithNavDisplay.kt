@@ -24,6 +24,7 @@ import io.github.tobinstultiens.setsmith.feature.exercises.HiltCategoryViewModel
 import io.github.tobinstultiens.setsmith.feature.exercises.HiltExerciseViewModels
 import io.github.tobinstultiens.setsmith.feature.exercises.categoryEntries
 import io.github.tobinstultiens.setsmith.feature.exercises.exerciseEntries
+import io.github.tobinstultiens.setsmith.feature.log.copy.CopyWorkoutRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
@@ -67,9 +68,10 @@ import io.github.tobinstultiens.setsmith.feature.tools.SetCalculatorRoute
  * [statistics] is the content of the statistics screen of one exercise (PRG-04).
  * [deleteHistory] is the content of the screen that deletes workout history in bulk (DAT-04); it opens the calendar
  * and the exercise picker in pick mode and the backup screen.
+ * [copyWorkout] is the content of the screen that copies sets of another day to the selected one (LOG-08).
  * Tests replace [home], [picker], [training], [bodyTracker], [backup], [categories], [export], [exercises],
- * [calendar], [settings], [exercisePicker], [routines], [records], [oneRepMaxCalculator], [setCalculator], [statistics]
- * and [deleteHistory] to run the shell without Hilt.
+ * [calendar], [settings], [exercisePicker], [routines], [records], [oneRepMaxCalculator], [setCalculator], [statistics],
+ * [deleteHistory] and [copyWorkout] to run the shell without Hilt.
  */
 @Composable
 fun SetsmithNavDisplay(
@@ -132,6 +134,8 @@ fun SetsmithNavDisplay(
         { key, onBack -> StatisticsRoute(key = key, onBack = onBack) },
     deleteHistory: @Composable (onNavigate: (NavKey) -> Unit, onBack: () -> Unit) -> Unit =
         { onNavigate, onBack -> DeleteHistoryRoute(onNavigate = onNavigate, onBack = onBack) },
+    copyWorkout: @Composable (key: CopyWorkoutKey, onBack: () -> Unit) -> Unit =
+        { key, onBack -> CopyWorkoutRoute(key = key, onBack = onBack) },
 ) {
     val backStack = rememberNavBackStack(HomeKey())
     val navigate: (NavKey) -> Unit = { backStack.add(it) }
@@ -176,6 +180,7 @@ fun SetsmithNavDisplay(
                         )
                     }
                     entry<TrainingKey> { key -> training(key, back, navigate) }
+                    entry<CopyWorkoutKey> { key -> copyWorkout(key, back) }
                     progressEntries(records, statistics, back)
                     calculatorEntries(oneRepMaxCalculator, setCalculator, back)
                     entry<AddExerciseKey> { key -> picker(key, replaceTop, back, navigate) }

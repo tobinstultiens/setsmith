@@ -13,7 +13,8 @@ import androidx.sqlite.execSQL
  *   of a day is deleted, or moved to another day or exercise (a move, a replace), is no longer a member of a superset
  *   on that day. A member always has a set that day.
  * - `superset_dissolves_below_two`: a superset left with fewer than two members (`SupersetRules.MIN_EXERCISES`) is
- *   deleted, and with it its last member row; the exercises and their sets stay.
+ *   deleted with its last member row; the exercises and their sets stay. The trigger deletes both itself, so the
+ *   rule holds even on a connection with foreign keys off.
  *
  * Deleting an exercise or a category deletes its sets and its member rows through the foreign keys, and the triggers
  * run for those deletes too. This is the one place that keeps the rule "a superset has at least two exercises, each
@@ -60,8 +61,10 @@ internal object Migration7To8 : Migration(startVersion = 7, endVersion = 8) {
                 "WHERE `date` = OLD.`date` AND `exercise_id` = OLD.`exercise_id`); END",
             "CREATE TRIGGER IF NOT EXISTS `superset_dissolves_below_two` " +
                 "AFTER DELETE ON `superset_exercise` BEGIN " +
+                "DELETE FROM `superset_exercise` WHERE `superset_id` = OLD.`superset_id` " +
+                "AND (SELECT COUNT(*) FROM `superset_exercise` WHERE `superset_id` = OLD.`superset_id`) < 2; " +
                 "DELETE FROM `superset` WHERE `id` = OLD.`superset_id` " +
-                "AND (SELECT COUNT(*) FROM `superset_exercise` WHERE `superset_id` = OLD.`superset_id`) < 2; END",
+                "AND NOT EXISTS (SELECT 1 FROM `superset_exercise` WHERE `superset_id` = OLD.`superset_id`); END",
         )
 
     override suspend fun migrate(connection: SQLiteConnection) {

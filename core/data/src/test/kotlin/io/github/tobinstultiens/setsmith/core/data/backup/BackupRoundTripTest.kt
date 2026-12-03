@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.category
 import io.github.tobinstultiens.setsmith.core.data.db.day
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
@@ -19,6 +20,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -56,6 +58,7 @@ class BackupRoundTripTest {
             assertTrue("sqlite_sequence" in before.tables)
             assertCommentsAndExerciseFieldsAreCompared(before.tables)
             assertRoutinesAreCompared(before.tables)
+            assertSupersetsAreCompared(before.tables)
             val handMadeOrder = original.workoutOrderOfFirstDay()
             assertEquals("the starter exercise was moved before the stretch", 1L, handMadeOrder.first().first)
             // The latest writes are still in the WAL file: the backup must include them.
@@ -99,11 +102,31 @@ class BackupRoundTripTest {
             assertEquals(before, restored.snapshot())
             assertPersonalRecordMarksSurvived(before.tables.getValue("workout_set"), restored)
             assertEquals("the hand-made workout order comes back", handMadeOrder, restored.workoutOrderOfFirstDay())
+            assertSupersetCameBack(restored)
             assertSettingsOfPopulatedApp(restored)
             assertNoRestoreFilesLeft(restored.locations)
             assertFalse(restored.backups.takeFailedRestore())
             restored.stop()
         }
+
+    /** Supersets (schema version 8) are in the compared data: one superset of two exercises on the second day. */
+    private fun assertSupersetsAreCompared(tables: Map<String, List<String>>) {
+        assertEquals(1, tables.getValue("superset").size)
+        assertTrue(tables.getValue("superset").single().let { "name=Warm-up pair" in it && "jump_between_exercises=0" in it })
+        assertEquals(2, tables.getValue("superset_exercise").size)
+    }
+
+    /** The restored app reads the superset back, with its members, name, colour and option. */
+    private suspend fun assertSupersetCameBack(restored: TestApp) {
+        val supersets =
+            RoomSupersetRepository(
+                restored.database.supersetDao(),
+                restored.database.workoutTransferDao(),
+                Dispatchers.IO,
+            )
+        val superset = supersets.observeSupersetsOn(day.plusDays(1)).first().single()
+        assertEquals(listOf("Warm-up pair", false, 2), listOf(superset.name, superset.jumpBetweenExercises, superset.exerciseIds.size))
+    }
 
     /** Routines (schema version 5) are in the compared data: two routines, four days and ten day exercises. */
     private fun assertRoutinesAreCompared(tables: Map<String, List<String>>) {

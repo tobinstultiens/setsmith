@@ -8,6 +8,7 @@ import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseReposi
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomHistoryDeletionRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.HistoryCoverage
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -16,6 +17,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.HistoryDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.HistoryScope
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteWorkoutHistoryUseCase
@@ -38,7 +40,9 @@ import java.time.LocalDate
  * A bulk delete of workout history (DAT-04) on the database as the app opens it (bundled driver, seeded starter
  * data), for each of the three choices: a full dump of every table before and after, where the only differences are
  * the covered rows of `workout_set` and `workout_comment` (and the record marks of the sets that are left, which are
- * rebuilt). The tables are read from `sqlite_master`, so a table added to the schema later is compared too without
+ * rebuilt), and, deliberately since supersets (LOG-11), the `superset_exercise` rows of exercises that have no set
+ * left on their day and the `superset` rows left with fewer than two members; every other superset row stays as it
+ * was. The tables are read from `sqlite_master`, so a table added to the schema later is compared too without
  * anyone adding it here; the database header (`application_id`, `user_version`) is compared as well.
  */
 @RunWith(AndroidJUnit4::class)
@@ -126,6 +130,11 @@ class BundledDriverHistoryDeletionTest {
         log(custom, day3, 45.0)
         log(bench, day4, 102.5, comment = "best")
         log(squat, day4, 130.0)
+        // Supersets (LOG-11): one on each of the first three days.
+        val pair = SupersetSettings("Pair", CategoryRules.palette[0])
+        database.supersetDao().create(day1, listOf(bench.id, squat.id), pair)
+        database.supersetDao().create(day2, listOf(bench.id, custom.id), pair)
+        database.supersetDao().create(day3, listOf(squat.id, custom.id), pair)
         workouts.saveWorkoutComment(WorkoutComment(day1, "short on time"))
         workouts.saveWorkoutComment(WorkoutComment(day3, "tired"))
         workouts.saveWorkoutComment(WorkoutComment(restDay, "rest day, walked"))
@@ -198,7 +207,8 @@ class BundledDriverHistoryDeletionTest {
 
         assertEquals(HistoryDeletion.Deleted(shown), result)
         assertEquals(before.keys, after.keys)
-        for (table in before.keys - setOf("workout_set", "workout_comment")) {
+        val superset = setOf("superset", "superset_exercise")
+        for (table in before.keys - setOf("workout_set", "workout_comment") - superset) {
             assertEquals(table, before.getValue(table), after.getValue(table))
         }
 
@@ -240,14 +250,47 @@ class BundledDriverHistoryDeletionTest {
             )
         }
         assertTrue(database.marksAreCurrent())
+        assertSupersetsFollowTheSets(before, after)
         assertEquals(listOf("ok"), pragmaRows("PRAGMA integrity_check"))
         assertEquals(emptyList<String>(), pragmaRows("PRAGMA foreign_key_check"))
+    }
+
+    /**
+     * The superset rows after the delete are exactly those of before whose exercise still has a set on its day, and
+     * the supersets that still have two members of those; none is left on an emptied day.
+     */
+    private fun assertSupersetsFollowTheSets(
+        before: Map<String, List<List<String>>>,
+        after: Map<String, List<List<String>>>,
+    ) {
+        val setColumns = after.getValue("workout_set").first()
+        val logged =
+            after.getValue("workout_set").drop(1).map {
+                it[setColumns.indexOf("date")] to it[setColumns.indexOf("exercise_id")]
+            }.toSet()
+        val membersHeader = before.getValue("superset_exercise").first()
+        val keptMembers =
+            before.getValue("superset_exercise").drop(1).filter { member ->
+                (member[membersHeader.indexOf("date")] to member[membersHeader.indexOf("exercise_id")]) in logged
+            }
+        val supersetColumn = membersHeader.indexOf("superset_id")
+        val keptSupersets = keptMembers.groupBy { it[supersetColumn] }.filterValues { it.size >= 2 }.keys
+        assertEquals(
+            listOf(membersHeader) + keptMembers.filter { it[supersetColumn] in keptSupersets },
+            after.getValue("superset_exercise"),
+        )
+        assertEquals(
+            before.getValue("superset").filterIndexed { index, row -> index == 0 || row[0] in keptSupersets },
+            after.getValue("superset"),
+        )
     }
 
     @Test
     fun deletingOneExercisesHistoryChangesNothingButItsSets() =
         runTest {
             deleteAndCompare(HistoryScope.OneExercise(bench.id))
+            // The supersets with the bench on days 1 and 2 dissolved; squat and custom on day 3 stay.
+            assertEquals(1, dumpEverything().getValue("superset").drop(1).size)
 
             assertTrue(exercises.getLoggedSets(bench.id).isEmpty())
             assertEquals(3, exercises.getLoggedSets(squat.id).size)
@@ -260,6 +303,8 @@ class BundledDriverHistoryDeletionTest {
         runTest {
             // From the second to the fourth workout day, including the rest day with only a workout comment.
             deleteAndCompare(HistoryScope.DateRange(day2, day4.minusDays(1)))
+            // No superset row is left for the emptied days 2 and 3; day 1's stays.
+            assertEquals(listOf(day1.toString()), dumpEverything().getValue("superset").drop(1).map { it[1] })
 
             assertEquals(
                 setOf(
@@ -278,6 +323,7 @@ class BundledDriverHistoryDeletionTest {
     fun deletingAllWorkoutHistoryChangesNothingButTheSetsAndWorkoutComments() =
         runTest {
             deleteAndCompare(HistoryScope.All)
+            assertEquals(1, dumpEverything().getValue("superset").size)
 
             assertTrue(listOf(bench, squat, custom).all { exercises.getLoggedSets(it.id).isEmpty() })
             assertTrue(workouts.getWorkoutComments(day1, day4).isEmpty())

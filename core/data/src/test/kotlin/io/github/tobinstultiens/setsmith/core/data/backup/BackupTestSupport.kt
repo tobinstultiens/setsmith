@@ -18,7 +18,10 @@ import io.github.tobinstultiens.setsmith.core.data.db.morning
 import io.github.tobinstultiens.setsmith.core.data.db.routine
 import io.github.tobinstultiens.setsmith.core.data.db.set
 import io.github.tobinstultiens.setsmith.core.data.settings.DataStoreSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
+import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
+import io.github.tobinstultiens.setsmith.core.domain.model.SupersetWriteResult
 import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
@@ -122,6 +125,21 @@ internal class TestApp(
                 .copy(distanceMetres = 8046.72, distanceUnit = "mi", durationSeconds = 3723),
         )
         reorderFirstDay(stretch)
+        groupSecondDay(stretch)
+    }
+
+    /**
+     * Supersets (LOG-11, schema version 8): on the second day the starter exercise and the stretch are a superset
+     * with its own name, colour and the jump option off.
+     */
+    private suspend fun groupSecondDay(stretch: Long) {
+        val result =
+            database.supersetDao().create(
+                day.plusDays(1),
+                listOf(1, stretch),
+                SupersetSettings("Warm-up pair", CategoryRules.palette[3], jumpBetweenExercises = false),
+            )
+        check(result is SupersetWriteResult.Done) { "the populated database should have a superset" }
     }
 
     /**

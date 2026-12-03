@@ -166,11 +166,9 @@ private fun DayBody(
     selection: HomeSelectionActions,
     transfer: HomeTransferActions,
 ) {
-    when {
-        state.isLoading -> {
-            Unit
-        }
+    if (state.isLoading) return
 
+    when {
         state.isEmpty -> {
             EmptyDay(
                 onStartWorkoutClick = onAddExerciseClick,

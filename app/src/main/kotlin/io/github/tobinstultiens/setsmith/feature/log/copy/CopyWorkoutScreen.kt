@@ -1,12 +1,14 @@
 package io.github.tobinstultiens.setsmith.feature.log.copy
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.triStateToggleable
@@ -162,11 +164,9 @@ private fun CopyBody(
     actions: CopyWorkoutActions,
     locale: Locale,
 ) {
-    when {
-        state.isLoading -> {
-            Unit
-        }
+    if (state.isLoading) return
 
+    when {
         state.isSourceEmpty -> {
             Text(
                 text = stringResource(R.string.copy_source_empty, day(state.source, locale)),
@@ -222,20 +222,25 @@ private fun ExerciseHeader(
             else -> ToggleableState.Indeterminate
         }
     val description = stringResource(R.string.copy_tick_exercise, exercise.name)
-    Row(
+    SectionHeader(
+        title = exercise.name,
         modifier =
             Modifier
-                .fillMaxWidth()
                 .triStateToggleable(
                     state = state,
                     role = Role.Checkbox,
                     onClick = { actions.onExerciseTickToggle(exercise.exerciseId) },
                 ).semantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SectionHeader(title = exercise.name, modifier = Modifier.weight(1f))
-        TriStateCheckbox(state = state, onClick = null, modifier = Modifier.padding(end = Spacing.Sm))
-    }
+        // The same 48 dp box and end padding as the sets' check boxes, so they line up.
+        action = {
+            Box(
+                modifier = Modifier.padding(end = Spacing.Sm).size(Spacing.MinTouchTarget),
+                contentAlignment = Alignment.Center,
+            ) {
+                TriStateCheckbox(state = state, onClick = null)
+            }
+        },
+    )
 }
 
 /** A set as its copy will be, with a check box; tapping the row opens the editor. */
@@ -246,20 +251,19 @@ private fun CopySetRow(
     actions: CopyWorkoutActions,
 ) {
     val tickDescription = stringResource(R.string.copy_tick_set, set.number)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        SetRow(
-            number = set.number,
-            summary = summary,
-            onClick = { actions.onSetClick(set.logged.id) },
-            comment = if (set.isChanged) stringResource(R.string.copy_set_changed) else null,
-            modifier = Modifier.weight(1f),
-        )
-        Checkbox(
-            checked = set.isTicked,
-            onCheckedChange = { actions.onSetTickChange(set.logged.id, it) },
-            modifier = Modifier.padding(end = Spacing.Sm).semantics { contentDescription = tickDescription },
-        )
-    }
+    SetRow(
+        number = set.number,
+        summary = summary,
+        onClick = { actions.onSetClick(set.logged.id) },
+        comment = if (set.isChanged) stringResource(R.string.copy_set_changed) else null,
+        trailing = {
+            Checkbox(
+                checked = set.isTicked,
+                onCheckedChange = { actions.onSetTickChange(set.logged.id, it) },
+                modifier = Modifier.padding(end = Spacing.Sm).semantics { contentDescription = tickDescription },
+            )
+        },
+    )
 }
 
 private fun day(

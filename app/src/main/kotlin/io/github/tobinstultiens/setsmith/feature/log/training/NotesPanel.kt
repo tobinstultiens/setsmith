@@ -86,20 +86,18 @@ internal fun NotesPanelSheet(
         onDismissRequest = actions.onClose,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.Lg)
-                    .padding(bottom = Spacing.Lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.Md),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            // The header has its own padding and a full-width divider, like the other sheets.
             SectionHeader(stringResource(R.string.training_notes_title))
-            if (panel.isEditing) {
-                NotesEditor(panel, actions)
-            } else {
-                NotesReader(state.exerciseNotes, state.exerciseLink, actions)
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Md),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Md),
+            ) {
+                if (panel.isEditing) {
+                    NotesEditor(panel, actions)
+                } else {
+                    NotesReader(state.exerciseNotes, state.exerciseLink, actions)
+                }
             }
         }
     }

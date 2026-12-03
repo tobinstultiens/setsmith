@@ -213,7 +213,7 @@ object SetsmithIcons {
             close()
         }
 
-    /** A sheet of paper, outline only: "no notes yet" (the notes action of the training screen). */
+    /** A sheet of paper with lines of text, outline only: "no notes yet" (the notes action of the training screen). */
     val Notes: ImageVector =
         icon("Notes") {
             moveTo(5f, 3f)
@@ -227,6 +227,14 @@ object SetsmithIcons {
             horizontalLineTo(17f)
             verticalLineTo(5f)
             close()
+            // Two thin lines of text on the sheet.
+            for ((top, end) in listOf(9f to 15f, 13f to 13f)) {
+                moveTo(9f, top)
+                horizontalLineTo(end)
+                verticalLineTo(top + 1.5f)
+                horizontalLineTo(9f)
+                close()
+            }
         }
 
     /** A sheet of paper with lines of text, filled: "this exercise has notes or a link". */

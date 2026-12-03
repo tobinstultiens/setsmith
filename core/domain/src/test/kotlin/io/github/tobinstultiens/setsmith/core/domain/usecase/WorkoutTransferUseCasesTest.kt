@@ -14,8 +14,8 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMoveResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRecordMarkRepository
-import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTransferRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest

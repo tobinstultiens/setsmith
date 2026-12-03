@@ -74,19 +74,22 @@ internal class MemberDragState {
     }
 
     private fun swap(id: Long): Boolean {
-        val order = draggedOrder ?: return false
+        val order = draggedOrder.orEmpty()
         val index = order.indexOf(id)
         val next = order.getOrNull(index + 1)?.let { heights[it] }
         val previous = order.getOrNull(index - 1)?.let { heights[it] }
-        val (by, size) =
+        val step =
             when {
                 next != null && offset > next / 2f -> 1 to next
                 previous != null && offset < -previous / 2f -> -1 to previous
-                else -> return false
+                else -> null
             }
-        offset -= by * size
-        draggedOrder = ListOrdering.move(order, index, index + by)
-        return true
+        if (step != null) {
+            val (by, size) = step
+            offset -= by * size
+            draggedOrder = ListOrdering.move(order, index, index + by)
+        }
+        return step != null
     }
 
     fun end() {

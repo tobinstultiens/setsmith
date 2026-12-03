@@ -99,7 +99,12 @@ abstract class WorkoutTransferStorageTest {
         transfers = RoomWorkoutTransferRepository(database.workoutTransferDao(), Dispatchers.IO)
         copy = CopyWorkoutUseCase(transfers, exercises)
         copyPrevious = CopyPreviousWorkoutUseCase(transfers)
-        move = MoveWorkoutUseCase(workouts, transfers, RoomSupersetRepository(database.supersetDao(), database.workoutTransferDao(), Dispatchers.IO))
+        move =
+            MoveWorkoutUseCase(
+                workouts,
+                transfers,
+                RoomSupersetRepository(database.supersetDao(), database.workoutTransferDao(), Dispatchers.IO),
+            )
         runBlocking { fill() }
     }
 

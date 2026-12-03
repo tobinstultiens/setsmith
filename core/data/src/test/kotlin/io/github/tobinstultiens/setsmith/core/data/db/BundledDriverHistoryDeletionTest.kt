@@ -265,9 +265,12 @@ class BundledDriverHistoryDeletionTest {
     ) {
         val setColumns = after.getValue("workout_set").first()
         val logged =
-            after.getValue("workout_set").drop(1).map {
-                it[setColumns.indexOf("date")] to it[setColumns.indexOf("exercise_id")]
-            }.toSet()
+            after
+                .getValue("workout_set")
+                .drop(1)
+                .map {
+                    it[setColumns.indexOf("date")] to it[setColumns.indexOf("exercise_id")]
+                }.toSet()
         val membersHeader = before.getValue("superset_exercise").first()
         val keptMembers =
             before.getValue("superset_exercise").drop(1).filter { member ->

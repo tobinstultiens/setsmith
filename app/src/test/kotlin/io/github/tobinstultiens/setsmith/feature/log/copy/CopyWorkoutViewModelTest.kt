@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.copy
 
 import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
@@ -8,9 +9,11 @@ import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTransferRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -92,6 +95,7 @@ class CopyWorkoutViewModelTest {
             initialComments = listOf(WorkoutComment(source, "Heavy day")),
         )
     private val transfers = FakeWorkoutTransferRepository(workouts)
+    private val supersets = FakeSupersetRepository(workouts)
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -106,6 +110,7 @@ class CopyWorkoutViewModelTest {
                 settings,
                 workouts,
                 exercises,
+                supersets,
                 CopyWorkoutUseCase(transfers, exercises),
                 CopyWorkoutKey(source.toString(), target.toString()),
             )
@@ -118,6 +123,35 @@ class CopyWorkoutViewModelTest {
     private fun CopyWorkoutViewModel.set(id: Long) = state().exercises.flatMap { it.sets }.single { it.logged.id == id }
 
     private fun copiesOnTarget() = workouts.allSets.filter { it.date == target && it.id != 9L }
+
+    @Test
+    fun `copy recreates a superset of the source on the target, and refuses when it changed meanwhile`() =
+        runTest {
+            supersets.createSuperset(
+                source,
+                listOf(bench.id, press.id),
+                SupersetSettings("Press pair", CategoryRules.palette[3]),
+            )
+            val viewModel = viewModel()
+            assertEquals(listOf("Press pair"), viewModel.state().sourceSupersets.map { it.name })
+
+            // Renamed after the screen read it: nothing is copied and the message says the source changed.
+            val id = workouts.allSupersets.single().id
+            transfers.beforeWrite =
+                { supersets.updateSuperset(id, SupersetSettings("Renamed", CategoryRules.palette[3])) }
+            viewModel.onCopyClick()
+            assertEquals(CopyMessage.SOURCE_CHANGED, viewModel.state().message)
+            assertTrue(workouts.supersetsOn(target).isEmpty())
+
+            transfers.beforeWrite = {}
+            val fresh = viewModel()
+            fresh.onExerciseTickToggle(run.id)
+            fresh.onCopyClick()
+            val copied = workouts.supersetsOn(target).single()
+            assertEquals("Renamed", copied.name)
+            assertEquals(listOf(bench.id, press.id), copied.exerciseIds)
+            assertEquals("the source keeps its own", 1, workouts.supersetsOn(source).size)
+        }
 
     @Test
     fun `every set of the source day is listed ticked, per exercise in the day's order`() =

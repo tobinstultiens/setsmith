@@ -112,7 +112,9 @@ class BackupRoundTripTest {
     /** Supersets (schema version 8) are in the compared data: one superset of two exercises on the second day. */
     private fun assertSupersetsAreCompared(tables: Map<String, List<String>>) {
         assertEquals(1, tables.getValue("superset").size)
-        assertTrue(tables.getValue("superset").single().let { "name=Warm-up pair" in it && "jump_between_exercises=0" in it })
+        assertTrue(
+            tables.getValue("superset").single().let { "name=Warm-up pair" in it && "jump_between_exercises=0" in it },
+        )
         assertEquals(2, tables.getValue("superset_exercise").size)
     }
 
@@ -125,7 +127,10 @@ class BackupRoundTripTest {
                 Dispatchers.IO,
             )
         val superset = supersets.observeSupersetsOn(day.plusDays(1)).first().single()
-        assertEquals(listOf("Warm-up pair", false, 2), listOf(superset.name, superset.jumpBetweenExercises, superset.exerciseIds.size))
+        assertEquals(
+            listOf("Warm-up pair", false, 2),
+            listOf(superset.name, superset.jumpBetweenExercises, superset.exerciseIds.size),
+        )
     }
 
     /** Routines (schema version 5) are in the compared data: two routines, four days and ten day exercises. */

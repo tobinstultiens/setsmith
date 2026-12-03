@@ -82,7 +82,10 @@ class BackupSchedulingSupersetRepositoryTest {
             assertEquals(SupersetWriteResult.Refused, supersets.removeFromSuperset(1, 3))
             assertEquals(SupersetWriteResult.Refused, supersets.dissolveSuperset(9))
             val stale = workouts.supersetsOn(source).single().copy(name = "Old")
-            assertEquals(WorkoutCopyResult.SourceChanged, supersets.copySuperset(SupersetCopyRequest(stale, target), rule))
+            assertEquals(
+                WorkoutCopyResult.SourceChanged,
+                supersets.copySuperset(SupersetCopyRequest(stale, target), rule),
+            )
             assertEquals(0, scheduler.scheduled)
         }
 
@@ -138,7 +141,9 @@ class BackupSchedulingSupersetRepositoryTest {
         val types = if (isSuspend) method.parameterTypes.dropLast(1) else method.parameterTypes.toList()
         // A remove needs a member that leaves two behind, an add a free exercise: the superset gets three members
         // for a remove and keeps two for an add.
-        if (method.name == "removeFromSuperset") runBlocking { FakeSupersetRepository(workouts).addToSuperset(1, listOf(3L)) }
+        if (method.name == "removeFromSuperset") {
+            runBlocking { FakeSupersetRepository(workouts).addToSuperset(1, listOf(3L)) }
+        }
         val arguments =
             types.mapIndexed { index, type ->
                 sample(method.name, index, type, workouts) ?: fail("Add a sample ${type.simpleName} for ${method.name}")
@@ -165,14 +170,43 @@ class BackupSchedulingSupersetRepositoryTest {
         workouts: FakeWorkoutRepository,
     ): Any? =
         when {
-            type == LocalDate::class.java -> if (methodName == "createSuperset") source else target
-            type == Long::class.javaPrimitiveType && index == 0 -> 1L
-            type == Long::class.javaPrimitiveType -> 3L
-            type == Int::class.javaPrimitiveType -> 20
-            type == List::class.java -> if (methodName == "createSuperset") listOf(3L, 4L) else listOf(3L)
-            type == SupersetSettings::class.java -> settings
-            type == SupersetCopyRequest::class.java -> SupersetCopyRequest(workouts.supersetsOn(source).single(), target)
-            type == RecordRule::class.java -> rule
-            else -> null
+            type == LocalDate::class.java -> {
+                if (methodName == "createSuperset") source else target
+            }
+
+            type == Long::class.javaPrimitiveType && index == 0 -> {
+                1L
+            }
+
+            type == Long::class.javaPrimitiveType -> {
+                3L
+            }
+
+            type == Int::class.javaPrimitiveType -> {
+                20
+            }
+
+            type == List::class.java -> {
+                if (methodName == "createSuperset") listOf(3L, 4L) else listOf(3L)
+            }
+
+            type == SupersetSettings::class.java -> {
+                settings
+            }
+
+            type == SupersetCopyRequest::class.java -> {
+                SupersetCopyRequest(
+                    workouts.supersetsOn(source).single(),
+                    target,
+                )
+            }
+
+            type == RecordRule::class.java -> {
+                rule
+            }
+
+            else -> {
+                null
+            }
         }
 }

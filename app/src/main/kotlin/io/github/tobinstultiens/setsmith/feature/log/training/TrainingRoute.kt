@@ -42,21 +42,7 @@ fun TrainingRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    // "Jump between exercises" (LOG-11): after a new set of a superset member the next member is shown, once per
-    // save; [onNavigate] replaces this screen with it (see SetsmithNavDisplay), so Back still leaves in one step.
-    val jump = state.jump
-    LaunchedEffect(jump) {
-        if (jump != null) {
-            viewModel.onJumpDone()
-            onNavigate(
-                TrainingKey(
-                    exerciseId = jump.exerciseId,
-                    date = key.date,
-                    recordNoticeExerciseId = key.exerciseId.takeIf { jump.carriesRecordNotice },
-                ),
-            )
-        }
-    }
+    SupersetJumpEffect(state.jump, key, viewModel::onJumpDone, onNavigate)
     TrainingScreen(
         state = state,
         onBackClick = onBack,
@@ -109,6 +95,32 @@ fun TrainingRoute(
             ),
         notes = notesActions(viewModel, onOpenLink = { link -> openLink(context, link) }),
     )
+}
+
+/**
+ * "Jump between exercises" (LOG-11): after a new set of a superset member the next member is shown, once per save
+ * ([onJumpDone] clears the jump first); [onNavigate] replaces this screen with it (see `trainingNavigation`), so Back
+ * still leaves training in one step. A record set just before goes along, so its notice is shown there.
+ */
+@Composable
+private fun SupersetJumpEffect(
+    jump: SupersetJumpUi?,
+    key: TrainingKey,
+    onJumpDone: () -> Unit,
+    onNavigate: (NavKey) -> Unit,
+) {
+    LaunchedEffect(jump) {
+        if (jump != null) {
+            onJumpDone()
+            onNavigate(
+                TrainingKey(
+                    exerciseId = jump.exerciseId,
+                    date = key.date,
+                    recordNoticeExerciseId = key.exerciseId.takeIf { jump.carriesRecordNotice },
+                ),
+            )
+        }
+    }
 }
 
 /** The notes action and panel of [viewModel]; [onOpenLink] is the Route's, as opening a link is not the ViewModel's. */

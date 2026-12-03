@@ -29,7 +29,10 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 // The colours of the category palette, for categories (EXR-02) and supersets (LOG-11).
 
+/** Diameter of a colour swatch; its touch target is [Spacing.MinTouchTarget]. */
 private val SwatchSize = 36.dp
+
+/** Width of the ring around the chosen swatch. */
 private val SelectedRingWidth = 3.dp
 
 /** The names TalkBack reads for the colours of [CategoryRules.palette], in palette order. */
@@ -96,4 +99,3 @@ fun ColorChoices(
         }
     }
 }
-

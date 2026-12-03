@@ -125,7 +125,10 @@ internal class SupersetCreation(
             val day = WorkoutOrder.exerciseIds(workouts.observeSetsOn(date).first())
             val existing = supersets.observeSupersetsOn(date).first()
             when (val action = SupersetRules.selection(selected, day, existing)) {
-                SupersetSelection.Create -> keys.openCreate(selected, SupersetRules.suggestedColor(existing))
+                SupersetSelection.Create -> {
+                    keys.openCreate(selected, SupersetRules.suggestedColor(existing))
+                }
+
                 is SupersetSelection.AddTo -> {
                     if (supersets.addToSuperset(action.supersetId, action.exerciseIds) is SupersetWriteResult.Done) {
                         host.closeSelection()
@@ -133,7 +136,10 @@ internal class SupersetCreation(
                         keys.setMessage(SupersetMessage.Refused)
                     }
                 }
-                SupersetSelection.None -> Unit
+
+                SupersetSelection.None -> {
+                    // Nothing to group: the button is not offered then.
+                }
             }
         }
     }
@@ -230,7 +236,7 @@ internal class SupersetEditor(
         day: List<Superset>,
         names: Map<Long, String>,
     ): SupersetEditorUi? {
-        val id = keys.get<Long>(HomeSupersetKeys.EDITOR_ID) ?: return null
+        val id = keys.get<Long>(HomeSupersetKeys.EDITOR_ID)
         // Gone (dissolved here or elsewhere): the editor shows nothing.
         val superset = day.firstOrNull { it.id == id } ?: return null
         return SupersetEditorUi(

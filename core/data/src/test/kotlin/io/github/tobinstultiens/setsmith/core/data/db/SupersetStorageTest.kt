@@ -243,7 +243,10 @@ abstract class SupersetStorageTest {
             val id = group(bench, run)
             val grouped = database.dumpEverything()
 
-            assertEquals(SupersetWriteResult.Done(id), supersets.updateSuperset(id, SupersetSettings(" Arms ", blue, false)))
+            assertEquals(
+                SupersetWriteResult.Done(id),
+                supersets.updateSuperset(id, SupersetSettings(" Arms ", blue, false)),
+            )
             val edited = database.dumpEverything()
             assertEquals(grouped - "superset", edited - "superset")
             assertEquals(
@@ -253,7 +256,10 @@ abstract class SupersetStorageTest {
 
             assertEquals(SupersetWriteResult.Done(null), supersets.dissolveSuperset(id))
             val dissolved = database.dumpEverything()
-            assertEquals(grouped - setOf("superset", "superset_exercise"), dissolved - setOf("superset", "superset_exercise"))
+            assertEquals(
+                grouped - setOf("superset", "superset_exercise"),
+                dissolved - setOf("superset", "superset_exercise"),
+            )
             assertEquals(1, dissolved.getValue("superset").size)
             assertEquals(1, dissolved.getValue("superset_exercise").size)
             // The exercises and their sets stay where they are.
@@ -290,8 +296,14 @@ abstract class SupersetStorageTest {
             val settings = SupersetSettings("Superset 2", red)
 
             // An exercise not in the day, one already in a superset, a single one.
-            assertEquals(SupersetWriteResult.Refused, supersets.createSuperset(later, listOf(bench.id, squat.id), settings))
-            assertEquals(SupersetWriteResult.Refused, supersets.createSuperset(day, listOf(bench.id, squat.id), settings))
+            assertEquals(
+                SupersetWriteResult.Refused,
+                supersets.createSuperset(later, listOf(bench.id, squat.id), settings),
+            )
+            assertEquals(
+                SupersetWriteResult.Refused,
+                supersets.createSuperset(day, listOf(bench.id, squat.id), settings),
+            )
             assertEquals(SupersetWriteResult.Refused, supersets.createSuperset(day, listOf(squat.id), settings))
             // An empty name, a colour not in the palette, a superset that is gone, a member it does not have.
             assertEquals(
@@ -351,8 +363,13 @@ abstract class SupersetStorageTest {
             // A member row on another day than its superset is refused (composite key).
             assertTrue(runCatching { dao.insertMembers(listOf(SupersetExerciseEntity(id, later, run.id))) }.isFailure)
             // The same exercise in a second superset on the same day is refused (primary key date, exercise).
-            val other = dao.insertSuperset(SupersetEntity(date = day, name = "Other", color = red, jumpBetweenExercises = true))
-            assertTrue(runCatching { dao.insertMembers(listOf(SupersetExerciseEntity(other, day, bench.id))) }.isFailure)
+            val other =
+                dao.insertSuperset(
+                    SupersetEntity(date = day, name = "Other", color = red, jumpBetweenExercises = true),
+                )
+            assertTrue(
+                runCatching { dao.insertMembers(listOf(SupersetExerciseEntity(other, day, bench.id))) }.isFailure,
+            )
             // A member of an exercise that does not exist is refused.
             assertTrue(runCatching { dao.insertMembers(listOf(SupersetExerciseEntity(other, day, 9_999))) }.isFailure)
             dao.deleteSuperset(other)
@@ -360,8 +377,15 @@ abstract class SupersetStorageTest {
             // Changing a superset's date takes its members along (ON UPDATE CASCADE).
             database.workoutTransferDao().moveSuperset(id, later)
             assertEquals(
-                setOf(listOf(id.toString(), later.toString(), bench.id.toString()), listOf(id.toString(), later.toString(), squat.id.toString())),
-                database.dumpEverything().getValue("superset_exercise").drop(1).toSet(),
+                setOf(
+                    listOf(id.toString(), later.toString(), bench.id.toString()),
+                    listOf(id.toString(), later.toString(), squat.id.toString()),
+                ),
+                database
+                    .dumpEverything()
+                    .getValue("superset_exercise")
+                    .drop(1)
+                    .toSet(),
             )
             database.workoutTransferDao().moveSuperset(id, day)
 
@@ -383,14 +407,32 @@ abstract class SupersetStorageTest {
             assertEquals(listOf(bench.id, squat.id, run.id), supersetsOn(day).single().exerciseIds)
 
             // One of two bench sets: the bench stays a member.
-            workouts.deleteSet(workouts.observeSetsOn(day).first().first { it.exerciseId == bench.id }.id)
+            workouts.deleteSet(
+                workouts
+                    .observeSetsOn(day)
+                    .first()
+                    .first { it.exerciseId == bench.id }
+                    .id,
+            )
             assertEquals(listOf(bench.id, squat.id, run.id), supersetsOn(day).single().exerciseIds)
             // The last bench set: it leaves.
-            workouts.deleteSet(workouts.observeSetsOn(day).first().single { it.exerciseId == bench.id }.id)
+            workouts.deleteSet(
+                workouts
+                    .observeSetsOn(day)
+                    .first()
+                    .single { it.exerciseId == bench.id }
+                    .id,
+            )
             assertEquals(listOf(squat.id, run.id), supersetsOn(day).single().exerciseIds)
             // Both run sets: down to one member, dissolved.
             workouts.deleteSet(extra.id)
-            workouts.deleteSet(workouts.observeSetsOn(day).first().single { it.exerciseId == run.id }.id)
+            workouts.deleteSet(
+                workouts
+                    .observeSetsOn(day)
+                    .first()
+                    .single { it.exerciseId == run.id }
+                    .id,
+            )
             assertEquals(emptyList<Superset>(), supersetsOn(day))
             assertTrue(id > 0)
             assertInvariants()
@@ -450,6 +492,7 @@ abstract class SupersetStorageTest {
             group(bench, squat)
             group(bench, squat, date = earlier)
             val deletions = RoomHistoryDeletionRepository(database.workoutSetDao(), Dispatchers.IO)
+
             suspend fun delete(scope: HistoryScope) {
                 val shown = deletions.observeCounts(scope).first()
                 assertEquals(HistoryDeletion.Deleted(shown), DeleteWorkoutHistoryUseCase(deletions)(scope, shown))
@@ -521,11 +564,16 @@ abstract class SupersetStorageTest {
             val before = database.dumpEverything()
             assertTrue(move(move.plan(day, target)) is WorkoutMoveResult.Moved)
             val moved = supersetsOn(target).single()
-            assertEquals(listOf(id, "Legs and back", listOf(squat.id, row.id)), listOf(moved.id, moved.name, moved.exerciseIds))
+            assertEquals(
+                listOf(id, "Legs and back", listOf(squat.id, row.id)),
+                listOf(moved.id, moved.name, moved.exerciseIds),
+            )
             // Only the date of the superset rows changed.
             val after = database.dumpEverything()
             assertEquals(
-                before.getValue("superset").map { it.map { value -> if (value == day.toString()) target.toString() else value } },
+                before.getValue("superset").map { row ->
+                    row.map { value -> if (value == day.toString()) target.toString() else value }
+                },
                 after.getValue("superset"),
             )
             assertInvariants()
@@ -612,7 +660,10 @@ abstract class SupersetStorageTest {
             assertEquals(names, rows.map { it[1] }.distinct())
             // The share text.
             val share =
-                BuildWorkoutShareUseCase(workouts, exercises, FakeSettingsRepository())(day, WorkoutShareOptions.Default)
+                BuildWorkoutShareUseCase(workouts, exercises, FakeSettingsRepository())(
+                    day,
+                    WorkoutShareOptions.Default,
+                )
             assertEquals(names, share.exercises.map { it.name })
             // "Add from workout" of a routine day.
             assertEquals(expected, RoutineRules.exercisesOfWorkout(workouts.observeSetsOn(day).first()))

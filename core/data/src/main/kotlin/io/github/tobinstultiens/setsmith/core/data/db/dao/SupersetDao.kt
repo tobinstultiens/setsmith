@@ -149,15 +149,20 @@ internal abstract class SupersetDao {
         val order = dayOrder(sets)
         val existing = supersetsOn(date)
         val added = exerciseIds.distinct()
+        // Refused when the exercises cannot join it as the day is now.
         val selection = SupersetRules.selection(superset.exerciseIds + added, order, existing)
-        if (selection != SupersetSelection.AddTo(id, added)) return SupersetWriteResult.Refused
-        insertMembers(added.map { SupersetExerciseEntity(id, date, it) })
-        // The added exercises follow the superset's members, in their relative order.
-        val withoutAdded = order.filter { it !in added }.toMutableList()
-        withoutAdded.addAll(withoutAdded.indexOf(superset.exerciseIds.last()) + 1, order.filter { it in added })
-        val groups = existing.map { if (it.id == id) it.exerciseIds + added else it.exerciseIds }
-        storeOrder(date, sets, SupersetOrder.grouped(withoutAdded, groups))
-        return SupersetWriteResult.Done(id)
+        val canJoin = selection == SupersetSelection.AddTo(id, added)
+        return if (!canJoin) {
+            SupersetWriteResult.Refused
+        } else {
+            insertMembers(added.map { SupersetExerciseEntity(id, date, it) })
+            // The added exercises follow the superset's members, in their relative order.
+            val withoutAdded = order.filter { it !in added }.toMutableList()
+            withoutAdded.addAll(withoutAdded.indexOf(superset.exerciseIds.last()) + 1, order.filter { it in added })
+            val groups = existing.map { if (it.id == id) it.exerciseIds + added else it.exerciseIds }
+            storeOrder(date, sets, SupersetOrder.grouped(withoutAdded, groups))
+            SupersetWriteResult.Done(id)
+        }
     }
 
     /** See `SupersetRepository.updateSuperset`. */
@@ -166,8 +171,8 @@ internal abstract class SupersetDao {
         id: Long,
         settings: SupersetSettings,
     ): SupersetWriteResult {
-        val current = getById(id) ?: return SupersetWriteResult.Refused
-        if (!SupersetRules.isValid(settings, current.color)) return SupersetWriteResult.Refused
+        val current = getById(id)
+        if (current == null || !SupersetRules.isValid(settings, current.color)) return SupersetWriteResult.Refused
         val stored = SupersetRules.normalized(settings)
         updateSettings(id, stored.name, stored.color, stored.jumpBetweenExercises)
         return SupersetWriteResult.Done(id)

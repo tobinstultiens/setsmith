@@ -205,7 +205,9 @@ class TrainingViewModel
                     notesPanel = panel,
                     jump = jumpTo?.let { SupersetJumpUi(exerciseId = it[0], carriesRecordNotice = it[1] == 1L) },
                     recordNoticeExerciseName =
-                        noticeFor?.takeIf { it != exerciseId }?.let { id -> allExercises.firstOrNull { it.id == id }?.name },
+                        noticeFor?.takeIf { it != exerciseId }?.let { id ->
+                            allExercises.firstOrNull { it.id == id }?.name
+                        },
                 ).withCompletion(completionState(exercise, completion, allExercises))
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrainingUiState())
 
@@ -565,7 +567,10 @@ private fun completionState(
     val day = SetCompletion.dayProgress(completion.daySets)
     val names = allExercises.associate { it.id to it.name }
     val supersetOf =
-        completion.supersets.flatMap { superset -> superset.exerciseIds.map { it to SupersetLabel.of(superset) } }.toMap()
+        completion.supersets
+            .flatMap { superset ->
+                superset.exerciseIds.map { it to SupersetLabel.of(superset) }
+            }.toMap()
     // The exercise being opened is listed even before its first set, at the end where its first set would land.
     val entries =
         if (exercise == null || day.any { it.exerciseId == exercise.id }) {

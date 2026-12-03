@@ -35,9 +35,15 @@ class SupersetOrderTest {
     @Test
     fun `reconcile never splits a superset, whatever is asked`() {
         // Asked to put 4 between 2 and 3: the block stays together where 2 is.
-        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L), SupersetOrder.reconcile(listOf(1L, 2L, 4L, 3L, 5L, 6L, 7L, 8L), order, groups))
+        assertEquals(
+            listOf(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L),
+            SupersetOrder.reconcile(listOf(1L, 2L, 4L, 3L, 5L, 6L, 7L, 8L), order, groups),
+        )
         // A member moved within its block is kept.
-        assertEquals(listOf(1L, 3L, 2L, 4L, 5L, 6L, 7L, 8L), SupersetOrder.reconcile(listOf(1L, 3L, 2L, 4L, 5L, 6L, 7L, 8L), order, groups))
+        assertEquals(
+            listOf(1L, 3L, 2L, 4L, 5L, 6L, 7L, 8L),
+            SupersetOrder.reconcile(listOf(1L, 3L, 2L, 4L, 5L, 6L, 7L, 8L), order, groups),
+        )
         // Every permutation of a small day stays grouped.
         val small = listOf(1L, 2L, 3L, 4L)
         val smallGroups = listOf(listOf(2L, 3L))
@@ -82,9 +88,18 @@ class SupersetOrderTest {
 
     @Test
     fun `a member that leaves goes directly after its old block`() {
-        assertEquals(listOf(1L, 3L, 2L, 4L, 5L, 6L, 7L, 8L), SupersetOrder.afterLeaving(order, groups - listOf(listOf(2L, 3L)), listOf(2L, 3L), 2))
-        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 7L, 6L, 8L), SupersetOrder.afterLeaving(order, listOf(listOf(2L, 3L)), listOf(5L, 6L, 7L), 6))
-        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L), SupersetOrder.afterLeaving(order, listOf(listOf(2L, 3L)), listOf(5L, 6L, 7L), 7))
+        assertEquals(
+            listOf(1L, 3L, 2L, 4L, 5L, 6L, 7L, 8L),
+            SupersetOrder.afterLeaving(order, groups - listOf(listOf(2L, 3L)), listOf(2L, 3L), 2),
+        )
+        assertEquals(
+            listOf(1L, 2L, 3L, 4L, 5L, 7L, 6L, 8L),
+            SupersetOrder.afterLeaving(order, listOf(listOf(2L, 3L)), listOf(5L, 6L, 7L), 6),
+        )
+        assertEquals(
+            listOf(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L),
+            SupersetOrder.afterLeaving(order, listOf(listOf(2L, 3L)), listOf(5L, 6L, 7L), 7),
+        )
     }
 
     private fun permutations(list: List<Long>): List<List<Long>> =

@@ -212,18 +212,7 @@ class HomeViewModel
                     relativeDay = RelativeDay.of(date, today),
                     isLoading = false,
                     exercises = dayExercises.map { it.copy(isSelected = it.exerciseId in selected) },
-                    selection =
-                        selecting.toUi(selected)?.copy(
-                            // Replace needs exactly one exercise; the picker offers what the domain rule allows.
-                            replacement =
-                                selected
-                                    .singleOrNull()
-                                    ?.let { id -> allExercises.firstOrNull { it.id == id } }
-                                    ?.let(ExerciseReplacement::candidates),
-                            // What "Superset" does with the selection, by the rule the screen states.
-                            supersetAction =
-                                SupersetRules.selection(selected, dayExercises.map { it.exerciseId }, supersetList),
-                        ),
+                    selection = selectionUi(selecting, selected, allExercises, dayExercises, supersetList),
                     unitSystem = unitSystem,
                     themeMode = themeMode,
                     showProgress = markSetsComplete,
@@ -531,6 +520,27 @@ private data class CommentState(
         if (isDialogOpen) WorkoutCommentDialogUi(text = draft, canDelete = stored != null) else null
 }
 
+/**
+ * Selection mode as the screen shows it, or null when it is off: Replace needs exactly one exercise (the picker
+ * offers what the domain rule allows), and "Superset" does what [SupersetRules.selection] says, the rule the screen
+ * states.
+ */
+private fun selectionUi(
+    selecting: SelectionState,
+    selected: List<Long>,
+    allExercises: List<Exercise>,
+    dayExercises: List<HomeExerciseUi>,
+    supersets: List<Superset>,
+): HomeSelectionUi? =
+    selecting.toUi(selected)?.copy(
+        replacement =
+            selected
+                .singleOrNull()
+                ?.let { id -> allExercises.firstOrNull { it.id == id } }
+                ?.let(ExerciseReplacement::candidates),
+        supersetAction = SupersetRules.selection(selected, dayExercises.map { it.exerciseId }, supersets),
+    )
+
 /** Groups the day's sets (already in workout order) per exercise; an exercise without sets does not appear. */
 private fun exerciseList(
     sets: List<WorkoutSet>,
@@ -541,7 +551,11 @@ private fun exerciseList(
     supersets: List<Superset>,
 ): List<HomeExerciseUi> {
     val exercisesById = allExercises.associateBy { it.id }
-    val supersetOf = supersets.flatMap { superset -> superset.exerciseIds.map { it to SupersetLabel.of(superset) } }.toMap()
+    val supersetOf =
+        supersets
+            .flatMap { superset ->
+                superset.exerciseIds.map { it to SupersetLabel.of(superset) }
+            }.toMap()
     val categoriesById = allCategories.associateBy { it.id }
     return sets
         .groupBy { it.exerciseId }

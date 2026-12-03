@@ -45,8 +45,14 @@ class SupersetRulesTest {
     fun `members of one superset with free exercises add those to it`() {
         val day = listOf(1L, 2L, 3L, 4L, 5L)
         val supersets = listOf(superset(7, 1, 2))
-        assertEquals(SupersetSelection.AddTo(7, listOf(4L, 3L)), SupersetRules.selection(listOf(4L, 1L, 3L), day, supersets))
-        assertEquals(SupersetSelection.AddTo(7, listOf(5L)), SupersetRules.selection(listOf(1L, 2L, 5L), day, supersets))
+        assertEquals(
+            SupersetSelection.AddTo(7, listOf(4L, 3L)),
+            SupersetRules.selection(listOf(4L, 1L, 3L), day, supersets),
+        )
+        assertEquals(
+            SupersetSelection.AddTo(7, listOf(5L)),
+            SupersetRules.selection(listOf(1L, 2L, 5L), day, supersets),
+        )
     }
 
     @Test
@@ -70,7 +76,10 @@ class SupersetRulesTest {
     @Test
     fun `a name is trimmed and may not be empty, a colour must be from the palette`() {
         assertTrue(SupersetRules.isValid(SupersetSettings(" Arms ", red)))
-        assertEquals(SupersetSettings("Arms", red, false), SupersetRules.normalized(SupersetSettings(" Arms ", red, false)))
+        assertEquals(
+            SupersetSettings("Arms", red, false),
+            SupersetRules.normalized(SupersetSettings(" Arms ", red, false)),
+        )
         assertFalse(SupersetRules.isValid(SupersetSettings("   ", red)))
         assertFalse(SupersetRules.isValid(SupersetSettings("Arms", 0x12345678)))
         // A colour already stored (from an older palette or a restore) may be kept.

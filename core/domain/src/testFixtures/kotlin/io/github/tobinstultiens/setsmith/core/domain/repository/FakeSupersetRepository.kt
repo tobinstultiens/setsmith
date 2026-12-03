@@ -67,7 +67,14 @@ class FakeSupersetRepository(
         }
         val normalized = SupersetRules.normalized(settings)
         val created =
-            Superset(0, date, normalized.name, normalized.color, normalized.jumpBetweenExercises, exerciseIds.distinct())
+            Superset(
+                0,
+                date,
+                normalized.name,
+                normalized.color,
+                normalized.jumpBetweenExercises,
+                exerciseIds.distinct(),
+            )
         workouts.updateSupersets { it + created }
         regroup(date)
         return SupersetWriteResult.Done(workouts.allSupersets.last().id)

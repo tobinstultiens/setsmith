@@ -55,21 +55,6 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.ColorChoices
 
-/** Diameter of a colour swatch; its touch target is [Spacing.MinTouchTarget]. */
-
-/** Width of the ring around the chosen swatch. */
-
-/** The callbacks of the category editor, grouped so the screen's signature stays readable. */
-data class CategoryEditorActions(
-    val onBack: () -> Unit,
-    val onNameChange: (String) -> Unit,
-    val onColorChange: (Int) -> Unit,
-    val onSave: () -> Unit,
-    val onDelete: () -> Unit,
-    val onConfirmDelete: () -> Unit,
-    val onDismissDelete: () -> Unit,
-)
-
 /**
  * Creates a category or changes one: its name, with the error inline under the field, and its colour from the
  * palette. An existing category can be deleted; the confirmation states how many exercises and logged sets go

@@ -27,8 +27,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.ui.component.DragHandle
 import io.github.tobinstultiens.setsmith.core.ui.component.DragReorderState
 import io.github.tobinstultiens.setsmith.core.ui.component.moveActions
@@ -81,7 +81,8 @@ fun WorkoutExerciseOrderList(
     val listState = rememberLazyListState()
     val storedKeys = blocks.map { it.key }
     val byKey = blocks.associateBy { it.key }
-    val drag = rememberDragReorderState(listState, storedKeys) { keys -> onReorder(keys.flatMap { byKey[it]?.ids.orEmpty() }) }
+    val drag =
+        rememberDragReorderState(listState, storedKeys) { keys -> onReorder(keys.flatMap { byKey[it]?.ids.orEmpty() }) }
     val shown = drag.shownIds(storedKeys).mapNotNull(byKey::get)
     LazyColumn(state = listState, modifier = modifier) {
         itemsIndexed(shown, key = { _, block -> block.key }) { index, block ->
@@ -165,9 +166,10 @@ private fun SupersetBlock(
     val moveUp = stringResource(R.string.superset_move_up, superset.name)
     val moveDown = stringResource(R.string.superset_move_down, superset.name)
     val memberIds = block.ids
-    val members = rememberMemberDragState(memberIds) { order ->
-        actions.onReorder(shown.flatMap { if (it.key == block.key) order else it.ids })
-    }
+    val members =
+        rememberMemberDragState(memberIds) { order ->
+            actions.onReorder(shown.flatMap { if (it.key == block.key) order else it.ids })
+        }
     val byId = block.items.associateBy { it.exerciseId }
     Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
         SupersetHeader(
@@ -204,7 +206,11 @@ private fun SupersetBlock(
                             actions.onMove(item.exerciseId, by)
                         },
                 )
-                MemberDragHandle(members, item.exerciseId, Modifier.testTag(workoutExerciseDragHandleTag(item.exerciseId)))
+                MemberDragHandle(
+                    members,
+                    item.exerciseId,
+                    Modifier.testTag(workoutExerciseDragHandleTag(item.exerciseId)),
+                )
             }
         }
     }

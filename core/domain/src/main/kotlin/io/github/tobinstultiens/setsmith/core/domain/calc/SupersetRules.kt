@@ -39,20 +39,20 @@ object SupersetRules {
     /** [name] as it is stored: without leading and trailing whitespace. */
     fun normalizedName(name: String): String = NameRules.normalizedName(name)
 
-    /** Whether [name] is accepted: not empty after trimming. */
-    fun isValidName(name: String): Boolean = normalizedName(name).isNotEmpty()
-
     /** Whether a superset whose colour is [currentColor] (null for a new one) may be given [color]: a palette colour. */
     fun isAllowedColor(
         color: Int,
         currentColor: Int? = null,
     ): Boolean = color in CategoryRules.palette || color == currentColor
 
-    /** Whether [settings] may be stored for a superset whose colour is [currentColor] (null for a new one). */
+    /**
+     * Whether [settings] may be stored for a superset whose colour is [currentColor] (null for a new one): a name that
+     * is not empty after trimming, and an allowed colour.
+     */
     fun isValid(
         settings: SupersetSettings,
         currentColor: Int? = null,
-    ): Boolean = isValidName(settings.name) && isAllowedColor(settings.color, currentColor)
+    ): Boolean = normalizedName(settings.name).isNotEmpty() && isAllowedColor(settings.color, currentColor)
 
     /** [settings] as they are stored: the name trimmed. */
     fun normalized(settings: SupersetSettings): SupersetSettings = settings.copy(name = normalizedName(settings.name))

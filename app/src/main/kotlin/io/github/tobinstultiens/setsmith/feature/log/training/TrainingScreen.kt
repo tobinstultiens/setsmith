@@ -155,9 +155,7 @@ fun TrainingScreen(
                     onExerciseClick(exerciseId)
                 }
             },
-            onExercisesReorder = reordering.onExercisesReorder,
-            onExerciseMove = reordering.onExerciseMove,
-            onSupersetMove = reordering.onSupersetMove,
+            reordering = reordering,
         )
     }
     state.nextExerciseQuestion?.let { question ->

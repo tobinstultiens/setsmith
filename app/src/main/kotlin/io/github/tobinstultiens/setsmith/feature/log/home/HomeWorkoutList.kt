@@ -18,10 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import io.github.tobinstultiens.setsmith.R
@@ -33,10 +33,10 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.ProgressCount
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.SupersetHeader
+import io.github.tobinstultiens.setsmith.shared.UnitLabels
 import io.github.tobinstultiens.setsmith.shared.supersetBar
 import io.github.tobinstultiens.setsmith.shared.supersetBarTag
 import io.github.tobinstultiens.setsmith.shared.supersetMembership
-import io.github.tobinstultiens.setsmith.shared.UnitLabels
 import java.util.Locale
 
 /**

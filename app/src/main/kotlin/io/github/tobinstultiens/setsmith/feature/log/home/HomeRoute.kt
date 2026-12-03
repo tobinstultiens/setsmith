@@ -88,28 +88,7 @@ fun HomeRoute(
         onCommentSave = viewModel::onCommentSave,
         onCommentDelete = viewModel::onCommentDelete,
         onCommentDismiss = viewModel::onCommentDismiss,
-        selection =
-            HomeSelectionActions(
-                onLongClick = viewModel::onExerciseLongClick,
-                onToggle = viewModel::onExerciseSelectionToggle,
-                onClose = viewModel::onCloseSelection,
-                onReorderClick = viewModel::onReorderClick,
-                onReorderDone = viewModel::onReorderDone,
-                onExercisesReorder = viewModel::onExercisesReorder,
-                onExerciseMove = viewModel::onExerciseMove,
-                onReplaceClick = { exerciseId ->
-                    // The picker offers what the state says may replace the exercise; the rule is in the domain.
-                    state.selection?.replacement?.let { candidates ->
-                        viewModel.onReplaceStarted(exerciseId)
-                        onNavigate(PickExerciseKey.limitedTo(REPLACE_EXERCISE_REQUEST, candidates))
-                    }
-                },
-                onDeleteClick = viewModel::onDeleteClick,
-                onDeleteConfirm = viewModel::onDeleteConfirm,
-                onDeleteDismiss = viewModel::onDeleteDismiss,
-                onSupersetClick = viewModel::onSupersetClick,
-                onSupersetMove = viewModel::onSupersetMove,
-            ),
+        selection = selectionActions(state, viewModel, onNavigate),
         transfer = transferActions(state, viewModel, onNavigate),
         supersets = supersetActions(viewModel.supersets),
     )
@@ -135,6 +114,33 @@ private fun supersetActions(supersets: HomeSupersets) =
         onCopyDismiss = supersets.copy::onDismiss,
         onMessageShown = supersets::onMessageShown,
     )
+
+/** Selection mode (LOG-07, LOG-11): Replace opens the picker the state allows; the rest goes to the ViewModel. */
+private fun selectionActions(
+    state: HomeUiState,
+    viewModel: HomeViewModel,
+    onNavigate: (NavKey) -> Unit,
+) = HomeSelectionActions(
+    onLongClick = viewModel::onExerciseLongClick,
+    onToggle = viewModel::onExerciseSelectionToggle,
+    onClose = viewModel::onCloseSelection,
+    onReorderClick = viewModel::onReorderClick,
+    onReorderDone = viewModel::onReorderDone,
+    onExercisesReorder = viewModel::onExercisesReorder,
+    onExerciseMove = viewModel::onExerciseMove,
+    onReplaceClick = { exerciseId ->
+        // The picker offers what the state says may replace the exercise; the rule is in the domain.
+        state.selection?.replacement?.let { candidates ->
+            viewModel.onReplaceStarted(exerciseId)
+            onNavigate(PickExerciseKey.limitedTo(REPLACE_EXERCISE_REQUEST, candidates))
+        }
+    },
+    onDeleteClick = viewModel::onDeleteClick,
+    onDeleteConfirm = viewModel::onDeleteConfirm,
+    onDeleteDismiss = viewModel::onDeleteDismiss,
+    onSupersetClick = viewModel::onSupersetClick,
+    onSupersetMove = viewModel::onSupersetMove,
+)
 
 /** Copy and move open the calendar to pick a day; the rest goes to the ViewModel. */
 private fun transferActions(

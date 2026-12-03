@@ -78,7 +78,8 @@ fun Modifier.supersetBar(color: Int?): Modifier =
 
 /** What TalkBack says of an exercise that is in [superset]: "In superset Arms". */
 @Composable
-fun supersetMembership(superset: SupersetLabel?): String? = superset?.let { stringResource(R.string.superset_in, it.name) }
+fun supersetMembership(superset: SupersetLabel?): String? =
+    superset?.let { stringResource(R.string.superset_in, it.name) }
 
 /**
  * The name row above the first exercise of a superset: a dot in its colour and its name, with the bar beside it. With

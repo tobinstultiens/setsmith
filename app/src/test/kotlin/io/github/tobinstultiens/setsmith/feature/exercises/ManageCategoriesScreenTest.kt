@@ -41,7 +41,6 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesIn
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveCategoryUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SetCategoryOrderUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
-import io.github.tobinstultiens.setsmith.shared.paletteColorNames
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
@@ -53,6 +52,7 @@ import io.github.tobinstultiens.setsmith.feature.log.picker.PICKER_TITLE_MARKER_
 import io.github.tobinstultiens.setsmith.navigation.CategoryEditorKey
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import io.github.tobinstultiens.setsmith.shared.paletteColorNames
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

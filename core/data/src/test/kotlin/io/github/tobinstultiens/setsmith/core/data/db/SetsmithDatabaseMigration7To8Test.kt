@@ -98,7 +98,9 @@ class SetsmithDatabaseMigration7To8Test {
                 assertTrue(members.size >= 2)
                 connection.execSQL("INSERT INTO superset (id, date, name, color) VALUES (1, '$date', 'Superset 1', -1)")
                 members.take(2).forEach {
-                    connection.execSQL("INSERT INTO superset_exercise (superset_id, date, exercise_id) VALUES (1, '$date', $it)")
+                    connection.execSQL(
+                        "INSERT INTO superset_exercise (superset_id, date, exercise_id) VALUES (1, '$date', $it)",
+                    )
                 }
                 // The jump option is on by default.
                 assertEquals(1L, connection.pragma("SELECT jump_between_exercises FROM superset WHERE id = 1"))
@@ -120,12 +122,35 @@ class SetsmithDatabaseMigration7To8Test {
                 assertEquals(triggers, fresh.schema().filter { it[0] == "trigger" }.map { it[1] })
                 // The new tables are written and read back on the upgraded file.
                 val date = LocalDate.parse("2026-02-03")
-                val supersets = RoomSupersetRepository(upgraded.supersetDao(), upgraded.workoutTransferDao(), Dispatchers.IO)
-                val ids = upgraded.workoutSetDao().getByDate(date).map { it.exerciseId }.distinct().take(2)
-                val result = supersets.createSuperset(date, ids, SupersetSettings("Superset 1", CategoryRules.palette[0]))
+                val supersets =
+                    RoomSupersetRepository(
+                        upgraded.supersetDao(),
+                        upgraded.workoutTransferDao(),
+                        Dispatchers.IO,
+                    )
+                val ids =
+                    upgraded
+                        .workoutSetDao()
+                        .getByDate(date)
+                        .map { it.exerciseId }
+                        .distinct()
+                        .take(2)
+                val result =
+                    supersets.createSuperset(
+                        date,
+                        ids,
+                        SupersetSettings("Superset 1", CategoryRules.palette[0]),
+                    )
                 assertTrue(result is SupersetWriteResult.Done)
                 val order = WorkoutOrder.exerciseIds(upgraded.workoutSetDao().getByDate(date).map { it.toDomain() })
-                assertEquals(order.filter { it in ids }, supersets.observeSupersetsOn(date).first().single().exerciseIds)
+                assertEquals(
+                    order.filter { it in ids },
+                    supersets
+                        .observeSupersetsOn(date)
+                        .first()
+                        .single()
+                        .exerciseIds,
+                )
                 assertTrue(upgraded.marksAreCurrent())
                 stored = upgraded.dumpAll()
             } finally {

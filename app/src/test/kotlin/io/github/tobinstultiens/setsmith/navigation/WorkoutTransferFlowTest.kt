@@ -27,6 +27,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTransferRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -181,6 +182,7 @@ class WorkoutTransferFlowTest {
                     settings,
                     workouts,
                     exercises,
+                    FakeSupersetRepository(workouts),
                     CopyWorkoutUseCase(transfers, exercises),
                     key,
                 )

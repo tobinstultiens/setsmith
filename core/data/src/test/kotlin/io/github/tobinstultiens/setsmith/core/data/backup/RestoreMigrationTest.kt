@@ -237,7 +237,8 @@ class RestoreMigrationTest {
             val backup =
                 backupAtVersion(supersetVersion) { connection ->
                     connection.execSQL(
-                        "INSERT INTO exercise (id, name, category_id, type) VALUES (8, 'Legacy Row', 3, 'WEIGHT_AND_REPS')",
+                        "INSERT INTO exercise (id, name, category_id, type) " +
+                            "VALUES (8, 'Legacy Row', 3, 'WEIGHT_AND_REPS')",
                     )
                     connection.execSQL(
                         "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps, exercise_position) " +
@@ -248,7 +249,8 @@ class RestoreMigrationTest {
                             "VALUES (4, '$day', 'Legacy pair', -1, 0)",
                     )
                     connection.execSQL(
-                        "INSERT INTO superset_exercise (superset_id, date, exercise_id) VALUES (4, '$day', 7), (4, '$day', 8)",
+                        "INSERT INTO superset_exercise (superset_id, date, exercise_id) " +
+                            "VALUES (4, '$day', 7), (4, '$day', 8)",
                     )
                 }
             wipeAppData()
@@ -269,7 +271,12 @@ class RestoreMigrationTest {
                 listOf(Superset(4, day, "Legacy pair", -1, false, listOf(7L, 8L))),
                 supersets.observeSupersetsOn(day).first(),
             )
-            val row = restored.database.workoutSetDao().observeByDate(day).first().single { it.exerciseId == 8L }
+            val row =
+                restored.database
+                    .workoutSetDao()
+                    .observeByDate(day)
+                    .first()
+                    .single { it.exerciseId == 8L }
             restored.database.workoutSetDao().deleteById(row.id)
             assertEquals(emptyList<Superset>(), supersets.observeSupersetsOn(day).first())
             restored.stop()

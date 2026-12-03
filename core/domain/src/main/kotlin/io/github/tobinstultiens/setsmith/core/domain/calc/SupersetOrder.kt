@@ -65,17 +65,27 @@ object SupersetOrder {
     ): List<Long>? {
         val blocks = blocks(order, groups)
         val blockIndex = blocks.indexOfFirst { id in it }
-        if (blockIndex < 0) return null
-        val block = blocks[blockIndex]
-        return if (block.size > 1) {
-            val from = block.indexOf(id)
-            if (from + by !in block.indices) return null
-            blocks
-                .toMutableList()
-                .apply { set(blockIndex, ListOrdering.move(block, from, from + by)) }
-                .flatten()
-        } else {
-            moveBlock(blocks, blockIndex, by)
+        val block = blocks.getOrNull(blockIndex)
+        val from = block?.indexOf(id) ?: -1
+        return when {
+            block == null -> {
+                null
+            }
+
+            block.size == 1 -> {
+                moveBlock(blocks, blockIndex, by)
+            }
+
+            from + by !in block.indices -> {
+                null
+            }
+
+            else -> {
+                blocks
+                    .toMutableList()
+                    .apply { set(blockIndex, ListOrdering.move(block, from, from + by)) }
+                    .flatten()
+            }
         }
     }
 

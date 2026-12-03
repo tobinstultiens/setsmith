@@ -26,9 +26,7 @@ internal fun DayExercisesSheet(
     state: TrainingUiState,
     onDismiss: () -> Unit,
     onExerciseClick: (exerciseId: Long) -> Unit,
-    onExercisesReorder: (exerciseIds: List<Long>) -> Unit = {},
-    onExerciseMove: (exerciseId: Long, by: Int) -> Unit = { _, _ -> },
-    onSupersetMove: (memberId: Long, by: Int) -> Unit = { _, _ -> },
+    reordering: TrainingReorderActions = TrainingReorderActions(),
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         SectionHeader(stringResource(R.string.training_exercises_title))
@@ -44,9 +42,9 @@ internal fun DayExercisesSheet(
                         superset = it.superset,
                     )
                 },
-            onReorder = onExercisesReorder,
-            onMove = onExerciseMove,
-            onMoveSuperset = onSupersetMove,
+            onReorder = reordering.onExercisesReorder,
+            onMove = reordering.onExerciseMove,
+            onMoveSuperset = reordering.onSupersetMove,
             onClick = onExerciseClick,
         )
     }

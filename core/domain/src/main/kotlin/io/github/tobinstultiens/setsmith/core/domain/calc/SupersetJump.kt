@@ -18,9 +18,8 @@ object SupersetJump {
         supersets: Collection<Superset>,
         exerciseId: Long,
     ): Long? {
-        val superset = SupersetRules.supersetOf(supersets, exerciseId) ?: return null
-        if (!superset.jumpBetweenExercises) return null
-        val members = superset.exerciseIds
+        val superset = SupersetRules.supersetOf(supersets, exerciseId)?.takeIf { it.jumpBetweenExercises }
+        val members = superset?.exerciseIds ?: return null
         return members[(members.indexOf(exerciseId) + 1) % members.size].takeIf { it != exerciseId }
     }
 }

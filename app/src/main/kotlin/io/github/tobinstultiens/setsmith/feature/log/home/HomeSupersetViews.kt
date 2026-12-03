@@ -49,9 +49,6 @@ import io.github.tobinstultiens.setsmith.shared.supersetBar
 /** The test tag of the name field of the superset dialogs. */
 const val SUPERSET_NAME_FIELD_TAG = "superset-name-field"
 
-/** The test tag of an entry of "Copy superset". */
-fun copySupersetEntryTag(supersetId: Long) = "copy-superset-$supersetId"
-
 /** What the superset dialogs of the home screen do (LOG-11); each goes to the ViewModel. */
 data class HomeSupersetActions(
     val onCreateNameChange: (String) -> Unit = {},
@@ -82,36 +79,6 @@ internal fun SupersetDialogs(
     state.editor?.let { SupersetEditorDialog(it, actions) }
     state.copyList?.let { CopySupersetDialog(it, actions) }
 }
-
-/** Shows the superset [message] once in [snackbar], then tells [onShown]. */
-@Composable
-internal fun SupersetMessages(
-    snackbar: SnackbarHostState,
-    message: SupersetMessage?,
-    onShown: () -> Unit,
-) {
-    val resources = LocalResources.current
-    val currentOnShown by rememberUpdatedState(onShown)
-    LaunchedEffect(message) {
-        if (message != null) {
-            snackbar.showSnackbar(supersetMessageText(message, resources))
-            currentOnShown()
-        }
-    }
-}
-
-/** The text of [message]. */
-internal fun supersetMessageText(
-    message: SupersetMessage,
-    resources: Resources,
-): String =
-    when (message) {
-        is SupersetMessage.Copied ->
-            resources.getQuantityString(R.plurals.copy_superset_done, message.setCount, message.setCount)
-        SupersetMessage.CopyChanged -> resources.getString(R.string.copy_superset_changed)
-        SupersetMessage.NothingToCopy -> resources.getString(R.string.copy_superset_nothing)
-        SupersetMessage.Refused -> resources.getString(R.string.superset_refused)
-    }
 
 /**
  * The name field of the superset dialogs, starting with [initial]; every change goes to [onChange] (kept by the
@@ -208,7 +175,10 @@ internal fun SupersetEditorDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                TextButton(onClick = actions.onEditorDissolve, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
+                TextButton(
+                    onClick = actions.onEditorDissolve,
+                    modifier = Modifier.heightIn(min = Spacing.MinTouchTarget),
+                ) {
                     Text(stringResource(R.string.superset_dissolve))
                 }
             }
@@ -279,61 +249,6 @@ private fun MemberRow(
             Text(stringResource(R.string.superset_remove_member))
         }
     }
-}
-
-/**
- * "Copy superset": the supersets of the latest workouts before the selected day, newest first, each with its name,
- * date and exercises. Choosing one copies it to the selected day.
- */
-@Composable
-internal fun CopySupersetDialog(
-    list: CopySupersetListUi,
-    actions: HomeSupersetActions,
-) {
-    val locale = LocalConfiguration.current.locales[0]
-    AlertDialog(
-        onDismissRequest = actions.onCopyDismiss,
-        title = { Text(stringResource(R.string.copy_superset_title)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                if (list.entries.isEmpty()) {
-                    Text(stringResource(R.string.copy_superset_empty))
-                } else {
-                    Text(
-                        text = stringResource(R.string.copy_superset_message),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = Spacing.Sm),
-                    )
-                }
-                for (entry in list.entries) {
-                    val superset = entry.superset
-                    Column(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .testTag(copySupersetEntryTag(superset.id))
-                                .clickable(role = Role.Button) { actions.onCopyPick(entry) }
-                                .heightIn(min = Spacing.MinTouchTarget)
-                                .supersetBar(superset.color)
-                                .padding(start = Spacing.Md, top = Spacing.Sm, bottom = Spacing.Sm),
-                    ) {
-                        Text(superset.name, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            text = transferDate(superset.date, locale),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(entry.exerciseNames.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = actions.onCopyDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
 }
 
 @PreviewLightDark

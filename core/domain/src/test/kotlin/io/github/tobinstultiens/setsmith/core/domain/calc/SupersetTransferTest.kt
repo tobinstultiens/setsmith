@@ -77,7 +77,16 @@ class SupersetTransferTest {
     fun `a move plan notices a changed superset on either day`() {
         val set = WorkoutSet(id = 1, exerciseId = 1, date = source, order = 1, weightKg = 50.0, reps = 5)
         val other = set.copy(id = 2, exerciseId = 2)
-        val seen = WorkoutMove.plan(source, target, listOf(set, other), null, emptyList(), null, listOf(superset(1, 1, 2)))
+        val seen =
+            WorkoutMove.plan(
+                source,
+                target,
+                listOf(set, other),
+                null,
+                emptyList(),
+                null,
+                listOf(superset(1, 1, 2)),
+            )
         val renamed =
             WorkoutMove.plan(
                 source,

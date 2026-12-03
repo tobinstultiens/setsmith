@@ -101,6 +101,7 @@ fun TrainingScreen(
     onCommentDismiss: () -> Unit,
     historyTab: @Composable (showTrack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    graphTab: @Composable () -> Unit = { ComingSoon() },
     onSetCompletedChange: (setId: Long, isCompleted: Boolean) -> Unit = { _, _ -> },
     onExerciseClick: (exerciseId: Long) -> Unit = {},
     onNextExerciseGo: (exerciseId: Long) -> Unit = {},
@@ -142,6 +143,7 @@ fun TrainingScreen(
         onNotesClick = notes.onOpen,
         reordering = reordering,
         historyTab = historyTab,
+        graphTab = graphTab,
         modifier = modifier,
     )
     state.notesPanel?.let { panel -> NotesPanelSheet(state = state, panel = panel, actions = notes) }
@@ -232,6 +234,7 @@ private fun TrainingContent(
     onNotesClick: () -> Unit,
     reordering: TrainingReorderActions,
     historyTab: @Composable (showTrack: () -> Unit) -> Unit,
+    graphTab: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -282,7 +285,7 @@ private fun TrainingContent(
                 }
 
                 TrainingTab.Graph -> {
-                    ComingSoon()
+                    graphTab()
                 }
             }
         }

@@ -33,6 +33,16 @@
             android:process=":restart"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!--
+          Hands the picture of a graph (PRG-03) to the share sheet with a read permission for that one share. Not
+          exported; its paths reach only cache/shared_graphs/ (res/xml/graph_share_paths.xml), a directory that the
+          backup rules leave out.
+        -->
+        <provider
+            android:name=".feature.log.training.GraphShareProvider"
+            android:authorities="${applicationId}.graphshare"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+        <!--
           WorkManager (DAT-02) is initialised on demand with the configuration SetsmithApplication provides (its
           worker factory, main process only), so its own startup initializer is removed.
         -->

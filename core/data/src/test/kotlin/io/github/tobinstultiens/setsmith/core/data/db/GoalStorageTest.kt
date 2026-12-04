@@ -198,6 +198,39 @@ abstract class GoalStorageTest {
         }
 
     @Test
+    fun aChangeBetweenTypesWithAWeightKeepsTheMaxWeightGoal() =
+        runBlocking {
+            val weight = goals.addGoal(goal(bench, GoalType.MAX_WEIGHT))!!
+            val volume = goals.addGoal(goal(bench, GoalType.WORKOUT_VOLUME, 2000.0))!!
+            val history = exercises.getLoggedSets(bench.id)
+            val goalTypes = listOf(GoalType.MAX_WEIGHT, GoalType.WORKOUT_VOLUME)
+            val toWeight = TypeChangeRules.impact(bench.type, ExerciseType.WEIGHT, history, goalTypes)
+            assertEquals(1, toWeight.deletedGoals)
+
+            val update = ExerciseUpdate(bench.copy(type = ExerciseType.WEIGHT), bench, toWeight)
+            assertEquals(ExerciseUpdateResult.Updated, exercises.updateExercise(update))
+            assertEquals(listOf(weight), goals.observeGoals().first().map { it.id })
+            assertFalse(volume in database.goalDao.getAll().map { it.id })
+
+            // Weight only to weight and distance: the max weight goal still applies, nothing is asked about goals.
+            val weightOnly = exercises.getExercise(bench.id)!!
+            val toDistance =
+                TypeChangeRules.impact(
+                    weightOnly.type,
+                    ExerciseType.WEIGHT_AND_DISTANCE,
+                    exercises.getLoggedSets(bench.id),
+                    listOf(GoalType.MAX_WEIGHT),
+                )
+            assertEquals(0, toDistance.deletedGoals)
+            val second =
+                ExerciseUpdate(weightOnly.copy(type = ExerciseType.WEIGHT_AND_DISTANCE), weightOnly, toDistance)
+            assertEquals(ExerciseUpdateResult.Updated, exercises.updateExercise(second))
+            assertEquals(listOf(weight), goals.observeGoals().first().map { it.id })
+            // A new max weight goal on the weight-and-distance exercise is stored too.
+            assertTrue(goals.addGoal(goal(bench, GoalType.MAX_WEIGHT, 150.0)) != null)
+        }
+
+    @Test
     fun aTypeChangeThatDeletesOnlyGoalsStillAsksAndAGoalOfAnUnknownTypeIsLeftAlone() =
         runBlocking {
             val reps = goals.addGoal(goal(squat, GoalType.WORKOUT_REPS, 20.0))!!

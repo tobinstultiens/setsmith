@@ -8,6 +8,8 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.GoalRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalUnits
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
+import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
+import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Goal
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.GoalRepository
@@ -46,6 +48,10 @@ class GoalsViewModel
         // One write at a time, so two quick taps on Save store one goal, and reorders do not interleave.
         private val writing = Mutex()
 
+        // Form edits that read the repositories run one at a time, in the order they were made (the mutex is fair),
+        // so a target typed right after picking an exercise is converted with that exercise's units.
+        private val editing = Mutex()
+
         val uiState: StateFlow<GoalsUiState> =
             combine(
                 GoalsState.goalData(goals, exercises, settings),
@@ -72,8 +78,8 @@ class GoalsViewModel
          * the target is cleared when it would measure something else.
          */
         fun onExercisePicked(exerciseId: Long) {
-            viewModelScope.launch {
-                val exercise = exercises.getExercise(exerciseId) ?: return@launch
+            edit {
+                val exercise = exercises.getExercise(exerciseId) ?: return@edit
                 val appSystem = settings.unitSystem.first()
                 val unit = GoalUnits.distanceUnit(exercises.getLoggedSets(exerciseId), appSystem)
                 if (savedState.get<Long>(KEY_FORM) == null) openForm(NEW_GOAL)
@@ -89,8 +95,8 @@ class GoalsViewModel
 
         /** Opens the form of the goal [id] with its values. */
         fun onChangeClick(id: Long) {
-            viewModelScope.launch {
-                val goal = goals.observeGoals().first().firstOrNull { it.id == id } ?: return@launch
+            edit {
+                val goal = goals.observeGoals().first().firstOrNull { it.id == id } ?: return@edit
                 val appSystem = settings.unitSystem.first()
                 val sets = goals.observeGoalSets().first().filter { it.exerciseId == goal.exerciseId }
                 openForm(goal.id)
@@ -105,23 +111,40 @@ class GoalsViewModel
 
         /** The goal type was chosen; a target of another measure is cleared. */
         fun onTypeChange(type: GoalType) {
-            if (type.measure != savedType()?.measure) savedState[KEY_TARGET] = null
-            savedState[KEY_TYPE] = type.name
-            savedState[KEY_REFUSED] = false
+            edit {
+                if (type.measure != savedType()?.measure) savedState[KEY_TARGET] = null
+                savedState[KEY_TYPE] = type.name
+                savedState[KEY_REFUSED] = false
+            }
         }
 
-        /** The target was typed in the unit the form shows ([GoalFormState.target]); null when the field is empty. */
+        /**
+         * The target was typed in the unit the form shows ([GoalFormState.target]); null when the field is empty. It
+         * is converted with the units of the form's exercise as they are now (its weight unit resolved with the app's
+         * unit system, and the form's distance unit), read here rather than from the last shown state, which can
+         * still be the previous exercise's or the previous unit system's.
+         */
         fun onTargetChange(shown: Double?) {
-            val form = uiState.value.form ?: return
-            val measure = form.measure ?: return
-            savedState[KEY_TARGET] = shown?.let { GoalUnits.toStored(it, measure, form.weightUnit, form.distanceUnit) }
-            savedState[KEY_REFUSED] = false
+            edit {
+                val measure = savedType()?.measure ?: return@edit
+                val exerciseId = savedState.get<Long>(KEY_EXERCISE) ?: return@edit
+                val exercise = exercises.getExercise(exerciseId) ?: return@edit
+                val appSystem = settings.unitSystem.first()
+                val weightUnit = WeightUnitRules.resolve(exercise.weightUnit, appSystem)
+                val distanceUnit =
+                    DistanceUnit.entries.firstOrNull { it.name == savedState.get<String>(KEY_DISTANCE_UNIT) }
+                        ?: DistanceUnit.defaultFor(appSystem)
+                savedState[KEY_TARGET] = shown?.let { GoalUnits.toStored(it, measure, weightUnit, distanceUnit) }
+                savedState[KEY_REFUSED] = false
+            }
         }
 
         /** The target time was entered; null when the fields are empty. */
         fun onTargetSecondsChange(seconds: Long?) {
-            savedState[KEY_TARGET] = seconds?.toDouble()
-            savedState[KEY_REFUSED] = false
+            edit {
+                savedState[KEY_TARGET] = seconds?.toDouble()
+                savedState[KEY_REFUSED] = false
+            }
         }
 
         fun onStartChange(date: LocalDate?) {
@@ -138,7 +161,8 @@ class GoalsViewModel
          * form stays open and says so.
          */
         fun onSave() {
-            viewModelScope.launch {
+            // After the form edits made before it, so a target typed just before Save is the one stored.
+            edit {
                 writing.withLock {
                     val formId = savedState.get<Long>(KEY_FORM) ?: return@withLock
                     val goal = formGoal(formId)
@@ -224,6 +248,11 @@ class GoalsViewModel
                     end = GoalsState.parseDate(savedState.get<String>(KEY_END)),
                 )
             }
+        }
+
+        /** Runs a form edit after the ones made before it; see [editing]. */
+        private fun edit(block: suspend () -> Unit) {
+            viewModelScope.launch { editing.withLock { block() } }
         }
 
         private fun savedType(): GoalType? =

@@ -49,6 +49,17 @@ class GoalValuesTest {
         FixtureGoals.others.forEach(::check)
 
     @Test
+    fun `max weight of a type without reps counts every set with a weight, as the records do`() {
+        FixtureGoals.maxWeightWithoutReps.forEach(::check)
+        for (exercise in listOf(FixtureDataset.shrugs, FixtureDataset.farmerWalk, FixtureDataset.weightedPlank)) {
+            val goal = Goal(exerciseId = exercise.id, type = GoalType.MAX_WEIGHT, target = 1.0)
+            val current = GoalValues.current(goal, exercise.type, FixtureDataset.sets, 15)!!
+            val records = PersonalRecords.recordSetIds(exercise.type, FixtureDataset.setsOf(exercise))
+            assertEquals(exercise.name, records, setOf((current.source as GoalSource.OneSet).set.id))
+        }
+    }
+
+    @Test
     fun `the order of the sets does not matter`() {
         for (case in FixtureGoals.all) {
             val forward = GoalValues.current(case.goal, case.exercise.type, FixtureDataset.sets, case.repCap)
@@ -102,7 +113,7 @@ class GoalValuesTest {
     }
 
     @Test
-    fun `a set without reps is no max weight and values of zero count for nothing`() {
+    fun `for weight and reps a set without reps is no max weight and values of zero count for nothing`() {
         val sets =
             listOf(
                 lifted(1, day(1), 120.0, 0),
@@ -136,7 +147,8 @@ class GoalValuesTest {
         assertNull(
             GoalValues.current(goal(GoalType.MAX_WEIGHT).copy(exerciseId = 2), ExerciseType.WEIGHT_AND_REPS, sets, 15),
         )
-        assertNull(GoalValues.current(goal(GoalType.MAX_WEIGHT), ExerciseType.WEIGHT, sets, 15))
+        assertNull(GoalValues.current(goal(GoalType.WORKOUT_VOLUME), ExerciseType.WEIGHT, sets, 15))
+        assertNull(GoalValues.current(goal(GoalType.MAX_WEIGHT), ExerciseType.DISTANCE_AND_TIME, sets, 15))
     }
 
     private fun day(n: Int) = LocalDate.of(2026, 3, n)

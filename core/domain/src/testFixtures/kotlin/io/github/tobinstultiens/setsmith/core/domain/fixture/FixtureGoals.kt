@@ -39,6 +39,13 @@ import java.time.LocalDate
  * 09-05 and 10-10 (09-05) and 200 m on 11-07; jumping jacks 80 reps on 09-06 and 10-11 (09-06) and 120 s on 09-06;
  * push-ups 35 on 09-08 and 11-09 (09-08); swim 1500 m on 09-09 and 11-10 (09-09); plank 120 s on 09-10 and 11-11
  * (09-10).
+ *
+ * Max weight of the types that record a weight but no reps, where every set with a weight counts:
+ * shrugs (weight only) 100 kg (801, 08-10), 120 kg (802, 09-07), 120 kg (803, 10-12): 802, the earlier of the tie;
+ * from 10-01 only 803. Farmer walk (weight and distance) 40 (401), 50 (402, 09-03), 50 (403, 10-08), 45 (404),
+ * 40 (405), 45 (406), 45 (407): 402; from 10-01 to 11-30 403. Weighted plank (weight and time) 10 (501), 0 (502),
+ * 15 (503, 10-09), 15 (504, 11-06): 503; 502 alone (09-04, no weight) gives nothing. These are also the record sets
+ * of `FixtureDataset.expectedRecordSetIds`.
  */
 object FixtureGoals {
     /**
@@ -302,6 +309,42 @@ object FixtureGoals {
             )
         }
 
+    /** Max weight of the types with a weight but no reps; see the class comment. */
+    val maxWeightWithoutReps: List<Case> =
+        with(FixtureDataset) {
+            listOf(
+                Case("shrugs max weight", shrugs, goal(shrugs, GoalType.MAX_WEIGHT), 120.0, setId = 802),
+                Case(
+                    "shrugs max weight from october",
+                    shrugs,
+                    goal(shrugs, GoalType.MAX_WEIGHT).copy(start = date(10, 1)),
+                    120.0,
+                    setId = 803,
+                ),
+                Case("farmer walk max weight", farmerWalk, goal(farmerWalk, GoalType.MAX_WEIGHT), 50.0, setId = 402),
+                Case(
+                    "farmer walk max weight october and november",
+                    farmerWalk,
+                    goal(farmerWalk, GoalType.MAX_WEIGHT).copy(start = date(10, 1), end = date(11, 30)),
+                    50.0,
+                    setId = 403,
+                ),
+                Case(
+                    "weighted plank max weight",
+                    weightedPlank,
+                    goal(weightedPlank, GoalType.MAX_WEIGHT),
+                    15.0,
+                    setId = 503,
+                ),
+                Case(
+                    "weighted plank without weight",
+                    weightedPlank,
+                    goal(weightedPlank, GoalType.MAX_WEIGHT).copy(start = date(9, 4), end = date(9, 4)),
+                    null,
+                ),
+            )
+        }
+
     /** Every case. */
-    val all: List<Case> = benchAllTime + benchWindows + squat + others
+    val all: List<Case> = benchAllTime + benchWindows + squat + others + maxWeightWithoutReps
 }

@@ -72,13 +72,6 @@ internal fun GoalFormDialog(
                 verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
             ) {
                 ExerciseField(form, actions.onPickExercise)
-                if (form.noGoalPossible) {
-                    Text(
-                        text = stringResource(R.string.goal_form_no_types, form.exerciseName),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
                 if (form.types.isNotEmpty()) TypeField(form, actions.onTypeChange)
                 if (form.type != null) TargetField(form, actions)
                 DatesField(form, actions)

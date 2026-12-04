@@ -23,9 +23,11 @@ enum class GoalMeasure {
  *
  * A goal type is either about **one set** ([isPerWorkout] false: the best set) or about **one workout** ([isPerWorkout]
  * true: the best day, a day's total of the exercise's sets). Which types an exercise can have depends on what its type
- * records ([appliesTo], [forType]): weight and reps get the first five, a type with a distance gets "max workout
- * distance", a type with a time "max workout time", and a type with reps but no weight "workout reps". A type that
- * fits none (weight only) cannot have a goal. Documented in `docs/calculations.md`, "Exercise goals".
+ * records ([appliesTo], [forType]), each type needing the values it is made of, as the graph metrics do
+ * (`GraphMetric.needs`): every type with a weight gets "max weight"; weight and reps also get estimated 1RM, max set
+ * volume and workout volume; every type with reps gets "workout reps", a type with a distance "max workout distance"
+ * and a type with a time "max workout time". So every exercise type has at least one goal type. Documented in
+ * `docs/calculations.md`, "Exercise goals".
  */
 enum class GoalType(
     val measure: GoalMeasure,
@@ -34,7 +36,7 @@ enum class GoalType(
     /** The best estimated one-rep max of one set, by the rules of the personal records (rep cap included). */
     ESTIMATED_ONE_REP_MAX(GoalMeasure.WEIGHT, isPerWorkout = false),
 
-    /** The heaviest weight of one set with at least one rep. */
+    /** The heaviest weight of one set; for a type that records reps, of a set with at least one rep. */
     MAX_WEIGHT(GoalMeasure.WEIGHT, isPerWorkout = false),
 
     /** The largest weight times reps of one set. */
@@ -56,18 +58,15 @@ enum class GoalType(
     /** Whether an exercise of [type] can have a goal of this type. */
     fun appliesTo(type: ExerciseType): Boolean =
         when (this) {
-            ESTIMATED_ONE_REP_MAX, MAX_WEIGHT, MAX_SET_VOLUME, WORKOUT_VOLUME -> type.hasWeight && type.hasReps
-
-            // Weight and reps, and every type with reps but no weight.
+            ESTIMATED_ONE_REP_MAX, MAX_SET_VOLUME, WORKOUT_VOLUME -> type.hasWeight && type.hasReps
+            MAX_WEIGHT -> type.hasWeight
             WORKOUT_REPS -> type.hasReps
-
             MAX_WORKOUT_DISTANCE -> type.hasDistance
-
             MAX_WORKOUT_TIME -> type.hasTime
         }
 
     companion object {
-        /** The goal types an exercise of [type] can have, in the order they are offered; empty for weight only. */
+        /** The goal types an exercise of [type] can have, in the order they are offered; never empty. */
         fun forType(type: ExerciseType): List<GoalType> = entries.filter { it.appliesTo(type) }
     }
 }

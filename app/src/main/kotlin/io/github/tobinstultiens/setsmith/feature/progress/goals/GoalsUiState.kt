@@ -42,7 +42,7 @@ data class GoalRow(
 
 /**
  * The open add or change form. [exerciseId] is null until an exercise is picked. [types] are the goal types the
- * exercise can have ([GoalType.forType]); empty when it can have none ([noGoalPossible]). [target] is in the units it
+ * exercise can have ([GoalType.forType], never empty for a picked exercise). [target] is in the units it
  * is entered in: the exercise's weight unit, [distanceUnit], whole reps; [targetSeconds] for a time goal.
  * [targetError] is shown once a save was tried; [datesError] at once. [refused] says the last save stored nothing.
  */
@@ -63,9 +63,6 @@ data class GoalFormState(
     val datesError: GoalError? = null,
     val refused: Boolean = false,
 ) {
-    /** The exercise is known and records nothing a goal can measure (weight only). */
-    val noGoalPossible: Boolean get() = exerciseId != null && exerciseName.isNotEmpty() && types.isEmpty()
-
     val measure: GoalMeasure? get() = type?.measure
 
     val canSave: Boolean get() = exerciseId != null && type != null

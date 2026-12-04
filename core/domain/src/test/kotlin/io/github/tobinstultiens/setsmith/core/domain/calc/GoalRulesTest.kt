@@ -30,11 +30,11 @@ class GoalRulesTest {
                 ExerciseType.WEIGHT_AND_REPS to
                     listOf(ESTIMATED_ONE_REP_MAX, MAX_WEIGHT, MAX_SET_VOLUME, WORKOUT_VOLUME, WORKOUT_REPS),
                 ExerciseType.DISTANCE_AND_TIME to listOf(MAX_WORKOUT_DISTANCE, MAX_WORKOUT_TIME),
-                ExerciseType.WEIGHT_AND_DISTANCE to listOf(MAX_WORKOUT_DISTANCE),
-                ExerciseType.WEIGHT_AND_TIME to listOf(MAX_WORKOUT_TIME),
+                ExerciseType.WEIGHT_AND_DISTANCE to listOf(MAX_WEIGHT, MAX_WORKOUT_DISTANCE),
+                ExerciseType.WEIGHT_AND_TIME to listOf(MAX_WEIGHT, MAX_WORKOUT_TIME),
                 ExerciseType.REPS_AND_DISTANCE to listOf(WORKOUT_REPS, MAX_WORKOUT_DISTANCE),
                 ExerciseType.REPS_AND_TIME to listOf(WORKOUT_REPS, MAX_WORKOUT_TIME),
-                ExerciseType.WEIGHT to emptyList(),
+                ExerciseType.WEIGHT to listOf(MAX_WEIGHT),
                 ExerciseType.REPS to listOf(WORKOUT_REPS),
                 ExerciseType.DISTANCE to listOf(MAX_WORKOUT_DISTANCE),
                 ExerciseType.TIME to listOf(MAX_WORKOUT_TIME),
@@ -43,6 +43,8 @@ class GoalRulesTest {
         for ((type, types) in expected) {
             assertEquals(type.name, types, GoalType.forType(type))
             GoalType.entries.forEach { assertEquals("$type $it", it in types, it.appliesTo(type)) }
+            // Max weight is offered exactly where the max weight graph metric is: every type that records a weight.
+            assertEquals(type.name, GraphMetric.MAX_WEIGHT.appliesTo(type), MAX_WEIGHT in types)
         }
     }
 
@@ -83,7 +85,8 @@ class GoalRulesTest {
     fun `a goal is valid for its exercise only when its type applies and no field has an error`() {
         val goal = Goal(exerciseId = 1, type = MAX_WEIGHT, target = 100.0, start = today, end = today)
         assertTrue(GoalRules.isValid(goal, ExerciseType.WEIGHT_AND_REPS))
-        assertFalse(GoalRules.isValid(goal, ExerciseType.WEIGHT))
+        assertTrue(GoalRules.isValid(goal, ExerciseType.WEIGHT))
+        assertFalse(GoalRules.isValid(goal.copy(type = MAX_SET_VOLUME), ExerciseType.WEIGHT))
         assertFalse(GoalRules.isValid(goal, ExerciseType.DISTANCE_AND_TIME))
         assertFalse(GoalRules.isValid(goal.copy(target = 0.0), ExerciseType.WEIGHT_AND_REPS))
         assertFalse(GoalRules.isValid(goal.copy(end = today.minusDays(1)), ExerciseType.WEIGHT_AND_REPS))

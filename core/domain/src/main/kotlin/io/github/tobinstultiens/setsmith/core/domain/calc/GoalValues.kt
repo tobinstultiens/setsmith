@@ -31,7 +31,8 @@ data class GoalCurrent(
  *
  * - Estimated 1RM: the best estimate exactly as the records screen finds it ([PersonalRecords.estimatedRecords]: the
  *   same formula, only sets with a weight and at most the rep cap's reps, ties at 4 decimals to the earliest set).
- * - Max weight: the heaviest set with at least one rep. Max set volume: the largest weight times reps of one set.
+ * - Max weight: the heaviest weight of one set; when the type records reps, only sets with at least one rep count
+ *   (a weight-and-reps set without reps lifted nothing yet). Max set volume: the largest weight times reps of one set.
  * - Workout volume, workout reps, max workout distance, max workout time: the largest total of one day.
  *
  * A value must be above zero to count, as in the records and the statistics. Equal values (compared at the stored 4
@@ -60,7 +61,7 @@ object GoalValues {
             }
 
             GoalType.MAX_WEIGHT -> {
-                bestSet(inWindow) { if (it.reps >= 1) it.weightKg else 0.0 }
+                bestSet(inWindow) { if (!exerciseType.hasReps || it.reps >= 1) it.weightKg else 0.0 }
             }
 
             GoalType.MAX_SET_VOLUME -> {

@@ -172,20 +172,57 @@ class GoalsViewModelTest {
         }
 
     @Test
-    fun `an exercise that records only a weight cannot have a goal and the form says so`() =
+    fun `an exercise that records only a weight gets a max weight goal, and another exercise can be picked`() =
         runTest {
             val viewModel = viewModel()
             viewModel.onExercisePicked(FixtureDataset.shrugs.id)
 
             val form = viewModel.state().form!!
-            assertTrue(form.noGoalPossible)
-            assertNull(form.type)
-            assertFalse(form.canSave)
+            assertEquals(listOf(GoalType.MAX_WEIGHT), form.types)
+            assertEquals(GoalType.MAX_WEIGHT, form.type)
 
-            // Another exercise can be picked in the open form.
-            viewModel.onExercisePicked(FixtureDataset.pushUps.id)
-            assertEquals(GoalType.WORKOUT_REPS, viewModel.state().form!!.type)
-            assertFalse(viewModel.state().form!!.noGoalPossible)
+            // Another exercise can be picked in the open form; max weight stays, since the farmer walk has it too.
+            viewModel.onExercisePicked(FixtureDataset.farmerWalk.id)
+            val walk = viewModel.state().form!!
+            assertEquals(listOf(GoalType.MAX_WEIGHT, GoalType.MAX_WORKOUT_DISTANCE), walk.types)
+            assertEquals(GoalType.MAX_WEIGHT, walk.type)
+
+            viewModel.onExercisePicked(FixtureDataset.shrugs.id)
+            viewModel.onTargetChange(150.0)
+            viewModel.onSave()
+            // Shrugs: 120 kg on 09-07 and 10-12; the earlier set (802) is behind it.
+            val row = viewModel.state().rows.single()
+            assertEquals(listOf(120.0, 150.0), listOf(row.progress.current, row.progress.target))
+            assertEquals(802L, (row.current!!.source as GoalSource.OneSet).set.id)
+        }
+
+    @Test
+    fun `a target typed right after picking is converted with the picked exercise's unit`() =
+        runTest {
+            // No one collects the state, so the last shown form is still empty (or another exercise's) here.
+            val viewModel = GoalsViewModel(SavedStateHandle(), goals, exercises, settings, clock)
+            viewModel.onExercisePicked(bench.id)
+            viewModel.onTypeChange(GoalType.MAX_WEIGHT)
+            viewModel.onExercisePicked(squat.id)
+            viewModel.onTargetChange(300.0)
+            viewModel.onSave()
+
+            // The squat is in pounds: 300 lb, not 300 kg.
+            assertEquals(136.0777, goals.all.single().target, 0.0)
+        }
+
+    @Test
+    fun `a target typed right after the unit system changed is converted with the new unit`() =
+        runTest {
+            val viewModel = GoalsViewModel(SavedStateHandle(), goals, exercises, settings, clock)
+            viewModel.onExercisePicked(bench.id)
+            viewModel.onTypeChange(GoalType.MAX_WEIGHT)
+            settings.setUnitSystem(UnitSystem.IMPERIAL)
+            viewModel.onTargetChange(220.0)
+            viewModel.onSave()
+
+            // The bench press follows the app's unit: 220 lb.
+            assertEquals(99.7903, goals.all.single().target, 0.0)
         }
 
     @Test

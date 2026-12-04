@@ -9,7 +9,7 @@ import java.time.LocalDate
 
 /**
  * An exercise goal (PRG-07, schema version 13): reach at least [target] in the goal type [goalType] (a code of
- * `StorageCodes`) with the sets of the exercise between [startDate] and [endDate], both inclusive and either open.
+ * `GoalTypeCodes`) with the sets of the exercise between [startDate] and [endDate], both inclusive and either open.
  * The target is stored in kilograms, reps, metres or seconds by the goal type; the current value is computed, never
  * stored. Deleting the exercise deletes its goals through the foreign key; deleting workout history leaves them.
  */

@@ -51,7 +51,6 @@
   <string name="goal_form_clear_end">Clear the end date</string>
   <string name="goal_form_date_ok">OK</string>
   <string name="goal_form_save">Save</string>
-  <string name="goal_form_no_types">%1$s records only a weight, so it cannot have a goal. Choose another exercise.</string>
   <string name="goal_form_error_target">Enter a target above zero.</string>
   <string name="goal_form_error_dates">The end cannot be before the start.</string>
   <string name="goal_form_refused">The goal was not saved: its exercise was deleted or changed type. Check the exercise and type.</string>

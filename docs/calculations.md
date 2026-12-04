@@ -375,11 +375,24 @@ Tested in `WorkoutBreakdownTest`, `AnalysisPeriodsTest`, `YearlyComparisonTest` 
 Implemented in `calc/GoalType.kt` (which goal types an exercise can have), `calc/GoalValues.kt` (the current value) and `calc/GoalRules.kt` (validation, units, progress and state) (PRG-07); stored in `goal` (schema version 13) and shown by the goals screen, reached from the menu of the home screen.
 
 - **What a goal is.** One exercise, one goal type, a target, an optional start date and an optional end date. It always means "reach at least the target". The current value is computed from the logged sets every time it is shown, never stored.
-- **Goal types per exercise type** (`GoalType.forType`, like `GraphMetric.forType`). Weight and reps: estimated 1RM, max weight, max set volume, workout volume and workout reps. A type with a distance: max workout distance; with a time: max workout time (distance and time gets both). A type with reps but no weight: workout reps. Weight only fits none, so such an exercise cannot have a goal and the form says so.
+- **Goal types per exercise type** (`GoalType.forType`). As for the graph metrics (`GraphMetric.forType`), a goal type applies to an exercise type when the type records every value the goal type is made of: **max weight** needs a weight, so every type with a weight has it (weight and reps, weight, weight and distance, weight and time; the same types as the Max weight graph metric and the max weight statistic); estimated 1RM, max set volume and workout volume need weight and reps; workout reps needs reps; max workout distance a distance; max workout time a time. Every exercise type therefore has at least one goal type:
+
+  | Type | Goal types |
+  |---|---|
+  | weight and reps | estimated 1RM, max weight, max set volume, workout volume, workout reps |
+  | weight | max weight |
+  | weight and distance | max weight, max workout distance |
+  | weight and time | max weight, max workout time |
+  | reps | workout reps |
+  | reps and distance | workout reps, max workout distance |
+  | reps and time | workout reps, max workout time |
+  | distance | max workout distance |
+  | time | max workout time |
+  | distance and time | max workout distance, max workout time |
 - **The window.** Only the exercise's sets dated inside the goal's dates count; both ends are included, no start means from the first set, no end means until today and beyond (sets logged ahead of time count).
 - **The current value** (`GoalValues.current`), over the sets in the window, in kilograms, reps, metres or seconds:
   - *estimated 1RM*: exactly the records screen's best estimate (`PersonalRecords.estimatedRecords`: the same formula, the same rep cap setting, the same tie rule);
-  - *max weight*: the heaviest weight of a set with at least one rep;
+  - *max weight*: the heaviest weight of one set. A set counts when its weight is above zero and, for a type that records reps (weight and reps), it has at least one rep; for weight, weight and distance and weight and time every set with a weight counts. These are exactly the sets the personal records count (`PersonalRecords.actualRecords` for weight and reps, `mainMeasure` for the other types with a weight), so the best set is the record set. The Max weight graph metric and the max weight statistic take the heaviest weight of any set, so for weight and reps they differ from the goal only on a set with a weight and no reps, which the goal leaves out;
   - *max set volume*: the largest weight × reps of one set (4 decimals);
   - *workout volume*, *workout reps*, *max workout distance*, *max workout time*: the largest total of one day (the sum of weight × reps, reps, metres or seconds over that day's sets of the exercise).
   - A value of zero counts for nothing (a bodyweight set has no volume). **Ties** go to the earliest set (date, then position, then id) or the earliest day. **No set** with a value in the window means **no current value** and progress 0.
@@ -392,7 +405,7 @@ Implemented in `calc/GoalType.kt` (which goal types an exercise can have), `calc
 - **When data changes.** Deleting an exercise deletes its goals (foreign key with `ON DELETE CASCADE`). Deleting workout history leaves goals in place; their current values follow the sets that are left. Changing an exercise's type deletes, in the same transaction, the goals whose type does not apply to the new type, and the type change confirmation says how many (see "Changing an exercise's type").
 - **Backup and restore** carry the table; a backup of version 12 or earlier restores without goals. A goal type code this version does not know (a file not written by it) is left out of the list instead of failing it, and is neither counted nor deleted by a type change.
 
-Tested in `GoalValuesTest` (every goal type against the hand-worked values of `FixtureGoals`, the windows with inclusive and open ends, ties, no sets, the order of the sets not mattering, the estimated 1RM equal to the records' for every rep cap), `GoalRulesTest` (types per exercise type, validation, progress, states, units), `TypeChangeRulesTest` and `SaveExerciseUseCaseTest` (goals deleted by a type change), and in `:core:data` by `GoalStorageTest` on both drivers.
+Tested in `GoalValuesTest` (every goal type against the hand-worked values of `FixtureGoals`, max weight of shrugs, the farmer walk and the weighted plank equal to their record sets, the windows with inclusive and open ends, ties, no sets, the order of the sets not mattering, the estimated 1RM equal to the records' for every rep cap), `GoalRulesTest` (types per exercise type, validation, progress, states, units), `TypeChangeRulesTest` and `SaveExerciseUseCaseTest` (goals deleted by a type change), and in `:core:data` by `GoalStorageTest` on both drivers.
 
 ## Predefined sets in routines
 

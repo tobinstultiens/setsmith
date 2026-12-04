@@ -30,7 +30,6 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseReposito
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
-import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
@@ -189,7 +188,7 @@ class HomeViewModel
                 combine(
                     settings.homeDisplayOptions,
                     settings.unitSystem,
-                    combine(settings.themeMode, settings.markSetsComplete, ::Pair),
+                    combine(settings.confirmBeforeExit, settings.markSetsComplete, ::Pair),
                     ::Triple,
                 ),
                 timer.state(date, today),
@@ -211,12 +210,12 @@ class HomeViewModel
                 ),
             ) {
                 (sets, allExercises, allCategories),
-                (options, unitSystem, themeAndProgress),
+                (options, unitSystem, exitAndProgress),
                 timerState,
                 (comment, selecting),
                 (transferState, supersetList, supersetState),
                 ->
-                val (themeMode, markSetsComplete) = themeAndProgress
+                val (confirmBeforeExit, markSetsComplete) = exitAndProgress
                 val dayExercises = exerciseList(sets, allExercises, allCategories, options, unitSystem, supersetList)
                 // Exercises that left the day (deleted, replaced elsewhere) leave the selection too.
                 val selected = selecting.ids.filter { id -> dayExercises.any { it.exerciseId == id } }
@@ -227,7 +226,7 @@ class HomeViewModel
                     exercises = dayExercises.map { it.copy(isSelected = it.exerciseId in selected) },
                     selection = selectionUi(selecting, selected, allExercises, dayExercises, supersetList),
                     unitSystem = unitSystem,
-                    themeMode = themeMode,
+                    confirmBeforeExit = confirmBeforeExit,
                     showProgress = markSetsComplete,
                     workoutComment = comment.stored?.text,
                     commentDialog = comment.dialog(),
@@ -483,16 +482,6 @@ class HomeViewModel
         }
 
         private fun currentSelection(): LocalDate = parseDate(savedStateHandle[SELECTED_DATE] ?: "", currentDate())
-
-        /**
-         * Switches to the next theme choice: follow system, light, dark, and around again.
-         * A stand-in until the settings screen (SET-01) offers the choice.
-         */
-        fun onThemeClick() {
-            val modes = ThemeMode.entries
-            val next = modes[(modes.indexOf(uiState.value.themeMode) + 1) % modes.size]
-            viewModelScope.launch { settings.setThemeMode(next) }
-        }
 
         private companion object {
             const val SELECTED_DATE = "selected_date"

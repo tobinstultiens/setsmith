@@ -15,7 +15,6 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
-import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.MutableClock
@@ -360,28 +359,16 @@ class HomeViewModelTest {
         }
 
     @Test
-    fun `state follows the stored theme`() =
+    fun `confirm before exit is off until the setting is turned on and follows it`() =
         runTest {
             val viewModel = viewModel()
+            assertEquals(false, viewModel.uiState.value.confirmBeforeExit)
 
-            settings.setThemeMode(ThemeMode.DARK)
+            settings.setConfirmBeforeExit(true)
+            assertEquals(true, viewModel.uiState.value.confirmBeforeExit)
 
-            assertEquals(ThemeMode.DARK, viewModel.uiState.value.themeMode)
-        }
-
-    @Test
-    fun `theme click cycles system, light, dark and around`() =
-        runTest {
-            val viewModel = viewModel()
-            val seen = mutableListOf(viewModel.uiState.value.themeMode)
-
-            repeat(3) {
-                viewModel.onThemeClick()
-                seen += viewModel.uiState.value.themeMode
-            }
-
-            assertEquals(listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.SYSTEM), seen)
-            assertEquals(ThemeMode.SYSTEM, settings.themeMode.first())
+            settings.setConfirmBeforeExit(false)
+            assertEquals(false, viewModel.uiState.value.confirmBeforeExit)
         }
 
     @Test

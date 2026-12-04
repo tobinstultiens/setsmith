@@ -416,4 +416,17 @@ class TrainingViewModelCompletionTest {
             assertFalse(set.set.isCompleted)
             assertTrue(set.set.isPersonalRecord)
         }
+
+    @Test
+    fun `keep screen on follows the setting, off until it is turned on`() =
+        runTest {
+            val viewModel = viewModel()
+            assertFalse(viewModel.uiState.value.keepScreenOn)
+
+            settings.setKeepScreenOn(true)
+            assertTrue(viewModel.uiState.value.keepScreenOn)
+
+            settings.setKeepScreenOn(false)
+            assertFalse(viewModel.uiState.value.keepScreenOn)
+        }
 }

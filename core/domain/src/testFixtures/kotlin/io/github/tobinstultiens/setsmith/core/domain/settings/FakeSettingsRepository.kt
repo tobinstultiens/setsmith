@@ -174,4 +174,20 @@ class FakeSettingsRepository(
         require(RestTimerRules.isValidDuration(seconds)) { "not a rest duration: $seconds" }
         lastRestState.value = seconds
     }
+
+    private val keepOnState = MutableStateFlow(false)
+
+    override val keepScreenOn: Flow<Boolean> = keepOnState
+
+    override suspend fun setKeepScreenOn(keep: Boolean) {
+        keepOnState.value = keep
+    }
+
+    private val confirmExitState = MutableStateFlow(false)
+
+    override val confirmBeforeExit: Flow<Boolean> = confirmExitState
+
+    override suspend fun setConfirmBeforeExit(confirm: Boolean) {
+        confirmExitState.value = confirm
+    }
 }

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -68,6 +69,9 @@ fun HomeRoute(
         }
     }
     WorkoutTransferEffects(state, viewModel, onNavigate)
+    val activity = LocalActivity.current
+    // Registered before the screen's own handlers, so closing selection mode comes first.
+    ConfirmExitHandler(enabled = state.confirmBeforeExit, onExit = { activity?.finish() })
     HomeScreen(
         state = state,
         onPreviousDayClick = viewModel::onPreviousDay,
@@ -87,7 +91,6 @@ fun HomeRoute(
                 },
             )
         },
-        onThemeClick = viewModel::onThemeClick,
         onCommentWorkoutClick = viewModel::onCommentWorkoutClick,
         onCommentChange = viewModel::onCommentChange,
         onCommentSave = viewModel::onCommentSave,

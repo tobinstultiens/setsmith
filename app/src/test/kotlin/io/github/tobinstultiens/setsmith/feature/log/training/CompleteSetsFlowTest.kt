@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.feature.log.training
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
@@ -43,6 +45,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
 import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
+import io.github.tobinstultiens.setsmith.feature.settings.SettingsFixture
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
 import io.github.tobinstultiens.setsmith.navigation.HomeKey
@@ -127,10 +130,7 @@ class CompleteSetsFlowTest {
                             onBack = onBack,
                             viewModel =
                                 remember {
-                                    SettingsViewModel(
-                                        settings,
-                                        FakeWorkoutRepository().rebuildRecords(),
-                                    )
+                                    SettingsFixture(settings = settings).viewModel()
                                 },
                         )
                     },
@@ -154,12 +154,12 @@ class CompleteSetsFlowTest {
         composeRule.onNodeWithContentDescription("Mark set 1 complete").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Back").performClick()
 
-        // Settings: turn both switches on ("Auto-select next set" is only offered once the first is on).
+        // Settings: turn both switches on ("Auto-select next set" is only enabled once the first is on).
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithText("Auto-select next set").assertDoesNotExist()
-        composeRule.onNodeWithText("Mark sets complete").performClick()
-        composeRule.onNodeWithText("Auto-select next set").performClick()
+        composeRule.onNodeWithText("Auto-select next set").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithText("Mark sets complete").performScrollTo().performClick()
+        composeRule.onNodeWithText("Auto-select next set").performScrollTo().performClick()
         composeRule.onNodeWithContentDescription("Back").performClick()
 
         composeRule.onAllNodesWithText("0/3").assertCountEquals(2)

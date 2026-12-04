@@ -1,6 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.data.repository
 
-import android.util.Log
+import io.github.tobinstultiens.setsmith.core.data.log.DataLog
 import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupScheduler
 import kotlinx.coroutines.CancellationException
 
@@ -17,6 +17,6 @@ internal suspend fun AutomaticBackupScheduler.scheduleAfterChangeQuietly() {
     } catch (cancellation: CancellationException) {
         throw cancellation
     } catch (failure: Exception) {
-        Log.w(TAG, "Automatic backup could not be scheduled", failure)
+        DataLog.warn(TAG, "Automatic backup could not be scheduled", failure)
     }
 }

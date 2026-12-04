@@ -4,11 +4,15 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    // The release version from the git tag and the release signing key (REL-01); see build-logic/.
+    id("setsmith.release")
 }
 
 kotlin {
     jvmToolchain(17)
 }
+
+val releaseSigning = setsmithRelease.signing
 
 android {
     namespace = "io.github.tobinstultiens.setsmith"
@@ -21,13 +25,33 @@ android {
         applicationId = "io.github.tobinstultiens.setsmith"
         minSdk = 26
         targetSdk = 37
+        // The debug build's version. The release build's comes from the git tag (androidComponents below).
         versionCode = 1
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        // Only when the release key is set up (CI secrets or keystore.properties, see README.md, Releases).
+        if (releaseSigning != null) {
+            create("release") {
+                storeFile = releaseSigning.storeFile
+                storePassword = releaseSigning.storePassword
+                keyAlias = releaseSigning.keyAlias
+                keyPassword = releaseSigning.keyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 (code shrinking, optimisation, obfuscation) and resource shrinking, with the default Android
+            // rules. Libraries bring their own keep rules; the project's own are in <module>/src/main/keepRules/.
+            optimization {
+                enable = true
+            }
+            isDebuggable = false
+            // Signed with the release key when there is one, else an unsigned APK; never with the debug key.
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
@@ -44,6 +68,17 @@ android {
         unitTests {
             // Robolectric needs merged resources and the manifest to run Compose tests on the JVM.
             isIncludeAndroidResources = true
+        }
+    }
+}
+
+androidComponents {
+    // The release version comes from the git tag: -PreleaseTag=v1.2.3 (the release workflow), else `git describe`
+    // (rules and limits in build-logic/.../ReleaseVersion.kt). Evaluated only when a release task runs.
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.outputs.forEach { output ->
+            output.versionName.set(setsmithRelease.versionName)
+            output.versionCode.set(setsmithRelease.versionCode)
         }
     }
 }

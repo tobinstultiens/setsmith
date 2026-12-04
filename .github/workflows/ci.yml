@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The release workflow (release.yml) runs these same checks before it builds a release.
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -16,7 +18,8 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # R8 on the release variant takes about 10 minutes on a hosted runner when the code changed.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
 
@@ -31,13 +34,17 @@ jobs:
 
       # Caches Gradle dependencies and build state. Pull request runs also write
       # the cache so that a PR's second run is warm even before main has one.
+      # A release (tag) run, which calls this workflow, only reads it.
       - uses: gradle/actions/setup-gradle@v6
         with:
-          cache-read-only: false
+          cache-read-only: ${{ startsWith(github.ref, 'refs/tags/') }}
 
       # --continue runs every check even if an earlier one fails, so the reports are complete.
+      # assembleRelease builds the release variant with R8 and resource shrinking, unsigned (no key here), so a
+      # shrinking or keep-rule problem fails the pull request. It also runs lint's fatal checks on the release
+      # variant (lintVital); the full lint runs on debug.
       - name: Build, test and check
-        run: ./gradlew assembleDebug test lint ktlintCheck detekt --continue --stacktrace
+        run: ./gradlew assembleDebug assembleRelease test lint ktlintCheck detekt --continue --stacktrace
 
       - name: Upload debug APK
         if: ${{ !cancelled() }}

@@ -54,6 +54,7 @@ data/
   resttimer/    the running rest timer's own DataStore in no_backup (not the user's data, never backed up)
   backup/       backup and restore file handling
   export/       writing the CSV export files to a picked document or the share folder
+  log/          DataLog, the module's only logcat writer; R8 removes its calls from release builds
   di/           Hilt modules binding the implementations to the domain interfaces
 ```
 

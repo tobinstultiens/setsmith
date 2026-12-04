@@ -1,7 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.usecase
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
-import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineLogReview
+import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineLogRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineSupersetRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTransfer
 import io.github.tobinstultiens.setsmith.core.domain.model.LogReviewExercise
@@ -22,7 +22,7 @@ import javax.inject.Inject
  * exercises it adds to ([WorkoutTransferRepository.logRoutineDay], the copy machinery of "Copy workout": an exercise
  * the day already has keeps its place and gets the sets after its own, [WorkoutTransfer.logged]).
  *
- * Nothing is written while a ticked set lacks a value ([RoutineLogReview.isMissing], the Track tab's rule).
+ * Nothing is written while a ticked set lacks a value ([RoutineLogRules.isMissing], the Track tab's rule).
  * Exercises deleted since the review opened are left out. Like a copy, logging never starts the workout timer or the
  * rest timer: it does not go through [SaveSetUseCase].
  */
@@ -41,10 +41,21 @@ class LogRoutineDayUseCase
         ): RoutineLogResult {
             val types = exercises.observeExercises().first().associate { it.id to it.type }
             val present = review.filter { it.exerciseId in types }
-            if (RoutineLogReview.missing(present, types::get).isNotEmpty()) return RoutineLogResult.MissingValues
-            val sets = RoutineLogReview.toLog(present, types::get)
-            if (sets.isEmpty()) return RoutineLogResult.NothingToLog
-            val carried = RoutineSupersetRules.forLog(supersets, RoutineLogReview.loggedExercises(present), date)
-            return transfers.logRoutineDay(RoutineLogRequest(date, sets, carried), rule)
+            val sets = RoutineLogRules.toLog(present, types::get)
+            return when {
+                RoutineLogRules.missing(present, types::get).isNotEmpty() -> {
+                    RoutineLogResult.MissingValues
+                }
+
+                sets.isEmpty() -> {
+                    RoutineLogResult.NothingToLog
+                }
+
+                else -> {
+                    val logged = RoutineLogRules.loggedExercises(present)
+                    val carried = RoutineSupersetRules.forLog(supersets, logged, date)
+                    transfers.logRoutineDay(RoutineLogRequest(date, sets, carried), rule)
+                }
+            }
         }
     }

@@ -29,11 +29,14 @@ internal object Migration11To12 : Migration(startVersion = 11, endVersion = 12) 
             "CREATE TABLE IF NOT EXISTS `routine_superset` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                 "`routine_day_id` INTEGER NOT NULL, `name` TEXT NOT NULL, `color` INTEGER NOT NULL, " +
                 "`rest_after_full_round` INTEGER NOT NULL DEFAULT 0, " +
-                "FOREIGN KEY(`routine_day_id`) REFERENCES `routine_day`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
-            "CREATE INDEX IF NOT EXISTS `index_routine_superset_routine_day_id` ON `routine_superset` (`routine_day_id`)",
+                "FOREIGN KEY(`routine_day_id`) REFERENCES `routine_day`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE CASCADE )",
+            "CREATE INDEX IF NOT EXISTS `index_routine_superset_routine_day_id` " +
+                "ON `routine_superset` (`routine_day_id`)",
             "CREATE TABLE IF NOT EXISTS `routine_superset_exercise` (`routine_exercise_id` INTEGER NOT NULL, " +
                 "`superset_id` INTEGER NOT NULL, PRIMARY KEY(`routine_exercise_id`), " +
-                "FOREIGN KEY(`superset_id`) REFERENCES `routine_superset`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`superset_id`) REFERENCES `routine_superset`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE CASCADE , " +
                 "FOREIGN KEY(`routine_exercise_id`) REFERENCES `routine_exercise`(`id`) " +
                 "ON UPDATE NO ACTION ON DELETE CASCADE )",
             "CREATE INDEX IF NOT EXISTS `index_routine_superset_exercise_superset_id` " +

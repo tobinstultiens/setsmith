@@ -1,6 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.data.repository
 
-import io.github.tobinstultiens.setsmith.core.data.db.dao.RoutineSupersetDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.RoutineDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.toRoutineSupersets
 import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineSuperset
@@ -15,11 +15,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** The supersets of routine days (RTN-03), on [RoutineSupersetDao]. */
+/** The supersets of routine days (RTN-03), on the statements [RoutineDao] inherits from `RoutineSupersetDao`. */
 internal class RoomRoutineSupersetRepository
     @Inject
     constructor(
-        private val dao: RoutineSupersetDao,
+        private val dao: RoutineDao,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : RoutineSupersetRepository {
         override fun observeDaySupersets(dayId: Long): Flow<List<RoutineSuperset>> =
@@ -39,7 +39,8 @@ internal class RoomRoutineSupersetRepository
         override suspend fun addToRoutineSuperset(
             supersetId: Long,
             routineExerciseIds: List<Long>,
-        ): SupersetWriteResult = withContext(ioDispatcher) { dao.addToRoutineSupersetIn(supersetId, routineExerciseIds) }
+        ): SupersetWriteResult =
+            withContext(ioDispatcher) { dao.addToRoutineSupersetIn(supersetId, routineExerciseIds) }
 
         override suspend fun updateRoutineSuperset(
             supersetId: Long,

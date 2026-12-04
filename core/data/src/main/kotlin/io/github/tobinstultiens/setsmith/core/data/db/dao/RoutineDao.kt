@@ -338,7 +338,8 @@ internal interface RoutineDao :
         val made =
             supersets.mapNotNull { planned ->
                 val members = planned.exerciseIndexes.mapNotNull(added::get).distinct()
-                members.takeIf { it.size >= SupersetRules.MIN_EXERCISES && SupersetRules.isValid(planned.settings) }
+                members
+                    .takeIf { it.size >= SupersetRules.MIN_EXERCISES && SupersetRules.isValid(planned.settings) }
                     ?.also { insertRoutineSupersetWith(dayId, it, planned.settings) }
             }
         if (made.isNotEmpty()) {

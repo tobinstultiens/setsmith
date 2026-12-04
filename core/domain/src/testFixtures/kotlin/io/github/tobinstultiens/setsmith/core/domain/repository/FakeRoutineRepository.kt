@@ -302,12 +302,24 @@ class FakeRoutineRepository(
                 if (members.size < SupersetRules.MIN_EXERCISES) {
                     null
                 } else {
-                    RoutineSuperset(nextId++, dayId, settings.name, settings.color, members, settings.restAfterFullRound)
+                    RoutineSuperset(
+                        nextId++,
+                        dayId,
+                        settings.name,
+                        settings.color,
+                        members,
+                        settings.restAfterFullRound,
+                    )
                 }
             }
         data.update { all ->
             val added =
-                all.copy(exercises = all.exercises + entries.values, sets = all.sets + sets, supersets = all.supersets + made)
+                all.copy(
+                    exercises = all.exercises + entries.values,
+                    sets = all.sets + sets,
+                    supersets =
+                        all.supersets + made,
+                )
             val order = added.exercisesOf(dayId).map { it.id }
             added.withOrder(dayId, SupersetOrder.grouped(order, added.supersetsOf(dayId).map { it.routineExerciseIds }))
         }

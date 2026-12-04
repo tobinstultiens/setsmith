@@ -70,19 +70,22 @@ class RoutineLogReviewTest {
     fun `a ticked set is missing a value exactly when the training screen would refuse it`() {
         val weightAndReps = ExerciseType.WEIGHT_AND_REPS
         // Reps without a weight is a bodyweight set: the Track tab saves it with weight 0.
-        assertFalse(RoutineLogReview.isMissing(PredefinedSetValues(reps = 12), weightAndReps))
-        assertFalse(RoutineLogReview.isMissing(PredefinedSetValues(weightKg = 0.0, reps = 12), weightAndReps))
+        assertFalse(RoutineLogRules.isMissing(PredefinedSetValues(reps = 12), weightAndReps))
+        assertFalse(RoutineLogRules.isMissing(PredefinedSetValues(weightKg = 0.0, reps = 12), weightAndReps))
         // A weight without reps is saved too (SetValidation needs one value above zero).
-        assertFalse(RoutineLogReview.isMissing(PredefinedSetValues(weightKg = 60.0), weightAndReps))
-        assertTrue(RoutineLogReview.isMissing(PredefinedSetValues.Blank, weightAndReps))
-        assertTrue(RoutineLogReview.isMissing(PredefinedSetValues(weightKg = 0.0, reps = 0), weightAndReps))
+        assertFalse(RoutineLogRules.isMissing(PredefinedSetValues(weightKg = 60.0), weightAndReps))
+        assertTrue(RoutineLogRules.isMissing(PredefinedSetValues.Blank, weightAndReps))
+        assertTrue(RoutineLogRules.isMissing(PredefinedSetValues(weightKg = 0.0, reps = 0), weightAndReps))
         // Values the type does not record do not count.
-        assertTrue(RoutineLogReview.isMissing(PredefinedSetValues(weightKg = 50.0), ExerciseType.TIME))
-        assertFalse(RoutineLogReview.isMissing(PredefinedSetValues(durationSeconds = 1), ExerciseType.TIME))
+        assertTrue(RoutineLogRules.isMissing(PredefinedSetValues(weightKg = 50.0), ExerciseType.TIME))
+        assertFalse(RoutineLogRules.isMissing(PredefinedSetValues(durationSeconds = 1), ExerciseType.TIME))
         // Every type agrees with SetValidation on the stored set.
         for (type in ExerciseType.entries) {
-            for (values in listOf(PredefinedSetValues.Blank, PredefinedSetValues(1.0, 1, 1.0, DistanceUnit.METRES, 1))) {
-                val stored = RoutineLogReview.stored(values, type)
+            for (values in listOf(
+                PredefinedSetValues.Blank,
+                PredefinedSetValues(1.0, 1, 1.0, DistanceUnit.METRES, 1),
+            )) {
+                val stored = RoutineLogRules.stored(values, type)
                 val set =
                     WorkoutSet(
                         exerciseId = 1,
@@ -92,7 +95,11 @@ class RoutineLogReviewTest {
                         distanceMetres = stored.distanceMetres,
                         durationSeconds = stored.durationSeconds,
                     )
-                assertEquals("$type $values", SetValidation.validate(type, set) != null, RoutineLogReview.isMissing(values, type))
+                assertEquals(
+                    "$type $values",
+                    SetValidation.validate(type, set) != null,
+                    RoutineLogRules.isMissing(values, type),
+                )
             }
         }
     }
@@ -100,23 +107,32 @@ class RoutineLogReviewTest {
     @Test
     fun `missing values block saving until the set is filled in or unticked`() {
         // The plank's second set is blank.
-        assertEquals(mapOf(2 to listOf(1)), RoutineLogReview.missing(review, types::get))
-        assertFalse(RoutineLogReview.canSave(review, types::get))
+        assertEquals(mapOf(2 to listOf(1)), RoutineLogRules.missing(review, types::get))
+        assertFalse(RoutineLogRules.canSave(review, types::get))
 
         val filled =
-            RoutineLogReview.withSetValues(review, 2, 1, PredefinedSetValues(weightKg = 20.0, durationSeconds = 45), plank.type)
+            RoutineLogReview.withSetValues(
+                review,
+                2,
+                1,
+                PredefinedSetValues(weightKg = 20.0, durationSeconds = 45),
+                plank.type,
+            )
         // Only the fields of the type are kept.
         assertEquals(PredefinedSetValues(durationSeconds = 45), filled[2].sets[1].values)
         assertTrue(filled[2].sets[1].isTicked)
-        assertEquals(emptyMap<Int, List<Int>>(), RoutineLogReview.missing(filled, types::get))
-        assertTrue(RoutineLogReview.canSave(filled, types::get))
+        assertEquals(emptyMap<Int, List<Int>>(), RoutineLogRules.missing(filled, types::get))
+        assertTrue(RoutineLogRules.canSave(filled, types::get))
 
         val unticked = RoutineLogReview.withSetTicked(review, 2, 1, ticked = false)
-        assertTrue(RoutineLogReview.canSave(unticked, types::get))
+        assertTrue(RoutineLogRules.canSave(unticked, types::get))
 
         // Nothing ticked: nothing to save.
-        val nothing = review.indices.fold(review) { all, index -> RoutineLogReview.withExerciseTicked(all, index, false) }
-        assertFalse(RoutineLogReview.canSave(nothing, types::get))
+        val nothing =
+            review.indices.fold(
+                review,
+            ) { all, index -> RoutineLogReview.withExerciseTicked(all, index, false) }
+        assertFalse(RoutineLogRules.canSave(nothing, types::get))
     }
 
     @Test
@@ -130,21 +146,22 @@ class RoutineLogReviewTest {
                 RoutineLogSet(bench.id, SetValues(weightKg = 0.0, reps = 12)),
                 RoutineLogSet(plank.id, SetValues(durationSeconds = 60)),
             ),
-            RoutineLogReview.toLog(partly, types::get),
+            RoutineLogRules.toLog(partly, types::get),
         )
-        assertEquals(mapOf(10L to bench.id, 12L to plank.id), RoutineLogReview.loggedExercises(partly))
+        assertEquals(mapOf(10L to bench.id, 12L to plank.id), RoutineLogRules.loggedExercises(partly))
         // A deleted exercise is left out.
         assertEquals(
             listOf(RoutineLogSet(plank.id, SetValues(durationSeconds = 60))),
-            RoutineLogReview.toLog(partly) { id -> types[id].takeIf { id != bench.id } },
+            RoutineLogRules.toLog(partly) { id -> types[id].takeIf { id != bench.id } },
         )
     }
 
     @Test
     fun `a distance is logged with its unit and only the fields of the exercise's type`() {
-        val values = PredefinedSetValues(weightKg = 5.0, distanceMetres = 5000.0, distanceUnit = DistanceUnit.KILOMETRES)
+        val values =
+            PredefinedSetValues(weightKg = 5.0, distanceMetres = 5000.0, distanceUnit = DistanceUnit.KILOMETRES)
         val logged =
-            RoutineLogReview.toLog(
+            RoutineLogRules.toLog(
                 listOf(LogReviewExercise(1, run.id, listOf(LogReviewSet(values.copy(durationSeconds = 1500))))),
                 types::get,
             )
@@ -164,9 +181,9 @@ class RoutineLogReviewTest {
         // 31 August 2026 holds the bench press, the run, the farmer walk and the jumping jacks.
         val day = FixtureDataset.sets.filter { it.date == LocalDate.of(2026, 8, 31) }
         val squat = FixtureDataset.squat.id
-        assertEquals(0, RoutineLogReview.alreadyLogged(listOf(squat, plank.id), day))
+        assertEquals(0, RoutineLogRules.alreadyLogged(listOf(squat, plank.id), day))
         // The bench press twice in the routine day is one exercise.
-        assertEquals(2, RoutineLogReview.alreadyLogged(listOf(bench.id, squat, bench.id, run.id), day))
-        assertEquals(0, RoutineLogReview.alreadyLogged(listOf(bench.id), emptyList()))
+        assertEquals(2, RoutineLogRules.alreadyLogged(listOf(bench.id, squat, bench.id, run.id), day))
+        assertEquals(0, RoutineLogRules.alreadyLogged(listOf(bench.id), emptyList()))
     }
 }

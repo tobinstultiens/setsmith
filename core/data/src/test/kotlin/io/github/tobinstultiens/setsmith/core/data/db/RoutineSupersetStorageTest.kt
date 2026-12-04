@@ -64,7 +64,12 @@ abstract class RoutineSupersetStorageTest {
         supersets = RoomRoutineSupersetRepository(database.routineDao(), Dispatchers.IO)
         exercises = RoomExerciseRepository(database.exerciseDao(), Dispatchers.IO)
         runBlocking {
-            lifts = exercises.observeExercises().first().filter { it.type == ExerciseType.WEIGHT_AND_REPS }.take(5)
+            lifts =
+                exercises
+                    .observeExercises()
+                    .first()
+                    .filter { it.type == ExerciseType.WEIGHT_AND_REPS }
+                    .take(5)
             routine = routines.addRoutine(Routine(name = "Split"))
             dayA = routines.addDay(routine, "A")!!
             dayB = routines.addDay(routine, "B")!!
@@ -194,7 +199,12 @@ abstract class RoutineSupersetStorageTest {
             group(a[3], a[1])
             val copy = routines.copyRoutine(routine, "Split (copy)")!!
 
-            val copiedDay = routines.observeDays(copy).first().first { it.day.name == "A" }.day.id
+            val copiedDay =
+                routines
+                    .observeDays(copy)
+                    .first()
+                    .first { it.day.name == "A" }
+                    .day.id
             val copied = order(copiedDay)
             val superset = daySupersets(copiedDay).single()
             assertEquals(listOf(copied[1], copied[2]), superset.routineExerciseIds)

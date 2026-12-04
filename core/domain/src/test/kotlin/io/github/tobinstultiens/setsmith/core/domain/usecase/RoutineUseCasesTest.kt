@@ -186,7 +186,13 @@ class RoutineUseCasesTest {
             val day = routines.addDay(routine, "A")!!
             routines.addExercisesToDay(day, listOf(4))
 
-            val result = AddWorkoutToRoutineDayUseCase(workouts, exercises, FakeSupersetRepository(workouts), routines)(day, date)
+            val result =
+                AddWorkoutToRoutineDayUseCase(
+                    workouts,
+                    exercises,
+                    FakeSupersetRepository(workouts),
+                    routines,
+                )(day, date)
 
             assertEquals(AddWorkoutResult.Added(3), result)
             // 4 was already in the day; it is added again, the user removes what they do not want.

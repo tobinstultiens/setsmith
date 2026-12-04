@@ -70,8 +70,14 @@ class SetsmithDatabaseMigration11To12Test {
             // Every table of version 11 is kept exactly as it was.
             version11Tables.forEach { table -> assertEquals(table, before.getValue(table), connection.dump(table)) }
             routineSupersetTables.forEach { table -> assertEquals(table, 0, connection.count(table)) }
-            assertEquals(listOf("id", "routine_day_id", "name", "color", "rest_after_full_round"), connection.columnNames("routine_superset"))
-            assertEquals(listOf("routine_exercise_id", "superset_id"), connection.columnNames("routine_superset_exercise"))
+            assertEquals(
+                listOf("id", "routine_day_id", "name", "color", "rest_after_full_round"),
+                connection.columnNames("routine_superset"),
+            )
+            assertEquals(
+                listOf("routine_exercise_id", "superset_id"),
+                connection.columnNames("routine_superset_exercise"),
+            )
             assertEquals(currentTriggers, connection.triggerNames())
             // The record stamp in the file header is untouched.
             assertEquals(RECORD_MARKS_STAMP.toLong(), connection.firstLong("PRAGMA application_id"))

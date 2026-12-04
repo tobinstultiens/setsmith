@@ -52,16 +52,8 @@ internal fun List<RoutineSupersetMemberRow>.toRoutineSupersets(): List<RoutineSu
         )
     }
 
-/**
- * The supersets of routine days (RTN-03). [RoutineDao] extends this interface, so the routine writes that carry
- * supersets along (copying a routine, "Add from workout", reordering a day) use these statements in their own
- * transaction. Every write is one write transaction that reads the day as it is now, checks it with the domain rules
- * ([SupersetRules], [RoutineSupersetRules]) and writes the superset rows and, where the order of the day has to change
- * to keep each superset together ([SupersetOrder]), only the positions that change. A superset left with fewer than
- * two members, and a member moved to another day, are handled by the database's triggers (`Migration11To12`), in the
- * same transaction.
- */
-internal interface RoutineSupersetDao {
+/** The single statements of [RoutineSupersetDao]: the app calls its transactions. */
+internal interface RoutineSupersetStatements {
     @Query(
         "SELECT $ROUTINE_SUPERSET_MEMBER_COLUMNS WHERE su.routine_day_id = :dayId ORDER BY e.position, e.id",
     )
@@ -114,7 +106,18 @@ internal interface RoutineSupersetDao {
         id: Long,
         position: Int,
     )
+}
 
+/**
+ * The supersets of routine days (RTN-03). [RoutineDao] extends this interface, so the routine writes that carry
+ * supersets along (copying a routine, "Add from workout", reordering a day) use these statements in their own
+ * transaction. Every write is one write transaction that reads the day as it is now, checks it with the domain rules
+ * ([SupersetRules], [RoutineSupersetRules]) and writes the superset rows and, where the order of the day has to change
+ * to keep each superset together ([SupersetOrder]), only the positions that change. A superset left with fewer than
+ * two members, and a member moved to another day, are handled by the database's triggers (`Migration11To12`), in the
+ * same transaction.
+ */
+internal interface RoutineSupersetDao : RoutineSupersetStatements {
     /** The supersets of [dayId], as [toRoutineSupersets] makes them. */
     suspend fun routineSupersetsOf(dayId: Long): List<RoutineSuperset> = routineSupersetRows(dayId).toRoutineSupersets()
 
@@ -174,13 +177,17 @@ internal interface RoutineSupersetDao {
         id: Long,
         routineExerciseIds: List<Long>,
     ): SupersetWriteResult {
-        val dayId = getRoutineSuperset(id)?.dayId ?: return SupersetWriteResult.Refused
-        val order = routineExerciseOrder(dayId)
-        val existing = routineSupersetsOf(dayId)
-        val superset = existing.first { it.id == id }
+        val dayId = getRoutineSuperset(id)?.dayId
+        val order = dayId?.let { routineExerciseOrder(it) }.orEmpty()
+        val existing = dayId?.let { routineSupersetsOf(it) }.orEmpty()
+        val superset = existing.firstOrNull { it.id == id }
         val added = routineExerciseIds.distinct()
-        val selection = RoutineSupersetRules.selection(superset.routineExerciseIds + added, order, existing)
-        if (selection != SupersetSelection.AddTo(id, added)) return SupersetWriteResult.Refused
+        // Refused when the exercises cannot join it as the day is now.
+        val canJoin =
+            superset != null &&
+                RoutineSupersetRules.selection(superset.routineExerciseIds + added, order, existing) ==
+                SupersetSelection.AddTo(id, added)
+        if (dayId == null || superset == null || !canJoin) return SupersetWriteResult.Refused
         insertRoutineSupersetMembers(added.map { RoutineSupersetExerciseEntity(it, id) })
         // The added exercises follow the superset's members, in their relative order.
         val withoutAdded = order.filter { it !in added }.toMutableList()
@@ -209,14 +216,23 @@ internal interface RoutineSupersetDao {
         id: Long,
         routineExerciseId: Long,
     ): SupersetWriteResult {
-        val dayId = getRoutineSuperset(id)?.dayId ?: return SupersetWriteResult.Refused
-        val existing = routineSupersetsOf(dayId)
-        val superset = existing.first { it.id == id }
-        if (routineExerciseId !in superset.routineExerciseIds) return SupersetWriteResult.Refused
+        val dayId = getRoutineSuperset(id)?.dayId
+        val existing = dayId?.let { routineSupersetsOf(it) }.orEmpty()
+        val superset = existing.firstOrNull { it.id == id }
+        if (dayId == null || superset == null || routineExerciseId !in superset.routineExerciseIds) {
+            return SupersetWriteResult.Refused
+        }
         val others = existing.filter { it.id != id }.map { it.routineExerciseIds }
         val order =
-            SupersetOrder.afterLeaving(routineExerciseOrder(dayId), others, superset.routineExerciseIds, routineExerciseId)
-        check(deleteRoutineSupersetMember(id, routineExerciseId) == 1) { "Member $routineExerciseId of $id not removed" }
+            SupersetOrder.afterLeaving(
+                routineExerciseOrder(dayId),
+                others,
+                superset.routineExerciseIds,
+                routineExerciseId,
+            )
+        check(
+            deleteRoutineSupersetMember(id, routineExerciseId) == 1,
+        ) { "Member $routineExerciseId of $id not removed" }
         storeRoutineDayOrder(dayId, order)
         // With fewer than two members left the trigger has dissolved it.
         return SupersetWriteResult.Done(getRoutineSuperset(id)?.id)

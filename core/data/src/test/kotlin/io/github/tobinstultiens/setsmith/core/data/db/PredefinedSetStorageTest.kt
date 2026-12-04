@@ -313,7 +313,8 @@ abstract class PredefinedSetStorageTest {
             workouts.updateSetComment(commented.id, "Felt easy")
             val before = entries(lower)
 
-            val supersets = RoomSupersetRepository(database.supersetDao(), database.workoutTransferDao(), Dispatchers.IO)
+            val supersets =
+                RoomSupersetRepository(database.supersetDao(), database.workoutTransferDao(), Dispatchers.IO)
             val result = AddWorkoutToRoutineDayUseCase(workouts, exercises, supersets, routines)(lower, date)
 
             assertEquals(AddWorkoutResult.Added(2), result)

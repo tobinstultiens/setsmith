@@ -58,7 +58,10 @@ class LogRoutineDayUseCaseTest {
             val result = log(date, review, emptyList())
 
             assertTrue(result is RoutineLogResult.Logged)
-            assertEquals(listOf(squat, squat, bench, pushUps), (result as RoutineLogResult.Logged).sets.map { it.exerciseId })
+            assertEquals(
+                listOf(squat, squat, bench, pushUps),
+                (result as RoutineLogResult.Logged).sets.map { it.exerciseId },
+            )
             // The bench press was there and keeps its place; the squat and push-ups follow the day's exercises.
             assertEquals(before + listOf(squat, pushUps), WorkoutOrder.exerciseIds(day()))
             val benchSets = day().filter { it.exerciseId == bench }.sortedBy { it.order }
@@ -87,7 +90,10 @@ class LogRoutineDayUseCaseTest {
             val before = workouts.allSets
 
             assertEquals(RoutineLogResult.MissingValues, log(date, blank, emptyList()))
-            val nothing = review.indices.fold(review) { all, index -> RoutineLogReview.withExerciseTicked(all, index, false) }
+            val nothing =
+                review.indices.fold(
+                    review,
+                ) { all, index -> RoutineLogReview.withExerciseTicked(all, index, false) }
             assertEquals(RoutineLogResult.NothingToLog, log(date, nothing, emptyList()))
             assertEquals(before, workouts.allSets)
             assertEquals(emptyList<Any>(), transfers.logRequests)
@@ -116,7 +122,15 @@ class LogRoutineDayUseCaseTest {
             assertEquals(1, created.size)
             val superset = created.single()
             assertEquals(
-                Superset(superset.id, date, "Legs and push", red, true, listOf(squat, pushUps), restAfterFullRound = true),
+                Superset(
+                    superset.id,
+                    date,
+                    "Legs and push",
+                    red,
+                    true,
+                    listOf(squat, pushUps),
+                    restAfterFullRound = true,
+                ),
                 superset,
             )
             // The members stand together in the day.

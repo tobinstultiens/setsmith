@@ -351,33 +351,7 @@ class RestoreMigrationTest {
         val withSets = version >= predefinedSetVersion
         val withSupersets = version >= routineSupersetVersion
         val backup =
-            backupAtVersion(version) { connection ->
-                connection.execSQL("INSERT INTO routine (id, name) VALUES (2, 'Legacy split')")
-                connection.execSQL("INSERT INTO routine_day (id, routine_id, name, position) VALUES (5, 2, 'A', 0)")
-                connection.execSQL(
-                    "INSERT INTO routine_exercise (id, routine_day_id, exercise_id, position) VALUES (9, 5, 7, 0)",
-                )
-                if (withSets) {
-                    connection.execSQL(
-                        "INSERT INTO predefined_set (id, routine_exercise_id, position, weight_kg, reps, distance_m, " +
-                            "distance_unit, duration_s) VALUES (21, 9, 1, NULL, 5, NULL, NULL, NULL), " +
-                            "(20, 9, 0, 102.0583, NULL, NULL, NULL, NULL), " +
-                            "(22, 9, 2, NULL, NULL, 1609.344, 'mi', 90)",
-                    )
-                }
-                if (withSupersets) {
-                    connection.execSQL(
-                        "INSERT INTO routine_exercise (id, routine_day_id, exercise_id, position) VALUES (10, 5, 7, 1)",
-                    )
-                    connection.execSQL(
-                        "INSERT INTO routine_superset (id, routine_day_id, name, color, rest_after_full_round) " +
-                            "VALUES (3, 5, 'Legacy pair', -1, 1)",
-                    )
-                    connection.execSQL(
-                        "INSERT INTO routine_superset_exercise (routine_exercise_id, superset_id) VALUES (9, 3), (10, 3)",
-                    )
-                }
-            }
+            backupAtVersion(version) { connection -> insertLegacyRoutine(connection, withSets, withSupersets) }
         wipeAppData()
         val app = TestApp()
         assertTrue(app.backups.prepareRestore(backup.absolutePath) is RestorePreparation.Ready)
@@ -394,13 +368,10 @@ class RestoreMigrationTest {
             if (withSupersets) listOf(7L, 7L) else listOf(7L),
             routines.observeDayExercises(5).first().map { it.exerciseId },
         )
+        val legacyPair = RoutineSuperset(3, 5, "Legacy pair", -1, listOf(9L, 10L), restAfterFullRound = true)
         assertEquals(
             "version $version",
-            if (withSupersets) {
-                listOf(RoutineSuperset(3, 5, "Legacy pair", -1, listOf(9L, 10L), restAfterFullRound = true))
-            } else {
-                emptyList()
-            },
+            listOfNotNull(legacyPair.takeIf { withSupersets }),
             routineSupersets.observeDaySupersets(5).first(),
         )
         assertEquals(
@@ -429,6 +400,40 @@ class RestoreMigrationTest {
         assertEquals("version $version", emptyList<PredefinedSet>(), sets.observeDayPredefinedSets(5).first())
         assertEquals("version $version", emptyList<RoutineSuperset>(), routineSupersets.observeDaySupersets(5).first())
         restored.stop()
+    }
+
+    /** The legacy routine of [restoresRoutines]: with predefined sets from version 11, a superset from 12. */
+    private fun insertLegacyRoutine(
+        connection: SQLiteConnection,
+        withSets: Boolean,
+        withSupersets: Boolean,
+    ) {
+        connection.execSQL("INSERT INTO routine (id, name) VALUES (2, 'Legacy split')")
+        connection.execSQL("INSERT INTO routine_day (id, routine_id, name, position) VALUES (5, 2, 'A', 0)")
+        connection.execSQL(
+            "INSERT INTO routine_exercise (id, routine_day_id, exercise_id, position) VALUES (9, 5, 7, 0)",
+        )
+        if (withSets) {
+            connection.execSQL(
+                "INSERT INTO predefined_set (id, routine_exercise_id, position, weight_kg, reps, distance_m, " +
+                    "distance_unit, duration_s) VALUES (21, 9, 1, NULL, 5, NULL, NULL, NULL), " +
+                    "(20, 9, 0, 102.0583, NULL, NULL, NULL, NULL), " +
+                    "(22, 9, 2, NULL, NULL, 1609.344, 'mi', 90)",
+            )
+        }
+        if (withSupersets) {
+            connection.execSQL(
+                "INSERT INTO routine_exercise (id, routine_day_id, exercise_id, position) VALUES (10, 5, 7, 1)",
+            )
+            connection.execSQL(
+                "INSERT INTO routine_superset (id, routine_day_id, name, color, rest_after_full_round) " +
+                    "VALUES (3, 5, 'Legacy pair', -1, 1)",
+            )
+            connection.execSQL(
+                "INSERT INTO routine_superset_exercise (routine_exercise_id, superset_id) " +
+                    "VALUES (9, 3), (10, 3)",
+            )
+        }
     }
 
     @Test

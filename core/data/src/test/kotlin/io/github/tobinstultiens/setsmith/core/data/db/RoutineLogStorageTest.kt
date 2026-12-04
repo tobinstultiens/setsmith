@@ -77,9 +77,15 @@ abstract class RoutineLogStorageTest {
             squat = all.single { it.name == "Barbell Squat" }
             row = all.single { it.name == "Barbell Row" }
             val run = all.single { it.name == "Running" }
-            workouts.addSet(WorkoutSet(exerciseId = bench.id, date = day, weightKg = 100.0, reps = 5, isCompleted = true))
-            workouts.addSet(WorkoutSet(exerciseId = bench.id, date = day, weightKg = 90.0, reps = 5, isCompleted = true))
-            workouts.addSet(WorkoutSet(exerciseId = run.id, date = day, distanceMetres = 5000.0, durationSeconds = 1500))
+            workouts.addSet(
+                WorkoutSet(exerciseId = bench.id, date = day, weightKg = 100.0, reps = 5, isCompleted = true),
+            )
+            workouts.addSet(
+                WorkoutSet(exerciseId = bench.id, date = day, weightKg = 90.0, reps = 5, isCompleted = true),
+            )
+            workouts.addSet(
+                WorkoutSet(exerciseId = run.id, date = day, distanceMetres = 5000.0, durationSeconds = 1500),
+            )
             // An older, lighter bench press day.
             workouts.addSet(WorkoutSet(exerciseId = bench.id, date = day.minusDays(7), weightKg = 80.0, reps = 5))
         }
@@ -138,7 +144,13 @@ abstract class RoutineLogStorageTest {
             // The bench press goes on after its own two sets; the bodyweight squat set is stored with weight 0.
             assertEquals(listOf(100.0, 90.0, 105.0), sets.filter { it.exerciseId == bench.id }.map { it.weightKg })
             assertEquals(listOf(1, 2, 3), sets.filter { it.exerciseId == bench.id }.map { it.order })
-            assertEquals(listOf(120.0 to 5, 0.0 to 8), sets.filter { it.exerciseId == squat.id }.map { it.weightKg to it.reps })
+            assertEquals(
+                listOf(120.0 to 5, 0.0 to 8),
+                sets.filter { it.exerciseId == squat.id }.map {
+                    it.weightKg to
+                        it.reps
+                },
+            )
             // The ticks of the sets already there are kept.
             assertEquals(before, sets.filter { it.id in before.map(WorkoutSet::id) })
         }
@@ -222,7 +234,10 @@ abstract class RoutineLogStorageTest {
             val gone = RoutineLogRequest(day, listOf(RoutineLogSet(9_999, SetValues(reps = 5))))
             val before = database.dumpEverything()
 
-            assertEquals(RoutineLogResult.NothingToLog, transfers.logRoutineDay(gone, RecordRule { _, _ -> emptySet() }))
+            assertEquals(
+                RoutineLogResult.NothingToLog,
+                transfers.logRoutineDay(gone, RecordRule { _, _ -> emptySet() }),
+            )
             assertEquals(before, database.dumpEverything())
         }
 }

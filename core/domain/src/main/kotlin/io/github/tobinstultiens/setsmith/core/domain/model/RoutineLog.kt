@@ -48,6 +48,6 @@ sealed interface RoutineLogResult {
     /** Nothing was written: no set is ticked, or the exercises of every ticked set are gone. */
     data object NothingToLog : RoutineLogResult
 
-    /** Nothing was written: a ticked set still lacks a value its exercise needs (`RoutineLogReview.isMissing`). */
+    /** Nothing was written: a ticked set still lacks a value its exercise needs (`RoutineLogRules.isMissing`). */
     data object MissingValues : RoutineLogResult
 }

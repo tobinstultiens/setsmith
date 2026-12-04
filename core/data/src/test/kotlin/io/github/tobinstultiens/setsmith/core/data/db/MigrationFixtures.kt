@@ -17,12 +17,13 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 internal fun SQLiteConnection.fillLikeAVersion11Installation() {
     fillLikeAVersion10Installation()
     val lowerSquat = "(SELECT MIN(id) FROM routine_exercise WHERE routine_day_id = 2)"
+    val lower = "(SELECT id FROM routine_exercise WHERE routine_day_id = 2 AND position ="
     val sets =
         listOf(
             "$lowerSquat, 0, 100.0, 5, NULL, NULL, NULL",
             "$lowerSquat, 1, NULL, NULL, NULL, NULL, NULL",
-            "(SELECT id FROM routine_exercise WHERE routine_day_id = 2 AND position = 1), 0, NULL, NULL, NULL, NULL, 60",
-            "(SELECT id FROM routine_exercise WHERE routine_day_id = 2 AND position = 2), 0, NULL, NULL, 5000.0, 'km', NULL",
+            "$lower 1), 0, NULL, NULL, NULL, NULL, 60",
+            "$lower 2), 0, NULL, NULL, 5000.0, 'km', NULL",
             "(SELECT MAX(id) FROM routine_exercise), 0, 80.0, 8, NULL, NULL, NULL",
         )
     sets.forEach { values ->

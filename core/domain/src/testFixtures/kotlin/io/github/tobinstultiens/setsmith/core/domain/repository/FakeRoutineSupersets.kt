@@ -36,7 +36,8 @@ internal class FakeRoutineSupersets(
         val id = repository.newId()
         val created = RoutineSuperset(id, dayId, stored.name, stored.color, members, stored.restAfterFullRound)
         val groups = existing.map { it.routineExerciseIds } + listOf(members)
-        data.value = all.copy(supersets = all.supersets + created).withOrder(dayId, SupersetOrder.grouped(order, groups))
+        data.value =
+            all.copy(supersets = all.supersets + created).withOrder(dayId, SupersetOrder.grouped(order, groups))
         return SupersetWriteResult.Done(id)
     }
 
@@ -78,7 +79,11 @@ internal class FakeRoutineSupersets(
                 supersets =
                     all.supersets.map {
                         if (it.id == supersetId) {
-                            it.copy(name = stored.name, color = stored.color, restAfterFullRound = stored.restAfterFullRound)
+                            it.copy(
+                                name = stored.name,
+                                color = stored.color,
+                                restAfterFullRound = stored.restAfterFullRound,
+                            )
                         } else {
                             it
                         }

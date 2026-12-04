@@ -21,11 +21,11 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntryEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.PredefinedSetEntity
-import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineSupersetEntity
-import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineSupersetExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineDayEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineExerciseEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineSupersetEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineSupersetExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.SupersetEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.SupersetExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity

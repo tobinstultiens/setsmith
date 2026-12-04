@@ -1,5 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.routines
 
+import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+
 /** What the routine list can ask for. */
 data class RoutineListActions(
     val onBack: () -> Unit = {},
@@ -39,6 +41,7 @@ data class RoutineDayActions(
     val onAddExercise: () -> Unit = {},
     val onAddFromWorkout: () -> Unit = {},
     val onNoticeShown: () -> Unit = {},
+    val onExerciseClick: (Long) -> Unit = {},
     val onReorder: (List<Long>) -> Unit = {},
     val onMove: (id: Long, by: Int) -> Unit = { _, _ -> },
     val onMoveClick: (Long) -> Unit = {},
@@ -52,4 +55,23 @@ data class RoutineDayActions(
     val onDelete: () -> Unit = {},
     val onConfirmDelete: () -> Unit = {},
     val onDismissDelete: () -> Unit = {},
+)
+
+/** What the predefined sets of a routine exercise can ask for (RTN-02). */
+data class PredefinedSetsActions(
+    val onBack: () -> Unit = {},
+    val onWeightChange: (Double?) -> Unit = {},
+    val onRepsChange: (Double?) -> Unit = {},
+    val onDistanceChange: (Double?) -> Unit = {},
+    val onDistanceUnitChange: (DistanceUnit) -> Unit = {},
+    val onDurationChange: (Long?) -> Unit = {},
+    val onAdd: () -> Unit = {},
+    val onClear: () -> Unit = {},
+    val onSetClick: (Long) -> Unit = {},
+    val onUpdate: () -> Unit = {},
+    val onDelete: () -> Unit = {},
+    val onConfirmDelete: () -> Unit = {},
+    val onDismissDelete: () -> Unit = {},
+    val onReorder: (List<Long>) -> Unit = {},
+    val onMove: (id: Long, by: Int) -> Unit = { _, _ -> },
 )

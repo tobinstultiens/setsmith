@@ -3,11 +3,13 @@ package io.github.tobinstultiens.setsmith.feature.routines
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -21,6 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
@@ -50,6 +53,7 @@ import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarViewM
 import io.github.tobinstultiens.setsmith.navigation.CalendarKey
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.RoutineDayKey
+import io.github.tobinstultiens.setsmith.navigation.RoutineExerciseKey
 import io.github.tobinstultiens.setsmith.navigation.RoutineKey
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
 import kotlinx.coroutines.flow.first
@@ -113,12 +117,19 @@ class RoutinesFlowTest {
                         key,
                         routines,
                         routines,
+                        routines,
                         exercises,
                         categories,
                         SaveRoutineDayUseCase(routines),
-                        AddWorkoutToRoutineDayUseCase(workouts, routines),
+                        AddWorkoutToRoutineDayUseCase(workouts, exercises, routines),
                         createSavedStateHandle(),
                     )
+                }
+
+            @Composable
+            override fun exercise(key: RoutineExerciseKey) =
+                viewModel(key = key.toString()) {
+                    PredefinedSetsViewModel(key, routines, routines, exercises, settings, createSavedStateHandle())
                 }
         }
 
@@ -351,9 +362,78 @@ class RoutinesFlowTest {
         composeRule.onNodeWithContentDescription("Previous month").performClick()
         composeRule.onNodeWithTag("calendar-day-2026-11-30").performClick()
 
-        // Back on the day: the workout's exercises once each, in workout order, after the one already there.
+        // Back on the day: the workout's exercises once each, in workout order, after the one already there, each
+        // with its logged sets as predefined sets.
         composeRule.onNodeWithText("2 exercises added.").assertIsDisplayed()
         composeRule.onNodeWithText("Squat").assertIsDisplayed()
         assertEquals(listOf(bench.id, squat.id, bench.id), runBlocking { exerciseIdsOf(dayId) })
+        composeRule.onNodeWithText("2 sets").assertIsDisplayed()
+        composeRule.onNodeWithText("1 set").assertIsDisplayed()
+        composeRule.onNodeWithText("Squat").performClick()
+        composeRule.onAllNodesWithText("100 kg × 5").assertCountEquals(2)
+    }
+
+    @Test
+    fun `predefined sets are added, changed to blank, reordered by dragging and deleted`() {
+        val routineId = runBlocking { routines.addRoutine(Routine(name = "Push")) }
+        val dayId = runBlocking { routines.addDay(routineId, "Day A")!! }
+        runBlocking { routines.addExercisesToDay(dayId, listOf(bench.id)) }
+        val entry =
+            runBlocking {
+                routines
+                    .observeDayExercises(dayId)
+                    .first()
+                    .single()
+                    .id
+            }
+
+        fun stored() = runBlocking { routines.observePredefinedSets(entry).first() }
+        setContent()
+        openRoutines()
+        composeRule.onNodeWithText("Push").performClick()
+        composeRule.onNodeWithText("Day A").performClick()
+        composeRule.onNodeWithText("sets", substring = true).assertDoesNotExist()
+
+        // Add: 100 kg × 5, then a second set from the same fields (they keep their values).
+        composeRule.onNodeWithText("Bench Press").performClick()
+        composeRule.onNodeWithText("No sets yet", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Weight").performTextReplacement("100")
+        composeRule.onNodeWithContentDescription("Reps").performTextReplacement("5")
+        composeRule.onNodeWithText("Add").performClick()
+        composeRule.onNodeWithContentDescription("Reps").performTextReplacement("3")
+        composeRule.onNodeWithText("Add").performClick()
+        composeRule.onNodeWithText("100 kg × 3").assertIsDisplayed()
+        assertEquals(
+            listOf(PredefinedSetValues(100.0, 5), PredefinedSetValues(100.0, 3)),
+            stored().map { it.values },
+        )
+
+        // Change the first set's weight to blank: an emptied field.
+        composeRule.onNodeWithText("100 kg × 5").performClick()
+        composeRule.onNodeWithContentDescription("Weight").performTextReplacement("")
+        composeRule.onNodeWithText("Update").performClick()
+        composeRule.onNodeWithText("– × 5").assertIsDisplayed()
+        assertEquals(PredefinedSetValues(reps = 5), stored().first().values)
+
+        // Drag the second set above the first: one write.
+        val (first, second) = stored().map { it.id }
+        routines.reorders.clear()
+        dragUpOneRow(
+            composeRule.onNodeWithTag(predefinedSetDragHandleTag(second), useUnmergedTree = true),
+            composeRule.onNodeWithTag(predefinedSetDragHandleTag(first), useUnmergedTree = true),
+        )
+        assertEquals(listOf(second, first), stored().map { it.id })
+        assertEquals(1, routines.reorders.size)
+
+        // Delete the blank-weight set after confirming.
+        composeRule.onNodeWithText("– × 5").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        dialogButton("Delete").performClick()
+        composeRule.onNodeWithText("– × 5").assertDoesNotExist()
+        assertEquals(listOf(second), stored().map { it.id })
+
+        // Back on the day: the count.
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("1 set").assertIsDisplayed()
     }
 }

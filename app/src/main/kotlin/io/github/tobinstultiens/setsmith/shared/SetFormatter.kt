@@ -4,6 +4,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.Durations
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import java.text.NumberFormat
@@ -44,10 +45,33 @@ class SetFormatter(
         if (type.hasReps) parts += reps(set.reps, withLabel = !type.hasWeight && !type.hasDistance && !type.hasTime)
         if (type.hasDistance) parts += distance(set.distanceMetres, set.distanceUnit)
         if (type.hasTime) parts += time(set.durationSeconds)
-        // Weight and reps, or weight and another value, read as "80 kg × 8"; a distance with a time as "5 km · 25:00".
-        val separator = if (type.hasDistance && type.hasTime) " · " else " × "
-        return parts.joinToString(separator)
+        return parts.joinToString(separator(type))
     }
+
+    /**
+     * A predefined set of a routine (RTN-02) as text, as [format] shows a logged set; a blank field is shown as
+     * [blank], for example `– × 8`.
+     */
+    fun format(
+        values: PredefinedSetValues,
+        type: ExerciseType,
+        blank: String,
+    ): String {
+        val parts = mutableListOf<String>()
+        if (type.hasWeight) parts += values.weightKg?.let(::weight) ?: blank
+        if (type.hasReps) {
+            parts += values.reps?.let { reps(it, withLabel = !type.hasWeight && !type.hasDistance && !type.hasTime) }
+                ?: blank
+        }
+        if (type.hasDistance) {
+            parts += values.distanceMetres?.let { distance(it, values.distanceUnit ?: DistanceUnit.METRES) } ?: blank
+        }
+        if (type.hasTime) parts += values.durationSeconds?.let(::time) ?: blank
+        return parts.joinToString(separator(type))
+    }
+
+    // Weight and reps, or weight and another value, read as "80 kg × 8"; a distance with a time as "5 km · 25:00".
+    private fun separator(type: ExerciseType) = if (type.hasDistance && type.hasTime) " · " else " × "
 
     private fun weight(kilograms: Double): String {
         val label = if (unitSystem == UnitSystem.METRIC) labels.kilograms else labels.pounds

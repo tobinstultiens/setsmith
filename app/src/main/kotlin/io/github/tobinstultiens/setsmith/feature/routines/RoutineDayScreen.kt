@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.routines
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,7 +53,8 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 internal fun exerciseDragHandleTag(id: Long) = "routine-exercise-drag-$id"
 
 /**
- * One day of a routine: its exercises in order, each with its category; moved by dragging the handle, and moved
+ * One day of a routine: its exercises in order, each with its category and its number of predefined sets (none
+ * shown without any); tapping one opens its predefined sets (RTN-02). Moved by dragging the handle, and moved
  * to another day or removed from its menu. "Add exercise" is in the top bar; "Add from workout", "Rename day" and
  * "Delete day" in its menu.
  */
@@ -163,7 +165,8 @@ private fun ExerciseItem(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = Spacing.MinTouchTarget)
-                    // Name and category are read as one item, with the moves as its actions.
+                    // Name, category and sets are read as one item that opens the sets, with the moves as its actions.
+                    .clickable { actions.onExerciseClick(row.id) }
                     .semantics(mergeDescendants = true) {}
                     .moveActions(moveUp, moveDown, index, count) { actions.onMove(row.id, it) }
                     .padding(start = Spacing.Lg),
@@ -182,6 +185,13 @@ private fun ExerciseItem(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (row.setCount > 0) {
+                        Text(
+                            pluralStringResource(R.plurals.routine_exercise_sets, row.setCount, row.setCount),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             // Moving needs another day to move to.
@@ -262,8 +272,8 @@ private fun RoutineDayScreenPreview() {
                     name = "Upper",
                     exercises =
                         listOf(
-                            DayExerciseRow(1, 1, "Flat Barbell Bench Press", "Chest", 0xFFD32F2F.toInt()),
-                            DayExerciseRow(2, 7, "Barbell Row", "Back", 0xFF1976D2.toInt()),
+                            DayExerciseRow(1, 1, "Flat Barbell Bench Press", "Chest", 0xFFD32F2F.toInt(), 3),
+                            DayExerciseRow(2, 7, "Barbell Row", "Back", 0xFF1976D2.toInt(), 0),
                         ),
                     otherDays = listOf(RoutineDayRow(2, "Lower", 4)),
                 ),

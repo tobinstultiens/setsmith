@@ -16,6 +16,7 @@ import io.github.tobinstultiens.setsmith.navigation.LocalDatePickResults
 import io.github.tobinstultiens.setsmith.navigation.LocalExercisePickResults
 import io.github.tobinstultiens.setsmith.navigation.PickExerciseKey
 import io.github.tobinstultiens.setsmith.navigation.RoutineDayKey
+import io.github.tobinstultiens.setsmith.navigation.RoutineExerciseKey
 import io.github.tobinstultiens.setsmith.navigation.RoutineKey
 import io.github.tobinstultiens.setsmith.navigation.RoutinesKey
 
@@ -29,6 +30,9 @@ interface RoutineViewModels {
 
     @Composable
     fun day(key: RoutineDayKey): RoutineDayViewModel
+
+    @Composable
+    fun exercise(key: RoutineExerciseKey): PredefinedSetsViewModel
 }
 
 /** The app's ViewModels, scoped to their navigation entry. */
@@ -43,9 +47,16 @@ object HiltRoutineViewModels : RoutineViewModels {
     @Composable
     override fun day(key: RoutineDayKey): RoutineDayViewModel =
         hiltViewModel<RoutineDayViewModel, RoutineDayViewModel.Factory> { it.create(key) }
+
+    @Composable
+    override fun exercise(key: RoutineExerciseKey): PredefinedSetsViewModel =
+        hiltViewModel<PredefinedSetsViewModel, PredefinedSetsViewModel.Factory> { it.create(key) }
 }
 
-/** The routines' destinations (RTN-01): the routine list, one routine and one day of a routine. */
+/**
+ * The routines' destinations: the routine list, one routine and one day of a routine (RTN-01), and the predefined
+ * sets of one exercise of a day (RTN-02).
+ */
 fun EntryProviderScope<NavKey>.routineEntries(
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
@@ -54,6 +65,7 @@ fun EntryProviderScope<NavKey>.routineEntries(
     entry<RoutinesKey> { RoutineListRoute(viewModels.list(), onNavigate, onBack) }
     entry<RoutineKey> { key -> RoutineRoute(viewModels.routine(key), onNavigate, onBack) }
     entry<RoutineDayKey> { key -> RoutineDayRoute(key, viewModels.day(key), onNavigate, onBack) }
+    entry<RoutineExerciseKey> { key -> PredefinedSetsRoute(viewModels.exercise(key), onBack) }
 }
 
 @Composable
@@ -169,6 +181,7 @@ fun RoutineDayRoute(
                 onAddExercise = { onNavigate(PickExerciseKey(pickRequest = exerciseRequest)) },
                 onAddFromWorkout = { onNavigate(CalendarKey(pickRequest = workoutRequest)) },
                 onNoticeShown = viewModel::onNoticeShown,
+                onExerciseClick = { onNavigate(RoutineExerciseKey(it)) },
                 onReorder = viewModel::onReorder,
                 onMove = viewModel::onMove,
                 onMoveClick = viewModel::onMoveClick,
@@ -182,6 +195,39 @@ fun RoutineDayRoute(
                 onDelete = viewModel::onDeleteClick,
                 onConfirmDelete = viewModel::onConfirmDelete,
                 onDismissDelete = viewModel::onDismissDelete,
+            ),
+    )
+}
+
+/** The predefined sets of one routine exercise (RTN-02); the screen closes once the exercise is gone. */
+@Composable
+fun PredefinedSetsRoute(
+    viewModel: PredefinedSetsViewModel,
+    onBack: () -> Unit,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(state.isFinished) {
+        if (state.isFinished) onBack()
+    }
+    PredefinedSetsScreen(
+        state = state,
+        actions =
+            PredefinedSetsActions(
+                onBack = onBack,
+                onWeightChange = viewModel::onWeightChange,
+                onRepsChange = viewModel::onRepsChange,
+                onDistanceChange = viewModel::onDistanceChange,
+                onDistanceUnitChange = viewModel::onDistanceUnitChange,
+                onDurationChange = viewModel::onDurationChange,
+                onAdd = viewModel::onAdd,
+                onClear = viewModel::onClear,
+                onSetClick = viewModel::onSetClick,
+                onUpdate = viewModel::onUpdate,
+                onDelete = viewModel::onDeleteClick,
+                onConfirmDelete = viewModel::onConfirmDelete,
+                onDismissDelete = viewModel::onDismissDelete,
+                onReorder = viewModel::onReorder,
+                onMove = viewModel::onMove,
             ),
     )
 }

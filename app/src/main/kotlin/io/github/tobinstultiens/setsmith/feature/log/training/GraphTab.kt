@@ -26,6 +26,10 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.ui.chart.LineChart
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.shared.ChoiceRow
+import io.github.tobinstultiens.setsmith.shared.GraphCustomRange
+import io.github.tobinstultiens.setsmith.shared.GraphOptionsSection
+import io.github.tobinstultiens.setsmith.shared.label
 import java.time.LocalDate
 
 /** Test tag of the chart. */
@@ -85,7 +89,13 @@ fun GraphTab(
             onSelect = actions.onRangeChange,
         )
         if (state.range == GraphRange.CUSTOM) {
-            GraphCustomRange(state.customStart, state.customEnd, formatter, actions.onStartChange, actions.onEndChange)
+            GraphCustomRange(
+                state.customStart,
+                state.customEnd,
+                formatter::date,
+                actions.onStartChange,
+                actions.onEndChange,
+            )
         }
         GraphBody(state, formatter, actions)
         GraphOptionsSection(state.options, actions.onOptionsChange)

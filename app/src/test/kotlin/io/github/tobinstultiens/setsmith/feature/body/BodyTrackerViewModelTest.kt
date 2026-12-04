@@ -1,6 +1,10 @@
 package io.github.tobinstultiens.setsmith.feature.body
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalArrow
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalRemaining
+import io.github.tobinstultiens.setsmith.core.domain.calc.ValueDirection
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementEntry
+import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeMeasurementRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -110,5 +114,37 @@ class BodyTrackerViewModelTest {
                     .last()
                     .id,
             )
+        }
+
+    @Test
+    fun `each row shows the goal arrow of its latest entry against the one before`() =
+        runTest {
+            repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = morning.minusDays(1), value = 82.0))
+            repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = morning, value = 81.5))
+            repository.saveEntry(MeasurementEntry(measurementId = 2, dateTime = morning.minusDays(1), value = 18.0))
+            repository.saveEntry(MeasurementEntry(measurementId = 2, dateTime = morning, value = 17.5))
+            repository.setGoal(1, MeasurementGoal.Decrease)
+            repository.setGoal(2, MeasurementGoal.Increase)
+
+            val (weight, fat) = viewModel().uiState.value.measurements
+
+            assertEquals(GoalStatus(arrow = GoalArrow(ValueDirection.DOWN, towardsGoal = true)), weight.status)
+            assertEquals(GoalStatus(arrow = GoalArrow(ValueDirection.DOWN, towardsGoal = false)), fat.status)
+        }
+
+    @Test
+    fun `a specific value shows what is left next to the latest value, and no arrow`() =
+        runTest {
+            repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = morning.minusDays(1), value = 82.0))
+            repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = morning, value = 81.5))
+            repository.setGoal(1, MeasurementGoal.SpecificValue(80.0))
+
+            val weight =
+                viewModel()
+                    .uiState.value.measurements
+                    .first()
+
+            assertNull(weight.status.arrow)
+            assertEquals(GoalRemaining.ToGo(1.5, ValueDirection.DOWN), weight.status.remaining)
         }
 }

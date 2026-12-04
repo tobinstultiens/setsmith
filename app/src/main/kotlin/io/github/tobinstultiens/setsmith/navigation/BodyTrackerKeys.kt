@@ -27,3 +27,9 @@ data class MeasurementEntryKey(
         const val NEW_ENTRY = 0L
     }
 }
+
+/** The graph of one measurement, with its goal (BDY-02). */
+@Serializable
+data class MeasurementGraphKey(
+    val measurementId: Long,
+) : NavKey

@@ -194,6 +194,38 @@ class LineChartTest {
     }
 
     @Test
+    fun `a labelled reference line outside the values extends the range and draws at either edge`() {
+        val labelled = { y: Double ->
+            LineChartSpec(
+                points = points,
+                xTicks = listOf(0.0, 40.0),
+                formatX = { "" },
+                formatY = { "%.0f".format(it) },
+                yLabel = "kg",
+                referenceY = y,
+                referenceLabel = "Goal $y kg",
+            )
+        }
+        // The label changes nothing in the geometry: the same layout as the line alone.
+        val unlabelled = LineChartLayout.of(spec(referenceY = 5.0), 360f, 240f, margins)
+        val below = LineChartLayout.of(labelled(5.0), 360f, 240f, margins)
+        assertEquals(unlabelled.yMin, below.yMin, 0.0)
+        assertEquals(unlabelled.yMax, below.yMax, 0.0)
+        assertTrue(below.yMin <= 5.0)
+        assertTrue(LineChartLayout.of(labelled(45.0), 360f, 240f, margins).yMax >= 45.0)
+        // A goal at the top of the range has its label below the line, one at the bottom above it.
+        var goal by mutableStateOf(5.0)
+        composeRule.setContent {
+            SetsmithTheme {
+                LineChart(labelled(goal), null, {}, "With goal", { "" }, Modifier.width(300.dp).height(200.dp))
+            }
+        }
+        composeRule.waitForIdle()
+        goal = 45.0
+        composeRule.waitForIdle()
+    }
+
+    @Test
     fun `nice ticks are round numbers inside the range`() {
         assertEquals(listOf(0.0, 25.0, 50.0, 75.0, 100.0), LineChartLayout.niceTicks(0.0, 100.0, 4))
         assertEquals(listOf(60.0, 70.0, 80.0, 90.0), LineChartLayout.niceTicks(55.0, 95.0, 4))

@@ -34,6 +34,29 @@
     <string name="body_move_down">Move %1$s down</string>
     <string name="body_show_in_tracker">Show %1$s in the body tracker</string>
 
+    <!-- Graphs and goals (BDY-02) -->
+    <string name="body_graph">Graph</string>
+    <string name="body_goal">Goal</string>
+    <string name="body_goal_none">No goal</string>
+    <string name="body_goal_increase">Increase</string>
+    <string name="body_goal_decrease">Decrease</string>
+    <string name="body_goal_specific_value">Specific value</string>
+    <string name="body_goal_value">Goal value</string>
+    <string name="body_goal_dialog_title">Goal of %1$s</string>
+    <string name="body_goal_value_error">Enter a value above zero.</string>
+    <string name="body_goal_to_go_up">%1$s to go up</string>
+    <string name="body_goal_to_go_down">%1$s to go down</string>
+    <string name="body_goal_reached">goal reached</string>
+    <string name="body_goal_line_label">Goal %1$s</string>
+    <string name="body_goal_with_remaining">%1$s, %2$s</string>
+    <string name="body_arrow_up_towards">up, towards your goal</string>
+    <string name="body_arrow_up_away">up, away from your goal</string>
+    <string name="body_arrow_down_towards">down, towards your goal</string>
+    <string name="body_arrow_down_away">down, away from your goal</string>
+    <string name="body_graph_description_with_goal">Graph of %1$s, with the goal line at %2$s</string>
+    <string name="body_graph_empty_no_entries">No entries yet, so there is nothing to draw.</string>
+    <string name="body_graph_empty_no_points">No entries in this range.</string>
+
     <string name="unit_centimetres">cm</string>
     <string name="unit_inches">in</string>
     <string name="unit_percent" formatted="false">%</string>

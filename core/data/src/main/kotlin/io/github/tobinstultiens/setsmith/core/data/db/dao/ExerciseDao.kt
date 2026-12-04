@@ -5,6 +5,7 @@ import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Update
+import io.github.tobinstultiens.setsmith.core.data.db.GoalTypeCodes
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.GoalEntity
@@ -234,7 +235,7 @@ internal interface ExerciseDao {
         val sets = setsOf(exercise.id).map { it.domainSet() }
         val goals =
             goalsOf(exercise.id).mapNotNull { row ->
-                StorageCodes.goalTypeOrNull(row.goalType)?.let { type -> row.id to type }
+                GoalTypeCodes.typeOrNull(row.goalType)?.let { type -> row.id to type }
             }
         val impact = if (from == to) null else TypeChangeRules.impact(from, to, sets, goals.map { it.second })
         val sameBasis = current.type == basedOn.type && current.weightUnit == basedOn.weightUnit

@@ -479,7 +479,7 @@ class RestoreMigrationTest {
 
         val restored = TestApp()
         assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
-        val goals = RoomGoalRepository(restored.database.goalDao(), Dispatchers.IO)
+        val goals = RoomGoalRepository(restored.database.goalDao, Dispatchers.IO)
         val reps = Goal(3, 7, GoalType.WORKOUT_REPS, 30.0, end = LocalDate.of(2026, 12, 31), position = 0)
         val weight = Goal(4, 7, GoalType.MAX_WEIGHT, 102.0583, start = LocalDate.of(2026, 1, 1), position = 1)
         assertEquals(
@@ -495,7 +495,7 @@ class RestoreMigrationTest {
             assertEquals(
                 3,
                 restored.database
-                    .goalDao()
+                    .goalDao
                     .getAll()
                     .size,
             )
@@ -505,7 +505,7 @@ class RestoreMigrationTest {
             "version $version",
             0,
             restored.database
-                .goalDao()
+                .goalDao
                 .getAll()
                 .size,
         )

@@ -58,7 +58,7 @@ abstract class GoalStorageTest {
     fun setUp() {
         deleteDatabase()
         database = openDatabase()
-        goals = RoomGoalRepository(database.goalDao(), Dispatchers.IO)
+        goals = RoomGoalRepository(database.goalDao, Dispatchers.IO)
         exercises = RoomExerciseRepository(database.exerciseDao(), Dispatchers.IO)
         runBlocking {
             val lifts = exercises.observeExercises().first().filter { it.type == ExerciseType.WEIGHT_AND_REPS }
@@ -227,7 +227,7 @@ abstract class GoalStorageTest {
             val update = ExerciseUpdate(squat.copy(type = ExerciseType.TIME), squat, impact)
             assertEquals(ExerciseUpdateResult.Updated, exercises.updateExercise(update))
             assertEquals(emptyList<Goal>(), goals.observeGoals().first())
-            assertEquals(1, database.goalDao().getAll().size)
+            assertEquals(1, database.goalDao.getAll().size)
         }
 }
 

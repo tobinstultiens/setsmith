@@ -130,7 +130,7 @@ class BackupRoundTripTest {
 
     /** The restored app reads the goals back in their hand-made order, with their dates (PRG-07). */
     private suspend fun assertGoalsCameBack(restored: TestApp) {
-        val goals = RoomGoalRepository(restored.database.goalDao(), Dispatchers.IO).observeGoals().first()
+        val goals = RoomGoalRepository(restored.database.goalDao, Dispatchers.IO).observeGoals().first()
         val stretch =
             restored.database
                 .exerciseDao()
@@ -144,7 +144,7 @@ class BackupRoundTripTest {
         )
         assertEquals(listOf(0, 1), goals.map { it.position })
         // Their current values are computed from the restored sets of both exercises.
-        val sets = RoomGoalRepository(restored.database.goalDao(), Dispatchers.IO).observeGoalSets().first()
+        val sets = RoomGoalRepository(restored.database.goalDao, Dispatchers.IO).observeGoalSets().first()
         assertEquals(setOf(1L, stretch), sets.map { it.exerciseId }.toSet())
     }
 

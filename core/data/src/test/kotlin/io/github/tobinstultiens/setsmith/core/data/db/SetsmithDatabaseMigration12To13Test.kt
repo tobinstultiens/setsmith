@@ -135,7 +135,7 @@ class SetsmithDatabaseMigration12To13Test {
                 assertEquals(fresh.schema(), upgraded.schema())
                 assertEquals(currentTriggers, upgraded.schema().filter { it[0] == "trigger" }.map { it[1] })
                 // Goals are written for, and computed from, the exercises and sets the upgraded file already had.
-                val goals = RoomGoalRepository(upgraded.goalDao(), Dispatchers.IO)
+                val goals = RoomGoalRepository(upgraded.goalDao, Dispatchers.IO)
                 val squat =
                     upgraded
                         .exerciseDao()

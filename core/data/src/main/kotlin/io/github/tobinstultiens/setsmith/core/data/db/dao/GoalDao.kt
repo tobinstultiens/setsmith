@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
+import io.github.tobinstultiens.setsmith.core.data.db.GoalTypeCodes
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.entity.GoalEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
@@ -93,7 +94,7 @@ internal interface GoalDao {
         return setValues(
             id = goal.id,
             exerciseId = goal.exerciseId,
-            goalType = StorageCodes.of(goal.type),
+            goalType = GoalTypeCodes.of(goal.type),
             target = goal.target,
             startDate = goal.start,
             endDate = goal.end,
@@ -118,7 +119,7 @@ private suspend fun GoalDao.isValid(goal: Goal): Boolean {
 internal fun Goal.toEntity(position: Int) =
     GoalEntity(
         exerciseId = exerciseId,
-        goalType = StorageCodes.of(type),
+        goalType = GoalTypeCodes.of(type),
         target = target,
         startDate = start,
         endDate = end,
@@ -127,7 +128,7 @@ internal fun Goal.toEntity(position: Int) =
 
 /** The goal of the row, or null if its type code is one this version does not know. */
 internal fun GoalEntity.toDomainOrNull(): Goal? =
-    StorageCodes.goalTypeOrNull(goalType)?.let { type ->
+    GoalTypeCodes.typeOrNull(goalType)?.let { type ->
         Goal(
             id = id,
             exerciseId = exerciseId,

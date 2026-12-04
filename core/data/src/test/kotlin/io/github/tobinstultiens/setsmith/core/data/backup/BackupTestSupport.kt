@@ -225,6 +225,11 @@ internal class TestApp(
         populateBody()
         populateRoutines(stretch)
         populateGoals(stretch)
+        populateSettings()
+    }
+
+    /** A value other than the default for every setting. */
+    private suspend fun populateSettings() {
         settings.setThemeMode(ThemeMode.DARK)
         settings.setUnitSystem(UnitSystem.IMPERIAL)
         settings.setSkipEmptyDays(true)
@@ -321,7 +326,7 @@ internal class TestApp(
      * 1RM goal that is deleted again, and a workout reps goal without dates, moved before the first.
      */
     private suspend fun populateGoals(stretch: Long) {
-        val goals = database.goalDao()
+        val goals = database.goalDao
         val weight = goals.insertAtEnd(backupWeightGoal.copy(exerciseId = stretch))!!
         val deleted =
             goals.insertAtEnd(Goal(exerciseId = stretch, type = GoalType.ESTIMATED_ONE_REP_MAX, target = 120.0))!!

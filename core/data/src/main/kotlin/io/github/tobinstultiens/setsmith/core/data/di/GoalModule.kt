@@ -23,5 +23,5 @@ internal object GoalModule {
     ): GoalRepository = BackupSchedulingGoalRepository(repository, scheduler)
 
     @Provides
-    fun provideGoalDao(database: SetsmithDatabase): GoalDao = database.goalDao()
+    fun provideGoalDao(database: SetsmithDatabase): GoalDao = database.goalDao
 }

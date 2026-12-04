@@ -88,7 +88,7 @@ class CategoryEditorViewModel
                 combine(
                     savedState.getStateFlow<IntArray?>(KEY_DELETION, null),
                     savedState.getStateFlow(KEY_DELETION_CHANGED, false),
-                ) { counts, changed -> counts?.let { PendingDeletion(CategoryContents(it[0], it[1]), changed) } },
+                ) { counts, changed -> counts?.let { PendingDeletion(it.toContents(), changed) } },
                 savedState.getStateFlow(KEY_FINISHED, false),
                 ::Draft,
             )
@@ -213,12 +213,12 @@ class CategoryEditorViewModel
             countsChanged: Boolean,
         ) {
             savedState[KEY_DELETION_CHANGED] = countsChanged
-            savedState[KEY_DELETION] = intArrayOf(contents.exerciseCount, contents.setCount)
+            savedState[KEY_DELETION] = intArrayOf(contents.exerciseCount, contents.setCount, contents.goalCount)
         }
 
         private fun currentDeletion(): PendingDeletion? =
             savedState.get<IntArray>(KEY_DELETION)?.let {
-                PendingDeletion(CategoryContents(it[0], it[1]), savedState.get<Boolean>(KEY_DELETION_CHANGED) == true)
+                PendingDeletion(it.toContents(), savedState.get<Boolean>(KEY_DELETION_CHANGED) == true)
             }
 
         /** Runs one write at a time and none after finishing, so a double tap cannot save or delete twice. */
@@ -241,3 +241,6 @@ class CategoryEditorViewModel
             const val KEY_FINISHED = "finished"
         }
     }
+
+/** The contents the saved counts are of: exercises, sets and goals (an older saved state has no goal count). */
+private fun IntArray.toContents() = CategoryContents(this[0], this[1], getOrElse(2) { 0 })

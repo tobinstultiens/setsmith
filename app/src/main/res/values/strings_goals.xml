@@ -73,4 +73,14 @@
     <item quantity="one">%d goal of this exercise does not fit the new type and will be deleted.</item>
     <item quantity="other">%d goals of this exercise do not fit the new type and will be deleted.</item>
   </plurals>
+
+  <!-- Added to the delete confirmations of an exercise and of a category (only when there are goals). -->
+  <plurals name="goals_deleted_with_exercise">
+    <item quantity="one">%d goal of this exercise is deleted too.</item>
+    <item quantity="other">%d goals of this exercise are deleted too.</item>
+  </plurals>
+  <plurals name="goals_deleted_with_category">
+    <item quantity="one">%d goal of its exercises is deleted too.</item>
+    <item quantity="other">%d goals of its exercises are deleted too.</item>
+  </plurals>
 </resources>

@@ -122,7 +122,7 @@ data class PendingUnitChange(
     val convertedExample: Double get() = WeightUnitRules.convertedExample(from, to)
 }
 
-/** The open delete confirmation, with the logged sets and routines counted when it opened. */
+/** The open delete confirmation, with the logged sets, routines and goals counted when it opened. */
 data class PendingExerciseDeletion(
     val contents: ExerciseContents,
     val countsChanged: Boolean,
@@ -209,10 +209,14 @@ class ExerciseEditorViewModel
                 savedState.getStateFlow<String?>(KEY_UNIT_CHANGE, null),
                 combine(
                     savedState.getStateFlow<Int?>(KEY_DELETION, null),
-                    savedState.getStateFlow(KEY_DELETION_ROUTINES, 0),
+                    combine(
+                        savedState.getStateFlow(KEY_DELETION_ROUTINES, 0),
+                        savedState.getStateFlow(KEY_DELETION_GOALS, 0),
+                        ::Pair,
+                    ),
                     savedState.getStateFlow(KEY_DELETION_CHANGED, false),
-                ) { count, routines, changed ->
-                    count?.let { PendingExerciseDeletion(ExerciseContents(it, routines), changed) }
+                ) { count, (routines, goals), changed ->
+                    count?.let { PendingExerciseDeletion(ExerciseContents(it, routines, goals), changed) }
                 },
             ) { typeChange, unitChange, deletion -> Dialogs(typeChange, unitChangeOf(unitChange), deletion) }
 
@@ -445,14 +449,16 @@ class ExerciseEditorViewModel
         }
 
         /**
-         * Deletes the exercise with exactly the sets the confirmation showed. If they changed meanwhile, nothing is
+         * Deletes the exercise with exactly the sets, routines and goals the confirmation showed. If they changed meanwhile, nothing is
          * deleted and the confirmation shows the new number instead.
          */
         fun confirmDelete() {
             val shown = savedState.get<Int>(KEY_DELETION) ?: return
             val routines = savedState.get<Int>(KEY_DELETION_ROUTINES) ?: 0
+            val goals = savedState.get<Int>(KEY_DELETION_GOALS) ?: 0
             write {
-                when (val result = exercises.deleteExercise(key.exerciseId, ExerciseContents(shown, routines))) {
+                val confirmed = ExerciseContents(shown, routines, goals)
+                when (val result = exercises.deleteExercise(key.exerciseId, confirmed)) {
                     is ExerciseDeletion.Deleted, ExerciseDeletion.NotFound -> {
                         dismissDelete()
                         savedState[KEY_FINISHED] = true
@@ -468,6 +474,7 @@ class ExerciseEditorViewModel
         fun dismissDelete() {
             savedState[KEY_DELETION] = null
             savedState[KEY_DELETION_ROUTINES] = 0
+            savedState[KEY_DELETION_GOALS] = 0
             savedState[KEY_DELETION_CHANGED] = false
         }
 
@@ -610,6 +617,7 @@ class ExerciseEditorViewModel
         ) {
             savedState[KEY_DELETION_CHANGED] = countsChanged
             savedState[KEY_DELETION_ROUTINES] = contents.routineCount
+            savedState[KEY_DELETION_GOALS] = contents.goalCount
             savedState[KEY_DELETION] = contents.setCount
         }
 
@@ -642,6 +650,7 @@ class ExerciseEditorViewModel
             const val KEY_DELETION = "deletion"
             const val KEY_DELETION_CHANGED = "deletionChanged"
             const val KEY_DELETION_ROUTINES = "deletionRoutines"
+            const val KEY_DELETION_GOALS = "deletionGoals"
             const val KEY_LINK = "link"
             const val KEY_INCREMENT = "increment"
             const val KEY_INCREMENT_EDITED = "incrementEdited"

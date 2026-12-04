@@ -17,9 +17,11 @@ internal fun CategoryEntity.toDomain() = Category(id = id, name = name, color = 
 
 internal fun Category.toEntity() = CategoryEntity(id = id, name = name, color = color, position = position)
 
-internal fun CategoryContentsRow.toDomain() = CategoryContents(exerciseCount = exerciseCount, setCount = setCount)
+internal fun CategoryContentsRow.toDomain() =
+    CategoryContents(exerciseCount = exerciseCount, setCount = setCount, goalCount = goalCount)
 
-internal fun CategoryContents.toRow() = CategoryContentsRow(exerciseCount = exerciseCount, setCount = setCount)
+internal fun CategoryContents.toRow() =
+    CategoryContentsRow(exerciseCount = exerciseCount, setCount = setCount, goalCount = goalCount)
 
 internal fun ExerciseEntity.toDomain() =
     Exercise(

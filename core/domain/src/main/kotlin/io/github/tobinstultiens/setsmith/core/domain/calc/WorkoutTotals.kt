@@ -28,6 +28,20 @@ data class WorkoutTotals(
     val distanceUnit: DistanceUnit? = null,
     val durationSeconds: Long? = null,
 ) {
+    /**
+     * The one figure besides the set count that a one-line summary of the day shows: the volume of a weight-and-reps
+     * exercise, else the distance, else the duration, else the weight, else the reps. Always one the type records.
+     */
+    val headline: TotalsFigure
+        get() =
+            when {
+                volumeKg != null -> TotalsFigure.VOLUME
+                distanceMetres != null -> TotalsFigure.DISTANCE
+                durationSeconds != null -> TotalsFigure.DURATION
+                weightKg != null -> TotalsFigure.WEIGHT
+                else -> TotalsFigure.REPS
+            }
+
     companion object {
         /** The totals of [sets] (one exercise, one day) for an exercise of [type]. */
         fun of(
@@ -68,3 +82,6 @@ data class WorkoutTotals(
         }
     }
 }
+
+/** A total of [WorkoutTotals], named for choosing which one to show. */
+enum class TotalsFigure { VOLUME, DISTANCE, DURATION, WEIGHT, REPS }

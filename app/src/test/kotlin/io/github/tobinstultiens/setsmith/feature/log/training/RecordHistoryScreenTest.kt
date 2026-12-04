@@ -205,7 +205,7 @@ class RecordHistoryScreenTest {
         setContent()
         composeRule.onNodeWithText("History").performClick()
 
-        composeRule.onNodeWithText("80 kg × 5").performClick()
+        composeRule.onNodeWithContentDescription("80 kg, 5 reps", substring = true).performClick()
         composeRule.onNodeWithText("Volume: 400 kg").assertIsDisplayed()
         composeRule.onNodeWithText("Record history: 5 reps").assertDoesNotExist()
 

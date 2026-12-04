@@ -141,8 +141,7 @@ class HistoryRecordsViewModelTest {
                 }
             val viewModel = viewModel(saving = gated)
             viewModel.onShown()
-            viewModel.onSelectToggle()
-            viewModel.onSetClick(first.id)
+            viewModel.onSetLongClick(first.id)
             viewModel.onSetClick(second.id)
 
             viewModel.onCopyClick()
@@ -160,13 +159,11 @@ class HistoryRecordsViewModelTest {
             val set = log(today.minusDays(3), 80.0, 5)
             val viewModel = viewModel()
             viewModel.onShown()
-            viewModel.onSelectToggle()
-            viewModel.onSetClick(set.id)
+            viewModel.onSetLongClick(set.id)
             viewModel.onCopyClick()
             assertEquals(2, workouts.allSets.size)
 
-            viewModel.onSelectToggle()
-            viewModel.onSetClick(set.id)
+            viewModel.onSetLongClick(set.id)
             viewModel.onCopyClick()
 
             assertEquals(3, workouts.allSets.size)

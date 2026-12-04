@@ -10,7 +10,7 @@ import java.util.Locale
 
 /**
  * Formats the numbers of the History tab: totals, details, speed and pace. Weights in the weight unit of
- * [unitSystem] (2 decimals at most), distances in the unit given, times as `m:ss` or `h:mm:ss`.
+ * [unitSystem] (2 decimals at most, grouped), distances in the unit given, times as `m:ss` or `h:mm:ss`.
  */
 class HistoryFormatter(
     private val unitSystem: UnitSystem,
@@ -23,13 +23,16 @@ class HistoryFormatter(
             isGroupingUsed = false
         }
 
+    private val groupedFormat =
+        NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }
+
     /** A number with up to two decimals in the locale's format. */
     fun number(value: Double): String = numberFormat.format(value)
 
-    /** [kilograms] in the unit system's weight unit, such as `1135 kg` or `2502.31 lb`. */
+    /** [kilograms] in the unit system's weight unit with the locale's thousands separator: `1,135 kg`, `2,502.31 lb`. */
     fun weight(kilograms: Double): String {
         val label = if (unitSystem == UnitSystem.METRIC) labels.kilograms else labels.pounds
-        return "${number(UnitConverter.toDisplayWeight(kilograms, unitSystem))} $label"
+        return "${groupedFormat.format(UnitConverter.toDisplayWeight(kilograms, unitSystem))} $label"
     }
 
     /** [metres] in [unit], such as `6.61 km`. */

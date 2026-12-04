@@ -1,8 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="history_select">Select sets</string>
+    <string name="history_select_action">Select</string>
     <string name="history_select_cancel">Cancel selection</string>
-    <string name="history_select_hint">Tap the sets to copy.</string>
+    <string name="history_copy">Copy</string>
+    <plurals name="history_selection_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="history_summary_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="history_summary_reps">
+        <item quantity="one">%1$d rep</item>
+        <item quantity="other">%1$d reps</item>
+    </plurals>
+    <string name="history_summary">%1$s · %2$s</string>
+    <string name="history_header_description">%1$s, %2$s</string>
     <plurals name="history_copy_action">
         <item quantity="one">Copy %1$d set to %2$s</item>
         <item quantity="other">Copy %1$d sets to %2$s</item>
@@ -10,7 +24,7 @@
     <string name="history_empty_title">No history yet</string>
     <string name="history_empty_message">Sets you log for this exercise show up here.</string>
     <string name="history_loading">Loading…</string>
-    <string name="history_date_click_label">Show or hide the totals of this day</string>
+    <string name="history_date_click_label">Show all totals of this day</string>
 
     <string name="history_totals_sets">Sets: %1$d</string>
     <string name="history_totals_volume">Volume: %1$s</string>

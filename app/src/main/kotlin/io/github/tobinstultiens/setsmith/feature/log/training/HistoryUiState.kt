@@ -8,13 +8,14 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import java.time.LocalDate
 
-/** One workout of the history: its date and its sets, numbered from 1 within the day. */
+/** One workout of the history: its date, its sets numbered from 1 within the day, and the day's [totals]. */
 data class HistoryDay(
     val date: LocalDate,
     val sets: List<NumberedSet>,
+    val totals: WorkoutTotals = WorkoutTotals(setCount = sets.size),
 )
 
-/** The totals shown under the date of one workout. */
+/** The totals of the workout whose header was tapped, shown in a dialog. */
 data class HistoryTotals(
     val date: LocalDate,
     val totals: WorkoutTotals,
@@ -44,7 +45,7 @@ sealed interface HistoryExit {
  * What the History tab shows. [days] are the loaded pages, newest first; more are loaded while [endReached] is
  * false. [selectedSetIds] are only meaningful while [isSelecting]. [copyDate] is the day the training screen is
  * open on, where selected sets are copied to; null in the exercise overview, which is read-only ([isReadOnly]). [showRecords] is whether the trophy is shown on record sets (the
- * setting "Track personal records").
+ * setting "Track personal records"). [currentYear] decides which day headers show the year.
  */
 data class HistoryUiState(
     val isLoading: Boolean = true,
@@ -60,6 +61,7 @@ data class HistoryUiState(
     val copyDate: LocalDate? = null,
     val exit: HistoryExit? = null,
     val showRecords: Boolean = true,
+    val currentYear: Int = LocalDate.now().year,
 ) {
     val isEmpty: Boolean get() = !isLoading && days.isEmpty()
 

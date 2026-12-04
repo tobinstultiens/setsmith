@@ -87,7 +87,8 @@
     <string name="body_history_date">Date: %1$s</string>
     <string name="body_history_all_dates">Show all dates</string>
     <string name="body_history_empty">No entries.</string>
-    <string name="body_graph_all_on_date">All measurements on this date</string>
+    <string name="body_graph_field_label">Measurement</string>
+    <string name="body_graph_open_day_description">%1$s on %2$s. Show all measurements on that date</string>
 
     <string name="unit_centimetres">cm</string>
     <string name="unit_inches">in</string>

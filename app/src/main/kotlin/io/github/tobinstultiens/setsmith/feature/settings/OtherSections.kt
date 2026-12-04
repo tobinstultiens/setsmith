@@ -79,7 +79,10 @@ internal fun CalendarSection(
     )
 }
 
-/** The section "Exercises" (EXR-01, EXR-03, PRG-03): the picker's usage line, category order and graph options. */
+/**
+ * The section "Exercises" (EXR-01, EXR-03): the picker's usage line and category order. The graph options are in the
+ * Graph tab's options menu (UI-06) and nowhere else.
+ */
 @Composable
 internal fun ExercisesSection(
     state: ExerciseSettingsUi,
@@ -109,21 +112,6 @@ internal fun ExercisesSection(
             },
         selected = state.categoryOrder,
         onSelect = actions.onCategoryOrderChange,
-    )
-    SwitchRow(
-        title = stringResource(R.string.settings_graph_points),
-        checked = state.graph.showPoints,
-        onCheckedChange = actions.onGraphShowPointsChange,
-    )
-    SwitchRow(
-        title = stringResource(R.string.settings_graph_trend),
-        checked = state.graph.showTrendLine,
-        onCheckedChange = actions.onGraphShowTrendLineChange,
-    )
-    SwitchRow(
-        title = stringResource(R.string.settings_graph_zero),
-        checked = state.graph.startAtZero,
-        onCheckedChange = actions.onGraphStartAtZeroChange,
     )
 }
 

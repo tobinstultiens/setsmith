@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,7 +45,9 @@ const val SEGMENTED_CHOICE_MAX = 6
  * Actual and Estimated records). The [selected] segment has the accent container colour and a check mark, so colour is
  * not the only sign; TalkBack reads each segment as a radio button with its state, and the row as one group named
  * [groupDescription]. Each segment is at least 48 dp high and its [label] may wrap onto a second line. [options] must
- * have between [SEGMENTED_CHOICE_MIN] and [SEGMENTED_CHOICE_MAX] items.
+ * have between [SEGMENTED_CHOICE_MIN] and [SEGMENTED_CHOICE_MAX] items. A segment whose [icon] is not null shows the
+ * icon instead of its text (a calendar for a custom range); [optionDescription] is what TalkBack reads for a segment
+ * instead of its text, which an icon segment needs ("Custom range") and a short text may want ("1 month" for "1m").
  */
 @Composable
 fun <T> SegmentedChoice(
@@ -54,6 +57,8 @@ fun <T> SegmentedChoice(
     label: @Composable (T) -> String,
     modifier: Modifier = Modifier,
     groupDescription: String? = null,
+    icon: (T) -> ImageVector? = { null },
+    optionDescription: @Composable (T) -> String? = { null },
 ) {
     require(options.size in SEGMENTED_CHOICE_MIN..SEGMENTED_CHOICE_MAX) { "A segmented choice has 2 to 6 segments" }
     val colors = MaterialTheme.colorScheme
@@ -70,35 +75,60 @@ fun <T> SegmentedChoice(
     ) {
         options.forEachIndexed { index, option ->
             if (index > 0) Divider()
-            val isSelected = option == selected
-            Row(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .heightIn(min = Spacing.MinTouchTarget)
-                        .background(if (isSelected) colors.primaryContainer else colors.surface)
-                        .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option) })
-                        .padding(horizontal = Spacing.Xs),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.Xs, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (isSelected) {
-                    Icon(
-                        SetsmithIcons.Check,
-                        contentDescription = null,
-                        tint = colors.primary,
-                        modifier = Modifier.size(CHECK_SIZE),
-                    )
-                }
-                Text(
-                    text = label(option),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isSelected) colors.primary else colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                )
-            }
+            Segment(
+                isSelected = option == selected,
+                onClick = { onSelect(option) },
+                label = label(option),
+                icon = icon(option),
+                description = optionDescription(option),
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+/** One segment: the check of the chosen one, then the icon or the text. */
+@Composable
+private fun Segment(
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    icon: ImageVector?,
+    description: String?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val contentColor = if (isSelected) colors.primary else colors.onSurfaceVariant
+    Row(
+        modifier =
+            modifier
+                .fillMaxHeight()
+                .heightIn(min = Spacing.MinTouchTarget)
+                .background(if (isSelected) colors.primaryContainer else colors.surface)
+                .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
+                .semantics { if (description != null) contentDescription = description }
+                .padding(horizontal = Spacing.Xs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Xs, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (isSelected) {
+            Icon(
+                SetsmithIcons.Check,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(CHECK_SIZE),
+            )
+        }
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(ICON_SIZE))
+        } else {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = contentColor,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+            )
         }
     }
 }
@@ -109,6 +139,7 @@ private fun Divider() {
 }
 
 private val CHECK_SIZE = 18.dp
+private val ICON_SIZE = 20.dp
 
 @PreviewLightDark
 @Composable
@@ -118,6 +149,13 @@ private fun SegmentedChoicePreview() {
             Column(Modifier.padding(Spacing.Lg)) {
                 SegmentedChoice(listOf("Actual", "Estimated"), "Actual", {}, { it })
                 SegmentedChoice(listOf("1M", "3M", "6M", "1Y", "2Y", "All"), "6M", {}, { it })
+                SegmentedChoice(
+                    listOf("1m", "3m", "6m", "1y", "All", "Custom"),
+                    "Custom",
+                    {},
+                    { it },
+                    icon = { if (it == "Custom") SetsmithIcons.Calendar else null },
+                )
             }
         }
     }

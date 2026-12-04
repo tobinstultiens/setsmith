@@ -310,6 +310,22 @@ class ExerciseTopBarTest {
     }
 
     @Test
+    fun `at 360 dp with three actions and the overflow the title shows at least Barbell Ben before the ellipsis`() {
+        showTraining(state(), fontScale = 1f)
+
+        val layout = lines("Barbell Bench Press")
+        val shown = "Barbell Bench Press".take(layout.getLineEnd(0, visibleEnd = true))
+        val widthDp = with(Density(composeRule.density.density)) { layout.size.width.toDp() }
+        println("title text gets ${widthDp.value} dp at 360 dp, 3 actions + overflow, shows \"$shown\"")
+        // Measured maximum: 100 dp (360 - back 48 - four 48 dp buttons - 20 dp caret) fits "Barbell Ben" and the
+        // ellipsis; "Barbell Bench" and the ellipsis would need a few dp more (not measured), which only an icon button
+        // narrower than 48 dp or an action moved into the overflow could give.
+        assertEquals(100f, widthDp.value, 0.5f)
+        assertTrue("shows \"$shown\" in $widthDp", shown.startsWith("Barbell Ben"))
+        assertBarIs56dp()
+    }
+
+    @Test
     fun `the bar is 56 dp high with short and very long names, idle and running, at font scale 1_3`() {
         val states =
             listOf(

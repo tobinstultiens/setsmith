@@ -2,6 +2,10 @@ package io.github.tobinstultiens.setsmith.feature.log.training
 
 import android.content.res.Resources
 import android.text.format.DateFormat
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.Durations
 import io.github.tobinstultiens.setsmith.core.domain.calc.GraphMetric
@@ -193,4 +197,11 @@ internal class GraphFormatter(
             "%d:%02d".format(locale, minutes, seconds)
         }
     }
+}
+
+@Composable
+internal fun rememberGraphFormatter(): GraphFormatter {
+    val resources = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(resources, locale) { GraphFormatter(resources, locale) }
 }

@@ -7,6 +7,7 @@ import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.navigation.BodyTrackerKey
 import io.github.tobinstultiens.setsmith.navigation.ManageMeasurementsKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementEntryKey
+import io.github.tobinstultiens.setsmith.navigation.MeasurementGraphKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementHistoryKey
 
 /** How the body tracker's entries obtain their ViewModels: from Hilt in the app, built from fakes in tests. */
@@ -22,6 +23,9 @@ interface BodyTrackerViewModels {
 
     @Composable
     fun manage(): ManageMeasurementsViewModel
+
+    @Composable
+    fun graph(key: MeasurementGraphKey): MeasurementGraphViewModel
 }
 
 /** The app's ViewModels, scoped to their navigation entry. */
@@ -39,9 +43,13 @@ object HiltBodyTrackerViewModels : BodyTrackerViewModels {
 
     @Composable
     override fun manage(): ManageMeasurementsViewModel = hiltViewModel()
+
+    @Composable
+    override fun graph(key: MeasurementGraphKey): MeasurementGraphViewModel =
+        hiltViewModel<MeasurementGraphViewModel, MeasurementGraphViewModel.Factory> { it.create(key.measurementId) }
 }
 
-/** The body tracker's destinations: the tracker the home menu opens, and the screens below it. */
+/** The body tracker's destinations: the tracker the home menu opens, and the screens below it (with the graph, BDY-02). */
 fun EntryProviderScope<NavKey>.bodyTrackerEntries(
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
@@ -51,4 +59,5 @@ fun EntryProviderScope<NavKey>.bodyTrackerEntries(
     entry<MeasurementHistoryKey> { key -> MeasurementHistoryRoute(key, viewModels.history(key), onNavigate, onBack) }
     entry<MeasurementEntryKey> { key -> EntryEditorRoute(viewModels.entryEditor(key), onBack) }
     entry<ManageMeasurementsKey> { ManageMeasurementsRoute(viewModels.manage(), onNavigate, onBack) }
+    entry<MeasurementGraphKey> { key -> MeasurementGraphRoute(viewModels.graph(key), onBack) }
 }

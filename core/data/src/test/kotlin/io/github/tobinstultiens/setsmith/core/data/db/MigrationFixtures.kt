@@ -11,6 +11,33 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 // the one before. The SQL is frozen at the version it describes.
 
 /**
+ * What a version 14 installation holds: version 13's data (with the body tracker's measurements and entries of version
+ * 2), two default plates and a custom one switched off, an exercise's own bar weight (TLS-03), and more
+ * body tracker data the way people log it: several weigh-ins on one day, a body fat series, a custom measurement in
+ * its own pounds that was switched off, and the waist switched on with entries.
+ */
+internal fun SQLiteConnection.fillLikeAVersion14Installation() {
+    fillLikeAVersion13Installation()
+    execSQL(
+        "INSERT INTO plate (weight, unit, color, quantity, is_enabled, position, is_default) VALUES " +
+            "(20.0, 'kg', -14776091, 10, 1, 0, 1), (7.5, 'kg', -1754827, 2, 0, 1, 0), " +
+            "(45.0, 'lb', -14776091, 6, 1, 0, 1)",
+    )
+    execSQL("UPDATE exercise SET bar_weight_kg = 15.0 WHERE name = 'Barbell Squat'")
+    execSQL(
+        "INSERT INTO measurement (name, unit, custom_unit, built_in, is_enabled, position) VALUES " +
+            "('Waist', 'length', '', 'WAIST', 1, 3), ('Backpack', 'lb', '', NULL, 0, 4)",
+    )
+    execSQL(
+        "INSERT INTO measurement_entry (measurement_id, date_time, value, comment) VALUES " +
+            "(1, '2026-01-17T07:30', 81.0, 'before breakfast'), (1, '2026-01-17T21:15', 82.1, 'evening'), " +
+            "(1, '2026-01-17T21:15', 82.0, 'same minute'), (2, '2026-01-15T07:30', 18.5, ''), " +
+            "(2, '2026-02-15T07:30', 17.9, ''), (4, '2026-01-20T08:00', 86.36, 'navel'), " +
+            "(5, '2026-01-20T08:00', 13.6078, '30 lb')",
+    )
+}
+
+/**
  * What a version 13 installation holds: version 12's data and two exercise goals (PRG-07), a max weight goal of the
  * squat with a start date and a workout reps goal of the row without dates, put in the other order by hand.
  */

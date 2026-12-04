@@ -24,6 +24,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalArrow
+import io.github.tobinstultiens.setsmith.core.domain.calc.ValueDirection
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
@@ -95,9 +97,7 @@ private fun TrackedMeasurementItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            row.latest?.let {
-                Text(text = valueWithUnit(it.value, row.unit), style = MaterialTheme.typography.bodyLarge)
-            }
+            row.latest?.let { LatestValueWithStatus(valueWithUnit(it.value, row.unit), row.status, row.unit) }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
@@ -118,6 +118,7 @@ private fun BodyTrackerScreenPreview() {
                                 "Body Weight",
                                 ShownUnit(MeasurementUnit.KILOGRAMS),
                                 EntryRow(1, 81.5, LocalDateTime.of(2026, 12, 2, 7, 30), ""),
+                                GoalStatus(arrow = GoalArrow(ValueDirection.DOWN, towardsGoal = true)),
                             ),
                             TrackedMeasurementRow(2, "Body Fat", ShownUnit(MeasurementUnit.PERCENT), null),
                         ),

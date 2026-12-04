@@ -3,6 +3,10 @@ package io.github.tobinstultiens.setsmith.core.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 
 /** Whether [mode] resolves to the dark scheme, given whether the device itself is in dark mode. */
@@ -13,6 +17,17 @@ fun ThemeMode.isDark(systemInDarkTheme: Boolean): Boolean =
         ThemeMode.DARK -> true
     }
 
+private val LocalSuccessColor = staticCompositionLocalOf { LightSuccess }
+
+/**
+ * The success colour of the current theme (green: a body measurement moving the way of its goal, BDY-02), the
+ * counterpart of `MaterialTheme.colorScheme.error`. Never the only carrier of meaning.
+ */
+val successColor: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalSuccessColor.current
+
 /** The app theme: Material 3 with the fixed Setsmith colour scheme, light or dark per [themeMode]. */
 @Composable
 fun SetsmithTheme(
@@ -20,9 +35,11 @@ fun SetsmithTheme(
     content: @Composable () -> Unit,
 ) {
     val dark = themeMode.isDark(isSystemInDarkTheme())
-    MaterialTheme(
-        colorScheme = if (dark) DarkColorScheme else LightColorScheme,
-        typography = SetsmithTypography,
-        content = content,
-    )
+    CompositionLocalProvider(LocalSuccessColor provides if (dark) DarkSuccess else LightSuccess) {
+        MaterialTheme(
+            colorScheme = if (dark) DarkColorScheme else LightColorScheme,
+            typography = SetsmithTypography,
+            content = content,
+        )
+    }
 }

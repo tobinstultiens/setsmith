@@ -432,6 +432,38 @@ Implemented in `calc/GoalType.kt` (which goal types an exercise can have), `calc
 
 Tested in `GoalValuesTest` (every goal type against the hand-worked values of `FixtureGoals`, max weight of shrugs, the farmer walk and the weighted plank equal to their record sets, the windows with inclusive and open ends, ties, no sets, the order of the sets not mattering, the estimated 1RM equal to the records' for every rep cap), `GoalRulesTest` (types per exercise type, validation, progress, states, units), `TypeChangeRulesTest` and `SaveExerciseUseCaseTest` (goals deleted by a type change), and in `:core:data` by `GoalStorageTest` on both drivers.
 
+## Body tracker graphs and goals
+
+Implemented in `calc/MeasurementSeries.kt`, `calc/MeasurementGoalRules.kt` and `calc/MeasurementGoalProgress.kt`, with the goal itself in `model/MeasurementGoal.kt` (BDY-02). The graph screen opens from a measurement's screen ("Graph"); the goal is set there too (the "Goal" row).
+
+**Points.** `MeasurementSeries.of(entries, span, unit, system)` gives **one point per day** that has an entry inside the range, ordered by date; a day without an entry has no point, so the line spans the gap. A day's value is its **last entry by time**; of two entries at the same date and time, the one added last (higher id), the same order the history list and the arrow use (`GoalEntries.oldestFirst`). An entry belongs to the day of its date and time. x is the day number (`LocalDate.toEpochDay`), so the axis is a time axis as in the exercise graphs. Values are in the measurement's shown unit, rounded to the shown precision (`MeasurementConversion.shownAtPrecision`, 2 decimals, half up): body weight in kg or lb by the app's unit system, built-in lengths in cm or in, body fat in %, a custom unit as entered. What is plotted is what a tapped point shows ("81.5 kg on Dec 2, 2026").
+
+**Ranges and options** are those of the exercise graphs ("Exercise graphs"): `GraphRanges.span` (1, 3, 6 and 12 months ending today, all, custom; custom starts as today to today; a start after the end draws nothing and says so), `TrendLine.of` for the trend line, and the stored `GraphOptions` (show points, trend line, y-axis from zero). The options are the **same stored settings** as the exercise graphs' and the settings screen's three "Graphs:" rows, so a change on one graph shows on every other. The chosen range, the custom dates and the tapped point are kept in the screen's saved state (they survive rotation and the app being killed), not in settings. There is no share-as-image for body graphs.
+
+**Goals.** A measurement has one goal: none (the default), increase, decrease or a specific value. A specific value is typed in the measurement's shown unit and must be a finite number above zero, the rule of an entry's value (`MeasurementGoalRules.isValidShownValue`); it is stored like an entry's value (kilograms, centimetres, or as entered: `MeasurementConversion.toStored`), and saving an unchanged value keeps the stored number exactly (`storedAfterEdit`), so 180 lb is stored as 81.6466266 kg and still shows as 180 lb. Switching between metric and imperial changes only how the goal is shown. `MeasurementGoalRules.goalFrom` turns the dialog's choice into the goal to store and refuses an invalid value.
+
+All comparisons below are of values **as shown** (in the shown unit, at the shown precision), so the arrow and the text never contradict the numbers on screen.
+
+**Arrow** (`MeasurementGoalProgress.arrow`), for increase and decrease goals only: the **latest entry** (latest date and time, then the last added) compared with the **entry just before it** in the same order. Up or down is the actual change; it is **green** (theme `successColor`) when the change goes the goal's way (up for increase, down for decrease) and **red** (`error`) when it goes against it. There is **no arrow** with a single entry, or when the two are equal as shown. TalkBack reads it as, for example, "up, towards your goal" or "down, away from your goal". It is shown on the latest entry of the measurement's history and next to the latest value in the body tracker list.
+
+**Start value.** A specific value remembers where the user stood when it was saved: the value of the measurement's **latest entry at that moment** (latest date and time, then the last added), or none when the measurement had no entry yet (`MeasurementGoal.SpecificValue.start`). The repository records it in the same statement that writes the goal, so an entry saved at the same moment is either before both or after both. **Every save of a specific value records a fresh start**, also when the value is unchanged (saving the goal again after crossing it starts from the new side); choosing none, increase or decrease clears it. Entries logged, changed or deleted later do not change it.
+
+**Remaining difference** (`MeasurementGoalProgress.remaining`), for a specific value only, shown next to the latest value (history, tracker list) and on the graph screen. With **S** the start value or, when the goal has none, the **first entry** (earliest date and time, then the first added; it was then logged after the goal was set), **G** the goal and **L** the latest entry, all compared as shown:
+
+| S | Reached while | Otherwise |
+|---|---|---|
+| below G | L ≥ G | G − L to go up |
+| above G | L ≤ G | L − G to go down |
+| equal to G | L = G | the distance to G, in the direction back towards it |
+
+The text is "1.5 kg to go down" or "2 cm to go up", and "Goal reached" when reached ("80 kg, goal reached" on the graph screen). It is judged on the latest entry only, so a value that passed the goal and came back has that distance to go again: saved at 76 kg with a goal of 80 kg, at 81 kg it is reached, back at 79 kg it is "1 kg to go up". The first entry ever logged plays no part once there is a start value: 85 kg two years ago, 75 kg today and a goal of 80 kg saved today is "5 kg to go up", not reached. Without entries there is no text.
+
+**Goal line.** A specific value is drawn on the graph as a dashed horizontal line (`LineChartSpec.referenceY`) labelled "Goal 80 kg" at its right end; the y axis always reaches it, also when every point is far from it. The chart's TalkBack description names it ("Graph of Body Weight, with the goal line at 80 kg").
+
+**Storage.** Schema version 15 adds three columns to `measurement`: `goal_kind` (`none`, `increase`, `decrease` or `value`; `none` for every existing measurement), `goal_value` (the stored value of a specific value, otherwise null) and `goal_start` (its start value in the stored unit, null without one). A code the app does not know, or a specific value without a valid value, reads as no goal, and a start value that is not a valid entry value reads as none (`MeasurementStorageCodes.goal`). The goal is part of the backup; a backup from before version 15 restores with no goals. The CSV export is unchanged (entries only). Body tracker writes (entries, goals, the list of measurements) schedule the automatic backup like every other write.
+
+Tested in `MeasurementSeriesTest`, `MeasurementGoalRulesTest` and `MeasurementGoalProgressTest`.
+
 ## Predefined sets in routines
 
 Implemented in `calc/PredefinedSetRules.kt` (RTN-02); the day is resolved by `ResolveRoutineDayUseCase`.

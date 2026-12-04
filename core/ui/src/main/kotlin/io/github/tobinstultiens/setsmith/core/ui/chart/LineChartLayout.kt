@@ -22,7 +22,9 @@ data class ChartPoint(
  * [yLabel] names the y axis (its unit). With [invertY] a lower value is drawn higher (a pace). With [startAtZero]
  * the y axis starts at zero, otherwise at the lowest value with a margin. A single point is drawn even when
  * [showPoints] is off, since a line needs two. [referenceY] is the y value of a dashed horizontal line across the plot
- * (the average of the workout durations); the y axis always reaches it.
+ * (the average of the workout durations, the goal of a body measurement); the y axis always reaches it. [referenceLabel]
+ * is written at the right end of that line (above it, or below it where there is no room above); without one the line
+ * has no text, as before.
  */
 class LineChartSpec(
     val points: List<ChartPoint>,
@@ -35,6 +37,7 @@ class LineChartSpec(
     val showPoints: Boolean = true,
     val startAtZero: Boolean = false,
     val referenceY: Double? = null,
+    val referenceLabel: String? = null,
 )
 
 /** Space around the plot area in pixels: room for the axis labels and the name of the y axis. */

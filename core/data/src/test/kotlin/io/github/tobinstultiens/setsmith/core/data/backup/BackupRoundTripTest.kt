@@ -5,6 +5,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.category
 import io.github.tobinstultiens.setsmith.core.data.db.day
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomGoalRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomMeasurementRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomPlateRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomPredefinedSetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
@@ -15,6 +16,7 @@ import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
 import io.github.tobinstultiens.setsmith.core.domain.calc.DefaultPlates
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
+import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
 import io.github.tobinstultiens.setsmith.core.domain.model.Plate
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
@@ -108,6 +110,7 @@ class BackupRoundTripTest {
             assertWorkoutTimesCameBack(restored)
             assertPredefinedSetsCameBack(restored)
             assertGoalsCameBack(restored)
+            assertMeasurementGoalsCameBack(restored)
             assertPlatesCameBack(restored)
             assertSettingsOfPopulatedApp(restored)
             assertNoRestoreFilesLeft(restored.locations)
@@ -124,6 +127,8 @@ class BackupRoundTripTest {
         assertEquals(19, tables.getValue("measurement_entry").size)
         assertTrue(tables.getValue("measurement").any { "Biceps (flexed)" in it })
         assertTrue(tables.getValue("measurement_entry").any { "value=81.7" in it && "After breakfast" in it })
+        assertTrue(tables.getValue("measurement").any { "name=Body Weight" in it && "goal_kind=decrease" in it })
+        assertTrue(tables.getValue("measurement").any { "name=Body Fat" in it && "goal_kind=none" in it })
         assertTrue("sqlite_sequence" in tables)
         assertCommentsAndExerciseFieldsAreCompared(tables)
         assertRoutinesAreCompared(tables)
@@ -132,6 +137,30 @@ class BackupRoundTripTest {
         assertEquals("two goals, the third was deleted", 2, tables.getValue("goal").size)
         assertEquals("both default sets and the custom plate", 24, tables.getValue("plate").size)
         assertTrue(tables.getValue("exercise").any { "name=Couch Stretch" in it && "bar_weight_kg=15" in it })
+    }
+
+    /**
+     * The restored app reads the goals of the measurements back (BDY-02): body weight decreases, the custom measurement
+     * keeps its specific value to the last digit with the start value it was saved with, neck's specific value keeps
+     * having no start value, body fat's cleared goal stays cleared and the rest never had one.
+     */
+    private suspend fun assertMeasurementGoalsCameBack(restored: TestApp) {
+        val measurements =
+            RoomMeasurementRepository(
+                restored.database.measurementDao(),
+                restored.database.measurementEntryDao(),
+                Dispatchers.IO,
+            ).observeMeasurements().first()
+        val goals = measurements.filter { it.goal != MeasurementGoal.None }.associate { it.name to it.goal }
+        assertEquals(
+            mapOf(
+                "Body Weight" to MeasurementGoal.Decrease,
+                "Biceps (flexed)" to MeasurementGoal.SpecificValue(BACKUP_BICEPS_GOAL_CM, BACKUP_BICEPS_GOAL_START_CM),
+                "Neck" to MeasurementGoal.SpecificValue(BACKUP_NECK_GOAL_CM, start = null),
+            ),
+            goals,
+        )
+        assertEquals(12, measurements.size)
     }
 
     /**

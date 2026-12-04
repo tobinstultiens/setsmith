@@ -7,6 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.navigation.ManageMeasurementsKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementEntryKey
+import io.github.tobinstultiens.setsmith.navigation.MeasurementGraphKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementHistoryKey
 
 /*
@@ -39,10 +40,35 @@ fun MeasurementHistoryRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     MeasurementHistoryScreen(
         state = state,
-        onBack = onBack,
-        onAddEntry = { onNavigate(MeasurementEntryKey(key.measurementId)) },
-        onEntryClick = { onNavigate(MeasurementEntryKey(key.measurementId, it)) },
-        onReset = viewModel::reset,
+        actions =
+            MeasurementHistoryActions(
+                onBack = onBack,
+                onAddEntry = { onNavigate(MeasurementEntryKey(key.measurementId)) },
+                onEntryClick = { onNavigate(MeasurementEntryKey(key.measurementId, it)) },
+                onReset = viewModel::reset,
+                onGraph = { onNavigate(MeasurementGraphKey(key.measurementId)) },
+                onSetGoal = viewModel::setGoal,
+            ),
+    )
+}
+
+@Composable
+fun MeasurementGraphRoute(
+    viewModel: MeasurementGraphViewModel,
+    onBack: () -> Unit,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    MeasurementGraphScreen(
+        state = state,
+        actions =
+            MeasurementGraphActions(
+                onBack = onBack,
+                onRangeChange = viewModel::onRangeChange,
+                onStartChange = viewModel::onStartChange,
+                onEndChange = viewModel::onEndChange,
+                onOptionsChange = viewModel::onOptionsChange,
+                onPointSelect = viewModel::onPointSelect,
+            ),
     )
 }
 

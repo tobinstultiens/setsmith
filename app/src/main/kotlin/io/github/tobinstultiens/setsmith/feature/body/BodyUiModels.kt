@@ -1,8 +1,15 @@
 package io.github.tobinstultiens.setsmith.feature.body
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalArrow
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalEntries
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalRemaining
 import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementConversion
+import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementGoalProgress
+import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementGoalRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Measurement
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementEntry
+import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
+import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoalKind
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import java.time.LocalDateTime
@@ -35,4 +42,36 @@ internal fun MeasurementEntry.toRow(
     value = MeasurementConversion.toShown(value, measurement.unit, system),
     dateTime = dateTime,
     comment = comment,
+)
+
+/**
+ * A measurement's goal as the screens show it (BDY-02): its [kind] and, for a specific value, the [value] in the shown
+ * unit at the shown precision.
+ */
+data class GoalSummary(
+    val kind: MeasurementGoalKind = MeasurementGoalKind.NONE,
+    val value: Double? = null,
+)
+
+/**
+ * Where a measurement stands against its goal: the [arrow] of an increase or decrease goal and the [remaining]
+ * difference to a specific value, each null when it does not apply. Both come from `MeasurementGoalProgress`.
+ */
+data class GoalStatus(
+    val arrow: GoalArrow? = null,
+    val remaining: GoalRemaining? = null,
+)
+
+internal fun Measurement.goalSummary(system: UnitSystem): GoalSummary =
+    when (val goal = goal) {
+        is MeasurementGoal.SpecificValue -> GoalSummary(goal.kind, MeasurementGoalRules.shownValue(goal, unit, system))
+        else -> GoalSummary(goal.kind)
+    }
+
+internal fun Measurement.goalStatus(
+    entries: GoalEntries,
+    system: UnitSystem,
+) = GoalStatus(
+    arrow = MeasurementGoalProgress.arrow(goal, entries, unit, system),
+    remaining = MeasurementGoalProgress.remaining(goal, entries, unit, system),
 )

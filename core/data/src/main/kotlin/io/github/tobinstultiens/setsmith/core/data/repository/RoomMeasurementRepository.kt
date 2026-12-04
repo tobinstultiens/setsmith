@@ -4,9 +4,11 @@ import io.github.tobinstultiens.setsmith.core.data.db.MeasurementStorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementEntryDao
 import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntity
+import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementGoalRules
 import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
 import io.github.tobinstultiens.setsmith.core.domain.model.Measurement
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementEntry
+import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.TrackedMeasurement
 import io.github.tobinstultiens.setsmith.core.domain.repository.MeasurementRepository
@@ -70,6 +72,19 @@ internal class RoomMeasurementRepository
         override suspend fun resetMeasurement(id: Long) =
             withContext(ioDispatcher) {
                 entryDao.deleteAllOf(id)
+            }
+
+        override suspend fun setGoal(
+            id: Long,
+            goal: MeasurementGoal,
+        ): Boolean =
+            withContext(ioDispatcher) {
+                MeasurementGoalRules.isValid(goal) &&
+                    measurementDao.setGoal(
+                        id = id,
+                        kind = MeasurementStorageCodes.of(goal.kind),
+                        value = (goal as? MeasurementGoal.SpecificValue)?.value,
+                    ) > 0
             }
 
         override fun observeEntries(measurementId: Long): Flow<List<MeasurementEntry>> =

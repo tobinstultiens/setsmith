@@ -18,7 +18,8 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # R8 on the release variant takes about 10 minutes on a hosted runner when the code changed.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
 
@@ -39,9 +40,10 @@ jobs:
 
       # --continue runs every check even if an earlier one fails, so the reports are complete.
       # assembleRelease builds the release variant with R8 and resource shrinking, unsigned (no key here), so a
-      # shrinking or keep-rule problem fails the pull request; lintRelease is the release variant's own lint.
+      # shrinking or keep-rule problem fails the pull request. It also runs lint's fatal checks on the release
+      # variant (lintVital); the full lint runs on debug.
       - name: Build, test and check
-        run: ./gradlew assembleDebug assembleRelease test lint lintRelease ktlintCheck detekt --continue --stacktrace
+        run: ./gradlew assembleDebug assembleRelease test lint ktlintCheck detekt --continue --stacktrace
 
       - name: Upload debug APK
         if: ${{ !cancelled() }}

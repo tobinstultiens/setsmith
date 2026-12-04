@@ -53,7 +53,7 @@ class RoutineViewModelTest {
     ): RoutineViewModel {
         val viewModel =
             RoutineViewModel(
-                RoutineKey(routineId),
+                RoutineKey(routineId, "2026-12-02"),
                 routines,
                 routines,
                 SaveRoutineUseCase(routines),

@@ -193,7 +193,7 @@ fun SetsmithNavDisplay(
                     exercisePickEntry(exercisePickResults, exercisePicker, back, navigate)
                     categoryEntries(onNavigate = navigate, onBack = back, viewModels = categories)
                     exerciseEntries(onBack = back, viewModels = exercises)
-                    routineEntries(onNavigate = navigate, onBack = back, viewModels = routines)
+                    routineEntries(onNavigate = navigate, onBack = back, onGoToDay = goToDay, viewModels = routines)
                     bodyTrackerEntries(onNavigate = navigate, onBack = back, viewModels = bodyTracker)
                     entry<AnalysisKey> { analysis(back) }
                     entry<ToolsKey> { PlaceholderScreen(stringResource(R.string.destination_tools), back) }

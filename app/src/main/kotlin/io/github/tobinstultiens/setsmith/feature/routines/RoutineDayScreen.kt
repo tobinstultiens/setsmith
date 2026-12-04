@@ -1,7 +1,8 @@
 package io.github.tobinstultiens.setsmith.feature.routines
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -20,7 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,14 +34,20 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetSelection
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.DragHandle
@@ -48,15 +58,27 @@ import io.github.tobinstultiens.setsmith.core.ui.component.reorderableItem
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.shared.SupersetCreateDialog
+import io.github.tobinstultiens.setsmith.shared.SupersetEditorDialog
+import io.github.tobinstultiens.setsmith.shared.SupersetHeader
+import io.github.tobinstultiens.setsmith.shared.SupersetLabel
+import io.github.tobinstultiens.setsmith.shared.supersetBar
+import io.github.tobinstultiens.setsmith.shared.supersetBarTag
+import io.github.tobinstultiens.setsmith.shared.supersetMembership
 
 /** The test tag of the drag handle of the routine exercise [id]. */
 internal fun exerciseDragHandleTag(id: Long) = "routine-exercise-drag-$id"
 
+/** The test tag of the predefined sets button of the routine exercise [id]. */
+internal fun exerciseSetsTag(id: Long) = "routine-exercise-sets-$id"
+
 /**
- * One day of a routine: its exercises in order, each with its category and its number of predefined sets (none
- * shown without any); tapping one opens its predefined sets (RTN-02). Moved by dragging the handle, and moved
- * to another day or removed from its menu. "Add exercise" is in the top bar; "Add from workout", "Rename day" and
- * "Delete day" in its menu.
+ * One day of a routine: its exercises in order, each with its category; tapping one opens its training screen on the
+ * day selected on the home screen (RTN-03), and the button at its end its predefined sets ("3 sets", or "Add sets"
+ * without any; RTN-02). Moved by dragging the handle, and moved to another day or removed from its menu. A long press
+ * starts selection mode, where selected exercises are grouped into a superset (RTN-03), shown as on the home screen:
+ * the name above the first member and a bar in its colour beside each; tapping the name opens its editor. "Add
+ * exercise" is in the top bar; "Add from workout", "Rename day" and "Delete day" in its menu; "Log all" at the bottom.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,40 +86,20 @@ fun RoutineDayScreen(
     state: RoutineDayUiState,
     actions: RoutineDayActions,
 ) {
-    val snackbar = remember { SnackbarHostState() }
-    val resources = LocalResources.current
-    val onNoticeShown by rememberUpdatedState(actions.onNoticeShown)
-    LaunchedEffect(state.addedFromWorkout) {
-        val added = state.addedFromWorkout ?: return@LaunchedEffect
-        val message =
-            if (added == 0) {
-                resources.getString(R.string.routine_day_workout_empty)
-            } else {
-                resources.getQuantityString(R.plurals.routine_day_workout_added, added, added)
-            }
-        // Cleared once shown: clearing it first would end this effect, and the message with it.
-        snackbar.showSnackbar(message)
-        onNoticeShown()
-    }
+    val snackbar = rememberDayMessages(state, actions)
+    // Back leaves selection mode before it leaves the screen.
+    BackHandler(enabled = state.selection != null, onBack = actions.onCloseSelection)
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(state.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { BackButton(actions.onBack) },
-                actions = {
-                    IconButton(onClick = actions.onAddExercise) {
-                        Icon(SetsmithIcons.Add, contentDescription = stringResource(R.string.routine_day_add_exercise))
-                    }
-                    OverflowMenu(
-                        stringResource(R.string.action_more_options),
-                        listOf(
-                            stringResource(R.string.routine_day_add_from_workout) to actions.onAddFromWorkout,
-                            stringResource(R.string.routine_day_rename) to actions.onRename,
-                            stringResource(R.string.routine_day_delete) to actions.onDelete,
-                        ),
-                    )
-                },
-            )
+            val selection = state.selection
+            if (selection != null) {
+                SelectionTopBar(selection, actions)
+            } else {
+                DayTopBar(state.name, actions)
+            }
+        },
+        bottomBar = {
+            if (state.exercises.isNotEmpty() && state.selection == null) LogAllBar(actions.onLogAll)
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -116,6 +118,7 @@ fun RoutineDayScreen(
         }
     }
     RoutineDayDialogs(state, actions)
+    RoutineDaySupersetDialogs(state, actions)
 }
 
 @Composable
@@ -133,8 +136,7 @@ private fun ExerciseList(
         items(rows, key = { it.id }) { row ->
             ExerciseItem(
                 row = row,
-                index = rows.indexOf(row),
-                count = rows.size,
+                position = ItemPosition(rows.indexOf(row), rows.size, state.selection != null),
                 canMove = state.otherDays.isNotEmpty(),
                 reorder = reorder,
                 actions = actions,
@@ -144,56 +146,44 @@ private fun ExerciseList(
     }
 }
 
+/** Where a row is in the list, and whether selection mode is on. */
+internal data class ItemPosition(
+    val index: Int,
+    val count: Int,
+    val isSelecting: Boolean,
+)
+
 @Composable
 private fun ExerciseItem(
     row: DayExerciseRow,
-    index: Int,
-    count: Int,
+    position: ItemPosition,
     canMove: Boolean,
     reorder: DragReorderState,
     actions: RoutineDayActions,
     modifier: Modifier,
 ) {
-    val moveUp = stringResource(R.string.routine_exercise_move_up, row.name)
-    val moveDown = stringResource(R.string.routine_exercise_move_down, row.name)
     val moveToDay = stringResource(R.string.routine_exercise_move)
     val remove = stringResource(R.string.routine_exercise_remove)
+    val colors = MaterialTheme.colorScheme
+    val superset = row.superset
     // The row's own background, so a dragged row hides the rows it passes over.
-    Column(modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+    Column(modifier = modifier.fillMaxWidth().background(colors.background)) {
+        if (superset != null && superset.exerciseIds.firstOrNull() == row.id) {
+            SupersetHeader(superset, onClick = { actions.onSupersetEdit(superset.id) })
+        }
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = Spacing.MinTouchTarget)
-                    // Name, category and sets are read as one item that opens the sets, with the moves as its actions.
-                    .clickable { actions.onExerciseClick(row.id) }
-                    .semantics(mergeDescendants = true) {}
-                    .moveActions(moveUp, moveDown, index, count) { actions.onMove(row.id, it) }
-                    .padding(start = Spacing.Lg),
+                    .background(if (row.isSelected) colors.primaryContainer else Color.Transparent)
+                    .supersetBar(superset?.color)
+                    .let { if (superset != null) it.testTag(supersetBarTag(row.id)) else it },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
         ) {
-            Column(modifier = Modifier.weight(1f).padding(vertical = Spacing.Sm)) {
-                Text(row.name, style = MaterialTheme.typography.bodyLarge)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                ) {
-                    CategoryMarker(color = Color(row.categoryColor))
-                    Text(
-                        row.categoryName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (row.setCount > 0) {
-                        Text(
-                            pluralStringResource(R.plurals.routine_exercise_sets, row.setCount, row.setCount),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
+            ExerciseLabel(row, position, actions, Modifier.weight(1f))
+            SetsButton(row, actions.onSetsClick)
             // Moving needs another day to move to.
             val menu =
                 listOfNotNull(
@@ -204,6 +194,61 @@ private fun ExerciseItem(
             DragHandle(reorder, row.id, Modifier.testTag(exerciseDragHandleTag(row.id)))
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+/**
+ * The exercise's name and category, read as one item that opens the training screen (or selects in selection mode),
+ * with the moves as its actions and a long press that selects.
+ */
+@Composable
+private fun ExerciseLabel(
+    row: DayExerciseRow,
+    position: ItemPosition,
+    actions: RoutineDayActions,
+    modifier: Modifier,
+) {
+    val moveUp = stringResource(R.string.routine_exercise_move_up, row.name)
+    val moveDown = stringResource(R.string.routine_exercise_move_down, row.name)
+    val selectLabel = stringResource(R.string.routine_exercise_select)
+    // The superset is said as well as shown: colour is never the only sign.
+    val membership = supersetMembership(row.superset)
+    Column(
+        modifier =
+            modifier
+                // Name and category are read as one item that opens the training screen (or selects in
+                // selection mode), with the moves as its actions.
+                .combinedClickable(
+                    role = Role.Button,
+                    onClick = {
+                        if (position.isSelecting) {
+                            actions.onToggleSelected(
+                                row.id,
+                            )
+                        } else {
+                            actions.onExerciseClick(row)
+                        }
+                    },
+                    onLongClick = { actions.onLongClick(row.id) },
+                    onLongClickLabel = selectLabel,
+                ).semantics(mergeDescendants = true) {
+                    selected = row.isSelected
+                    if (membership != null) stateDescription = membership
+                }.moveActions(moveUp, moveDown, position.index, position.count) { actions.onMove(row.id, it) }
+                .padding(start = Spacing.Lg, top = Spacing.Sm, bottom = Spacing.Sm),
+    ) {
+        Text(row.name, style = MaterialTheme.typography.bodyLarge)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        ) {
+            CategoryMarker(color = Color(row.categoryColor))
+            Text(
+                row.categoryName,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -264,6 +309,7 @@ private fun RoutineDayDialogs(
 @PreviewLightDark
 @Composable
 private fun RoutineDayScreenPreview() {
+    val pair = SupersetLabel(1, "Pull pair", 0xFF7B1FA2.toInt(), listOf(2, 3))
     SetsmithTheme {
         RoutineDayScreen(
             state =
@@ -273,7 +319,8 @@ private fun RoutineDayScreenPreview() {
                     exercises =
                         listOf(
                             DayExerciseRow(1, 1, "Flat Barbell Bench Press", "Chest", 0xFFD32F2F.toInt(), 3),
-                            DayExerciseRow(2, 7, "Barbell Row", "Back", 0xFF1976D2.toInt(), 0),
+                            DayExerciseRow(2, 7, "Barbell Row", "Back", 0xFF1976D2.toInt(), 0, superset = pair),
+                            DayExerciseRow(3, 8, "Pull-up", "Back", 0xFF1976D2.toInt(), 2, superset = pair),
                         ),
                     otherDays = listOf(RoutineDayRow(2, "Lower", 4)),
                 ),

@@ -108,7 +108,13 @@ class PredefinedSetsViewModelTest {
             advanceUntilIdle()
             assertEquals(listOf(PredefinedSetValues(100.0, 5)), valuesOf(benchEntry))
 
-            viewModel.onSetClick(routines.observePredefinedSets(benchEntry).first().single().id)
+            viewModel.onSetClick(
+                routines
+                    .observePredefinedSets(benchEntry)
+                    .first()
+                    .single()
+                    .id,
+            )
             viewModel.onRepsChange(8.0)
             viewModel.onUpdate()
             viewModel.onRepsChange(1.0)

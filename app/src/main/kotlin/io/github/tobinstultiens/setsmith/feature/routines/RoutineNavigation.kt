@@ -14,11 +14,14 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.CopyNaming
 import io.github.tobinstultiens.setsmith.navigation.CalendarKey
 import io.github.tobinstultiens.setsmith.navigation.LocalDatePickResults
 import io.github.tobinstultiens.setsmith.navigation.LocalExercisePickResults
+import io.github.tobinstultiens.setsmith.navigation.LogRoutineDayKey
 import io.github.tobinstultiens.setsmith.navigation.PickExerciseKey
 import io.github.tobinstultiens.setsmith.navigation.RoutineDayKey
 import io.github.tobinstultiens.setsmith.navigation.RoutineExerciseKey
 import io.github.tobinstultiens.setsmith.navigation.RoutineKey
 import io.github.tobinstultiens.setsmith.navigation.RoutinesKey
+import io.github.tobinstultiens.setsmith.navigation.TrainingKey
+import io.github.tobinstultiens.setsmith.shared.SupersetDialogActions
 
 /** How the routine screens obtain their ViewModels: from Hilt in the app, built from fakes in tests. */
 interface RoutineViewModels {
@@ -33,6 +36,9 @@ interface RoutineViewModels {
 
     @Composable
     fun exercise(key: RoutineExerciseKey): PredefinedSetsViewModel
+
+    @Composable
+    fun log(key: LogRoutineDayKey): LogRoutineDayViewModel
 }
 
 /** The app's ViewModels, scoped to their navigation entry. */
@@ -51,25 +57,33 @@ object HiltRoutineViewModels : RoutineViewModels {
     @Composable
     override fun exercise(key: RoutineExerciseKey): PredefinedSetsViewModel =
         hiltViewModel<PredefinedSetsViewModel, PredefinedSetsViewModel.Factory> { it.create(key) }
+
+    @Composable
+    override fun log(key: LogRoutineDayKey): LogRoutineDayViewModel =
+        hiltViewModel<LogRoutineDayViewModel, LogRoutineDayViewModel.Factory> { it.create(key) }
 }
 
 /**
- * The routines' destinations: the routine list, one routine and one day of a routine (RTN-01), and the predefined
- * sets of one exercise of a day (RTN-02).
+ * The routines' destinations: the routine list, one routine and one day of a routine (RTN-01), the predefined sets of
+ * one exercise of a day (RTN-02) and the review of "Log all" (RTN-03). Each carries the day selected on the home
+ * screen; [onGoToDay] opens the home screen on a day (an ISO date), as after "Log all".
  */
 fun EntryProviderScope<NavKey>.routineEntries(
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
+    onGoToDay: (String) -> Unit,
     viewModels: RoutineViewModels = HiltRoutineViewModels,
 ) {
-    entry<RoutinesKey> { RoutineListRoute(viewModels.list(), onNavigate, onBack) }
-    entry<RoutineKey> { key -> RoutineRoute(viewModels.routine(key), onNavigate, onBack) }
+    entry<RoutinesKey> { key -> RoutineListRoute(key, viewModels.list(), onNavigate, onBack) }
+    entry<RoutineKey> { key -> RoutineRoute(key, viewModels.routine(key), onNavigate, onBack) }
     entry<RoutineDayKey> { key -> RoutineDayRoute(key, viewModels.day(key), onNavigate, onBack) }
     entry<RoutineExerciseKey> { key -> PredefinedSetsRoute(viewModels.exercise(key), onBack) }
+    entry<LogRoutineDayKey> { key -> LogRoutineDayRoute(key, viewModels.log(key), onBack, onGoToDay) }
 }
 
 @Composable
 fun RoutineListRoute(
+    key: RoutinesKey,
     viewModel: RoutineListViewModel,
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
@@ -78,7 +92,7 @@ fun RoutineListRoute(
     LaunchedEffect(state.openRoutineId) {
         state.openRoutineId?.let {
             viewModel.onRoutineOpened()
-            onNavigate(RoutineKey(it))
+            onNavigate(RoutineKey(it, key.date))
         }
     }
     RoutineListScreen(
@@ -86,7 +100,7 @@ fun RoutineListRoute(
         actions =
             RoutineListActions(
                 onBack = onBack,
-                onRoutineClick = { onNavigate(RoutineKey(it)) },
+                onRoutineClick = { onNavigate(RoutineKey(it, key.date)) },
                 onAdd = viewModel::onAddClick,
                 onNameChange = viewModel::onNameChange,
                 onNotesChange = viewModel::onNotesChange,
@@ -98,6 +112,7 @@ fun RoutineListRoute(
 
 @Composable
 fun RoutineRoute(
+    key: RoutineKey,
     viewModel: RoutineViewModel,
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
@@ -109,7 +124,7 @@ fun RoutineRoute(
     LaunchedEffect(state.openRoutineId) {
         state.openRoutineId?.let {
             viewModel.onRoutineOpened()
-            onNavigate(RoutineKey(it))
+            onNavigate(RoutineKey(it, key.date))
         }
     }
     val naming = rememberCopyNaming()
@@ -118,7 +133,7 @@ fun RoutineRoute(
         actions =
             RoutineActions(
                 onBack = onBack,
-                onDayClick = { onNavigate(RoutineDayKey(it)) },
+                onDayClick = { onNavigate(RoutineDayKey(it, key.date)) },
                 onAddDay = viewModel::onAddDayClick,
                 onDayNameChange = viewModel::onDayNameChange,
                 onSaveDay = viewModel::onSaveDay,
@@ -132,66 +147,6 @@ fun RoutineRoute(
                 onDismissDraft = viewModel::onDismissDraft,
                 onCopy = { viewModel.onCopy(naming) },
                 onCopyFailedShown = viewModel::onCopyFailedShown,
-                onDelete = viewModel::onDeleteClick,
-                onConfirmDelete = viewModel::onConfirmDelete,
-                onDismissDelete = viewModel::onDismissDelete,
-            ),
-    )
-}
-
-/**
- * The day's exercises are added through the pickers' results: the exercise picker and the calendar are opened in
- * pick mode with a request name of this day, and what they hand back is added here once, then taken out of the
- * results.
- */
-@Composable
-fun RoutineDayRoute(
-    key: RoutineDayKey,
-    viewModel: RoutineDayViewModel,
-    onNavigate: (NavKey) -> Unit,
-    onBack: () -> Unit,
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(state.isFinished) {
-        if (state.isFinished) onBack()
-    }
-    val exerciseRequest = exercisePickRequest(key)
-    val workoutRequest = workoutPickRequest(key)
-    val exercisePicks = LocalExercisePickResults.current
-    val pickedExercise = exercisePicks.peek(exerciseRequest)
-    LaunchedEffect(pickedExercise) {
-        if (pickedExercise != null) {
-            viewModel.onExercisePicked(pickedExercise)
-            exercisePicks.consume(exerciseRequest)
-        }
-    }
-    val datePicks = LocalDatePickResults.current
-    val pickedDate = datePicks.peek(workoutRequest)
-    LaunchedEffect(pickedDate) {
-        if (pickedDate != null) {
-            viewModel.onWorkoutPicked(pickedDate)
-            datePicks.consume(workoutRequest)
-        }
-    }
-    RoutineDayScreen(
-        state = state,
-        actions =
-            RoutineDayActions(
-                onBack = onBack,
-                onAddExercise = { onNavigate(PickExerciseKey(pickRequest = exerciseRequest)) },
-                onAddFromWorkout = { onNavigate(CalendarKey(pickRequest = workoutRequest)) },
-                onNoticeShown = viewModel::onNoticeShown,
-                onExerciseClick = { onNavigate(RoutineExerciseKey(it)) },
-                onReorder = viewModel::onReorder,
-                onMove = viewModel::onMove,
-                onMoveClick = viewModel::onMoveClick,
-                onMoveTo = viewModel::onMoveTo,
-                onDismissMove = viewModel::onDismissMove,
-                onRemove = viewModel::onRemove,
-                onRename = viewModel::onRenameClick,
-                onRenameChange = viewModel::onRenameChange,
-                onSaveRename = viewModel::onSaveRename,
-                onDismissRename = viewModel::onDismissRename,
                 onDelete = viewModel::onDeleteClick,
                 onConfirmDelete = viewModel::onConfirmDelete,
                 onDismissDelete = viewModel::onDismissDelete,
@@ -214,11 +169,14 @@ fun PredefinedSetsRoute(
         actions =
             PredefinedSetsActions(
                 onBack = onBack,
-                onWeightChange = viewModel::onWeightChange,
-                onRepsChange = viewModel::onRepsChange,
-                onDistanceChange = viewModel::onDistanceChange,
-                onDistanceUnitChange = viewModel::onDistanceUnitChange,
-                onDurationChange = viewModel::onDurationChange,
+                entry =
+                    SetEntryActions(
+                        onWeightChange = viewModel::onWeightChange,
+                        onRepsChange = viewModel::onRepsChange,
+                        onDistanceChange = viewModel::onDistanceChange,
+                        onDistanceUnitChange = viewModel::onDistanceUnitChange,
+                        onDurationChange = viewModel::onDurationChange,
+                    ),
                 onAdd = viewModel::onAdd,
                 onClear = viewModel::onClear,
                 onSetClick = viewModel::onSetClick,

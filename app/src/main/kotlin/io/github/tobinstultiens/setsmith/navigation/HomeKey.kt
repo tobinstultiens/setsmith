@@ -31,9 +31,6 @@ data class DayRequest(
  */
 
 @Serializable
-data object RoutinesKey : NavKey
-
-@Serializable
 data object BodyTrackerKey : NavKey
 
 @Serializable

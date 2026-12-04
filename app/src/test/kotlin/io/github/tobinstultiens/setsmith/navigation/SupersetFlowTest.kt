@@ -54,7 +54,6 @@ import io.github.tobinstultiens.setsmith.feature.log.copy.CopyWorkoutRoute
 import io.github.tobinstultiens.setsmith.feature.log.copy.CopyWorkoutViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
-import io.github.tobinstultiens.setsmith.feature.log.home.SUPERSET_NAME_FIELD_TAG
 import io.github.tobinstultiens.setsmith.feature.log.home.copySupersetEntryTag
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
@@ -65,6 +64,7 @@ import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarViewModel
+import io.github.tobinstultiens.setsmith.shared.SUPERSET_NAME_FIELD_TAG
 import io.github.tobinstultiens.setsmith.shared.supersetBarTag
 import io.github.tobinstultiens.setsmith.shared.supersetDragHandleTag
 import io.github.tobinstultiens.setsmith.shared.supersetHeaderTag

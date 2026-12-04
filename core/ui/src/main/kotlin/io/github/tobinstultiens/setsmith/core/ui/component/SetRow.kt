@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -19,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +50,9 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * drawn at the very end of the row, after the other controls (a drag handle while the sets are reordered; the
  * caller then leaves out the checkbox and the comment icon). [contentModifier] is applied to the row's single
  * merged tap target, so semantics added there (such as `moveActions`) belong to the item TalkBack reads.
+ *
+ * With [isError] the row is tinted with the error colour and its [comment] (which then says what is wrong, and is read
+ * out with the row) is drawn in the error colour, so the problem is shown in words as well as in colour.
  */
 @Composable
 fun SetRow(
@@ -64,6 +70,7 @@ fun SetRow(
     onLongClickLabel: String? = null,
     trailing: (@Composable () -> Unit)? = null,
     contentModifier: Modifier = Modifier,
+    isError: Boolean = false,
 ) {
     val recordDescription = stringResource(R.string.set_row_record)
     val description =
@@ -72,8 +79,7 @@ fun SetRow(
             if (comment != null) append(", ").append(comment)
             if (isPersonalRecord) append(", ").append(recordDescription)
         }
-    val colors = MaterialTheme.colorScheme
-    val rowColor = if (isSelected) colors.primaryContainer else colors.surface
+    val rowColor = MaterialTheme.colorScheme.rowColor(isError, isSelected)
     // Controls after the text bring their own touch padding.
     val hasControls = onCommentClick != null || onCompletedChange != null || trailing != null
     val endPadding = if (hasControls) Spacing.Sm else Spacing.Lg
@@ -106,7 +112,7 @@ fun SetRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.widthIn(min = Spacing.Xl),
                 )
-                SummaryAndComment(summary = summary, comment = comment, modifier = Modifier.weight(1f))
+                SummaryAndComment(summary, comment, isError, Modifier.weight(1f))
                 if (isPersonalRecord) {
                     Icon(
                         imageVector = SetsmithIcons.Trophy,
@@ -123,10 +129,22 @@ fun SetRow(
     }
 }
 
+/** The background of a row: a tint of the error colour for an error, the light accent when selected. */
+private fun ColorScheme.rowColor(
+    isError: Boolean,
+    isSelected: Boolean,
+): Color =
+    when {
+        isError -> error.copy(alpha = ERROR_TINT_ALPHA).compositeOver(surface)
+        isSelected -> primaryContainer
+        else -> surface
+    }
+
 @Composable
 private fun SummaryAndComment(
     summary: String,
     comment: String?,
+    isError: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -135,7 +153,7 @@ private fun SummaryAndComment(
             Text(
                 text = comment,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = MAX_COMMENT_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -176,6 +194,9 @@ private fun CommentButton(
 }
 
 private const val MAX_COMMENT_LINES = 3
+
+/** How strongly an [SetRow] with an error is tinted: the error colour at 12 % over the surface. */
+private const val ERROR_TINT_ALPHA = 0.12f
 
 @PreviewLightDark
 @Composable

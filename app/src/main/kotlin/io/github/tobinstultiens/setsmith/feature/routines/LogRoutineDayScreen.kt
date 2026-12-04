@@ -1,6 +1,5 @@
 package io.github.tobinstultiens.setsmith.feature.routines
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -242,8 +241,6 @@ private fun LogSetRow(
     actions: LogRoutineDayActions,
 ) {
     val tickDescription = stringResource(R.string.routine_log_tick_set, set.number)
-    val highlight =
-        if (set.isMissing) Modifier.background(MaterialTheme.colorScheme.errorContainer) else Modifier
     SetRow(
         number = set.number,
         summary = summary,
@@ -251,9 +248,9 @@ private fun LogSetRow(
         modifier =
             Modifier
                 .supersetBar(exercise.superset?.color)
-                .then(highlight)
                 .testTag(logSetTag(exercise.index, set.index)),
         comment = if (set.isMissing) stringResource(R.string.routine_log_missing) else null,
+        isError = set.isMissing,
         trailing = {
             Checkbox(
                 checked = set.isTicked,

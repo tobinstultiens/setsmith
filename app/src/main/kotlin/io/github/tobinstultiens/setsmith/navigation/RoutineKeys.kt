@@ -9,23 +9,13 @@ import kotlinx.serialization.Serializable
  * logs the routine day to it (RTN-03).
  */
 
-/** Navigation key of the routine list (RTN-01), opened from the home screen's menu while [date] is selected. */
+/**
+ * Navigation key of the routine screen (RTN-01), the entry of the routines: one routine with all its days. It opens
+ * on the routine shown last, else the first, and switches between routines itself. Opened from the home screen's menu
+ * while [date] is selected.
+ */
 @Serializable
 data class RoutinesKey(
-    val date: String,
-) : NavKey
-
-/** Navigation key of one routine (RTN-01): its notes and its days, opened from the routine list. */
-@Serializable
-data class RoutineKey(
-    val routineId: Long,
-    val date: String,
-) : NavKey
-
-/** Navigation key of one day of a routine (RTN-01): its exercises, opened from the routine. */
-@Serializable
-data class RoutineDayKey(
-    val dayId: Long,
     val date: String,
 ) : NavKey
 

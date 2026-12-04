@@ -298,7 +298,14 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[CONFIRM_BEFORE_EXIT] = confirm }
     }
 
+    override val lastRoutineId: Flow<Long?> = dataStore.data.map { preferences -> preferences[LAST_ROUTINE_ID] }
+
+    override suspend fun setLastRoutineId(id: Long) {
+        dataStore.edit { it[LAST_ROUTINE_ID] = id }
+    }
+
     private companion object {
+        val LAST_ROUTINE_ID = longPreferencesKey("last_routine_id")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val CONFIRM_BEFORE_EXIT = booleanPreferencesKey("confirm_before_exit")
         val REST_AUTO_START = booleanPreferencesKey("rest_timer_auto_start")

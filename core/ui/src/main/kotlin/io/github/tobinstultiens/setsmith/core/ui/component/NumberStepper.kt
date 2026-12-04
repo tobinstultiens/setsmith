@@ -47,7 +47,7 @@ import java.util.Locale
  *
  * The user can type a value or step it by [increment]. The value never goes below zero and is shown
  * with the locale's decimal separator (see [NumberStepperLogic]). [label] names the field for TalkBack
- * ("Weight"); the buttons are announced as "Decrease Weight" and "Increase Weight".
+ * ("Weight"); the buttons are announced as "Decrease Weight" and "Increase Weight". An empty field counts as zero.
  */
 @Composable
 fun NumberStepper(
@@ -57,8 +57,42 @@ fun NumberStepper(
     label: String,
     modifier: Modifier = Modifier,
 ) {
+    Stepper(value, { onValueChange(it ?: 0.0) }, increment, label, blankAllowed = false, modifier)
+}
+
+/**
+ * A [NumberStepper] that may be left empty, for a value that is optional (a blank field of a routine's predefined
+ * set, RTN-02): a null [value] shows an empty field, and emptying the field reports null. Plus and minus step an
+ * empty field from zero. Everything else is as in [NumberStepper].
+ */
+@Composable
+fun OptionalNumberStepper(
+    value: Double?,
+    onValueChange: (Double?) -> Unit,
+    increment: Double,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Stepper(value, onValueChange, increment, label, blankAllowed = true, modifier)
+}
+
+/** The stepper behind both: with [blankAllowed] an empty field is null, otherwise zero. */
+@Composable
+private fun Stepper(
+    value: Double?,
+    onValueChange: (Double?) -> Unit,
+    increment: Double,
+    label: String,
+    blankAllowed: Boolean,
+    modifier: Modifier,
+) {
     val locale = currentLocale()
-    val state = rememberTextFieldState(NumberStepperLogic.format(value, locale))
+
+    fun read(text: String): Double? = NumberStepperLogic.parse(text, locale) ?: if (blankAllowed) null else 0.0
+
+    fun shown(number: Double?): String = number?.let { NumberStepperLogic.format(it, locale) }.orEmpty()
+
+    val state = rememberTextFieldState(shown(value))
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val currentValue by rememberUpdatedState(value)
     val sanitizer =
@@ -71,13 +105,11 @@ fun NumberStepper(
 
     // Follow changes made from outside, but keep half-typed text such as "2." or "" while the value matches.
     LaunchedEffect(value) {
-        if ((NumberStepperLogic.parse(state.text.toString(), locale) ?: 0.0) != value) {
-            state.setTextAndPlaceCursorAtEnd(NumberStepperLogic.format(value, locale))
-        }
+        if (read(state.text.toString()) != value) state.setTextAndPlaceCursorAtEnd(shown(value))
     }
     // Report what the user typed (or stepped to) as a number.
     LaunchedEffect(state, locale) {
-        snapshotFlow { NumberStepperLogic.parse(state.text.toString(), locale) ?: 0.0 }
+        snapshotFlow { read(state.text.toString()) }
             .collect { if (it != currentValue) currentOnValueChange(it) }
     }
 
@@ -137,6 +169,16 @@ private fun StepperField(
 
 @Composable
 private fun currentLocale(): Locale = LocalLocale.current.platformLocale
+
+@PreviewLightDark
+@Composable
+private fun OptionalNumberStepperPreview() {
+    SetsmithTheme {
+        Surface {
+            OptionalNumberStepper(value = null, onValueChange = {}, increment = 2.5, label = "Weight")
+        }
+    }
+}
 
 @PreviewLightDark
 @Composable

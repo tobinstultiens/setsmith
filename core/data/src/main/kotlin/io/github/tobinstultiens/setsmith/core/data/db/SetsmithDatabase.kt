@@ -20,6 +20,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.CategoryEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntryEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.PredefinedSetEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineDayEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineExerciseEntity
@@ -46,6 +47,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.SeedCallback
         SupersetEntity::class,
         SupersetExerciseEntity::class,
         WorkoutTimeEntity::class,
+        PredefinedSetEntity::class,
     ],
     version = SetsmithDatabase.VERSION,
     exportSchema = true,
@@ -67,6 +69,7 @@ internal abstract class SetsmithDatabase : RoomDatabase() {
 
     abstract fun measurementEntryDao(): MeasurementEntryDao
 
+    /** Routines, their days and exercises, and the exercises' predefined sets (RTN-01, RTN-02). */
     abstract fun routineDao(): RoutineDao
 
     /** Supersets of the logged workouts (LOG-11). */
@@ -76,7 +79,7 @@ internal abstract class SetsmithDatabase : RoomDatabase() {
     abstract fun workoutTimeDao(): WorkoutTimeDao
 
     companion object {
-        const val VERSION = 10
+        const val VERSION = 11
         const val FILE_NAME = "setsmith.db"
     }
 }

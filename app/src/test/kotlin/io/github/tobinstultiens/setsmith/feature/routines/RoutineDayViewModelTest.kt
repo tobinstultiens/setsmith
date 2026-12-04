@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
@@ -71,10 +72,11 @@ class RoutineDayViewModelTest {
                 RoutineDayKey(dayId),
                 routines,
                 routines,
+                routines,
                 exercises,
                 categories,
                 SaveRoutineDayUseCase(routines),
-                AddWorkoutToRoutineDayUseCase(workouts, routines),
+                AddWorkoutToRoutineDayUseCase(workouts, exercises, routines),
                 savedState,
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
@@ -105,7 +107,7 @@ class RoutineDayViewModelTest {
             val rows = viewModel.uiState.value.exercises
             assertEquals(listOf(bench.id, row.id, bench.id), rows.map { it.exerciseId })
             assertEquals(
-                DayExerciseRow(rows[1].id, row.id, "Barbell Row", "Back", back.color),
+                DayExerciseRow(rows[1].id, row.id, "Barbell Row", "Back", back.color, 0),
                 rows[1],
             )
         }
@@ -281,5 +283,27 @@ class RoutineDayViewModelTest {
             assertEquals(restored.exercises.single().id, restored.movingId)
             assertEquals("Push", restored.renameDraft?.name)
             assertEquals(1, restored.deletion?.exerciseCount)
+        }
+
+    @Test
+    fun `each exercise shows its number of predefined sets, and add from workout brings the logged sets`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onExercisePicked(bench.id)
+            val benchRow =
+                viewModel.uiState.value.exercises
+                    .single()
+                    .id
+            routines.addPredefinedSet(benchRow, PredefinedSetValues(reps = 5))
+            routines.addPredefinedSet(benchRow, PredefinedSetValues.Blank)
+
+            viewModel.onWorkoutPicked(monday)
+
+            // Bench Press has its own two sets; the workout's Barbell Row comes with its two logged sets.
+            assertEquals(
+                listOf(bench.id to 2, row.id to 2, bench.id to 1),
+                viewModel.uiState.value.exercises
+                    .map { it.exerciseId to it.setCount },
+            )
         }
 }

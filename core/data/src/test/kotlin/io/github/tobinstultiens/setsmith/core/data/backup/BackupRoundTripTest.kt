@@ -4,12 +4,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.category
 import io.github.tobinstultiens.setsmith.core.data.db.day
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomPredefinedSetRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
@@ -98,6 +102,7 @@ class BackupRoundTripTest {
             assertEquals("the hand-made workout order comes back", handMadeOrder, restored.workoutOrderOfFirstDay())
             assertSupersetCameBack(restored)
             assertWorkoutTimesCameBack(restored)
+            assertPredefinedSetsCameBack(restored)
             assertSettingsOfPopulatedApp(restored)
             assertNoRestoreFilesLeft(restored.locations)
             assertFalse(restored.backups.takeFailedRestore())
@@ -151,6 +156,24 @@ class BackupRoundTripTest {
         )
     }
 
+    /** The restored app reads the predefined sets back in their order, in both routines (RTN-02). */
+    private suspend fun assertPredefinedSetsCameBack(restored: TestApp) {
+        val routines = RoomRoutineRepository(restored.database.routineDao(), Dispatchers.IO)
+        val sets = RoomPredefinedSetRepository(restored.database.routineDao(), Dispatchers.IO)
+        for (routine in routines.observeRoutines().first()) {
+            val days = routines.observeDays(routine.routine.id).first().map { it.day.id }
+            assertEquals(
+                routine.routine.name,
+                // The days were reordered: "Lower" comes first, then "Upper".
+                listOf(
+                    listOf(predefinedRun, PredefinedSetValues(reps = 12)),
+                    listOf(PredefinedSetValues.Blank, predefinedLift),
+                ),
+                days.map { day -> sets.observeDayPredefinedSets(day).first().map(PredefinedSet::values) },
+            )
+        }
+    }
+
     /**
      * The restored app reads both workout times back (schema version 9): the finished one to the millisecond with
      * both offsets, and the running one still running from its stored start.
@@ -164,11 +187,17 @@ class BackupRoundTripTest {
         assertEquals(listOf(runningWorkoutTime), times.observeRunningWorkoutTimes().first())
     }
 
-    /** Routines (schema version 5) are in the compared data: two routines, four days and ten day exercises. */
+    /**
+     * Routines (schema version 5) are in the compared data: two routines, four days and ten day exercises; and their
+     * predefined sets (schema version 11): four in the routine and four in its copy, blank fields as NULL.
+     */
     private fun assertRoutinesAreCompared(tables: Map<String, List<String>>) {
         assertEquals(2, tables.getValue("routine").size)
         assertEquals(4, tables.getValue("routine_day").size)
         assertEquals(10, tables.getValue("routine_exercise").size)
+        assertEquals(8, tables.getValue("predefined_set").size)
+        assertTrue(tables.getValue("predefined_set").any { "distance_unit=mi" in it && "duration_s=NULL" in it })
+        assertTrue(tables.getValue("predefined_set").any { "weight_kg=NULL" in it && "reps=NULL" in it })
         assertTrue(
             tables
                 .getValue(

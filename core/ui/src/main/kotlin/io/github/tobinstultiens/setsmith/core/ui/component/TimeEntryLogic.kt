@@ -51,6 +51,22 @@ object TimeEntryLogic {
         }
 
     /**
+     * Like [totalSeconds], but null when every field shown is empty: a duration left blank (`OptionalTimeEntry`). As
+     * soon as one field holds a number, the empty ones count as zero.
+     */
+    fun totalSecondsOrBlank(
+        hours: String,
+        minutes: String,
+        seconds: String,
+        withHours: Boolean = true,
+    ): Long? =
+        if (listOfNotNull(hours.takeIf { withHours }, minutes, seconds).all { it.isEmpty() }) {
+            null
+        } else {
+            totalSeconds(hours, minutes, seconds, withHours)
+        }
+
+    /**
      * Whether the minutes or seconds text is above 59 and has to be rewritten as carried over. Without an hours field
      * ([withHours] false) only seconds are carried, into the minutes; the minutes stay as typed (at most 99).
      */

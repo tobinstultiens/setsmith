@@ -52,6 +52,7 @@ import io.github.tobinstultiens.setsmith.core.ui.component.TimeEntry
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.shared.DistanceUnitChoice
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 import java.time.LocalDate
@@ -172,39 +173,6 @@ private fun SetError.messageRes(): Int =
         SetError.EMPTY -> R.string.training_error_empty
         SetError.NEGATIVE -> R.string.training_error_negative
     }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DistanceUnitChoice(
-    selected: DistanceUnit,
-    onSelect: (DistanceUnit) -> Unit,
-) {
-    val labels = unitLabels()
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        DistanceUnit.entries.forEachIndexed { index, unit ->
-            SegmentedButton(
-                selected = unit == selected,
-                onClick = { onSelect(unit) },
-                shape = SegmentedButtonDefaults.itemShape(index, DistanceUnit.entries.size),
-                modifier = Modifier.heightIn(min = Spacing.MinTouchTarget),
-                colors =
-                    SegmentedButtonDefaults.colors(
-                        activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        activeContentColor = MaterialTheme.colorScheme.primary,
-                    ),
-            ) {
-                Text(
-                    when (unit) {
-                        DistanceUnit.METRES -> labels.metres
-                        DistanceUnit.KILOMETRES -> labels.kilometres
-                        DistanceUnit.MILES -> labels.miles
-                        DistanceUnit.FEET -> labels.feet
-                    },
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun FieldRow(

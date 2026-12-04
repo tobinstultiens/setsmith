@@ -68,4 +68,19 @@
     <string name="routine_exercise_remove">Remove</string>
     <string name="routine_exercise_move_up">Move %1$s up</string>
     <string name="routine_exercise_move_down">Move %1$s down</string>
+    <plurals name="routine_exercise_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <string name="predefined_sets_hint">Leave a field empty to fill it in from your last workout when you log the routine.</string>
+    <string name="predefined_sets_none">No sets yet. Fill in the fields and tap Add.</string>
+    <string name="predefined_set_blank">–</string>
+    <string name="predefined_set_add">Add</string>
+    <string name="predefined_set_clear">Clear</string>
+    <string name="predefined_set_update">Update</string>
+    <string name="predefined_set_delete">Delete</string>
+    <string name="predefined_set_delete_title">Delete set %1$d?</string>
+    <string name="predefined_set_delete_message">The set is removed from the routine. Logged workouts stay. This cannot be undone.</string>
+    <string name="predefined_set_move_up">Move set %1$d up</string>
+    <string name="predefined_set_move_down">Move set %1$d down</string>
 </resources>

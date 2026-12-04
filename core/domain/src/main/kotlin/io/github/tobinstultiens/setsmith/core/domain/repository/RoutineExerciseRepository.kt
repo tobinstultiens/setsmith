@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedExercise
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineExercise
 import kotlinx.coroutines.flow.Flow
 
@@ -24,6 +25,19 @@ interface RoutineExerciseRepository {
     ): Boolean
 
     /**
+     * Adds [exercises] in the given order after the exercises the day [dayId] has, each with its predefined sets in
+     * order (RTN-02, "Add from workout"), all in one transaction. Exercises that no longer exist are skipped with
+     * their sets. False if there is no such day (nothing is added).
+     */
+    suspend fun addPlannedExercisesToDay(
+        dayId: Long,
+        exercises: List<PlannedExercise>,
+    ): Boolean
+
+    /** The routine exercise [id], or null once there is none; emits again whenever it changes (moved, reordered). */
+    fun observeDayExercise(id: Long): Flow<RoutineExercise?>
+
+    /**
      * Stores [ids] (routine exercise ids) as the order of the day [dayId], in one transaction, reconciled with what
      * the day holds then ([ListOrdering.reconcile]).
      */
@@ -41,6 +55,9 @@ interface RoutineExerciseRepository {
         targetDayId: Long,
     ): Boolean
 
-    /** Removes the routine exercise [id] from its day; the exercise itself stays. Does nothing if it is gone. */
+    /**
+     * Removes the routine exercise [id] from its day with its predefined sets; the exercise itself stays. Does nothing
+     * if it is gone.
+     */
     suspend fun removeExerciseFromDay(id: Long)
 }

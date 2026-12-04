@@ -69,7 +69,7 @@ class SetsmithDatabaseMigration8To9Test {
         assertEquals(2, before.getValue("superset_exercise").size)
 
         helper.runMigrationsAndValidate(9, ALL_MIGRATIONS).use { connection ->
-            assertEquals(dataTables, connection.tableNames())
+            assertEquals(version10Tables, connection.tableNames())
             // Every existing table is kept exactly as it was; the new one is empty.
             version8Tables.forEach { table -> assertEquals(table, before.getValue(table), connection.dump(table)) }
             assertEquals(0, connection.count(WORKOUT_TIME_TABLE))

@@ -7,6 +7,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineDayEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineExerciseEntity
 import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedExercise
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineContents
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineDay
@@ -150,6 +151,21 @@ internal class RoomRoutineRepository
             withContext(ioDispatcher) {
                 dao.appendExercises(dayId, exerciseIds)
             }
+
+        override suspend fun addPlannedExercisesToDay(
+            dayId: Long,
+            exercises: List<PlannedExercise>,
+        ): Boolean =
+            withContext(ioDispatcher) {
+                dao.appendPlannedExercises(dayId, exercises)
+            }
+
+        override fun observeDayExercise(id: Long): Flow<RoutineExercise?> =
+            dao
+                .observeDayExercise(id)
+                .map { it?.toDomain() }
+                .distinctUntilChanged()
+                .flowOn(ioDispatcher)
 
         override suspend fun reorderDayExercises(
             dayId: Long,

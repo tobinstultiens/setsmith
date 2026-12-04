@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineDayDeletion
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.PredefinedSetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineDayRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddWorkoutResult
@@ -34,13 +35,17 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 
-/** An exercise of the day: the row's own [id], the exercise's name and its category's name and colour. */
+/**
+ * An exercise of the day: the row's own [id], the exercise's name, its category's name and colour, and how many
+ * predefined sets it has (RTN-02).
+ */
 data class DayExerciseRow(
     val id: Long,
     val exerciseId: Long,
     val name: String,
     val categoryName: String,
     val categoryColor: Int,
+    val setCount: Int,
 )
 
 /** The number of exercises deleting the day removes, as counted when the confirmation opened. */
@@ -70,7 +75,8 @@ data class RoutineDayUiState(
 )
 
 /**
- * Shows one routine day and changes it: adds exercises (from the picker, or every exercise of a logged workout),
+ * Shows one routine day and changes it: adds exercises (from the picker, or every exercise of a logged workout with
+ * its sets as predefined sets),
  * reorders, moves and removes them, renames and deletes the day. Every change is stored at once; changes to the
  * list run one at a time. Open dialogs are kept in the [SavedStateHandle], so they survive rotation and the app
  * being killed.
@@ -83,6 +89,7 @@ class RoutineDayViewModel
         @Assisted private val key: RoutineDayKey,
         private val days: RoutineDayRepository,
         private val dayExercises: RoutineExerciseRepository,
+        predefinedSets: PredefinedSetRepository,
         exercises: ExerciseRepository,
         categories: CategoryRepository,
         private val saveDay: SaveRoutineDayUseCase,
@@ -100,9 +107,11 @@ class RoutineDayViewModel
                 dayExercises.observeDayExercises(key.dayId),
                 exercises.observeExercises(),
                 categories.observeCategories(),
-            ) { entries, all, categories ->
+                predefinedSets.observeDayPredefinedSets(key.dayId),
+            ) { entries, all, categories, sets ->
                 val byId = all.associateBy { it.id }
                 val categoriesById = categories.associateBy { it.id }
+                val setCounts = sets.groupingBy { it.routineExerciseId }.eachCount()
                 entries.mapNotNull { entry ->
                     val exercise = byId[entry.exerciseId] ?: return@mapNotNull null
                     val category = categoriesById[exercise.categoryId]
@@ -112,6 +121,7 @@ class RoutineDayViewModel
                         name = exercise.name,
                         categoryName = category?.name.orEmpty(),
                         categoryColor = category?.color ?: 0,
+                        setCount = setCounts[entry.id] ?: 0,
                     )
                 }
             }

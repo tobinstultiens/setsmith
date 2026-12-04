@@ -15,6 +15,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.applySetsmithConfiguration
 import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.PredefinedSetDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.RoutineDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
@@ -25,6 +26,7 @@ import io.github.tobinstultiens.setsmith.core.data.repository.RoomCategoryReposi
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomHistoryDeletionRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomPredefinedSetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
@@ -33,6 +35,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryReposito
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.HistoryDeletionRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.PredefinedSetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineDayRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineExerciseRepository
@@ -65,6 +68,10 @@ internal abstract class DatabaseModule {
 
     @Binds
     abstract fun bindRoutineExerciseRepository(repository: RoomRoutineRepository): RoutineExerciseRepository
+
+    /** The predefined sets of routine exercises (RTN-02) are routine data too: no backup reschedule, as above. */
+    @Binds
+    abstract fun bindPredefinedSetRepository(repository: RoomPredefinedSetRepository): PredefinedSetRepository
 
     /** Marks are derived data, rebuilt after the set change that was already scheduled for backup. */
     @Binds
@@ -118,6 +125,9 @@ internal abstract class DatabaseModule {
 
         @Provides
         fun provideRoutineDao(database: SetsmithDatabase): RoutineDao = database.routineDao()
+
+        @Provides
+        fun providePredefinedSetDao(database: SetsmithDatabase): PredefinedSetDao = database.routineDao()
 
         @Provides
         fun provideWorkoutCommentDao(database: SetsmithDatabase): WorkoutCommentDao = database.workoutCommentDao()

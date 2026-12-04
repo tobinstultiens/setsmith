@@ -7,9 +7,11 @@ import androidx.room3.Transaction
 import androidx.room3.Update
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.PredefinedSetEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
+import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedSetRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
@@ -136,6 +138,32 @@ internal interface ExerciseDao {
         durationSeconds: Long,
     )
 
+    /** The predefined sets (RTN-02) of every routine exercise of the exercise [exerciseId]. */
+    @Query(
+        """
+        SELECT predefined_set.* FROM predefined_set
+        JOIN routine_exercise ON routine_exercise.id = predefined_set.routine_exercise_id
+        WHERE routine_exercise.exercise_id = :exerciseId ORDER BY predefined_set.id
+        """,
+    )
+    suspend fun predefinedSetsOf(exerciseId: Long): List<PredefinedSetEntity>
+
+    @Query(
+        """
+        UPDATE predefined_set SET weight_kg = :weightKg, reps = :reps, distance_m = :distanceMetres,
+            distance_unit = :distanceUnit, duration_s = :durationSeconds
+        WHERE id = :id
+        """,
+    )
+    suspend fun setPredefinedValues(
+        id: Long,
+        weightKg: Double?,
+        reps: Int?,
+        distanceMetres: Double?,
+        distanceUnit: String?,
+        durationSeconds: Long?,
+    )
+
     @Query("UPDATE workout_set SET weight_kg = :weightKg WHERE id = :id")
     suspend fun setWeight(
         id: Long,
@@ -174,7 +202,9 @@ internal interface ExerciseDao {
      * Stores [exercise] over the row with its id and applies the type and unit change to its sets, if the stored
      * row still has the type and weight unit of [basedOn] and the type change does exactly [typeChange] to the
      * sets logged now (see `ExerciseUpdate`). Sets that are kept keep everything but the removed values (and
-     * with [keepNumbers] their kilograms): date, position, comment, flags.
+     * with [keepNumbers] their kilograms): date, position, comment, flags. The predefined sets of the exercise in
+     * routines (RTN-02) change in the same transaction: a type change clears their removed fields and
+     * [keepNumbers] rewrites their fixed weights ([rewritePredefinedSets]).
      *
      * @throws ExerciseNameTakenException if another exercise has the name; nothing is changed.
      */
@@ -198,6 +228,7 @@ internal interface ExerciseDao {
         val confirmed = sameBasis && impact == typeChange
         if (confirmed) {
             for (set in sets) rewrite(set, from, to.takeIf { impact != null }, keepNumbers)
+            rewritePredefinedSets(exercise.id, from, to.takeIf { it != from }, keepNumbers)
             update(exercise)
             if (impact != null || keepNumbers != null) {
                 // The sets changed, so the marks are rebuilt under the type the exercise has now. An update that
@@ -267,6 +298,36 @@ private suspend fun ExerciseDao.rewrite(
                 reps = after.reps,
                 distanceMetres = after.distanceMetres,
                 distanceUnit = StorageCodes.of(after.distanceUnit),
+                durationSeconds = after.durationSeconds,
+            )
+        }
+    }
+}
+
+/**
+ * Applies a confirmed change to the predefined sets of the exercise [exerciseId] in every routine: with a type change
+ * to [to], the fields it removes are cleared ([PredefinedSetRules.afterTypeChange]; a set is never deleted, an
+ * all-blank set is allowed); with [keepNumbers], fixed weights keep their number ([PredefinedSetRules.withKeptNumbers]).
+ * Only sets that change are written.
+ */
+private suspend fun ExerciseDao.rewritePredefinedSets(
+    exerciseId: Long,
+    from: ExerciseType,
+    to: ExerciseType?,
+    keepNumbers: WeightRewrite?,
+) {
+    if (to == null && keepNumbers == null) return
+    for (row in predefinedSetsOf(exerciseId)) {
+        val before = row.values()
+        val typed = if (to == null) before else PredefinedSetRules.afterTypeChange(before, from, to)
+        val after = keepNumbers?.let { PredefinedSetRules.withKeptNumbers(typed, it.from, it.to) } ?: typed
+        if (after != before) {
+            setPredefinedValues(
+                id = row.id,
+                weightKg = after.weightKg,
+                reps = after.reps,
+                distanceMetres = after.distanceMetres,
+                distanceUnit = after.distanceUnit?.let(StorageCodes::of),
                 durationSeconds = after.durationSeconds,
             )
         }

@@ -9,6 +9,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineExerciseEntity
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineRules
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedExercise
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineNameTakenException
 import kotlinx.coroutines.flow.Flow
 
@@ -36,13 +37,14 @@ internal data class RoutineContentsRow(
 )
 
 /**
- * Routines, their days and the exercises of the days (RTN-01). The writes the app makes each run in one write
- * transaction; Room runs write transactions one at a time, so what such a method reads cannot change before it
- * writes. Deleting a routine deletes its days, deleting a day deletes its exercises, and deleting an exercise from
- * the database deletes its rows here, all through the foreign keys.
+ * Routines, their days and the exercises of the days (RTN-01), and the predefined sets those writes carry along
+ * (RTN-02: a copy, "Add from workout"). The writes the app makes each run in one write transaction; Room runs write
+ * transactions one at a time, so what such a method reads cannot change before it writes. Deleting a routine deletes
+ * its days, deleting a day deletes its exercises, deleting a routine exercise deletes its predefined sets, and
+ * deleting an exercise from the database deletes its rows here, all through the foreign keys.
  */
 @Dao
-internal interface RoutineDao {
+internal interface RoutineDao : PredefinedSetDao {
     // Reads.
 
     @Query(
@@ -88,6 +90,9 @@ internal interface RoutineDao {
 
     @Query("SELECT * FROM routine_exercise WHERE id = :id")
     suspend fun getDayExercise(id: Long): RoutineExerciseEntity?
+
+    @Query("SELECT * FROM routine_exercise WHERE id = :id")
+    fun observeDayExercise(id: Long): Flow<RoutineExerciseEntity?>
 
     @Query("SELECT MAX(position) FROM routine_day WHERE routine_id = :routineId")
     suspend fun lastDayPosition(routineId: Long): Int?
@@ -203,8 +208,8 @@ internal interface RoutineDao {
     }
 
     /**
-     * Stores a copy of the routine [id] named [name] with its notes, its days and their exercises in the same order,
-     * and returns its id; null if there is no such routine.
+     * Stores a copy of the routine [id] named [name] with its notes, its days, their exercises and the exercises'
+     * predefined sets in the same order, and returns its id; null if there is no such routine.
      *
      * @throws RoutineNameTakenException if a routine named [name] exists, ignoring case; nothing is stored.
      */
@@ -217,7 +222,14 @@ internal interface RoutineDao {
         val copyId = insertIfNameFree(original.copy(name = name))
         for (day in daysOf(id)) {
             val dayId = insertDay(day.copy(id = 0, routineId = copyId))
-            for (entry in exercisesOf(day.id)) insertDayExercise(entry.copy(id = 0, dayId = dayId))
+            for (entry in exercisesOf(day.id)) {
+                val entryId = insertDayExercise(entry.copy(id = 0, dayId = dayId))
+                for (set in predefinedSetsOf(
+                    entry.id,
+                )) {
+                    insertPredefinedSet(set.copy(id = 0, routineExerciseId = entryId))
+                }
+            }
         }
         return copyId
     }
@@ -284,6 +296,28 @@ internal interface RoutineDao {
             if (exerciseExists(exerciseId)) {
                 insertDayExercise(RoutineExerciseEntity(dayId = dayId, exerciseId = exerciseId, position = position++))
             }
+        }
+        return true
+    }
+
+    /**
+     * Adds [exercises] in order after the day's exercises, each with its predefined sets in order (positions 0, 1,
+     * ...), skipping exercises that do not exist with their sets. False if there is no such day.
+     */
+    @Transaction
+    suspend fun appendPlannedExercises(
+        dayId: Long,
+        exercises: List<PlannedExercise>,
+    ): Boolean {
+        if (getDay(dayId) == null) return false
+        var position = nextExercisePosition(dayId)
+        for (planned in exercises) {
+            if (!exerciseExists(planned.exerciseId)) continue
+            val entryId =
+                insertDayExercise(
+                    RoutineExerciseEntity(dayId = dayId, exerciseId = planned.exerciseId, position = position++),
+                )
+            planned.sets.forEachIndexed { index, values -> insertPredefinedSet(values.toEntity(entryId, index)) }
         }
         return true
     }

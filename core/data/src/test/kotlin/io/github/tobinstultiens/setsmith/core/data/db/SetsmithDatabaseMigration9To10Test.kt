@@ -62,7 +62,7 @@ class SetsmithDatabaseMigration9To10Test {
         val before =
             helper.createDatabase(9).use { connection ->
                 connection.fillLikeAVersion9Installation()
-                dataTables.associateWith { connection.dump(it) }
+                version10Tables.associateWith { connection.dump(it) }
             }
         assertTrue(before.getValue("workout_set").size > 20)
         assertEquals(1, before.getValue("superset").size)
@@ -70,9 +70,9 @@ class SetsmithDatabaseMigration9To10Test {
         assertEquals(2, before.getValue(WORKOUT_TIME_TABLE).size)
 
         helper.runMigrationsAndValidate(10, ALL_MIGRATIONS).use { connection ->
-            assertEquals(dataTables, connection.tableNames())
+            assertEquals(version10Tables, connection.tableNames())
             // Every table but `superset` is kept exactly as it was.
-            (dataTables - "superset").forEach { table ->
+            (version10Tables - "superset").forEach { table ->
                 assertEquals(table, before.getValue(table), connection.dump(table))
             }
             // The superset keeps every value and gets the new option, off.

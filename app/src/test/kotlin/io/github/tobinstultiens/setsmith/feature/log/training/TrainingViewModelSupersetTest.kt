@@ -11,7 +11,9 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRecordMarkRe
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
@@ -78,11 +80,13 @@ class TrainingViewModelSupersetTest {
                 workouts = workouts,
                 exercises = exercises,
                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                saveSet = SaveSetUseCase(workouts, rebuild),
+                saveSet = SaveSetUseCase(workouts, rebuild, FakeSetAutomation()),
                 updateSet = UpdateSetUseCase(workouts, rebuild),
                 deleteSet = DeleteSetUseCase(workouts, rebuild),
                 reorderSets = ReorderSetsUseCase(workouts, rebuild),
                 supersets = supersets,
+                completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                restTimerTools = restTimerTools(),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

@@ -13,6 +13,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.navigation.OneRepMaxCalculatorKey
 import kotlinx.coroutines.Dispatchers
@@ -69,7 +70,7 @@ class OneRepMaxCalculatorViewModelTest {
                 settings = settings,
                 exercises = exercises,
                 workouts = workouts,
-                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

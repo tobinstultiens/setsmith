@@ -81,8 +81,9 @@ class TrainingViewModel
         private val deleteSet: DeleteSetUseCase,
         private val reorderSets: ReorderSetsUseCase,
         private val supersets: SupersetRepository,
-        // Ticks go through the use case that may also stop the workout timer (LOG-10, auto-stop).
-        private val completeSet: CompleteSetUseCase = CompleteSetUseCase(workouts),
+        // Ticks go through the use case that may also stop the workout timer (LOG-10) and start the rest timer (TLS-01).
+        private val completeSet: CompleteSetUseCase,
+        restTimerTools: RestTimerTools,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -124,6 +125,10 @@ class TrainingViewModel
 
         // The notes panel (EXR-03): open only through the notes action, its edit kept across rotation.
         private val notesPanel = TrainingNotesPanel(exerciseId, savedState, exercises, viewModelScope)
+
+        /** The rest timer's action, panel and permission question (TLS-01); the Route binds its callbacks. */
+        internal val restTimer =
+            TrainingRestTimer(exerciseId, savedState, restTimerTools, settings, exercises, viewModelScope)
 
         // The unit this exercise's weights are shown and entered in: its own setting resolved against the app's.
         private val unitSystem =
@@ -177,17 +182,18 @@ class TrainingViewModel
                     combine(settings.trackPersonalRecords, recordNotice, isReorderingSets, ::Triple),
                     notesPanel.state,
                     combine(jump, recordNoticeFor, ::Pair),
-                    ::Triple,
+                    restTimer.state,
+                    ::Panels,
                 ),
             ) {
                 (allExercises, sets),
                 (units, appIncrement),
                 completion,
                 (entry, selection),
-                (display, panel, jumpAndNotice),
+                panels,
                 ->
-                val (trackRecords, notice, reorder) = display
-                val (jumpTo, noticeFor) = jumpAndNotice
+                val (trackRecords, notice, reorder) = panels.display
+                val (jumpTo, noticeFor) = panels.jump
                 val exercise = allExercises.firstOrNull { it.id == exerciseId }
                 stateFor(
                     exercise,
@@ -205,7 +211,8 @@ class TrainingViewModel
                     exerciseNotes = exercise?.notes.orEmpty(),
                     exerciseLink = exercise?.link.orEmpty(),
                     canOpenExerciseLink = ExerciseLink.canOpen(exercise?.link.orEmpty()),
-                    notesPanel = panel,
+                    notesPanel = panels.notesPanel,
+                    restTimer = panels.restTimer,
                     jump = jumpTo?.let { SupersetJumpUi(exerciseId = it[0], carriesRecordNotice = it[1] == 1L) },
                     recordNoticeExerciseName =
                         noticeFor?.takeIf { it != exerciseId }?.let { id ->
@@ -542,6 +549,14 @@ private data class Completion(
     val daySets: List<WorkoutSet>,
     val offeredExerciseId: Long?,
     val supersets: List<Superset>,
+)
+
+/** The display settings, the notes panel, the superset jump with its record notice, and the rest timer. */
+private data class Panels(
+    val display: Triple<Boolean, Boolean, Boolean>,
+    val notesPanel: NotesPanelUi?,
+    val jump: Pair<LongArray?, Long?>,
+    val restTimer: RestTimerUi,
 )
 
 /** What ticking sets off adds to the screen: the setting, the exercise list and the open question, if any. */

@@ -6,13 +6,16 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
+import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimerRules
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
@@ -233,7 +236,44 @@ internal class DataStoreSettingsRepository(
         }
     }
 
+    override val restTimerOptions: Flow<RestTimerOptions> =
+        dataStore.data.map { preferences ->
+            val default = RestTimerOptions.Default
+            RestTimerOptions(
+                autoStart = preferences[REST_AUTO_START] ?: default.autoStart,
+                vibrate = preferences[REST_VIBRATE] ?: default.vibrate,
+                beep = preferences[REST_BEEP] ?: default.beep,
+                // A stored volume outside the range or between steps is read as the nearest one the timer offers.
+                beepVolumePercent = RestTimerOptions.beepVolume(preferences[REST_BEEP_VOLUME]),
+            )
+        }
+
+    override suspend fun setRestTimerOptions(options: RestTimerOptions) {
+        dataStore.edit {
+            it[REST_AUTO_START] = options.autoStart
+            it[REST_VIBRATE] = options.vibrate
+            it[REST_BEEP] = options.beep
+            it[REST_BEEP_VOLUME] = RestTimerOptions.beepVolume(options.beepVolumePercent)
+        }
+    }
+
+    override val lastRestSeconds: Flow<Long> =
+        dataStore.data.map { preferences ->
+            // A missing value, or one the timer does not accept (for example from a newer version), is the default.
+            preferences[REST_LAST_SECONDS]?.takeIf(RestTimerRules::isValidDuration) ?: RestTimerRules.DEFAULT_SECONDS
+        }
+
+    override suspend fun setLastRestSeconds(seconds: Long) {
+        require(RestTimerRules.isValidDuration(seconds)) { "not a rest duration: $seconds" }
+        dataStore.edit { it[REST_LAST_SECONDS] = seconds }
+    }
+
     private companion object {
+        val REST_AUTO_START = booleanPreferencesKey("rest_timer_auto_start")
+        val REST_VIBRATE = booleanPreferencesKey("rest_timer_vibrate")
+        val REST_BEEP = booleanPreferencesKey("rest_timer_beep")
+        val REST_BEEP_VOLUME = intPreferencesKey("rest_timer_beep_volume")
+        val REST_LAST_SECONDS = longPreferencesKey("rest_timer_last_seconds")
         val TIMER_AUTO_START = booleanPreferencesKey("timer_auto_start")
         val TIMER_AUTO_STOP = booleanPreferencesKey("timer_auto_stop")
         val GRAPH_SHOW_POINTS = booleanPreferencesKey("graph_show_points")

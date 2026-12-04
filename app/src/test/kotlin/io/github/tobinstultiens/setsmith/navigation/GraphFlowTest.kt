@@ -28,8 +28,10 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
@@ -47,6 +49,7 @@ import io.github.tobinstultiens.setsmith.feature.log.training.HistoryViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.chartSpec
+import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -105,11 +108,13 @@ class GraphFlowTest {
                                 workouts = workouts,
                                 exercises = exercises,
                                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
                                 updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                                 reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                                 supersets = FakeSupersetRepository(workouts),
+                                completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                                restTimerTools = restTimerTools(),
                             )
                         },
                     historyViewModel = {
@@ -120,7 +125,10 @@ class GraphFlowTest {
                                 settings = settings,
                                 history = FakeExerciseHistoryRepository(workouts),
                                 exercises = exercises,
-                                copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords())),
+                                copySets =
+                                    CopySetsUseCase(
+                                        SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
+                                    ),
                             )
                         }
                     },

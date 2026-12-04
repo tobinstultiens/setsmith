@@ -18,7 +18,7 @@ class CopySetsUseCaseTest {
     private val bench = Exercise(id = 1, name = "Bench Press", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)
     private val running = Exercise(id = 2, name = "Running", categoryId = 2, type = ExerciseType.DISTANCE_AND_TIME)
     private val workouts = FakeWorkoutRepository()
-    private val copy = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords()))
+    private val copy = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()))
 
     private suspend fun log(
         date: LocalDate,

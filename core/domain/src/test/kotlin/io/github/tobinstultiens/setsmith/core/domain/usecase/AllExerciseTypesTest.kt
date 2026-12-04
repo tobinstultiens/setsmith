@@ -31,7 +31,7 @@ class AllExerciseTypesTest(
     private val today = LocalDate.of(2026, 12, 2)
     private val exercise = Exercise(id = 1, name = "Any", categoryId = 1, type = type)
     private val workouts = FakeWorkoutRepository()
-    private val save = SaveSetUseCase(workouts, workouts.rebuildRecords())
+    private val save = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())
     private val update = UpdateSetUseCase(workouts, workouts.rebuildRecords())
     private val initialValues = GetInitialSetValuesUseCase(workouts)
 

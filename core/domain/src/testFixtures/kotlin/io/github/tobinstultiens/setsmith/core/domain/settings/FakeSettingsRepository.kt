@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.settings
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
+import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimerRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -16,6 +17,8 @@ class FakeSettingsRepository(
     initialMarkSetsComplete: Boolean = false,
     initialAutoSelectNextSet: Boolean = false,
     initialWorkoutTimerOptions: WorkoutTimerOptions = WorkoutTimerOptions.Default,
+    initialRestTimerOptions: RestTimerOptions = RestTimerOptions.Default,
+    initialLastRestSeconds: Long = RestTimerRules.DEFAULT_SECONDS,
 ) : SettingsRepository {
     private val theme = MutableStateFlow(initialThemeMode)
     private val units = MutableStateFlow(initialUnitSystem)
@@ -153,5 +156,22 @@ class FakeSettingsRepository(
 
     override suspend fun setWorkoutTimerOptions(options: WorkoutTimerOptions) {
         timerOptionsState.value = options
+    }
+
+    private val restOptionsState = MutableStateFlow(initialRestTimerOptions)
+
+    override val restTimerOptions: Flow<RestTimerOptions> = restOptionsState
+
+    override suspend fun setRestTimerOptions(options: RestTimerOptions) {
+        restOptionsState.value = options
+    }
+
+    private val lastRestState = MutableStateFlow(initialLastRestSeconds)
+
+    override val lastRestSeconds: Flow<Long> = lastRestState
+
+    override suspend fun setLastRestSeconds(seconds: Long) {
+        require(RestTimerRules.isValidDuration(seconds)) { "not a rest duration: $seconds" }
+        lastRestState.value = seconds
     }
 }

@@ -51,6 +51,7 @@ data/
   db/           SetsmithDatabase, entities, DAOs, migrations, seed
   repository/   RoomExerciseRepository, RoomWorkoutRepository, ... (internal)
   settings/     DataStore-backed settings repository
+  resttimer/    the running rest timer's own DataStore in no_backup (not the user's data, never backed up)
   backup/       backup and restore file handling
   export/       writing the CSV export files to a picked document or the share folder
   di/           Hilt modules binding the implementations to the domain interfaces

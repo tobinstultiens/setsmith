@@ -68,13 +68,17 @@ internal abstract class SupersetDao {
     @Insert
     abstract suspend fun insertMembers(members: List<SupersetExerciseEntity>)
 
-    /** Writes the name, colour and jump option of the superset [id]; returns how many rows changed. */
-    @Query("UPDATE superset SET name = :name, color = :color, jump_between_exercises = :jump WHERE id = :id")
+    /** Writes the name, colour and both options of the superset [id]; returns how many rows changed. */
+    @Query(
+        "UPDATE superset SET name = :name, color = :color, jump_between_exercises = :jump, " +
+            "rest_after_full_round = :restAfterFullRound WHERE id = :id",
+    )
     abstract suspend fun updateSettings(
         id: Long,
         name: String,
         color: Int,
         jump: Boolean,
+        restAfterFullRound: Boolean,
     ): Int
 
     @Query("DELETE FROM superset_exercise WHERE superset_id = :supersetId AND exercise_id = :exerciseId")
@@ -129,6 +133,7 @@ internal abstract class SupersetDao {
                     name = stored.name,
                     color = stored.color,
                     jumpBetweenExercises = stored.jumpBetweenExercises,
+                    restAfterFullRound = stored.restAfterFullRound,
                 ),
             )
         val members = exerciseIds.distinct()
@@ -174,7 +179,7 @@ internal abstract class SupersetDao {
         val current = getById(id)
         if (current == null || !SupersetRules.isValid(settings, current.color)) return SupersetWriteResult.Refused
         val stored = SupersetRules.normalized(settings)
-        updateSettings(id, stored.name, stored.color, stored.jumpBetweenExercises)
+        updateSettings(id, stored.name, stored.color, stored.jumpBetweenExercises, stored.restAfterFullRound)
         return SupersetWriteResult.Done(id)
     }
 

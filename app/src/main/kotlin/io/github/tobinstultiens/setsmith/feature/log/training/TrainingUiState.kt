@@ -39,6 +39,7 @@ import io.github.tobinstultiens.setsmith.shared.SupersetLabel
  * @property canOpenExerciseLink whether [exerciseLink] may be opened (`ExerciseLink.canOpen`): false for an empty one
  *   and for one the link rule refuses, such as a `file:` address from a restored backup, which is shown as text only.
  * @property notesPanel the notes panel while it is open, or null; it only opens from the notes action.
+ * @property restTimer the rest timer (TLS-01): the top bar's action, the panel and its permission question.
  * @property jump the member of the superset to show next after a new set was saved (LOG-11), or null; the screen calls
  *   `onJumpDone` and switches to it, replacing this screen.
  * @property recordNoticeExerciseName the exercise the waiting [recordNotice] is about when it is not this one (the
@@ -71,6 +72,7 @@ data class TrainingUiState(
     val exerciseLink: String = "",
     val canOpenExerciseLink: Boolean = false,
     val notesPanel: NotesPanelUi? = null,
+    val restTimer: RestTimerUi = RestTimerUi(),
     val jump: SupersetJumpUi? = null,
     val recordNoticeExerciseName: String? = null,
 ) {

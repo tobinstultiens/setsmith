@@ -20,7 +20,7 @@ class RecordMarkUseCasesTest {
     private val workouts = FakeWorkoutRepository()
     private val marks = FakeRecordMarkRepository(workouts)
     private val rebuild = RebuildPersonalRecordsUseCase(marks)
-    private val save = SaveSetUseCase(workouts, rebuild)
+    private val save = SaveSetUseCase(workouts, rebuild, FakeSetAutomation())
     private val update = UpdateSetUseCase(workouts, rebuild)
     private val delete = DeleteSetUseCase(workouts, rebuild)
 

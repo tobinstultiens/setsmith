@@ -22,6 +22,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.WeightRewrite
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
@@ -61,7 +62,7 @@ class RoomPersonalRecordMarksTest {
         workouts = RoomWorkoutRepository(database.workoutSetDao(), database.workoutCommentDao(), Dispatchers.IO)
         marks = RoomRecordMarkRepository(database.workoutSetDao(), database, Dispatchers.IO)
         rebuild = RebuildPersonalRecordsUseCase(marks)
-        save = SaveSetUseCase(workouts, rebuild)
+        save = SaveSetUseCase(workouts, rebuild, FakeSetAutomation())
         update = UpdateSetUseCase(workouts, rebuild)
         delete = DeleteSetUseCase(workouts, rebuild)
         runBlocking { chest = categories.addCategory(Category(name = "Chest", color = 1)) }

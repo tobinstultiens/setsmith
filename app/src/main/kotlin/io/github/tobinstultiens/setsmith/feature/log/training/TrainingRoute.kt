@@ -1,11 +1,16 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -90,17 +95,59 @@ fun TrainingRoute(
             onNavigate(TrainingKey(exerciseId, key.date))
         },
         onNextExerciseStay = viewModel::onNextExerciseAnswered,
-        reordering =
-            TrainingReorderActions(
-                onReorderSetsClick = viewModel::onReorderSetsClick,
-                onSetsReorder = viewModel::onSetsReorder,
-                onSetMove = viewModel::onSetMove,
-                onExercisesReorder = viewModel::onExercisesReorder,
-                onExerciseMove = viewModel::onExerciseMove,
-                onSupersetMove = viewModel::onSupersetMove,
-            ),
+        reordering = reorderActions(viewModel),
         notes = notesActions(viewModel, onOpenLink = { link -> openLink(context, link) }),
+        restTimer = restTimerActions(viewModel.restTimer),
     )
+    RestTimerPermissionRequest(state.restTimer.permission, viewModel.restTimer.permission::onRequestShown)
+}
+
+/** Reordering sets and exercises (LOG-07). */
+private fun reorderActions(viewModel: TrainingViewModel) =
+    TrainingReorderActions(
+        onReorderSetsClick = viewModel::onReorderSetsClick,
+        onSetsReorder = viewModel::onSetsReorder,
+        onSetMove = viewModel::onSetMove,
+        onExercisesReorder = viewModel::onExercisesReorder,
+        onExerciseMove = viewModel::onExerciseMove,
+        onSupersetMove = viewModel::onSupersetMove,
+    )
+
+/** The rest timer's action, panel and permission question (TLS-01) go to the rest timer part of the ViewModel. */
+private fun restTimerActions(timer: TrainingRestTimer) =
+    RestTimerActions(
+        onOpen = timer::open,
+        onClose = timer::close,
+        onDurationChange = timer::onDurationChange,
+        onStart = timer::start,
+        onPause = timer::pause,
+        onResume = timer::resume,
+        onReset = timer::reset,
+        onOptionsChange = timer::onOptionsChange,
+        onPermissionContinue = timer.permission::onContinue,
+        onPermissionNotNow = timer.permission::onNotNow,
+    )
+
+/**
+ * Shows the system's question for the notification permission when the state asks for it (after the reason, once,
+ * Android 13 and later), then reports it shown. The answer needs nothing here: the rest timer works the same either
+ * way, and its notification shows as soon as the permission is there.
+ */
+@Composable
+private fun RestTimerPermissionRequest(
+    step: RestTimerPermissionStep?,
+    onShown: () -> Unit,
+) {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val currentOnShown by rememberUpdatedState(onShown)
+    LaunchedEffect(step) {
+        if (step == RestTimerPermissionStep.REQUEST) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            currentOnShown()
+        }
+    }
 }
 
 /**

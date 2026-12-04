@@ -13,14 +13,13 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.time.MutableClock
-import io.github.tobinstultiens.setsmith.core.domain.usecase.AutoStartWorkoutTimerUseCase
-import io.github.tobinstultiens.setsmith.core.domain.usecase.AutoStopWorkoutTimerUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.timerSetAutomation
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,6 +57,7 @@ class TrainingViewModelTimerTest {
         )
     private val workouts = FakeWorkoutRepository()
     private val times = FakeWorkoutTimeRepository(workouts)
+    private val automation = timerSetAutomation(settings, workouts, clock, times)
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -74,21 +74,13 @@ class TrainingViewModelTimerTest {
                 workouts = workouts,
                 exercises = FakeExerciseRepository(listOf(bench)),
                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                saveSet =
-                    SaveSetUseCase(
-                        workouts,
-                        workouts.rebuildRecords(),
-                        AutoStartWorkoutTimerUseCase(settings, workouts, times, clock),
-                    ),
+                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), automation),
                 updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                 reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                 supersets = FakeSupersetRepository(workouts),
-                completeSet =
-                    CompleteSetUseCase(
-                        workouts,
-                        AutoStopWorkoutTimerUseCase(settings, workouts, times, clock),
-                    ),
+                completeSet = CompleteSetUseCase(workouts, automation),
+                restTimerTools = restTimerTools(clock = clock),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

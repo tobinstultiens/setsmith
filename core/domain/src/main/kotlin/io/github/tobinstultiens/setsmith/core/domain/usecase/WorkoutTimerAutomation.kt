@@ -14,10 +14,10 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 /**
- * Auto-start (LOG-10), applied by [SaveSetUseCase] after a set is stored. When [WorkoutTimeRules.autoStarts] says so,
- * today's timer starts now; the start itself refuses again when a record or a running timer appeared meanwhile, so it
- * never replaces anything. Sets are only saved from a screen in the foreground, where showing the timer's
- * notification is allowed.
+ * Auto-start (LOG-10), applied after a set is stored ([SaveSetUseCase], through [TimerSetAutomation]). When
+ * [WorkoutTimeRules.autoStarts] says so, today's timer starts now; the start itself refuses again when a record or a
+ * running timer appeared meanwhile, so it never replaces anything. Sets are only saved from a screen in the
+ * foreground, where showing the timer's notification is allowed.
  */
 class AutoStartWorkoutTimerUseCase
     @Inject
@@ -50,8 +50,8 @@ class AutoStartWorkoutTimerUseCase
     }
 
 /**
- * Auto-stop (LOG-10), applied by [CompleteSetUseCase] after a tick is stored. When [WorkoutTimeRules.autoStops] says
- * so, today's running timer stops now.
+ * Auto-stop (LOG-10), applied after a tick is stored ([CompleteSetUseCase], through [TimerSetAutomation]). When
+ * [WorkoutTimeRules.autoStops] says so, today's running timer stops now.
  */
 class AutoStopWorkoutTimerUseCase
     @Inject
@@ -83,15 +83,15 @@ class AutoStopWorkoutTimerUseCase
     }
 
 /**
- * Ticks a set off or unticks it (LOG-09): only the completed flag of the set changes. A tick that completes today's
- * workout may then stop the timer ([AutoStopWorkoutTimerUseCase], LOG-10); unticking never starts it again.
- * [autoStopTimer] is null only where there is no timer (tests of other features).
+ * Ticks a set off or unticks it (LOG-09): only the completed flag of the set changes. The change is then handed to
+ * [automation]: a tick that completes today's workout may stop the workout timer (LOG-10, unticking never starts it
+ * again), and a tick may start the rest timer (TLS-01).
  */
 class CompleteSetUseCase
     @Inject
     constructor(
         private val workouts: WorkoutRepository,
-        private val autoStopTimer: AutoStopWorkoutTimerUseCase? = null,
+        private val automation: SetAutomation,
     ) {
         suspend operator fun invoke(
             setId: Long,
@@ -99,6 +99,6 @@ class CompleteSetUseCase
         ) {
             val set = workouts.getSet(setId) ?: return
             workouts.updateSetCompleted(setId, isCompleted)
-            autoStopTimer?.invoke(set.date, isCompleted)
+            automation.afterTick(set, isCompleted)
         }
     }

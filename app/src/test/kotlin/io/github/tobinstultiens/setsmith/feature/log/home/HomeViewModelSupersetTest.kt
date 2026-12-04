@@ -108,7 +108,8 @@ class HomeViewModelSupersetTest {
         color: Int = CategoryRules.palette[4],
         jump: Boolean = true,
         date: LocalDate = today,
-    ) = supersets.createSuperset(date, ids.toList(), SupersetSettings(name, color, jump))
+        restAfterFullRound: Boolean = false,
+    ) = supersets.createSuperset(date, ids.toList(), SupersetSettings(name, color, jump, restAfterFullRound))
 
     @Test
     fun `superset is offered for two or more free exercises, add to for members with free ones, else not`() =
@@ -152,6 +153,7 @@ class HomeViewModelSupersetTest {
             assertEquals("Superset 1", stored.name)
             assertEquals(CategoryRules.palette[2], stored.color)
             assertTrue("the jump option is on by default", stored.jumpBetweenExercises)
+            assertFalse("rest after a full round is off by default", stored.restAfterFullRound)
             assertEquals(listOf(squat.id, row.id), stored.exerciseIds)
             assertEquals(listOf(squat.id, row.id, bench.id, curl.id), viewModel.shownOrder())
             assertNull(viewModel.state().create)
@@ -209,7 +211,7 @@ class HomeViewModelSupersetTest {
         }
 
     @Test
-    fun `the editor renames, recolours and switches the jump off, and survives the process being killed`() =
+    fun `the editor renames, recolours and switches both options, and survives the process being killed`() =
         runTest {
             logDay()
             group(bench.id, row.id)
@@ -224,17 +226,23 @@ class HomeViewModelSupersetTest {
             first.supersets.editor.onNameChange("Back day")
             first.supersets.editor.onColorChange(CategoryRules.palette[8])
             first.supersets.editor.onJumpChange(false)
+            assertFalse(first.state().editor!!.restAfterFullRound)
+            first.supersets.editor.onRestAfterRoundChange(true)
             assertEquals("nothing is stored before Save", "Arms", workouts.allSupersets.single().name)
+            assertFalse(workouts.allSupersets.single().restAfterFullRound)
 
             val restored = viewModel(savedState)
             val shown = restored.state().editor!!
             assertEquals("Back day", shown.name)
             assertEquals(CategoryRules.palette[8], shown.color)
             assertFalse(shown.jumpBetweenExercises)
-            restored.supersets.editor.onSave(SupersetSettings(shown.name, shown.color, shown.jumpBetweenExercises))
+            assertTrue(shown.restAfterFullRound)
+            restored.supersets.editor.onSave(
+                SupersetSettings(shown.name, shown.color, shown.jumpBetweenExercises, shown.restAfterFullRound),
+            )
 
             val stored = workouts.allSupersets.single()
-            assertEquals(SupersetSettings("Back day", CategoryRules.palette[8], false), stored.settings)
+            assertEquals(SupersetSettings("Back day", CategoryRules.palette[8], false, true), stored.settings)
             assertNull(restored.state().editor)
             assertEquals(
                 "Back day",
@@ -309,7 +317,15 @@ class HomeViewModelSupersetTest {
             log(row, 55.0, date = lastWeek)
             log(curl, 18.0, date = lastWeek)
             log(curl, 19.0, date = lastWeek)
-            group(row.id, curl.id, name = "Pull pair", color = CategoryRules.palette[7], jump = false, date = lastWeek)
+            group(
+                row.id,
+                curl.id,
+                name = "Pull pair",
+                color = CategoryRules.palette[7],
+                jump = false,
+                date = lastWeek,
+                restAfterFullRound = true,
+            )
             log(squat, 100.0)
             val savedState = SavedStateHandle()
             val first = viewModel(savedState)
@@ -327,6 +343,7 @@ class HomeViewModelSupersetTest {
             assertEquals("Pull pair", copied.name)
             assertEquals(CategoryRules.palette[7], copied.color)
             assertFalse(copied.jumpBetweenExercises)
+            assertTrue("the rest timer option goes along", copied.restAfterFullRound)
             assertEquals(listOf(row.id, curl.id), copied.exerciseIds)
             val newSets = workouts.allSets.filter { it.date == today && it.exerciseId != squat.id }
             assertEquals(listOf(55.0, 18.0, 19.0), newSets.map { it.weightKg })

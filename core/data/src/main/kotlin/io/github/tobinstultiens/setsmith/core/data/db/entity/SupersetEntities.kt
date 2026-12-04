@@ -9,8 +9,9 @@ import java.time.LocalDate
 
 /**
  * A superset of one day's workout (LOG-11, added in version 8): its name, colour (ARGB) and whether saving a set
- * jumps to the next member. Its exercises are [SupersetExerciseEntity] rows. The unique index on (`id`, `date`) is
- * what the members' foreign key refers to, so a member always has its superset's date.
+ * jumps to the next member; since version 10 also whether the rest timer (TLS-01) starts automatically only after a
+ * full round ([restAfterFullRound], off by default). Its exercises are [SupersetExerciseEntity] rows. The unique index
+ * on (`id`, `date`) is what the members' foreign key refers to, so a member always has its superset's date.
  */
 @Entity(
     tableName = "superset",
@@ -31,6 +32,9 @@ internal data class SupersetEntity(
     val color: Int,
     @ColumnInfo(name = "jump_between_exercises", defaultValue = "1")
     val jumpBetweenExercises: Boolean,
+    // Last, as `Migration9To10` appends it: a new installation and an upgraded one get the same table.
+    @ColumnInfo(name = "rest_after_full_round", defaultValue = "0")
+    val restAfterFullRound: Boolean = false,
 )
 
 /**

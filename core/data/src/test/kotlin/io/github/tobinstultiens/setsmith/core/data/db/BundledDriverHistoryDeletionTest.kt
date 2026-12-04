@@ -24,6 +24,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteWorkoutHistoryUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
@@ -114,6 +115,7 @@ class BundledDriverHistoryDeletionTest {
                 RebuildPersonalRecordsUseCase(
                     RoomRecordMarkRepository(database.workoutSetDao(), database, Dispatchers.IO),
                 ),
+                FakeSetAutomation(),
             )
 
         suspend fun log(

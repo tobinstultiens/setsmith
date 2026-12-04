@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The progress screen of one exercise (UI-07). -->
+  <string name="progress_tab_records">Records</string>
+  <string name="progress_tab_statistics">Statistics</string>
+  <string name="progress_tab_goals">Goals</string>
+</resources>

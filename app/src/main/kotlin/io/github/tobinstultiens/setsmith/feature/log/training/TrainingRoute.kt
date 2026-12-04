@@ -22,9 +22,8 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import io.github.tobinstultiens.setsmith.navigation.OneRepMaxCalculatorKey
 import io.github.tobinstultiens.setsmith.navigation.PlateCalculatorKey
-import io.github.tobinstultiens.setsmith.navigation.RecordsKey
+import io.github.tobinstultiens.setsmith.navigation.ProgressKey
 import io.github.tobinstultiens.setsmith.navigation.SetCalculatorKey
-import io.github.tobinstultiens.setsmith.navigation.StatisticsKey
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 import io.github.tobinstultiens.setsmith.shared.RecordHistorySheet
 import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
@@ -79,12 +78,11 @@ fun TrainingRoute(
         onCommentDismiss = viewModel::onCommentDismiss,
         onRecordNoticeShown = viewModel::onRecordNoticeShown,
         onRecordHistoryClick = recordHistory::onOpen,
-        onRecordsClick = { onNavigate(RecordsKey(key.exerciseId, key.date)) },
+        onProgressClick = { onNavigate(ProgressKey(key.exerciseId, key.date)) },
         onOneRepMaxClick = { onNavigate(OneRepMaxCalculatorKey(key.exerciseId, key.date, state.selectedSetId)) },
         onSetCalculatorClick = { onNavigate(SetCalculatorKey(key.exerciseId, key.date)) },
         // The weight in the Track tab's field, in the exercise's unit, is the calculator's target.
         onPlateCalculatorClick = { onNavigate(PlateCalculatorKey(key.exerciseId, state.weight)) },
-        onStatisticsClick = { onNavigate(StatisticsKey(key.exerciseId, key.date)) },
         historyTab = { showTrack ->
             HistoryTabSlot(key, historyViewModel(), viewModel, onNavigate, showTrack, recordHistory::onOpen)
         },

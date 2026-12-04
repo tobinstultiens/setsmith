@@ -4,6 +4,7 @@
   <string name="destination_goals">Goals</string>
   <string name="goals_title">Goals</string>
   <string name="goals_add">Add goal</string>
+  <string name="goals_tab_empty">No goals for this exercise yet. Add one to follow how close you are to a target.</string>
   <string name="goals_empty">No goals yet. Add one to follow how close you are to a target on an exercise.</string>
 
   <string name="goal_type_estimated_1rm">Estimated 1RM</string>

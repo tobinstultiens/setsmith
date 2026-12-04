@@ -8,14 +8,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.navigation.ExerciseOverviewKey
-import io.github.tobinstultiens.setsmith.navigation.RecordsKey
-import io.github.tobinstultiens.setsmith.navigation.StatisticsKey
+import io.github.tobinstultiens.setsmith.navigation.ProgressKey
 import io.github.tobinstultiens.setsmith.shared.RecordHistorySheet
 import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
 
 /**
- * Entry point of the exercise overview: obtains the ViewModels for [key] and connects them to the screen. Records and
- * Statistics are opened through [onNavigate]; the statistics are relative to the exercise's most recent day, or have no
+ * Entry point of the exercise overview: obtains the ViewModels for [key] and connects them to the screen. The trophy opens the progress screen through [onNavigate]; its statistics are relative to the exercise's most recent day, or have no
  * "workout" period when it was never logged. [onGoToDay] opens the home screen on a day of the history. The History and
  * Graph tabs are the training screen's own ([HistoryTab], [GraphRoute]) with their ViewModels created from the key,
  * called only when their tab is shown. The trophy of a record set in the History tab opens the record history
@@ -57,8 +55,7 @@ fun ExerciseOverviewRoute(
             ExerciseOverviewActions(
                 onBackClick = onBack,
                 onTabChange = viewModel::onTabChange,
-                onRecordsClick = { onNavigate(RecordsKey(key.exerciseId, state.latestDay?.toString())) },
-                onStatisticsClick = { onNavigate(StatisticsKey(key.exerciseId, state.latestDay?.toString())) },
+                onProgressClick = { onNavigate(ProgressKey(key.exerciseId, state.latestDay?.toString())) },
                 notes =
                     TrainingNotesActions(
                         onOpen = viewModel::onNotesOpen,

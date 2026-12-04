@@ -56,7 +56,8 @@ fun GoalsRoute(
     onNavigate: (NavKey) -> Unit,
     onGoToDay: (String) -> Unit,
     onBack: () -> Unit,
-    viewModel: GoalsViewModel = hiltViewModel(),
+    viewModel: GoalsViewModel =
+        hiltViewModel<GoalsViewModel, GoalsViewModel.Factory>(creationCallback = { it.create(null) }),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val picks = LocalExercisePickResults.current
@@ -70,30 +71,38 @@ fun GoalsRoute(
     val pickExercise = { onNavigate(PickExerciseKey(pickRequest = GOAL_EXERCISE_PICK_REQUEST)) }
     GoalsScreen(
         state = state,
-        actions =
-            GoalsActions(
-                onBack = onBack,
-                onAdd = pickExercise,
-                onGoalClick = viewModel::onGoalClick,
-                onChangeClick = viewModel::onChangeClick,
-                onDeleteClick = viewModel::onDeleteClick,
-                onReorder = viewModel::onReorder,
-                onMove = viewModel::onMove,
-                form =
-                    GoalFormActions(
-                        onPickExercise = pickExercise,
-                        onTypeChange = viewModel::onTypeChange,
-                        onTargetChange = viewModel::onTargetChange,
-                        onTargetSecondsChange = viewModel::onTargetSecondsChange,
-                        onStartChange = viewModel::onStartChange,
-                        onEndChange = viewModel::onEndChange,
-                        onSave = viewModel::onSave,
-                        onDismiss = viewModel::onDismissForm,
-                    ),
-                onDismissPanel = viewModel::onDismissPanel,
-                onGoToDay = { onGoToDay(it.toString()) },
-                onConfirmDelete = viewModel::onConfirmDelete,
-                onDismissDelete = viewModel::onDismissDelete,
-            ),
+        actions = goalsActions(viewModel, onBack, onAdd = pickExercise, onPickExercise = pickExercise, onGoToDay),
     )
 }
+
+/** The actions of [viewModel]'s goals, for the goals screen and for an exercise's goals tab. */
+fun goalsActions(
+    viewModel: GoalsViewModel,
+    onBack: () -> Unit,
+    onAdd: () -> Unit,
+    onPickExercise: () -> Unit,
+    onGoToDay: (String) -> Unit,
+) = GoalsActions(
+    onBack = onBack,
+    onAdd = onAdd,
+    onGoalClick = viewModel::onGoalClick,
+    onChangeClick = viewModel::onChangeClick,
+    onDeleteClick = viewModel::onDeleteClick,
+    onReorder = viewModel::onReorder,
+    onMove = viewModel::onMove,
+    form =
+        GoalFormActions(
+            onPickExercise = onPickExercise,
+            onTypeChange = viewModel::onTypeChange,
+            onTargetChange = viewModel::onTargetChange,
+            onTargetSecondsChange = viewModel::onTargetSecondsChange,
+            onStartChange = viewModel::onStartChange,
+            onEndChange = viewModel::onEndChange,
+            onSave = viewModel::onSave,
+            onDismiss = viewModel::onDismissForm,
+        ),
+    onDismissPanel = viewModel::onDismissPanel,
+    onGoToDay = { onGoToDay(it.toString()) },
+    onConfirmDelete = viewModel::onConfirmDelete,
+    onDismissDelete = viewModel::onDismissDelete,
+)

@@ -1,5 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.progress.goals
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,6 +29,8 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
+import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryAction
+import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryActionRow
 import io.github.tobinstultiens.setsmith.core.ui.component.rememberDragReorderState
 import io.github.tobinstultiens.setsmith.core.ui.component.reorderableItem
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
@@ -66,6 +70,45 @@ fun GoalsScreen(
     ) { padding ->
         if (!state.isLoading) GoalList(state.rows, actions, Modifier.padding(padding))
     }
+    GoalDialogs(state, actions)
+}
+
+/** The goals tab of an exercise's progress screen: its goals only, without reordering, and how to add one when empty. */
+@Composable
+fun GoalsTab(
+    state: GoalsUiState,
+    actions: GoalsActions,
+    modifier: Modifier = Modifier,
+) {
+    if (!state.isLoading) {
+        if (state.rows.isEmpty()) {
+            Column(
+                modifier = modifier.fillMaxSize().padding(Spacing.Lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Md),
+            ) {
+                Text(
+                    text = stringResource(R.string.goals_tab_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                PrimaryActionRow(first = PrimaryAction(stringResource(R.string.goals_add), actions.onAdd))
+            }
+        } else {
+            LazyColumn(modifier = modifier.fillMaxSize()) {
+                items(state.rows, key = { it.id }) { row ->
+                    GoalItem(row, state.rows.indexOf(row), state.rows.size, actions, reorder = null)
+                }
+            }
+        }
+    }
+    GoalDialogs(state, actions)
+}
+
+@Composable
+private fun GoalDialogs(
+    state: GoalsUiState,
+    actions: GoalsActions,
+) {
     state.form?.let { GoalFormDialog(it, actions.form) }
     state.panel?.let { GoalPanelDialog(it, actions.onGoToDay, actions.onDismissPanel) }
     state.deleting?.let { DeleteGoalConfirmation(it, actions) }

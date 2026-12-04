@@ -7,6 +7,7 @@ import androidx.room3.Transaction
 import androidx.room3.Update
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.GoalEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.PredefinedSetEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
@@ -180,7 +181,14 @@ internal interface ExerciseDao {
         marked: Boolean,
     )
 
-    /** Also deletes the exercise's sets, with their comments, through the foreign key. */
+    /** The goals of the exercise [exerciseId] (PRG-07). */
+    @Query("SELECT * FROM goal WHERE exercise_id = :exerciseId ORDER BY position, id")
+    suspend fun goalsOf(exerciseId: Long): List<GoalEntity>
+
+    @Query("DELETE FROM goal WHERE id IN (:ids)")
+    suspend fun deleteGoals(ids: List<Long>)
+
+    /** Also deletes the exercise's sets, with their comments, and its goals through the foreign keys. */
     @Query("DELETE FROM exercise WHERE id = :id")
     suspend fun deleteById(id: Long)
 
@@ -204,7 +212,9 @@ internal interface ExerciseDao {
      * sets logged now (see `ExerciseUpdate`). Sets that are kept keep everything but the removed values (and
      * with [keepNumbers] their kilograms): date, position, comment, flags. The predefined sets of the exercise in
      * routines (RTN-02) change in the same transaction: a type change clears their removed fields and
-     * [keepNumbers] rewrites their fixed weights ([rewritePredefinedSets]).
+     * [keepNumbers] rewrites their fixed weights ([rewritePredefinedSets]). So do its goals (PRG-07): a type change
+     * deletes those whose type does not apply to the new type ([TypeChangeRules.isGoalDeleted]), which [typeChange]
+     * counts. A goal with a type code this version does not know is neither counted nor deleted.
      *
      * @throws ExerciseNameTakenException if another exercise has the name; nothing is changed.
      */
@@ -222,13 +232,21 @@ internal interface ExerciseDao {
         val from = StorageCodes.exerciseType(current.type)
         val to = StorageCodes.exerciseType(exercise.type)
         val sets = setsOf(exercise.id).map { it.domainSet() }
-        val impact = if (from == to) null else TypeChangeRules.impact(from, to, sets)
+        val goals =
+            goalsOf(exercise.id).mapNotNull { row ->
+                StorageCodes.goalTypeOrNull(row.goalType)?.let { type -> row.id to type }
+            }
+        val impact = if (from == to) null else TypeChangeRules.impact(from, to, sets, goals.map { it.second })
         val sameBasis = current.type == basedOn.type && current.weightUnit == basedOn.weightUnit
         // Written only if the user confirmed what this would do to the sets logged now.
         val confirmed = sameBasis && impact == typeChange
         if (confirmed) {
             for (set in sets) rewrite(set, from, to.takeIf { impact != null }, keepNumbers)
             rewritePredefinedSets(exercise.id, from, to.takeIf { it != from }, keepNumbers)
+            if (impact != null) {
+                val lost = goals.filter { (_, type) -> TypeChangeRules.isGoalDeleted(type, to) }.map { it.first }
+                if (lost.isNotEmpty()) deleteGoals(lost)
+            }
             update(exercise)
             if (impact != null || keepNumbers != null) {
                 // The sets changed, so the marks are rebuilt under the type the exercise has now. An update that

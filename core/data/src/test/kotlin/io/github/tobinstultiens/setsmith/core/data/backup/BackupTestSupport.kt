@@ -20,8 +20,10 @@ import io.github.tobinstultiens.setsmith.core.data.db.set
 import io.github.tobinstultiens.setsmith.core.data.repository.toEntity
 import io.github.tobinstultiens.setsmith.core.data.settings.DataStoreSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Goal
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetWriteResult
@@ -222,6 +224,7 @@ internal class TestApp(
         check(marked > 0) { "the populated database should have record marks" }
         populateBody()
         populateRoutines(stretch)
+        populateGoals(stretch)
         settings.setThemeMode(ThemeMode.DARK)
         settings.setUnitSystem(UnitSystem.IMPERIAL)
         settings.setSkipEmptyDays(true)
@@ -311,6 +314,21 @@ internal class TestApp(
         val settings = SupersetSettings("Press pair", CategoryRules.palette[3], restAfterFullRound = true)
         check(routines.createRoutineSupersetIn(upper, listOf(first, third), settings) is SupersetWriteResult.Done)
         routines.copy(split, "Upper / Lower (copy)")
+    }
+
+    /**
+     * Exercise goals (PRG-07, schema version 13): a max weight goal in pounds' kilograms with both dates, an estimated
+     * 1RM goal that is deleted again, and a workout reps goal without dates, moved before the first.
+     */
+    private suspend fun populateGoals(stretch: Long) {
+        val goals = database.goalDao()
+        val weight = goals.insertAtEnd(backupWeightGoal.copy(exerciseId = stretch))!!
+        val deleted =
+            goals.insertAtEnd(Goal(exerciseId = stretch, type = GoalType.ESTIMATED_ONE_REP_MAX, target = 120.0))!!
+        // The first starter exercise records reps only.
+        val reps = goals.insertAtEnd(backupRepsGoal.copy(exerciseId = 1))!!
+        goals.deleteById(deleted)
+        goals.reorder(listOf(reps, weight))
     }
 
     /** Predefined sets of two routine exercises; see [populateRoutines]. */
@@ -422,6 +440,13 @@ internal val runningWorkoutTime =
 
 /** The fixed predefined set `TestApp.populate` stores: 102.0583 kg (225 lb) for a blank number of reps. */
 internal val predefinedLift = PredefinedSetValues(weightKg = 102.0583)
+
+/** The max weight goal of the populated database: 225 lb from its first day for sixty days. */
+internal val backupWeightGoal =
+    Goal(exerciseId = 0, type = GoalType.MAX_WEIGHT, target = 102.0583, start = day, end = day.plusDays(60))
+
+/** The workout reps goal of the populated database, without dates. */
+internal val backupRepsGoal = Goal(exerciseId = 0, type = GoalType.WORKOUT_REPS, target = 40.0)
 
 /** The predefined run `TestApp.populate` stores: 5 miles, the time blank. */
 internal val predefinedRun = PredefinedSetValues(distanceMetres = 8046.72, distanceUnit = DistanceUnit.MILES)

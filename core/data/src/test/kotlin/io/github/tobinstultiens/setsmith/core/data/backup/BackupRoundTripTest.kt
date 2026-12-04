@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.category
 import io.github.tobinstultiens.setsmith.core.data.db.day
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomGoalRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomPredefinedSetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
@@ -103,6 +104,7 @@ class BackupRoundTripTest {
             assertSupersetCameBack(restored)
             assertWorkoutTimesCameBack(restored)
             assertPredefinedSetsCameBack(restored)
+            assertGoalsCameBack(restored)
             assertSettingsOfPopulatedApp(restored)
             assertNoRestoreFilesLeft(restored.locations)
             assertFalse(restored.backups.takeFailedRestore())
@@ -123,6 +125,27 @@ class BackupRoundTripTest {
         assertRoutinesAreCompared(tables)
         assertSupersetsAreCompared(tables)
         assertEquals("a finished and a running workout time", 2, tables.getValue("workout_time").size)
+        assertEquals("two goals, the third was deleted", 2, tables.getValue("goal").size)
+    }
+
+    /** The restored app reads the goals back in their hand-made order, with their dates (PRG-07). */
+    private suspend fun assertGoalsCameBack(restored: TestApp) {
+        val goals = RoomGoalRepository(restored.database.goalDao(), Dispatchers.IO).observeGoals().first()
+        val stretch =
+            restored.database
+                .exerciseDao()
+                .observeAll()
+                .first()
+                .single { it.name == "Couch Stretch" }
+                .id
+        assertEquals(
+            listOf(backupRepsGoal.copy(exerciseId = 1), backupWeightGoal.copy(exerciseId = stretch)),
+            goals.map { it.copy(id = 0, position = 0) },
+        )
+        assertEquals(listOf(0, 1), goals.map { it.position })
+        // Their current values are computed from the restored sets of both exercises.
+        val sets = RoomGoalRepository(restored.database.goalDao(), Dispatchers.IO).observeGoalSets().first()
+        assertEquals(setOf(1L, stretch), sets.map { it.exerciseId }.toSet())
     }
 
     /** Supersets (schema version 8) are in the compared data: one superset of two exercises on the second day. */

@@ -22,10 +22,13 @@ internal class WeightFormatter(
             isGroupingUsed = false
         }
 
-    fun format(kilograms: Double): String {
-        val label = if (unitSystem == UnitSystem.METRIC) labels.kilograms else labels.pounds
-        return "${numberFormat.format(UnitConverter.toDisplayWeight(kilograms, unitSystem))} $label"
-    }
+    /** The unit's label, `kg` or `lb`. */
+    val unit: String get() = if (unitSystem == UnitSystem.METRIC) labels.kilograms else labels.pounds
+
+    /** The number of [format] without the unit: `73.26`. */
+    fun number(kilograms: Double): String = numberFormat.format(UnitConverter.toDisplayWeight(kilograms, unitSystem))
+
+    fun format(kilograms: Double): String = "${number(kilograms)} $unit"
 }
 
 @Composable

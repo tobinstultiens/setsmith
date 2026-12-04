@@ -41,7 +41,7 @@ fun ExerciseOverviewScreen(
                 progress =
                     ProgressAction(
                         hasRecords = state.hasRecords,
-                        onClick = if (state.hasRecords) actions.onRecordsClick else actions.onStatisticsClick,
+                        onClick = actions.onProgressClick,
                     ).takeUnless { state.isLoading },
             )
         },

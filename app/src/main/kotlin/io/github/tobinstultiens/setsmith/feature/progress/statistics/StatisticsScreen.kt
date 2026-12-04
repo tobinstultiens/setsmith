@@ -1,28 +1,34 @@
 package io.github.tobinstultiens.setsmith.feature.progress.statistics
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.DateSpan
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseStatistics
@@ -49,16 +55,14 @@ private fun StatisticsPeriodKind.title(): Int =
     }
 
 /**
- * The statistics of one exercise (PRG-04): the period at the top (this workout, week, month, year, all time or a
+ * The statistics tab of one exercise's progress screen (PRG-04): the period at the top (this workout, week, month, year, all time or a
  * custom range) with the dates it covers, then the totals and the "max" and "best" values the exercise type has.
  * Tapping a max or best value shows the set behind it, with its date, a "Go to day" that calls [onGoToDay] with that
  * date, and Close.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatisticsScreen(
+fun StatisticsTab(
     state: StatisticsUiState,
-    onBackClick: () -> Unit,
     onPeriodChange: (StatisticsPeriodKind) -> Unit,
     onStartChange: (LocalDate) -> Unit,
     onEndChange: (LocalDate) -> Unit,
@@ -67,60 +71,78 @@ fun StatisticsScreen(
     onGoToDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.statistics_title, state.exerciseName)) },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            PeriodTabs(state.periods, state.period, onPeriodChange)
-            if (state.period == StatisticsPeriodKind.CUSTOM) {
-                CustomRangeSection(state.start, state.end, onStartChange, onEndChange)
+    Column(modifier = modifier.fillMaxSize()) {
+        PeriodSelector(state.periods, state.period, spanText(state.span), onPeriodChange)
+        if (state.period == StatisticsPeriodKind.CUSTOM) {
+            CustomRangeSection(state.start, state.end, onStartChange, onEndChange)
+        } else {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+        if (!state.isLoading) {
+            val statistics = state.statistics
+            if (statistics == null) {
+                val message =
+                    if (state.span.isInverted) R.string.statistics_empty_inverted else R.string.statistics_empty
+                Empty(stringResource(message))
             } else {
-                Text(
-                    text = spanText(state.span),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
-            if (!state.isLoading) {
-                val statistics = state.statistics
-                if (statistics == null) {
-                    val message =
-                        if (state.span.isInverted) R.string.statistics_empty_inverted else R.string.statistics_empty
-                    Empty(stringResource(message))
-                } else {
-                    StatisticsList(state, statistics, onStatisticClick, onPanelDismiss, onGoToDay)
-                }
+                StatisticsList(state, statistics, onStatisticClick, onPanelDismiss, onGoToDay)
             }
         }
     }
 }
 
+/** The test tag of the period selector. */
+internal const val PERIOD_SELECTOR_TAG = "statistics-period"
+
+/**
+ * The period as one dropdown: the chosen period with the dates it covers, and a menu of all of them. Six periods do
+ * not fit one row at 360 dp without clipping their names, so they are a list, as the graph's metric is.
+ */
 @Composable
-private fun PeriodTabs(
+private fun PeriodSelector(
     periods: List<StatisticsPeriodKind>,
     selected: StatisticsPeriodKind,
+    dates: String,
     onPeriodChange: (StatisticsPeriodKind) -> Unit,
 ) {
-    PrimaryScrollableTabRow(selectedTabIndex = periods.indexOf(selected).coerceAtLeast(0), edgePadding = 0.dp) {
-        periods.forEach { kind ->
-            Tab(
-                selected = kind == selected,
-                onClick = { onPeriodChange(kind) },
-                modifier = Modifier.heightIn(min = Spacing.MinTouchTarget),
-                text = { Text(stringResource(kind.title())) },
-            )
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val name = stringResource(selected.title())
+    val description = stringResource(R.string.statistics_period_selector, name)
+    Box {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Spacing.MinTouchTarget)
+                    .clickable(role = Role.DropdownList, onClick = { expanded = true })
+                    .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)
+                    .testTag(PERIOD_SELECTOR_TAG)
+                    .semantics(mergeDescendants = true) { contentDescription = "$description, $dates" },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = dates,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(SetsmithIcons.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            periods.forEach { kind ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(kind.title())) },
+                    leadingIcon = {
+                        if (kind == selected) Icon(SetsmithIcons.Check, contentDescription = null)
+                    },
+                    onClick = {
+                        expanded = false
+                        onPeriodChange(kind)
+                    },
+                )
+            }
         }
     }
 }
@@ -187,14 +209,13 @@ internal fun dateFormat(): DateTimeFormatter =
 
 @PreviewLightDark
 @Composable
-private fun StatisticsScreenPreview() {
+private fun StatisticsTabPreview() {
     val set = WorkoutSet(id = 1, exerciseId = 1, date = LocalDate.of(2026, 11, 2), weightKg = 90.0, reps = 4)
     SetsmithTheme {
-        StatisticsScreen(
+        StatisticsTab(
             state =
                 StatisticsUiState(
                     isLoading = false,
-                    exerciseName = "Bench press",
                     exerciseType = ExerciseType.WEIGHT_AND_REPS,
                     weightSystem = UnitSystem.METRIC,
                     period = StatisticsPeriodKind.MONTH,
@@ -208,7 +229,6 @@ private fun StatisticsScreenPreview() {
                             maxWeight = StatisticBest(90.0, set),
                         ),
                 ),
-            onBackClick = {},
             onPeriodChange = {},
             onStartChange = {},
             onEndChange = {},

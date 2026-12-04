@@ -55,6 +55,7 @@ fun BackupScreen(
     onBackUpNowClick: () -> Unit,
     onTurnOffAutomaticClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onExportClick: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -89,13 +90,7 @@ fun BackupScreen(
                 onBackUpNowClick = onBackUpNowClick,
                 onTurnOffClick = onTurnOffAutomaticClick,
             )
-            SectionHeader(stringResource(R.string.backup_section_restore))
-            ActionRow(
-                title = stringResource(R.string.backup_action_restore),
-                summary = stringResource(R.string.backup_action_restore_summary),
-                enabled = !state.isBusy,
-                onClick = onRestoreClick,
-            )
+            RestoreAndExportRows(state, onRestoreClick, onExportClick)
             Status(state)
         }
     }
@@ -110,6 +105,30 @@ fun BackupScreen(
             onDismiss = onRestoreDismiss,
         )
     }
+}
+
+/** The restore row and, after it, the way to the export screen. */
+@Composable
+private fun RestoreAndExportRows(
+    state: BackupUiState,
+    onRestoreClick: () -> Unit,
+    onExportClick: () -> Unit,
+) {
+    SectionHeader(stringResource(R.string.backup_section_restore))
+    ActionRow(
+        title = stringResource(R.string.backup_action_restore),
+        summary = stringResource(R.string.backup_action_restore_summary),
+        enabled = !state.isBusy,
+        onClick = onRestoreClick,
+    )
+    // Export (DAT-03) is its own screen; the row is a way to it, not an action of this one.
+    SectionHeader(stringResource(R.string.backup_section_export))
+    ActionRow(
+        title = stringResource(R.string.settings_export),
+        summary = stringResource(R.string.backup_action_export_summary),
+        enabled = !state.isBusy,
+        onClick = onExportClick,
+    )
 }
 
 /** A tappable row with a title and a summary, dimmed when disabled. */

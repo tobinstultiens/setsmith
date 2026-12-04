@@ -71,7 +71,7 @@ class DrawerNavigationTest {
                         plateCalculatorKey = key
                         PlaceholderScreen("Plate calculator screen", onBack)
                     },
-                    backup = { onBack -> PlaceholderScreen("Backup screen", onBack) },
+                    backup = { onBack, _ -> PlaceholderScreen("Backup screen", onBack) },
                     settings = { _, onBack -> PlaceholderScreen("Settings screen", onBack) },
                 )
             }

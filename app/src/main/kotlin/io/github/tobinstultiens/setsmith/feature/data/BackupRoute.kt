@@ -33,6 +33,7 @@ private const val BACKUP_MIME_TYPE = "application/octet-stream"
 @Composable
 fun BackupRoute(
     onBack: () -> Unit,
+    onExportClick: () -> Unit = {},
     viewModel: BackupViewModel = hiltViewModel(),
     restartApp: (Context) -> Unit = AppRestarter::restart,
 ) {
@@ -94,6 +95,7 @@ fun BackupRoute(
         onChooseFolderClick = { ignoringMissingActivity { folderLauncher.launch(null) } },
         onBackUpNowClick = viewModel::onBackUpNowClick,
         onTurnOffAutomaticClick = viewModel::onTurnOffAutomaticClick,
+        onExportClick = onExportClick,
     )
 }
 

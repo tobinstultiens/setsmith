@@ -70,7 +70,7 @@ import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
  * opens a set on its own day).
  * [trainingViewModel] supplies the ViewModel of the real training screen, [recordHistoryViewModel] the one of its
  * record history panel.
- * [backup] is the content of the backup and restore screen.
+ * [backup] is the content of the backup and restore screen; its "Export to CSV" row opens the export screen.
  * [categories] supplies the ViewModels of category management.
  * [records] is the content of the records screen of one weight-and-reps exercise (PRG-02); its record history's
  * "Go to day" is its `onGoToDay`, and so is the statistics screen's.
@@ -119,7 +119,8 @@ fun SetsmithNavDisplay(
         { key, onBack, onNavigate ->
             TrainingDestination(key, onBack, onNavigate, trainingViewModel(key)) { recordHistoryViewModel(key) }
         },
-    backup: @Composable (onBack: () -> Unit) -> Unit = { BackupRoute(onBack = it) },
+    backup: @Composable (onBack: () -> Unit, onNavigate: (NavKey) -> Unit) -> Unit =
+        { onBack, onNavigate -> BackupRoute(onBack = onBack, onExportClick = { onNavigate(ExportKey) }) },
     categories: CategoryViewModels = HiltCategoryViewModels,
     export: @Composable (onBack: () -> Unit) -> Unit = { ExportRoute(onBack = it) },
     exercises: ExerciseViewModels = HiltExerciseViewModels,
@@ -334,13 +335,13 @@ private fun EntryProviderScope<NavKey>.plateEntries(
 
 /** The data screens reached from Settings: backup and restore (DAT-01), export (DAT-03), delete history (DAT-04). */
 private fun EntryProviderScope<NavKey>.dataEntries(
-    backup: @Composable (() -> Unit) -> Unit,
+    backup: @Composable (() -> Unit, (NavKey) -> Unit) -> Unit,
     export: @Composable (() -> Unit) -> Unit,
     deleteHistory: @Composable ((NavKey) -> Unit, () -> Unit) -> Unit,
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
 ) {
-    entry<BackupKey> { backup(onBack) }
+    entry<BackupKey> { backup(onBack, onNavigate) }
     entry<ExportKey> { export(onBack) }
     entry<DeleteHistoryKey> { deleteHistory(onNavigate, onBack) }
 }

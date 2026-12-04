@@ -156,7 +156,7 @@ class DeleteHistoryFlowTest {
                                 },
                         )
                     },
-                    backup = {
+                    backup = { _, _ ->
                         backupOpened = true
                         Text("Backup screen")
                     },

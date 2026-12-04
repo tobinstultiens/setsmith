@@ -15,6 +15,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,6 +40,7 @@ fun BodyTrackerScreen(
     onBack: () -> Unit,
     onMeasurementClick: (Long) -> Unit,
     onManageClick: () -> Unit,
+    onHistoryClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -47,7 +49,10 @@ fun BodyTrackerScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.destination_body_tracker)) },
                 navigationIcon = { BackButton(onBack) },
-                actions = { OverflowMenu(stringResource(R.string.body_manage_measurements) to onManageClick) },
+                actions = {
+                    TextButton(onClick = onHistoryClick) { Text(stringResource(R.string.body_history)) }
+                    OverflowMenu(stringResource(R.string.body_manage_measurements) to onManageClick)
+                },
             )
         },
     ) { padding ->
@@ -126,6 +131,7 @@ private fun BodyTrackerScreenPreview() {
             onBack = {},
             onMeasurementClick = {},
             onManageClick = {},
+            onHistoryClick = {},
         )
     }
 }

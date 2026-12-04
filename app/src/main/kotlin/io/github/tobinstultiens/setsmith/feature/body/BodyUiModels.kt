@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.body
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.EntryChange
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalArrow
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalEntries
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalRemaining
@@ -23,12 +24,16 @@ data class ShownUnit(
     val customText: String = "",
 )
 
-/** One entry as the history and the tracker show it; [value] is already in the shown unit. */
+/**
+ * One entry as the history and the tracker show it; [value] is already in the shown unit. [change] is its change from
+ * the measurement's previous entry (null for the first, or where a screen does not show it).
+ */
 data class EntryRow(
     val id: Long,
     val value: Double,
     val dateTime: LocalDateTime,
     val comment: String,
+    val change: EntryChange? = null,
 )
 
 internal fun Measurement.shownUnit(system: UnitSystem) =
@@ -37,11 +42,13 @@ internal fun Measurement.shownUnit(system: UnitSystem) =
 internal fun MeasurementEntry.toRow(
     measurement: Measurement,
     system: UnitSystem,
+    change: EntryChange? = null,
 ) = EntryRow(
     id = id,
     value = MeasurementConversion.toShown(value, measurement.unit, system),
     dateTime = dateTime,
     comment = comment,
+    change = change,
 )
 
 /**

@@ -5,7 +5,7 @@ How the app looks. The feel is simple, flat and dense, like a paper training log
 ## Rules
 
 - **Flat lists.** Rows sit on the background, separated by a thin divider (`outlineVariant`). No cards, no shadows, no elevation, no tonal surfaces that change colour with elevation.
-- **One accent colour.** Teal marks what is interactive or important (section headers, the active field underline, personal records, selected rows). Everything else is neutral. The only other colours are the exercise category colours (chosen by the user), the plate colours of the plate calculator (from the same palette, chosen per plate), the error colour and the success colour of a body measurement's goal arrow.
+- **One accent colour.** Teal marks what is interactive or important (section headers, the active field underline, personal records, selected rows). Everything else is neutral. The only other colours are the exercise category colours (chosen by the user), the plate colours of the plate calculator (from the same palette, chosen per plate), the error colour and the success colour of a body measurement's goal arrow and of the change of an entry.
 - **No decorative imagery.** No illustrations, photos, gradients or background patterns. Icons only where a word would not fit, and only the few in `SetsmithIcons` (add, remove, more, calendar, chevrons, back, the trophy of a personal record, the drag handle of rows that can be reordered, the star of a favourite exercise, outline or filled, the notes sheet of the training screen, outline or filled when the exercise has notes or a link, and the hourglass of the training screen's rest timer, which shows the time left instead while the timer runs or is paused).
 - **No animation beyond platform defaults.** Do not add custom transitions or animated values. Navigation, menus and dialogs animate the way Material 3 and Navigation 3 do by default.
 - **Fixed colours.** No dynamic (wallpaper) colours: the app looks the same on every device.
@@ -28,8 +28,8 @@ How the app looks. The feel is simple, flat and dense, like a paper training log
 | `onSurfaceVariant` | `#475252` | `#B4BEBE` | secondary text, set numbers |
 | `outline` | `#6F7979` | `#8A9494` | borders of controls |
 | `outlineVariant` | `#D0D7D7` | `#3A4343` | dividers |
-| `error` | `#B3261E` | `#F2B8B5` | errors, destructive actions; a goal arrow against the goal |
-| `successColor` | `#2E7D32` | `#81C995` | a goal arrow towards the goal (BDY-02); not a Material slot, read it with `successColor` from `:core:ui` `theme` |
+| `error` | `#B3261E` | `#F2B8B5` | errors, destructive actions; a goal arrow or entry change against the goal |
+| `successColor` | `#2E7D32` | `#81C995` | a goal arrow or entry change towards the goal (BDY-02, issue 97); not a Material slot, read it with `successColor` from `:core:ui` `theme` |
 
 Contrast ratios (WCAG, text needs 4.5:1): accent on background 6.6 (light) and 7.5 (dark); text 16.6 and 14.6; secondary text 8.1 and 9.7; accent on selected row 5.3 and 4.9; `onPrimary` on accent 6.6 and 7.0; success on background 5.1 and 9.4.
 

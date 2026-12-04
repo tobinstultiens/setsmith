@@ -58,6 +58,37 @@
     <string name="body_graph_empty_no_entries">No entries yet, so there is nothing to draw.</string>
     <string name="body_graph_empty_no_points">No entries in this range.</string>
 
+    <!-- Change per entry, entry context and combined history (issue 97) -->
+    <string name="body_change_up">+%1$s</string>
+    <string name="body_change_down">-%1$s</string>
+    <string name="body_change_none">No change</string>
+    <string name="body_arrow_up">up</string>
+    <string name="body_arrow_down">down</string>
+    <string name="body_age_today">today</string>
+    <string name="body_age_yesterday">yesterday</string>
+    <plurals name="body_age_days">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <plurals name="body_age_weeks">
+        <item quantity="one">%1$d week ago</item>
+        <item quantity="other">%1$d weeks ago</item>
+    </plurals>
+    <plurals name="body_age_months">
+        <item quantity="one">%1$d month ago</item>
+        <item quantity="other">%1$d months ago</item>
+    </plurals>
+    <string name="body_entry_last">Last: %1$s, %2$s</string>
+    <string name="body_history">History</string>
+    <string name="body_history_title">History</string>
+    <string name="body_history_filter_label">Measurement</string>
+    <string name="body_history_filter_all">All measurements</string>
+    <string name="body_history_filter_hidden">%1$s (hidden)</string>
+    <string name="body_history_date">Date: %1$s</string>
+    <string name="body_history_all_dates">Show all dates</string>
+    <string name="body_history_empty">No entries.</string>
+    <string name="body_graph_all_on_date">All measurements on this date</string>
+
     <string name="unit_centimetres">cm</string>
     <string name="unit_inches">in</string>
     <string name="unit_percent" formatted="false">%</string>

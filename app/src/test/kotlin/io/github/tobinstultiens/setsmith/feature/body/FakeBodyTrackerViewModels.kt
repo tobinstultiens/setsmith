@@ -11,6 +11,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeMeasurementHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeMeasurementRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -22,6 +23,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
 import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
+import io.github.tobinstultiens.setsmith.navigation.BodyHistoryKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementEntryKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementGraphKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementHistoryKey
@@ -39,6 +41,8 @@ class FakeBodyTrackerViewModels(
 ) : BodyTrackerViewModels {
     lateinit var graph: MeasurementGraphViewModel
         private set
+
+    private val history = FakeMeasurementHistoryRepository(repository)
 
     @Composable
     override fun tracker() = viewModel { BodyTrackerViewModel(repository, settings) }
@@ -61,6 +65,10 @@ class FakeBodyTrackerViewModels(
         viewModel {
             MeasurementGraphViewModel(key.measurementId, repository, settings, createSavedStateHandle(), clock)
         }.also { graph = it }
+
+    @Composable
+    override fun combinedHistory(key: BodyHistoryKey) =
+        viewModel { BodyHistoryViewModel(key, repository, history, settings, createSavedStateHandle()) }
 }
 
 /** Shows the app's navigation on the home screen and opens the body tracker from its menu. */

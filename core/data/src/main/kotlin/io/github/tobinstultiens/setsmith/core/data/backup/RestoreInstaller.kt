@@ -1,6 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.data.backup
 
-import android.util.Log
+import io.github.tobinstultiens.setsmith.core.data.log.DataLog
 import java.io.File
 import java.util.Properties
 
@@ -77,7 +77,7 @@ internal class RestoreInstaller(
             val rollback =
                 current.copy(phase = if (current.phase == Phase.SAVED) Phase.ROLLBACK_SAVED else Phase.ROLLBACK_READY)
             rollback.write(locations.stateFile)
-            Log.w(TAG, "Restore could not be installed; the previous data is put back", failure)
+            DataLog.warn(TAG, "Restore could not be installed; the previous data is put back", failure)
             rollBack(rollback)
             Outcome.ROLLED_BACK
         }

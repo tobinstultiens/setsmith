@@ -1,6 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.data.backup
 
-import android.util.Log
+import io.github.tobinstultiens.setsmith.core.data.log.DataLog
 import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupFolder
 import io.github.tobinstultiens.setsmith.core.domain.backup.FolderDocument
@@ -97,7 +97,7 @@ internal class DocumentTreeBackupFolders(
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (failure: Exception) {
-            Log.w(BACKUP_LOG_TAG, "Backup folder check failed", failure)
+            DataLog.warn(BACKUP_LOG_TAG, "Backup folder check failed", failure)
             FolderProblem.MISSING
         }
 

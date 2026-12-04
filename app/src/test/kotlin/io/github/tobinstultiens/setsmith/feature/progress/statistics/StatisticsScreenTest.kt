@@ -1,12 +1,18 @@
 package io.github.tobinstultiens.setsmith.feature.progress.statistics
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
 import io.github.tobinstultiens.setsmith.core.domain.calc.DateSpan
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseStatistics
 import io.github.tobinstultiens.setsmith.core.domain.calc.StatisticsPeriodKind
@@ -16,15 +22,18 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
-/** The statistics screen on its own: what it shows for several exercise types, units, panels and empty states. */
+/** The statistics tab on its own: what it shows for several exercise types, units, panels and empty states. */
 @Config(qualifiers = "w400dp-h1200dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
 class StatisticsScreenTest {
     @get:Rule
@@ -42,7 +51,6 @@ class StatisticsScreenTest {
             ExerciseStatistics.of(exercise.type, FixtureDataset.setsOf(exercise), DateSpan.Unbounded, UnitSystem.METRIC)
         return StatisticsUiState(
             isLoading = false,
-            exerciseName = exercise.name,
             exerciseType = exercise.type,
             weightSystem = weightSystem,
             period = StatisticsPeriodKind.ALL_TIME,
@@ -62,9 +70,8 @@ class StatisticsScreenTest {
 
     @Composable
     private fun Screen(state: StatisticsUiState) {
-        StatisticsScreen(
+        StatisticsTab(
             state = state,
-            onBackClick = {},
             onPeriodChange = {},
             onStartChange = {},
             onEndChange = {},
@@ -74,11 +81,58 @@ class StatisticsScreenTest {
         )
     }
 
+    private fun lines(text: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        composeRule
+            .onNodeWithText(text)
+            .fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult]
+            .action
+            ?.invoke(results)
+        return results.single()
+    }
+
+    @Config(qualifiers = "w360dp-h640dp")
+    @Test
+    fun `the six periods are listed in full at 360 dp, none clipped or wrapped`() {
+        show(stateOf(FixtureDataset.benchPress, UnitSystem.METRIC).copy(periods = StatisticsPeriodKind.entries))
+
+        composeRule.onNodeWithTag(PERIOD_SELECTOR_TAG).performClick()
+
+        for (name in listOf("This workout", "Week", "Month", "Year", "All time", "Custom")) {
+            composeRule.onNode(hasText(name) and hasAnyAncestor(isPopup())).assertIsDisplayed()
+        }
+        assertFalse(lines("This workout").hasVisualOverflow)
+        assertEquals(1, lines("This workout").lineCount)
+    }
+
+    @Test
+    fun `choosing a period in the list reports it`() {
+        val chosen = mutableListOf<StatisticsPeriodKind>()
+        composeRule.setContent {
+            SetsmithTheme {
+                StatisticsTab(
+                    state = stateOf(FixtureDataset.benchPress, UnitSystem.METRIC),
+                    onPeriodChange = { chosen += it },
+                    onStartChange = {},
+                    onEndChange = {},
+                    onStatisticClick = {},
+                    onPanelDismiss = {},
+                    onGoToDay = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(PERIOD_SELECTOR_TAG).performClick()
+        composeRule.onNode(hasText("Month") and hasAnyAncestor(isPopup())).performClick()
+
+        assertEquals(listOf(StatisticsPeriodKind.MONTH), chosen)
+    }
+
     @Test
     fun `an exercise in pounds shows pounds, whatever the app uses`() {
         show(stateOf(FixtureDataset.squat, UnitSystem.IMPERIAL, panel = StatisticKind.MAX_WEIGHT))
 
-        composeRule.onNodeWithText("Statistics: Back squat").assertIsDisplayed()
         // The numbers are kilograms underneath: 135 x 10 + ... = 8400 lb of volume, 255 x 3 is the heaviest set.
         composeRule.onNodeWithText("8400 lb").assertIsDisplayed()
         composeRule.onNodeWithText("1350 lb").assertIsDisplayed()
@@ -162,7 +216,6 @@ class StatisticsScreenTest {
         show(
             StatisticsUiState(
                 isLoading = false,
-                exerciseName = bodyweight.name,
                 weightSystem = UnitSystem.METRIC,
                 statistics = statistics,
             ),
@@ -182,7 +235,6 @@ class StatisticsScreenTest {
         show(
             StatisticsUiState(
                 isLoading = false,
-                exerciseName = "Bench press",
                 period = StatisticsPeriodKind.WORKOUT,
                 span = DateSpan(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 1)),
             ),
@@ -200,7 +252,6 @@ class StatisticsScreenTest {
         show(
             StatisticsUiState(
                 isLoading = false,
-                exerciseName = "Bench press",
                 period = StatisticsPeriodKind.CUSTOM,
                 span = DateSpan(start, end),
                 start = start,

@@ -71,7 +71,7 @@ internal fun GoalFormDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
             ) {
-                ExerciseField(form, actions.onPickExercise)
+                ExerciseField(form, actions.onPickExercise.takeUnless { form.exerciseFixed })
                 if (form.types.isNotEmpty()) TypeField(form, actions.onTypeChange)
                 if (form.type != null) TargetField(form, actions)
                 DatesField(form, actions)
@@ -90,20 +90,20 @@ internal fun GoalFormDialog(
 @Composable
 private fun ExerciseField(
     form: GoalFormState,
-    onPick: () -> Unit,
+    onPick: (() -> Unit)?,
 ) {
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = Spacing.MinTouchTarget)
-                .clickable(role = Role.Button, onClick = onPick),
+                .let { if (onPick != null) it.clickable(role = Role.Button, onClick = onPick) else it },
     ) {
         FieldLabel(stringResource(R.string.goal_form_exercise))
         Text(
             text = form.exerciseName.ifEmpty { stringResource(R.string.goal_form_choose_exercise) },
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = if (onPick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         )
     }
 }

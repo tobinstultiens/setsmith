@@ -113,11 +113,10 @@ fun TrainingScreen(
     onNextExerciseStay: () -> Unit = {},
     onRecordNoticeShown: () -> Unit = {},
     onRecordHistoryClick: (reps: Int) -> Unit = {},
-    onRecordsClick: () -> Unit = {},
+    onProgressClick: () -> Unit = {},
     onOneRepMaxClick: () -> Unit = {},
     onSetCalculatorClick: () -> Unit = {},
     onPlateCalculatorClick: () -> Unit = {},
-    onStatisticsClick: () -> Unit = {},
     reordering: TrainingReorderActions = TrainingReorderActions(),
     notes: TrainingNotesActions = TrainingNotesActions(),
     restTimer: RestTimerActions = RestTimerActions(),
@@ -145,11 +144,10 @@ fun TrainingScreen(
         onSetCompletedChange = onSetCompletedChange,
         onRecordNoticeShown = onRecordNoticeShown,
         onRecordHistoryClick = onRecordHistoryClick,
-        onRecordsClick = onRecordsClick,
+        onProgressClick = onProgressClick,
         onOneRepMaxClick = onOneRepMaxClick,
         onSetCalculatorClick = onSetCalculatorClick,
         onPlateCalculatorClick = onPlateCalculatorClick,
-        onStatisticsClick = onStatisticsClick,
         onNotesClick = notes.onOpen,
         onRestTimerClick = restTimer.onOpen,
         reordering = reordering,
@@ -251,11 +249,10 @@ private fun TrainingContent(
     onSetCompletedChange: (Long, Boolean) -> Unit,
     onRecordNoticeShown: () -> Unit,
     onRecordHistoryClick: (reps: Int) -> Unit,
-    onRecordsClick: () -> Unit,
+    onProgressClick: () -> Unit,
     onOneRepMaxClick: () -> Unit,
     onSetCalculatorClick: () -> Unit,
     onPlateCalculatorClick: () -> Unit,
-    onStatisticsClick: () -> Unit,
     onNotesClick: () -> Unit,
     onRestTimerClick: () -> Unit,
     reordering: TrainingReorderActions,
@@ -272,8 +269,7 @@ private fun TrainingContent(
                 state = state,
                 onBackClick = onBackClick,
                 onExercisesClick = onExercisesClick,
-                onRecordsClick = onRecordsClick,
-                onStatisticsClick = onStatisticsClick,
+                onProgressClick = onProgressClick,
                 calculators = CalculatorActions(onOneRepMaxClick, onSetCalculatorClick, onPlateCalculatorClick),
                 onNotesClick = onNotesClick,
                 onRestTimerClick = onRestTimerClick,
@@ -323,8 +319,7 @@ private fun TrainingTopBar(
     state: TrainingUiState,
     onBackClick: () -> Unit,
     onExercisesClick: () -> Unit,
-    onRecordsClick: () -> Unit,
-    onStatisticsClick: () -> Unit,
+    onProgressClick: () -> Unit,
     calculators: CalculatorActions,
     onNotesClick: () -> Unit,
     onRestTimerClick: () -> Unit,
@@ -348,9 +343,9 @@ private fun TrainingTopBar(
             if (state.isLoading) {
                 null
             } else if (state.exerciseType == ExerciseType.WEIGHT_AND_REPS) {
-                ProgressAction(hasRecords = true, onClick = onRecordsClick)
+                ProgressAction(hasRecords = true, onClick = onProgressClick)
             } else {
-                ProgressAction(hasRecords = false, onClick = onStatisticsClick)
+                ProgressAction(hasRecords = false, onClick = onProgressClick)
             },
         onTitleClick = onExercisesClick,
         restTimer = restTimerBarAction(state.restTimer.timer, onRestTimerClick),

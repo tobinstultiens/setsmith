@@ -18,7 +18,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
-import io.github.tobinstultiens.setsmith.navigation.StatisticsKey
+import io.github.tobinstultiens.setsmith.navigation.ProgressKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +29,7 @@ import java.time.Clock
 import java.time.LocalDate
 
 /**
- * Drives the statistics screen of one exercise (PRG-04): the totals and bests of its logged sets over a period.
+ * Drives the statistics tab of the progress screen of one exercise (PRG-04): the totals and bests of its logged sets over a period.
  * The period, the custom range and the open "set behind it" panel are kept in [SavedStateHandle], so they survive
  * rotation and the app being killed. The numbers come from [ExerciseStatistics] and the dates from
  * [StatisticsPeriods]; this class picks the sets and hands the results to the screen.
@@ -38,7 +38,7 @@ import java.time.LocalDate
 class StatisticsViewModel
     @AssistedInject
     constructor(
-        @Assisted key: StatisticsKey,
+        @Assisted key: ProgressKey,
         private val savedState: SavedStateHandle,
         settings: SettingsRepository,
         private val exercises: ExerciseRepository,
@@ -46,7 +46,7 @@ class StatisticsViewModel
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
-            fun create(key: StatisticsKey): StatisticsViewModel
+            fun create(key: ProgressKey): StatisticsViewModel
         }
 
         private val exerciseId = key.exerciseId
@@ -88,7 +88,6 @@ class StatisticsViewModel
                     }
                 StatisticsUiState(
                     isLoading = sets == null || exercise == null,
-                    exerciseName = exercise?.name.orEmpty(),
                     exerciseType = type ?: ExerciseType.WEIGHT_AND_REPS,
                     weightSystem =
                         WeightUnitRules.resolve(exercise?.weightUnit ?: ExerciseWeightUnit.APP_DEFAULT, appSystem),

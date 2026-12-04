@@ -7,7 +7,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
-import io.github.tobinstultiens.setsmith.navigation.RecordsKey
+import io.github.tobinstultiens.setsmith.navigation.ProgressKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
@@ -42,7 +42,7 @@ class RecordsViewModelTest {
         exerciseId: Long = FixtureDataset.benchPress.id,
         savedState: SavedStateHandle = SavedStateHandle(),
     ): RecordsViewModel {
-        val viewModel = RecordsViewModel(RecordsKey(exerciseId), savedState, settings, exercises)
+        val viewModel = RecordsViewModel(ProgressKey(exerciseId), savedState, settings, exercises)
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
     }
@@ -55,7 +55,6 @@ class RecordsViewModelTest {
             val state = viewModel().uiState.value
 
             assertFalse(state.isLoading)
-            assertEquals("Bench press", state.exerciseName)
             assertEquals(
                 FixtureDataset.benchActualRecords.map { Triple(it.reps, it.setId, it.isFaded) },
                 state.actualRows(),

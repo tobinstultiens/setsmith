@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.ui.component
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,7 +48,9 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * title, at most [TOP_BAR_MAX_ACTIONS] icon [actions] and the [overflow] slot (the caller's more button with its
  * menu). No text buttons: an action that has no icon belongs in the overflow menu. With [onTitleClick] the title is a
  * button with a caret after it (a title that opens a list, such as the day's exercises or the routines); TalkBack
- * reads it as [titleClickLabel], for example "Bench Press, show today's exercises".
+ * reads it as [titleClickLabel], for example "Bench Press, show today's exercises". The optional [subtitle] is a small
+ * line under the title (the exercise's category on the progress screen); it takes the 16 dp that a 56 dp bar has left
+ * under the title, so it is one line of small type and not for a bar whose title is a button.
  */
 @Composable
 fun OneLineTopBar(
@@ -58,6 +61,7 @@ fun OneLineTopBar(
     titleClickLabel: String? = null,
     actions: List<TopBarAction> = emptyList(),
     overflow: (@Composable () -> Unit)? = null,
+    subtitle: (@Composable () -> Unit)? = null,
     windowInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
 ) {
     require(actions.size <= TOP_BAR_MAX_ACTIONS) { "A top bar has at most $TOP_BAR_MAX_ACTIONS icon actions" }
@@ -67,13 +71,16 @@ fun OneLineTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (navigationIcon != null) navigationIcon() else Box(Modifier.padding(start = Spacing.Lg))
-            Title(
-                title,
-                onTitleClick,
-                titleClickLabel,
-                compact = onTitleClick != null || actions.size >= TOP_BAR_COMPACT_TITLE_ACTIONS,
-                Modifier.weight(1f),
-            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                Title(
+                    title,
+                    onTitleClick,
+                    titleClickLabel,
+                    compact = onTitleClick != null || actions.size >= TOP_BAR_COMPACT_TITLE_ACTIONS,
+                    Modifier,
+                )
+                subtitle?.invoke()
+            }
             for (action in actions) {
                 ActionButton(action)
             }

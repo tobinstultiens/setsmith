@@ -26,9 +26,8 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 internal const val EXERCISE_TOP_BAR_TAG = "exerciseTopBar"
 
 /**
- * What the trophy of the exercise bar opens until the merged progress screen exists: the exercise's records, or, for a
- * type that has none (everything but weight and reps), its statistics. The statistics of a weight-and-reps exercise are
- * reached from the records screen's menu.
+ * What the trophy of the exercise bar opens: the exercise's progress screen, on its Records tab, or, for a type that
+ * has none (everything but weight and reps), on its Statistics tab; [hasRecords] says which, for the trophy's name.
  */
 internal data class ProgressAction(
     val hasRecords: Boolean,

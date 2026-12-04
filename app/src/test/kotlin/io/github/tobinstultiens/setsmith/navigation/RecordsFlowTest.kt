@@ -131,7 +131,7 @@ class RecordsFlowTest {
         weight: String,
         extraReps: Int = 0,
     ) {
-        composeRule.onNodeWithContentDescription("Weight").performTextReplacement(weight)
+        composeRule.onNodeWithContentDescription("Weight (kg)").performTextReplacement(weight)
         repeat(extraReps) { composeRule.onNodeWithContentDescription("Increase Reps").performClick() }
         composeRule.onNodeWithText("Save").performClick()
     }
@@ -143,14 +143,14 @@ class RecordsFlowTest {
         setContent()
 
         saveSet("80", extraReps = 5)
-        composeRule.onNodeWithText("80 kg × 5").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("80 kg, 5 reps", substring = true).assertIsDisplayed()
         trophies().assertCountEquals(1)
         composeRule.onNodeWithText("New personal record").assertIsDisplayed()
 
         // The same weight at one more rep is a new record and fades the 5 rep record, which loses its trophy.
         composeRule.onNodeWithContentDescription("Increase Reps").performClick()
         composeRule.onNodeWithText("Save").performClick()
-        composeRule.onNodeWithText("80 kg × 6").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("80 kg, 6 reps", substring = true).assertIsDisplayed()
         trophies().assertCountEquals(1)
 
         composeRule.onNodeWithContentDescription("More options").performClick()
@@ -212,7 +212,7 @@ class RecordsFlowTest {
 
         saveSet("80", extraReps = 5)
 
-        composeRule.onNodeWithText("80 kg × 5").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("80 kg, 5 reps", substring = true).assertIsDisplayed()
         trophies().assertCountEquals(0)
         composeRule.onNodeWithText("New personal record").assertDoesNotExist()
 

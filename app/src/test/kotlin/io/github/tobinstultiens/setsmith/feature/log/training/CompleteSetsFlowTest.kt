@@ -169,8 +169,8 @@ class CompleteSetsFlowTest {
         // Tick the first set: it is stored, the next set is selected, the home screen would show 1/3.
         composeRule.onNodeWithText("Bench Press").performClick()
         tick(1)
-        composeRule.onNodeWithContentDescription("2, 60 kg × 5").assertIsSelected()
-        composeRule.onNodeWithContentDescription("1, 50 kg × 5").assertIsNotSelected()
+        composeRule.onNodeWithContentDescription("2, 60 kg, 5 reps").assertIsSelected()
+        composeRule.onNodeWithContentDescription("1, 50 kg, 5 reps").assertIsNotSelected()
 
         // The exercise list shows the progress of both exercises and marks the current one.
         composeRule.onNodeWithText("Exercises").performClick()
@@ -191,7 +191,7 @@ class CompleteSetsFlowTest {
         composeRule.onNodeWithText("Go").performClick()
         composeRule.onNodeWithText("Next exercise?").assertDoesNotExist()
         composeRule.onAllNodesWithText("Squat").assertCountEquals(1)
-        composeRule.onNodeWithContentDescription("1, 100 kg × 5").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("1, 100 kg, 5 reps").assertIsDisplayed()
 
         // Finishing the other exercise asks nothing: no exercise has sets left.
         tick(1)
@@ -264,7 +264,7 @@ class CompleteSetsFlowTest {
         composeRule.onNodeWithText("Exercises").performClick()
         composeRule.onNodeWithText("Squat").performClick()
 
-        composeRule.onNodeWithContentDescription("1, 100 kg × 5").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("1, 100 kg, 5 reps").assertIsDisplayed()
         // The switch replaced the bench press's screen (LOG-11): one Back leads home, where the untick is kept.
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithText("Today").assertIsDisplayed()

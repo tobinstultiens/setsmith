@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.ui.component
 
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
@@ -28,8 +29,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -48,8 +51,8 @@ import kotlinx.coroutines.flow.first
  * ([scrollWhileDragging]), so a row can be moved past the part of the list on screen. On the drop the new order is
  * handed over once, to be stored in one write, and stays shown until the stored order arrives.
  *
- * Obtain it with [rememberDragReorderState]; give each row [reorderableItem] and a [DragHandle], and offer the same
- * moves to TalkBack with [moveActions].
+ * Obtain it with [rememberDragReorderState]; give each row [reorderableItem] and a [DragHandle] (or, for rows without
+ * a handle, [dragAfterLongPress]), and offer the same moves to TalkBack with [moveActions].
  */
 @Stable
 class DragReorderState internal constructor(
@@ -260,6 +263,34 @@ fun DragHandle(
         contentAlignment = Alignment.Center,
     ) {
         Icon(SetsmithIcons.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * Makes the row [id] draggable by pressing and holding it, for a list without drag handles (the Track tab's sets): after
+ * the long press (with a vibration) the row follows the finger like one held by a [DragHandle]. A plain tap still
+ * reaches the row's own click, and a tap on a button inside the row is not a drag. Give it to the part of the row that
+ * is the item (not to its buttons), together with [reorderableItem] on the whole row.
+ */
+@Composable
+fun Modifier.dragAfterLongPress(
+    state: DragReorderState,
+    id: Long,
+): Modifier {
+    val haptics = LocalHapticFeedback.current
+    return pointerInput(id) {
+        detectDragGesturesAfterLongPress(
+            onDragStart = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                state.start(id, state.shownIds(state.storedIds))
+            },
+            onDragEnd = { state.end(state.storedIds)?.let(state.onReorder) },
+            onDragCancel = { state.cancel() },
+            onDrag = { change, amount ->
+                change.consume()
+                state.dragBy(amount.y)
+            },
+        )
     }
 }
 

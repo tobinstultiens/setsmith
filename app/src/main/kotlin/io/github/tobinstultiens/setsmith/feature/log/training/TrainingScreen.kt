@@ -44,7 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -399,7 +400,7 @@ private fun TrackTab(
     onRecordClick: (reps: Int) -> Unit,
     reordering: TrainingReorderActions,
 ) {
-    val formatter = rememberFormatter(state.unitSystem)
+    val formatter = rememberColumnFormatter(state.unitSystem)
     val listState = rememberLazyListState()
     val storedIds = state.sets.map { it.set.id }
     val drag = rememberDragReorderState(listState, storedIds, reordering.onSetsReorder)
@@ -407,6 +408,13 @@ private fun TrackTab(
     // While dragging, the rows follow the finger; the numbers stay with the places (renumbered on the drop).
     val shownSets =
         drag.shownIds(storedIds).mapIndexedNotNull { index, id -> setsById[id]?.copy(number = index + 1) }
+    // Saving or updating a set closes the keyboard and takes the focus off the field that was typed in.
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val closeInput = {
+        focusManager.clearFocus()
+        keyboard?.hide()
+    }
     // The list ends above the keyboard, so every set row stays reachable (and scrollable) while typing.
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().imePadding()) {
         item(key = "input") {
@@ -419,26 +427,26 @@ private fun TrackTab(
                     onDistanceChange = onDistanceChange,
                     onDistanceUnitChange = onDistanceUnitChange,
                     onDurationChange = onDurationChange,
-                    onSaveClick = onSaveClick,
+                    onSaveClick = {
+                        closeInput()
+                        onSaveClick()
+                    },
                     onClearClick = onClearClick,
-                    onUpdateClick = onUpdateClick,
+                    onUpdateClick = {
+                        closeInput()
+                        onUpdateClick()
+                    },
                     onDeleteClick = onDeleteClick,
                 )
             }
         }
         val type = state.exerciseType
         if (type != null && state.sets.isNotEmpty()) {
-            item(key = "header") {
-                SetsHeader(
-                    canReorder = state.sets.size > 1,
-                    isReordering = state.isReorderingSets,
-                    onReorderClick = reordering.onReorderSetsClick,
-                )
-            }
+            val columns = TrackColumns(type, trackColumnWidths(type), formatter)
             itemsIndexed(shownSets, key = { _, numbered -> numbered.set.id }) { index, numbered ->
                 TrackSetRow(
                     numbered = numbered,
-                    summary = formatter.format(numbered.set, type),
+                    columns = columns,
                     place = index to shownSets.size,
                     state = state,
                     drag = drag,
@@ -449,30 +457,23 @@ private fun TrackTab(
                     onRecordClick = onRecordClick,
                 )
             }
+            if (state.sets.size > 1) item(key = "hint") { SetsHint() }
         }
     }
 }
 
 /**
- * What reordering does on the training screen (LOG-07): [onReorderSetsClick] turns the set rows' drag handles on and
- * off, [onSetsReorder] and [onSetMove] store a new order of the sets (a drop, a TalkBack move), and
+ * What reordering does on the training screen (LOG-07): [onSetsReorder] and [onSetMove] store a new order of the sets
+ * (a drop after pressing and holding a row, a TalkBack move), and
  * [onExercisesReorder] and [onExerciseMove] the same for the day's exercises in the "Exercises" panel.
  */
 data class TrainingReorderActions(
-    val onReorderSetsClick: () -> Unit = {},
     val onSetsReorder: (setIds: List<Long>) -> Unit = {},
     val onSetMove: (setId: Long, by: Int) -> Unit = { _, _ -> },
     val onExercisesReorder: (exerciseIds: List<Long>) -> Unit = {},
     val onExerciseMove: (exerciseId: Long, by: Int) -> Unit = { _, _ -> },
     val onSupersetMove: (memberId: Long, by: Int) -> Unit = { _, _ -> },
 )
-
-@Composable
-private fun rememberFormatter(unitSystem: UnitSystem): SetFormatter {
-    val locale = LocalLocale.current.platformLocale
-    val labels = unitLabels()
-    return remember(unitSystem, locale, labels) { SetFormatter(unitSystem, locale, labels) }
-}
 
 @PreviewLightDark
 @Composable

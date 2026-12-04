@@ -106,48 +106,6 @@ class TrainingViewModelReorderTest {
     private suspend fun dayOrder() = WorkoutOrder.exerciseIds(workouts.observeSetsOn(today).first())
 
     @Test
-    fun `reorder mode is offered from two sets on, and is kept across a restored process`() =
-        runTest {
-            log(bench, 60.0)
-            val savedState = SavedStateHandle()
-            val viewModel = viewModel(savedState = savedState)
-
-            viewModel.onReorderSetsClick()
-            assertFalse("one set has nothing to reorder", viewModel.uiState.value.isReorderingSets)
-            log(bench, 70.0)
-            assertFalse("a tap with one set is not remembered", viewModel.uiState.value.isReorderingSets)
-
-            viewModel.onReorderSetsClick()
-            assertTrue(viewModel.uiState.value.isReorderingSets)
-            assertTrue(
-                "restored with the same saved state",
-                viewModel(savedState = savedState).uiState.value.isReorderingSets,
-            )
-
-            viewModel.onReorderSetsClick()
-            assertFalse(viewModel.uiState.value.isReorderingSets)
-        }
-
-    @Test
-    fun `reorder mode ends when the sets drop below two and stays off when a set is added again`() =
-        runTest {
-            val first = log(bench, 60.0)
-            log(bench, 70.0)
-            val savedState = SavedStateHandle()
-            val viewModel = viewModel(savedState = savedState)
-            viewModel.onReorderSetsClick()
-            assertTrue(viewModel.uiState.value.isReorderingSets)
-
-            // Deleted elsewhere (the home screen), not through this screen.
-            workouts.deleteSet(first.id)
-            assertFalse(viewModel.uiState.value.isReorderingSets)
-            assertFalse("the stored flag is cleared too", savedState.get<Boolean>("reorderingSets")!!)
-
-            log(bench, 80.0)
-            assertFalse("the handles do not come back on their own", viewModel.uiState.value.isReorderingSets)
-        }
-
-    @Test
     fun `a drop stores the new order, renumbered, and comments and ticks stay with their sets`() =
         runTest {
             val first = log(bench, 60.0, comment = "Warm-up")

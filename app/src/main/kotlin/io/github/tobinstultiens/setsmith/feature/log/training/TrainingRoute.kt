@@ -111,7 +111,6 @@ fun TrainingRoute(
 /** Reordering sets and exercises (LOG-07). */
 private fun reorderActions(viewModel: TrainingViewModel) =
     TrainingReorderActions(
-        onReorderSetsClick = viewModel::onReorderSetsClick,
         onSetsReorder = viewModel::onSetsReorder,
         onSetMove = viewModel::onSetMove,
         onExercisesReorder = viewModel::onExercisesReorder,

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.SavedStateHandle
@@ -150,8 +151,8 @@ class HistoryScreenTest {
         // The Track tab shows the copies, without the comment.
         composeRule.onNodeWithText("Save").assertIsDisplayed()
         composeRule.onNodeWithText("Felt easy").assertDoesNotExist()
-        composeRule.onNodeWithText("80 kg × 8").assertIsDisplayed()
-        composeRule.onNodeWithText("82.5 kg × 6").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("80 kg, 8 reps", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("82.5 kg, 6 reps", substring = true).assertIsDisplayed()
         val copies = runBlocking { workouts.observeSetsOn(today, bench.id).first() }
         assertEquals(listOf(80.0, 82.5), copies.map { it.weightKg })
         assertEquals(listOf("", ""), copies.map { it.comment })

@@ -74,7 +74,7 @@ fun SettingsScreen(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
             GeneralSection(state.general, actions)
-            HomeSection(state.home, actions)
+            HomeSection(state.home, state.share, actions)
             WorkoutSection(state.workout, actions)
             RestTimerSection(state.restTimer, actions)
             CalendarSection(state.calendar, actions)

@@ -2,12 +2,14 @@ package io.github.tobinstultiens.setsmith.feature.settings
 
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
+import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutTimerOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -231,5 +233,46 @@ class SettingsViewModelTest {
             assertEquals(true, viewModel.uiState.value.exercises.showUsage)
             assertEquals(CategoryOrder.MANUAL, viewModel.uiState.value.exercises.categoryOrder)
             assertEquals(CategoryOrder.MANUAL, settings.categoryOrder.first())
+        }
+
+    @Test
+    fun `the graph options are stored one at a time`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onGraphShowPointsChange(false)
+            viewModel.onGraphShowTrendLineChange(true)
+            viewModel.onGraphStartAtZeroChange(true)
+
+            val expected = GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true)
+            assertEquals(expected, viewModel.uiState.value.exercises.graph)
+            assertEquals(expected, settings.graphOptions.first())
+        }
+
+    @Test
+    fun `the share options are stored one at a time`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onShareIncludeVolumeChange(true)
+            assertEquals(WorkoutShareOptions(includeVolume = true), settings.workoutShareOptions.first())
+            viewModel.onShareIncludeSetCountsChange(true)
+
+            val expected = WorkoutShareOptions(includeVolume = true, includeSetCounts = true)
+            assertEquals(expected, viewModel.uiState.value.share)
+            assertEquals(expected, settings.workoutShareOptions.first())
+        }
+
+    @Test
+    fun `graph and share options changed in the graph tab or the share dialog show here`() =
+        runTest {
+            val viewModel = viewModel()
+
+            // What the Graph tab and the share dialog write.
+            settings.setGraphOptions(GraphOptions(showPoints = true, showTrendLine = true, startAtZero = false))
+            settings.setWorkoutShareOptions(WorkoutShareOptions(includeVolume = true, includeSetCounts = false))
+
+            assertEquals(true, viewModel.uiState.value.exercises.graph.showTrendLine)
+            assertEquals(true, viewModel.uiState.value.share.includeVolume)
         }
 }

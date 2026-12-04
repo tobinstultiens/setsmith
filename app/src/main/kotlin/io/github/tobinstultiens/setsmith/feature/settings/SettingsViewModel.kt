@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
+import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RecordRepCap
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
@@ -14,6 +15,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SetCategoryOrderUseCase
@@ -46,14 +48,13 @@ class SettingsViewModel
         private val recalculation = MutableStateFlow<Recalculation>(Recalculation.Idle)
 
         val uiState: StateFlow<SettingsUiState> =
-            combine(general(), workout(), home(), calendarAndExercises(), settings.restTimerOptions) {
-                general,
-                workout,
-                home,
-                (calendar, exercises),
-                rest,
-                ->
-                SettingsUiState(general, home, workout, rest, calendar, exercises)
+            combine(
+                combine(general(), workout(), ::Pair),
+                combine(settings.homeDisplayOptions, settings.workoutShareOptions, ::Pair),
+                calendarAndExercises(),
+                settings.restTimerOptions,
+            ) { (general, workout), (home, share), (calendar, exercises), rest ->
+                SettingsUiState(general, home, share, workout, rest, calendar, exercises)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState())
 
         @OptIn(ExperimentalCoroutinesApi::class)
@@ -75,16 +76,17 @@ class SettingsViewModel
                 WorkoutSettingsUi(markComplete, autoSelect, skipEmpty, timer, track, repCap, recalculated)
             }
 
-        private fun home(): Flow<HomeDisplayOptions> = settings.homeDisplayOptions
-
         private fun calendarAndExercises(): Flow<Pair<CalendarDisplayOptions, ExerciseSettingsUi>> =
-            combine(settings.calendarDisplayOptions, settings.showExerciseUsage, settings.categoryOrder) {
-                calendar,
-                usage,
-                order,
-                ->
-                calendar to ExerciseSettingsUi(usage, order)
-            }
+            combine(
+                settings.calendarDisplayOptions,
+                combine(
+                    settings.showExerciseUsage,
+                    settings.categoryOrder,
+                    settings.graphOptions,
+                    ::ExerciseSettingsUi,
+                ),
+                ::Pair,
+            )
 
         fun onThemeChange(mode: ThemeMode) {
             viewModelScope.launch { settings.setThemeMode(mode) }
@@ -210,6 +212,24 @@ class SettingsViewModel
 
         fun onShowUsageChange(show: Boolean) {
             viewModelScope.launch { settings.setShowExerciseUsage(show) }
+        }
+
+        fun onGraphShowPointsChange(show: Boolean) = changeGraph { it.copy(showPoints = show) }
+
+        fun onGraphShowTrendLineChange(show: Boolean) = changeGraph { it.copy(showTrendLine = show) }
+
+        fun onGraphStartAtZeroChange(zero: Boolean) = changeGraph { it.copy(startAtZero = zero) }
+
+        private fun changeGraph(change: (GraphOptions) -> GraphOptions) {
+            viewModelScope.launch { settings.setGraphOptions(change(settings.graphOptions.first())) }
+        }
+
+        fun onShareIncludeVolumeChange(include: Boolean) = changeShare { it.copy(includeVolume = include) }
+
+        fun onShareIncludeSetCountsChange(include: Boolean) = changeShare { it.copy(includeSetCounts = include) }
+
+        private fun changeShare(change: (WorkoutShareOptions) -> WorkoutShareOptions) {
+            viewModelScope.launch { settings.setWorkoutShareOptions(change(settings.workoutShareOptions.first())) }
         }
 
         fun onCategoryOrderChange(order: CategoryOrder) {

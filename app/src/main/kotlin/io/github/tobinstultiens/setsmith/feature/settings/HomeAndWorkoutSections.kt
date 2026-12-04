@@ -7,12 +7,14 @@ import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RecordRepCap
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 
-/** The section "Home screen": how a day's workout is listed (LOG-01). */
+/** The section "Home screen": how a day's workout is listed (LOG-01) and what "Share workout" adds (LOG-08). */
 @Composable
 internal fun HomeSection(
     options: HomeDisplayOptions,
+    share: WorkoutShareOptions,
     actions: SettingsActions,
 ) {
     SectionHeader(stringResource(R.string.settings_home_header))
@@ -44,6 +46,18 @@ internal fun HomeSection(
         title = stringResource(R.string.settings_home_category_color),
         checked = options.showCategoryColor,
         onCheckedChange = actions.onShowCategoryColorChange,
+    )
+    SwitchRow(
+        title = stringResource(R.string.settings_share_volume),
+        summary = stringResource(R.string.settings_share_volume_summary),
+        checked = share.includeVolume,
+        onCheckedChange = actions.onShareIncludeVolumeChange,
+    )
+    SwitchRow(
+        title = stringResource(R.string.settings_share_set_counts),
+        summary = stringResource(R.string.settings_share_set_counts_summary),
+        checked = share.includeSetCounts,
+        onCheckedChange = actions.onShareIncludeSetCountsChange,
     )
 }
 

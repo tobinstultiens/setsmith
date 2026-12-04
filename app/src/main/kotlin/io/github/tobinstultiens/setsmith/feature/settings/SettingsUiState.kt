@@ -3,12 +3,14 @@ package io.github.tobinstultiens.setsmith.feature.settings
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
+import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutTimerOptions
 
 /** Where "Recalculate personal records" is: not started, running, or done with [Done.changedMarks] marks changed. */
@@ -46,16 +48,18 @@ data class WorkoutSettingsUi(
     val recalculation: Recalculation = Recalculation.Idle,
 )
 
-/** The section "Exercises": the picker's usage line and how categories are ordered. */
+/** The section "Exercises": the picker's usage line, how categories are ordered and the options of the graphs. */
 data class ExerciseSettingsUi(
     val showUsage: Boolean = false,
     val categoryOrder: CategoryOrder = CategoryOrder.Default,
+    val graph: GraphOptions = GraphOptions.Default,
 )
 
 /** What the settings screen shows: every option of the app, in the order of its sections (SET-01). */
 data class SettingsUiState(
     val general: GeneralSettingsUi = GeneralSettingsUi(),
     val home: HomeDisplayOptions = HomeDisplayOptions.Default,
+    val share: WorkoutShareOptions = WorkoutShareOptions.Default,
     val workout: WorkoutSettingsUi = WorkoutSettingsUi(),
     val restTimer: RestTimerOptions = RestTimerOptions.Default,
     val calendar: CalendarDisplayOptions = CalendarDisplayOptions.Default,

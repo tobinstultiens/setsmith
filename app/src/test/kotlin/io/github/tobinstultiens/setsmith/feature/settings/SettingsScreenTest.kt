@@ -13,11 +13,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation3.runtime.NavKey
+import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.navigation.BackupKey
 import io.github.tobinstultiens.setsmith.navigation.DeleteHistoryKey
@@ -218,5 +220,26 @@ class SettingsScreenTest {
 
         assertEquals(true, runBlocking { settings.calendarDisplayOptions.first().oneDot })
         assertEquals(true, runBlocking { settings.showExerciseUsage.first() })
+    }
+
+    @Test
+    fun `graph and share options are rows, and a change made elsewhere shows on them`() {
+        setContent()
+
+        text("Graphs: show trend line").performClick()
+        text("Share workout: include total volume").performClick()
+        assertEquals(true, runBlocking { settings.graphOptions.first().showTrendLine })
+        assertEquals(true, runBlocking { settings.workoutShareOptions.first().includeVolume })
+
+        // The Graph tab and the share dialog write the same stored options.
+        runBlocking {
+            settings.setGraphOptions(GraphOptions(showPoints = false, showTrendLine = true, startAtZero = false))
+            settings.setWorkoutShareOptions(WorkoutShareOptions(includeVolume = true, includeSetCounts = true))
+        }
+        composeRule.waitForIdle()
+        text("Graphs: show points").performClick()
+        text("Share workout: include set counts").performClick()
+        assertEquals(true, runBlocking { settings.graphOptions.first().showPoints })
+        assertEquals(false, runBlocking { settings.workoutShareOptions.first().includeSetCounts })
     }
 }

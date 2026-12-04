@@ -12,4 +12,13 @@ object Spacing {
 
     /** Smallest size of anything the user can tap. */
     val MinTouchTarget = 48.dp
+
+    /** Height of a row that cannot be tapped on its own, such as a set inside an exercise block. */
+    val DenseRow = 32.dp
+
+    /** Corner radius of an exercise block. */
+    val BlockCorner = 12.dp
+
+    /** Height of a top bar. */
+    val TopBarHeight = 56.dp
 }

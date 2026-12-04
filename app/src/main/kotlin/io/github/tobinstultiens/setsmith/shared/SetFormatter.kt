@@ -1,40 +1,26 @@
 package io.github.tobinstultiens.setsmith.shared
 
-import io.github.tobinstultiens.setsmith.core.domain.calc.Durations
-import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
-import java.text.NumberFormat
+import io.github.tobinstultiens.setsmith.core.ui.format.SetValueFormat
 import java.util.Locale
 
 /** The short unit names used in a set summary, taken from string resources. */
-data class UnitLabels(
-    val kilograms: String,
-    val pounds: String,
-    val metres: String,
-    val kilometres: String,
-    val miles: String,
-    val feet: String,
-    val reps: String,
-)
+typealias UnitLabels = io.github.tobinstultiens.setsmith.core.ui.format.UnitLabels
 
 /**
  * Turns a logged set into the text shown in a row, for example `80 kg × 8` or `5 km · 25:00`.
  * Weights are shown in the [unitSystem]'s weight unit; distances in the unit they were entered in.
  */
 class SetFormatter(
-    private val unitSystem: UnitSystem,
-    private val locale: Locale,
-    private val labels: UnitLabels,
+    unitSystem: UnitSystem,
+    locale: Locale,
+    labels: UnitLabels,
 ) {
-    private val numberFormat =
-        NumberFormat.getNumberInstance(locale).apply {
-            maximumFractionDigits = 2
-            isGroupingUsed = false
-        }
+    private val valueFormat = SetValueFormat(unitSystem, locale, labels)
 
     fun format(
         set: WorkoutSet,
@@ -74,35 +60,17 @@ class SetFormatter(
     private fun separator(type: ExerciseType) = if (type.hasDistance && type.hasTime) " · " else " × "
 
     /** A weight in kilograms in the weight unit of the unit system, with its unit: `82.5 kg`. */
-    fun weight(kilograms: Double): String {
-        val label = if (unitSystem == UnitSystem.METRIC) labels.kilograms else labels.pounds
-        return "${numberFormat.format(UnitConverter.toDisplayWeight(kilograms, unitSystem))} $label"
-    }
+    fun weight(kilograms: Double): String = "${valueFormat.weightNumber(kilograms)} ${valueFormat.weightUnit}"
 
     private fun reps(
         reps: Int,
         withLabel: Boolean,
-    ): String = if (withLabel) "$reps ${labels.reps}" else reps.toString()
+    ): String = if (withLabel) "$reps ${valueFormat.repsUnit}" else reps.toString()
 
     private fun distance(
         metres: Double,
         unit: DistanceUnit,
-    ): String {
-        val label =
-            when (unit) {
-                DistanceUnit.METRES -> labels.metres
-                DistanceUnit.KILOMETRES -> labels.kilometres
-                DistanceUnit.MILES -> labels.miles
-                DistanceUnit.FEET -> labels.feet
-            }
-        return "${numberFormat.format(UnitConverter.metresTo(metres, unit))} $label"
-    }
+    ): String = "${valueFormat.distanceNumber(metres, unit)} ${valueFormat.distanceUnit(unit)}"
 
-    private fun time(seconds: Long): String {
-        val (hours, minutes, secs) = Durations.split(seconds)
-        return when {
-            hours > 0 -> "%d:%02d:%02d".format(locale, hours, minutes, secs)
-            else -> "%d:%02d".format(locale, minutes, secs)
-        }
-    }
+    private fun time(seconds: Long): String = valueFormat.time(seconds)
 }

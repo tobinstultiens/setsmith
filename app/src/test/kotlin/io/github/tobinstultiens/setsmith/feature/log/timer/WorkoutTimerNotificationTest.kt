@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.feature.log.timer
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.Service
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -26,11 +27,16 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowService
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -42,6 +48,7 @@ import java.time.ZoneOffset
  * Stop (also in a process started just for it), a tap that opens today, and no notification without permission.
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(shadows = [OrderRecordingShadowService::class])
 class WorkoutTimerNotificationTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val date = LocalDate.of(2026, 12, 2)
@@ -56,6 +63,22 @@ class WorkoutTimerNotificationTest {
             .startCommand(0, 1)
             .get()
     }
+
+    private fun startCommand(intent: Intent?): WorkoutTimerService =
+        Robolectric
+            .buildService(WorkoutTimerService::class.java, intent)
+            .create()
+            .startCommand(0, 1)
+            .get()
+
+    private fun assertWentToForegroundThenStopped(service: WorkoutTimerService) {
+        val calls = (shadowOf(service) as OrderRecordingShadowService).calls
+        assertEquals(listOf("startForeground", "stopSelf"), calls)
+        assertTrue("the service stopped itself", shadowOf(service).isStoppedBySelf)
+    }
+
+    @Before
+    fun forgetEarlierStarts() = WorkoutTimerService.reset()
 
     private fun foregroundNotification(service: WorkoutTimerService): Notification =
         checkNotNull(shadowOf(service).lastForegroundNotification) { "the service is in the foreground" }
@@ -149,16 +172,60 @@ class WorkoutTimerNotificationTest {
     }
 
     @Test
-    fun `the service stops itself when started without a timer`() {
-        val service =
-            Robolectric
-                .buildService(WorkoutTimerService::class.java, Intent(context, WorkoutTimerService::class.java))
-                .create()
-                .startCommand(0, 1)
-                .get()
+    fun `an intent without a timer goes to the foreground first and only then stops the service`() {
+        val service = startCommand(Intent(context, WorkoutTimerService::class.java))
 
-        assertNull(shadowOf(service).lastForegroundNotification)
+        assertEquals(WorkoutTimerNotification.NOTIFICATION_ID, shadowOf(service).lastForegroundNotificationId)
         assertTrue(shadowOf(service).isStoppedBySelf)
+        assertWentToForegroundThenStopped(service)
+    }
+
+    @Test
+    fun `a null intent goes to the foreground first and only then stops the service`() {
+        val service = startCommand(null)
+
+        assertEquals(WorkoutTimerNotification.NOTIFICATION_ID, shadowOf(service).lastForegroundNotificationId)
+        assertTrue(shadowOf(service).isStoppedBySelf)
+        assertWentToForegroundThenStopped(service)
+    }
+
+    @Test
+    fun `a stop right after a start waits for the foreground and is then carried out by the service`() {
+        val intent = WorkoutTimerNotification.putTime(Intent(context, WorkoutTimerService::class.java), running)
+        val controller = Robolectric.buildService(WorkoutTimerService::class.java, intent).create()
+
+        WorkoutTimerService.start(context, running)
+        WorkoutTimerService.stop(context)
+
+        assertEquals(WorkoutTimerService::class.java.name, shadowOf(context).nextStartedService.component?.className)
+        assertNull("not stopped from outside before it has started", shadowOf(context).nextStoppedService)
+
+        val service = controller.startCommand(0, 1).get()
+
+        assertEquals(WorkoutTimerNotification.NOTIFICATION_ID, shadowOf(service).lastForegroundNotificationId)
+        assertTrue(shadowOf(service).isStoppedBySelf)
+        assertWentToForegroundThenStopped(service)
+    }
+
+    @Test
+    fun `a stop followed by a newer start leaves the service running`() {
+        val intent = WorkoutTimerNotification.putTime(Intent(context, WorkoutTimerService::class.java), running)
+        val controller = Robolectric.buildService(WorkoutTimerService::class.java, intent).create()
+
+        WorkoutTimerService.start(context, running)
+        WorkoutTimerService.stop(context)
+        WorkoutTimerService.start(context, running)
+        val service = controller.startCommand(0, 1).startCommand(0, 2).get()
+
+        assertFalse(shadowOf(service).isStoppedBySelf)
+        assertNull(shadowOf(context).nextStoppedService)
+    }
+
+    @Test
+    fun `a stop with no start waiting stops the service at once`() {
+        WorkoutTimerService.stop(context)
+
+        assertNotNull(shadowOf(context).nextStoppedService)
     }
 
     @Test
@@ -176,6 +243,7 @@ class WorkoutTimerNotificationTest {
         val started = checkNotNull(shadowOf(context).nextStartedService)
         assertEquals(WorkoutTimerService::class.java.name, started.component?.className)
         assertEquals(running, WorkoutTimerNotification.timeOf(started))
+        startService() // the service gets to the foreground, so that a stop reaches it directly
 
         times.put(running.copy(end = TimePoint(Instant.parse("2026-12-02T18:00:00Z"), ZoneOffset.ofHours(1))))
         shadowOf(Looper.getMainLooper()).idle()
@@ -211,5 +279,27 @@ class WorkoutTimerNotificationTest {
     private class TestOwner : LifecycleOwner {
         val registry = LifecycleRegistry.createUnsafe(this)
         override val lifecycle: Lifecycle get() = registry
+    }
+}
+
+/** Records the order in which a service goes to the foreground and stops itself; Robolectric keeps only the result. */
+@Implements(Service::class)
+class OrderRecordingShadowService : ShadowService() {
+    val calls = mutableListOf<String>()
+
+    @Implementation
+    override fun startForeground(
+        id: Int,
+        notification: Notification,
+        foregroundServiceType: Int,
+    ) {
+        calls += "startForeground"
+        super.startForeground(id, notification, foregroundServiceType)
+    }
+
+    @Implementation
+    override fun stopSelf() {
+        calls += "stopSelf"
+        super.stopSelf()
     }
 }

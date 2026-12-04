@@ -266,11 +266,12 @@ class HistoryViewModelTest {
                     .isEmpty(),
             )
 
-            viewModel.onSelectToggle()
+            // Pressing and holding a set starts the selection with it, and closes the details.
+            viewModel.onSetLongClick(first.id)
             assertTrue(viewModel.uiState.value.isSelecting)
             assertNull(viewModel.uiState.value.details)
+            assertEquals(setOf(first.id), viewModel.uiState.value.selectedSetIds)
             viewModel.onSetClick(second.id)
-            viewModel.onSetClick(first.id)
             assertEquals(setOf(first.id, second.id), viewModel.uiState.value.selectedSetIds)
             viewModel.onSetClick(second.id)
             viewModel.onSetClick(second.id)
@@ -294,12 +295,39 @@ class HistoryViewModelTest {
         }
 
     @Test
+    fun `deselecting the last set ends the selection and cancelling forgets it`() =
+        runTest {
+            val first = log(today.minusDays(3), 70.0, 5)
+            val second = log(today.minusDays(3), 75.0, 4)
+            val viewModel = viewModel()
+            viewModel.onShown()
+
+            viewModel.onSetLongClick(first.id)
+            // While selecting, pressing and holding toggles like a tap.
+            viewModel.onSetLongClick(second.id)
+            assertEquals(setOf(first.id, second.id), viewModel.uiState.value.selectedSetIds)
+            viewModel.onSetClick(second.id)
+            viewModel.onSetClick(first.id)
+            assertFalse(viewModel.uiState.value.isSelecting)
+
+            viewModel.onSetLongClick(second.id)
+            viewModel.onSelectionCancel()
+            assertFalse(viewModel.uiState.value.isSelecting)
+            assertTrue(
+                viewModel.uiState.value.selectedSetIds
+                    .isEmpty(),
+            )
+            assertTrue(workouts.observeSetsOn(today, bench.id).first().isEmpty())
+        }
+
+    @Test
     fun `copying with nothing selected does nothing`() =
         runTest {
             log(today.minusDays(1))
             val viewModel = viewModel()
             viewModel.onShown()
-            viewModel.onSelectToggle()
+            viewModel.onSetLongClick(workouts.allSets.first().id)
+            viewModel.onSetLongClick(workouts.allSets.first().id)
 
             viewModel.onCopyClick()
 
@@ -335,8 +363,7 @@ class HistoryViewModelTest {
                 first.uiState.value.days
                     .flatMap { day -> day.sets.map { it.set.id } }
             first.onDateClick(today)
-            first.onSelectToggle()
-            first.onSetClick(setIds[0])
+            first.onSetLongClick(setIds[0])
             first.onSetClick(setIds[35])
 
             // The process was killed: a new ViewModel on the saved state loads as many workouts as before.
@@ -379,8 +406,7 @@ class HistoryViewModelTest {
             val gone = log(today.minusDays(2))
             val viewModel = viewModel()
             viewModel.onShown()
-            viewModel.onSelectToggle()
-            viewModel.onSetClick(keep.id)
+            viewModel.onSetLongClick(keep.id)
             viewModel.onSetClick(gone.id)
 
             workouts.deleteSet(gone.id)
@@ -432,7 +458,7 @@ class HistoryViewModelTest {
             val viewModel = viewModel(Exercise(id = 99, name = "Gone", categoryId = 1, type = ExerciseType.REPS))
 
             viewModel.onShown()
-            viewModel.onSelectToggle()
+            viewModel.onSetLongClick(1L)
             viewModel.onCopyClick()
 
             assertTrue(

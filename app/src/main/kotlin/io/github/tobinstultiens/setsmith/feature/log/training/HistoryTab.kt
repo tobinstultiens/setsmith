@@ -1,10 +1,9 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -13,11 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -26,57 +22,63 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetColumns
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetDetails
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTotals
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
-import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
+import io.github.tobinstultiens.setsmith.core.ui.component.SetColumnsRow
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.recordHistoryLabel
+import io.github.tobinstultiens.setsmith.shared.rememberColumnFormatter
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 
 /** How many rows before the end of the loaded list the next page is requested. */
 private const val LOAD_MORE_DISTANCE = 8
 
+/** What the History tab can ask for. [onGoToDayClick] and [onRecordClick] are null where there is no such action. */
+class HistoryActions(
+    val onDateClick: (LocalDate) -> Unit = {},
+    val onSetClick: (Long) -> Unit = {},
+    val onSetLongClick: (Long) -> Unit = {},
+    val onSelectionCancel: () -> Unit = {},
+    val onDetailsDismiss: () -> Unit = {},
+    val onEditClick: (Long) -> Unit = {},
+    val onCopyClick: () -> Unit = {},
+    val onLoadMore: () -> Unit = {},
+    val onGoToDayClick: ((LocalDate) -> Unit)? = null,
+    val onRecordClick: ((reps: Int) -> Unit)? = null,
+)
+
 /**
- * The History tab: the past workouts of the exercise, newest first, in pages loaded as the list is scrolled.
- * A read-only state ([HistoryUiState.isReadOnly], the exercise overview) has no selecting, copying or editing; with
- * [onGoToDayClick] each workout's date row has a "Go to day" button that opens that day. With [onRecordClick] the
- * trophy of a record set of a weight-and-reps exercise is a button of its own that opens the record history of the
- * set's rep count (also in the read-only state; not while sets are being selected for a copy); the rest of the row
- * works as before.
+ * The History tab: the past workouts of the exercise, newest first, in pages loaded as the list is scrolled. Each
+ * day has a [DayHeader] (weekday and date, its totals, a tap opens all totals with "Go to day" when
+ * [HistoryActions.onGoToDayClick] is set) and its sets as touch [SetColumnsRow]s like the Track tab's, a set's comment
+ * under its row. Tapping a set shows its details with "Edit set"; pressing and holding one starts selecting sets to
+ * copy (a [SelectionBar] with the count, "Copy" and a cancel; Back cancels; TalkBack has "Select" on a set). A
+ * read-only state ([HistoryUiState.isReadOnly], the exercise overview) has no selecting, copying or editing. With
+ * [HistoryActions.onRecordClick] the trophy of a record set of a weight-and-reps exercise is a button of its own that
+ * opens the record history of the set's rep count (also in the read-only state; not while selecting).
  */
 @Composable
 fun HistoryTab(
     state: HistoryUiState,
-    onDateClick: (LocalDate) -> Unit,
-    onSetClick: (Long) -> Unit,
-    onDetailsDismiss: () -> Unit,
-    onEditClick: (Long) -> Unit,
-    onSelectToggle: () -> Unit,
-    onCopyClick: () -> Unit,
-    onLoadMore: () -> Unit,
+    actions: HistoryActions,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
-    onGoToDayClick: ((LocalDate) -> Unit)? = null,
-    onRecordClick: ((reps: Int) -> Unit)? = null,
 ) {
+    // Back ends the selection before it leaves the screen.
+    BackHandler(enabled = state.isSelecting, onBack = actions.onSelectionCancel)
     when {
         state.isLoading -> {
             HistoryMessage(stringResource(R.string.history_loading), modifier)
@@ -88,20 +90,15 @@ fun HistoryTab(
 
         else -> {
             Column(modifier = modifier.fillMaxSize()) {
-                if (!state.isReadOnly) SelectBar(state.isSelecting, onSelectToggle)
-                HistoryList(
-                    state = state,
-                    listState = listState,
-                    onDateClick = onDateClick,
-                    onSetClick = onSetClick,
-                    onDetailsDismiss = onDetailsDismiss,
-                    onEditClick = onEditClick,
-                    onLoadMore = onLoadMore,
-                    onGoToDayClick = onGoToDayClick,
-                    onRecordClick = onRecordClick,
-                    modifier = Modifier.weight(1f),
-                )
-                if (state.isSelecting) CopyBar(state, onCopyClick)
+                if (state.isSelecting) {
+                    SelectionBar(
+                        count = state.selectedSetIds.size,
+                        copyDate = state.copyDate,
+                        onCopyClick = actions.onCopyClick,
+                        onCancelClick = actions.onSelectionCancel,
+                    )
+                }
+                HistoryList(state, actions, listState, Modifier.weight(1f))
             }
         }
     }
@@ -110,21 +107,16 @@ fun HistoryTab(
 @Composable
 private fun HistoryList(
     state: HistoryUiState,
+    actions: HistoryActions,
     listState: LazyListState,
-    onDateClick: (LocalDate) -> Unit,
-    onSetClick: (Long) -> Unit,
-    onDetailsDismiss: () -> Unit,
-    onEditClick: (Long) -> Unit,
-    onLoadMore: () -> Unit,
-    onGoToDayClick: ((LocalDate) -> Unit)?,
-    onRecordClick: ((reps: Int) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val type = checkNotNull(state.exerciseType)
     val locale = LocalLocale.current.platformLocale
     val labels = unitLabels()
-    val setFormatter = remember(state.unitSystem, locale, labels) { SetFormatter(state.unitSystem, locale, labels) }
     val formatter = remember(state.unitSystem, locale, labels) { HistoryFormatter(state.unitSystem, locale, labels) }
+    val columns = remember(type) { trackColumnWidths(type) }
+    val columnFormatter = rememberColumnFormatter(state.unitSystem)
     val nearEnd by remember(listState) {
         derivedStateOf {
             val info = listState.layoutInfo
@@ -134,32 +126,25 @@ private fun HistoryList(
     }
     // Asks again after every page, so a short first page that does not fill the screen keeps loading.
     LaunchedEffect(nearEnd, state.days.size, state.endReached) {
-        if (nearEnd && !state.endReached) onLoadMore()
+        if (nearEnd && !state.endReached) actions.onLoadMore()
     }
     LazyColumn(state = listState, modifier = modifier.fillMaxSize()) {
         state.days.forEach { day ->
             item(key = "day-${day.date}") {
                 DayHeader(
-                    date = day.date,
-                    locale = locale,
-                    onClick = { onDateClick(day.date) },
-                    onGoToDayClick = onGoToDayClick?.let { goToDay -> { goToDay(day.date) } },
+                    title = dayTitle(day.date, locale, state.currentYear),
+                    summary = daySummary(day.totals, formatter),
+                    onClick = { actions.onDateClick(day.date) },
                 )
-            }
-            if (state.totals?.date == day.date) {
-                item(key = "totals-${day.date}") { TotalsPanel(state.totals.totals, formatter) }
             }
             items(day.sets, key = { it.set.id }) { numbered ->
                 SetItem(
                     numbered = numbered,
                     type = type,
                     state = state,
-                    setFormatter = setFormatter,
+                    columns = TrackColumns(type, columns, columnFormatter),
                     formatter = formatter,
-                    onSetClick = onSetClick,
-                    onDetailsDismiss = onDetailsDismiss,
-                    onEditClick = onEditClick,
-                    onRecordClick = onRecordClick,
+                    actions = actions,
                 )
             }
         }
@@ -172,133 +157,72 @@ private fun HistoryList(
             }
         }
     }
+    state.totals?.let { open ->
+        TotalsDialog(
+            title = dayTitle(open.date, locale, state.currentYear),
+            totals = open.totals,
+            formatter = formatter,
+            onGoToDayClick = actions.onGoToDayClick?.let { goToDay -> { goToDay(open.date) } },
+            onDismiss = { actions.onDateClick(open.date) },
+        )
+    }
 }
 
+/**
+ * One set of a day: a touch row in the Track tab's columns (the comment marker only when the set has a comment, its
+ * text under the row), and under it the details panel when this set's details are open.
+ */
 @Composable
 private fun SetItem(
     numbered: NumberedSet,
     type: ExerciseType,
     state: HistoryUiState,
-    setFormatter: SetFormatter,
+    columns: TrackColumns,
     formatter: HistoryFormatter,
-    onSetClick: (Long) -> Unit,
-    onDetailsDismiss: () -> Unit,
-    onEditClick: (Long) -> Unit,
-    onRecordClick: ((reps: Int) -> Unit)?,
+    actions: HistoryActions,
 ) {
     val set = numbered.set
+    val canSelect = !state.isReadOnly
+    val selectLabel = stringResource(R.string.history_select_action)
     val hasHistory = type == ExerciseType.WEIGHT_AND_REPS && !state.isSelecting
     Column {
-        SetRow(
+        SetColumnsRow(
+            texts = columns.formatter.format(SetColumns.of(set, columns.type)),
+            widths = columns.widths,
             number = numbered.number,
-            summary = setFormatter.format(set, type),
-            onClick = { onSetClick(set.id) },
             comment = set.comment.ifEmpty { null },
+            showComment = true,
             isPersonalRecord = state.showRecords && set.isPersonalRecord,
             isSelected = set.id in state.selectedSetIds,
-            onRecordClick = onRecordClick?.takeIf { hasHistory }?.let { open -> { open(set.reps) } },
+            onClick = { actions.onSetClick(set.id) },
+            // Without selecting (the overview) a long press is swallowed: it must not count as a click.
+            onLongClick = if (canSelect) ({ actions.onSetLongClick(set.id) }) else ({}),
+            onLongClickLabel = selectLabel.takeIf { canSelect },
+            onRecordClick = actions.onRecordClick?.takeIf { hasHistory }?.let { open -> { open(set.reps) } },
             recordClickLabel = recordHistoryLabel(set.reps),
+            contentModifier =
+                if (canSelect && !state.isSelecting) {
+                    Modifier.semantics {
+                        customActions =
+                            listOf(
+                                CustomAccessibilityAction(selectLabel) {
+                                    actions.onSetLongClick(set.id)
+                                    true
+                                },
+                            )
+                    }
+                } else {
+                    Modifier
+                },
         )
         if (state.details?.set?.id == set.id) {
             DetailsPanel(
                 details = state.details,
                 type = type,
                 formatter = formatter,
-                onEditClick = { onEditClick(set.id) }.takeUnless { state.isReadOnly },
-                onDismiss = onDetailsDismiss,
+                onEditClick = { actions.onEditClick(set.id) }.takeUnless { state.isReadOnly },
+                onDismiss = actions.onDetailsDismiss,
             )
-        }
-    }
-}
-
-@Composable
-private fun DayHeader(
-    date: LocalDate,
-    locale: Locale,
-    onClick: () -> Unit,
-    onGoToDayClick: (() -> Unit)?,
-) {
-    val label = stringResource(R.string.history_date_click_label)
-    val text = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .heightIn(min = Spacing.MinTouchTarget)
-                        .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
-                        .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)
-                        .semantics { heading() },
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            if (onGoToDayClick != null) {
-                val description = stringResource(R.string.history_go_to_day_description, text)
-                TextButton(
-                    onClick = onGoToDayClick,
-                    modifier =
-                        Modifier
-                            .heightIn(min = Spacing.MinTouchTarget)
-                            .padding(end = Spacing.Sm)
-                            .semantics { contentDescription = description },
-                ) {
-                    Text(stringResource(R.string.history_go_to_day))
-                }
-            }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-@Composable
-private fun SelectBar(
-    isSelecting: Boolean,
-    onSelectToggle: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Sm),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (isSelecting) {
-            Text(
-                text = stringResource(R.string.history_select_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f).padding(start = Spacing.Sm),
-            )
-        }
-        TextButton(onClick = onSelectToggle, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
-            Text(stringResource(if (isSelecting) R.string.history_select_cancel else R.string.history_select))
-        }
-    }
-}
-
-@Composable
-private fun CopyBar(
-    state: HistoryUiState,
-    onCopyClick: () -> Unit,
-) {
-    val locale = LocalLocale.current.platformLocale
-    val count = state.selectedSetIds.size
-    val date =
-        (state.copyDate ?: return).format(
-            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale),
-        )
-    Column {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Button(
-            onClick = onCopyClick,
-            enabled = count > 0,
-            modifier = Modifier.fillMaxWidth().padding(Spacing.Lg).heightIn(min = Spacing.MinTouchTarget),
-        ) {
-            Text(pluralStringResource(R.plurals.history_copy_action, count, count, date))
         }
     }
 }
@@ -357,20 +281,16 @@ private fun HistoryTabPreview() {
                 HistoryUiState(
                     isLoading = false,
                     exerciseType = ExerciseType.WEIGHT_AND_REPS,
-                    days = listOf(HistoryDay(day, sets)),
+                    days =
+                        listOf(
+                            HistoryDay(day, sets, WorkoutTotals.of(ExerciseType.WEIGHT_AND_REPS, sets.map { it.set })),
+                        ),
                     endReached = true,
-                    totals = HistoryTotals(day, WorkoutTotals.of(ExerciseType.WEIGHT_AND_REPS, sets.map { it.set })),
-                    details =
-                        HistoryDetails(day, 2, sets[1].set, SetDetails(volumeKg = 495.0)),
+                    isSelecting = true,
+                    selectedSetIds = setOf(2),
                     copyDate = LocalDate.of(2026, 12, 2),
                 ),
-            onDateClick = {},
-            onSetClick = {},
-            onDetailsDismiss = {},
-            onEditClick = {},
-            onSelectToggle = {},
-            onCopyClick = {},
-            onLoadMore = {},
+            actions = HistoryActions(),
         )
     }
 }

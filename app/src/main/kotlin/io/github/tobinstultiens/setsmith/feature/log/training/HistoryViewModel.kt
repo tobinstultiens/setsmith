@@ -18,6 +18,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseHistoryR
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.navigation.ExerciseTabsKey
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Clock
 import java.time.LocalDate
 
 /**
@@ -49,6 +51,7 @@ class HistoryViewModel
         private val history: ExerciseHistoryRepository,
         private val exercises: ExerciseRepository,
         private val copySets: CopySetsUseCase,
+        private val currentDate: CurrentDate = CurrentDate(Clock.systemDefaultZone()),
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -108,7 +111,11 @@ class HistoryViewModel
             // Weights are shown in the exercise's own unit, resolved in the one place all screens use; the pace of a
             // distance entered in m or ft follows the app's unit system.
             val units = WeightUnitRules.resolve(exercise?.weightUnit ?: ExerciseWeightUnit.APP_DEFAULT, appSystem)
-            val days = loaded.days.map { workout -> HistoryDay(workout.date, numbered(workout)) }
+            val days =
+                loaded.days.map { workout ->
+                    val totals = type?.let { WorkoutTotals.of(it, workout.sets) } ?: WorkoutTotals(workout.sets.size)
+                    HistoryDay(workout.date, numbered(workout), totals)
+                }
             val allIds = days.flatMap { day -> day.sets.map { it.set.id } }.toSet()
             val totals =
                 loaded.days
@@ -135,6 +142,7 @@ class HistoryViewModel
                 copyDate = copyDate,
                 exit = pendingExit,
                 showRecords = records,
+                currentYear = currentDate().year,
             )
         }
 
@@ -187,26 +195,44 @@ class HistoryViewModel
         /** While selecting, selects or deselects the set; otherwise opens its details, or closes them if open. */
         fun onSetClick(setId: Long) {
             if (isSelecting.value) {
-                val selected = selectedIds.value
-                savedState[KEY_SELECTED] = ArrayList(if (setId in selected) selected - setId else selected + setId)
+                toggleSelected(setId)
             } else {
                 savedState[KEY_DETAILS_SET] = if (detailsSetId.value == setId) null else setId
             }
+        }
+
+        /**
+         * Pressing and holding a set (or TalkBack's "Select"): starts selecting sets to copy with this one selected
+         * (closing the details), or, while selecting, selects or deselects it. Does nothing in the read-only exercise
+         * overview.
+         */
+        fun onSetLongClick(setId: Long) {
+            if (copyDate == null) return
+            if (isSelecting.value) {
+                toggleSelected(setId)
+            } else {
+                savedState[KEY_SELECTING] = true
+                savedState[KEY_SELECTED] = arrayListOf(setId)
+                savedState[KEY_DETAILS_SET] = null
+            }
+        }
+
+        // Deselecting the last set ends the selection, as on the home screen.
+        private fun toggleSelected(setId: Long) {
+            val selected = selectedIds.value
+            val next = if (setId in selected) selected - setId else selected + setId
+            savedState[KEY_SELECTED] = ArrayList(next)
+            if (next.isEmpty()) savedState[KEY_SELECTING] = false
         }
 
         fun onDetailsDismiss() {
             savedState[KEY_DETAILS_SET] = null
         }
 
-        /**
-         * Starts selecting sets to copy (closing the details), or stops and forgets the selection. Does nothing in the
-         * read-only exercise overview.
-         */
-        fun onSelectToggle() {
-            if (copyDate == null) return
-            savedState[KEY_SELECTING] = !isSelecting.value
+        /** Stops selecting (the close button, Back) and forgets the selection; nothing is copied. */
+        fun onSelectionCancel() {
+            savedState[KEY_SELECTING] = false
             savedState[KEY_SELECTED] = arrayListOf<Long>()
-            savedState[KEY_DETAILS_SET] = null
         }
 
         /**

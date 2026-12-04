@@ -121,7 +121,7 @@ class RoutinesFlowTest {
                         exercises,
                         categories,
                         SaveRoutineDayUseCase(routines),
-                        AddWorkoutToRoutineDayUseCase(workouts, exercises, routines),
+                        AddWorkoutToRoutineDayUseCase(workouts, exercises, FakeSupersetRepository(workouts), routines),
                         createSavedStateHandle(),
                     )
                 }

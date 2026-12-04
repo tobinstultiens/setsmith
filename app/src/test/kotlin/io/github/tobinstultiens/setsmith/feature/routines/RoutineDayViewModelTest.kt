@@ -10,6 +10,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddWorkoutToRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineDayUseCase
@@ -76,7 +77,7 @@ class RoutineDayViewModelTest {
                 exercises,
                 categories,
                 SaveRoutineDayUseCase(routines),
-                AddWorkoutToRoutineDayUseCase(workouts, exercises, routines),
+                AddWorkoutToRoutineDayUseCase(workouts, exercises, FakeSupersetRepository(workouts), routines),
                 savedState,
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))

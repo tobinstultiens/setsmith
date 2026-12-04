@@ -238,9 +238,13 @@ class PredefinedSetsViewModel
         /** Empties every field: a set added now is blank throughout. */
         fun onClear() = setFields(PredefinedSetValues.Blank)
 
-        /** Adds the fields as a new set after the others; the fields keep their values. */
+        /**
+         * Adds the fields as a new set after the others; the fields keep their values. The values are those of the
+         * tap: an edit typed while an earlier change is still being written does not change this set.
+         */
         fun onAdd() {
-            change { type -> predefinedSets.addPredefinedSet(key.routineExerciseId, current.forStorage(type)) }
+            val values = current
+            change { type -> predefinedSets.addPredefinedSet(key.routineExerciseId, values.forStorage(type)) }
         }
 
         /** Loads the set into the fields, or deselects it if it already is selected. */
@@ -254,11 +258,12 @@ class PredefinedSetsViewModel
             savedState[KEY_SELECTED] = id
         }
 
-        /** Stores the fields over the selected set and deselects it. */
+        /** Stores the fields as they are at the tap over the selected set and deselects it. */
         fun onUpdate() {
             val id = savedState.get<Long>(KEY_SELECTED) ?: return
+            val values = current
             savedState[KEY_SELECTED] = null
-            change { type -> predefinedSets.updatePredefinedSet(id, current.forStorage(type)) }
+            change { type -> predefinedSets.updatePredefinedSet(id, values.forStorage(type)) }
         }
 
         fun onDeleteClick() {

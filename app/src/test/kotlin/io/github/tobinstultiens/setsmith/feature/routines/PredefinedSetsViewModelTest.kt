@@ -19,8 +19,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -89,6 +91,29 @@ class PredefinedSetsViewModelTest {
             viewModel.onAdd()
 
             assertEquals(listOf(PredefinedSetValues.Blank), valuesOf(benchEntry))
+        }
+
+    @Test
+    fun `add and update store the fields as they were at the tap, not an edit typed while the write waits`() =
+        runTest {
+            // Writes wait in the queue until the test lets them run, as they do behind an earlier write on a device.
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            val viewModel = viewModel()
+            advanceUntilIdle()
+
+            viewModel.onWeightChange(100.0)
+            viewModel.onRepsChange(5.0)
+            viewModel.onAdd()
+            viewModel.onRepsChange(3.0)
+            advanceUntilIdle()
+            assertEquals(listOf(PredefinedSetValues(100.0, 5)), valuesOf(benchEntry))
+
+            viewModel.onSetClick(routines.observePredefinedSets(benchEntry).first().single().id)
+            viewModel.onRepsChange(8.0)
+            viewModel.onUpdate()
+            viewModel.onRepsChange(1.0)
+            advanceUntilIdle()
+            assertEquals(listOf(PredefinedSetValues(100.0, 8)), valuesOf(benchEntry))
         }
 
     @Test

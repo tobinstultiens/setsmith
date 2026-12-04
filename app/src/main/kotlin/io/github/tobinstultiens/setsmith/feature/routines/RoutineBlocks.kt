@@ -17,6 +17,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -196,21 +197,24 @@ private fun DayExercises(
     val rows = reorder.shownIds(storedIds).mapNotNull { byId[it] }
     val canMove = state.otherDays(day.id).isNotEmpty()
     for ((index, row) in rows.withIndex()) {
-        val superset = row.superset
-        if (superset != null && superset.exerciseIds.firstOrNull() == row.id) {
-            SupersetHeader(
-                superset,
-                onClick = { actions.exercises.onSupersetEdit(superset.id) }.takeIf { place.isEditing },
+        // Keyed by id so that a row keeps its gesture when a drag swaps it with a neighbour.
+        key(row.id) {
+            val superset = row.superset
+            if (superset != null && superset.exerciseIds.firstOrNull() == row.id) {
+                SupersetHeader(
+                    superset,
+                    onClick = { actions.exercises.onSupersetEdit(superset.id) }.takeIf { place.isEditing },
+                )
+            }
+            ExerciseRowItem(
+                row = row,
+                dayId = day.id,
+                position = ExercisePosition(index, rows.size, canMove, place),
+                reorder = reorder,
+                actions = actions.exercises,
+                modifier = Modifier.reorderableItem(reorder, row.id).measuredItem(reorder, row.id),
             )
         }
-        ExerciseRowItem(
-            row = row,
-            dayId = day.id,
-            position = ExercisePosition(index, rows.size, canMove, place),
-            reorder = reorder,
-            actions = actions.exercises,
-            modifier = Modifier.reorderableItem(reorder, row.id).measuredItem(reorder, row.id),
-        )
     }
 }
 

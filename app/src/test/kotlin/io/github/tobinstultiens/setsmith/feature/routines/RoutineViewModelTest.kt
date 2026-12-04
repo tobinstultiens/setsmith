@@ -113,14 +113,22 @@ class RoutineViewModelTest {
             .map { it.id }
     }
 
-    private fun RoutineViewModel.exercisesOf(dayId: Long) = uiState.value.days.first { it.id == dayId }.exercises
+    private fun RoutineViewModel.exercisesOf(dayId: Long) =
+        uiState.value.days
+            .first { it.id == dayId }
+            .exercises
 
     @Test
     fun `the screen shows the first routine with every day as a block and its notes`() =
         runTest {
             routines.addExercisesToDay(upper, listOf(bench.id, row.id))
             routines.addExercisesToDay(lower, listOf(fly.id))
-            val entry = routines.observeDayExercises(upper).first().first().id
+            val entry =
+                routines
+                    .observeDayExercises(upper)
+                    .first()
+                    .first()
+                    .id
             routines.addPredefinedSet(entry, PredefinedSetValues(reps = 5))
 
             val state = viewModel().uiState.value
@@ -131,7 +139,10 @@ class RoutineViewModelTest {
             assertEquals(listOf("Upper", "Lower"), state.days.map { it.name })
             assertEquals(listOf(bench.id, row.id), state.days[0].exercises.map { it.exerciseId })
             assertEquals(listOf(1, 0), state.days[0].exercises.map { it.setCount })
-            assertEquals(DayExerciseRow(state.days[1].exercises[0].id, fly.id, "Cable Fly", "Chest", chest.color, 0), state.days[1].exercises[0])
+            assertEquals(
+                DayExerciseRow(state.days[1].exercises[0].id, fly.id, "Cable Fly", "Chest", chest.color, 0),
+                state.days[1].exercises[0],
+            )
             assertEquals(listOf(RoutineChoice(upperLower, "Upper Lower", true)), state.routines)
             assertFalse(state.isEditing)
         }
@@ -142,13 +153,27 @@ class RoutineViewModelTest {
             val push = routines.addRoutine(Routine(name = "Zed"))
             routines.addDay(push, "Day A")
             val viewModel = viewModel()
-            assertEquals("Zed", viewModel.uiState.value.routines.first { !it.isCurrent }.name)
+            assertEquals(
+                "Zed",
+                viewModel.uiState.value.routines
+                    .first { !it.isCurrent }
+                    .name,
+            )
 
             viewModel.onSelectRoutine(push)
 
             assertEquals("Zed", viewModel.uiState.value.name)
-            assertEquals(listOf("Day A"), viewModel.uiState.value.days.map { it.name })
-            assertEquals(listOf(true, false), viewModel.uiState.value.routines.map { it.isCurrent }.reversed())
+            assertEquals(
+                listOf("Day A"),
+                viewModel.uiState.value.days
+                    .map { it.name },
+            )
+            assertEquals(
+                listOf(true, false),
+                viewModel.uiState.value.routines
+                    .map { it.isCurrent }
+                    .reversed(),
+            )
             // A new screen (the entry again) opens on it.
             assertEquals("Zed", viewModel().uiState.value.name)
             // A routine that is gone is not opened: the first is shown.
@@ -183,7 +208,10 @@ class RoutineViewModelTest {
             assertFalse(viewModel.uiState.value.isLoading)
 
             viewModel.onNewRoutineClick()
-            assertTrue(viewModel.uiState.value.draft!!.isNew)
+            assertTrue(
+                viewModel.uiState.value.draft!!
+                    .isNew,
+            )
             viewModel.onNameChange("Push")
             viewModel.onNotesChange("Heavy")
             viewModel.onSaveDraft()
@@ -201,9 +229,16 @@ class RoutineViewModelTest {
             val viewModel = viewModel()
 
             viewModel.onEditNameClick()
-            assertEquals("Upper Lower", viewModel.uiState.value.draft?.name)
+            assertEquals(
+                "Upper Lower",
+                viewModel.uiState.value.draft
+                    ?.name,
+            )
             viewModel.onNameChange("zed")
-            assertFalse(viewModel.uiState.value.draft!!.canSave)
+            assertFalse(
+                viewModel.uiState.value.draft!!
+                    .canSave,
+            )
             viewModel.onSaveDraft()
             assertEquals("Upper Lower", viewModel.uiState.value.name)
             viewModel.onNameChange("Upper")
@@ -225,8 +260,17 @@ class RoutineViewModelTest {
             viewModel.onCopy(naming)
 
             assertEquals("Upper Lower (copy)", viewModel.uiState.value.name)
-            assertEquals(listOf("Upper", "Lower"), viewModel.uiState.value.days.map { it.name })
-            assertEquals(listOf(bench.id), viewModel.uiState.value.days[0].exercises.map { it.exerciseId })
+            assertEquals(
+                listOf("Upper", "Lower"),
+                viewModel.uiState.value.days
+                    .map { it.name },
+            )
+            assertEquals(
+                listOf(bench.id),
+                viewModel.uiState.value.days[0]
+                    .exercises
+                    .map { it.exerciseId },
+            )
             assertEquals(2, viewModel.uiState.value.routines.size)
             assertFalse(viewModel.uiState.value.copyFailed)
 
@@ -245,11 +289,24 @@ class RoutineViewModelTest {
             val viewModel = viewModel()
 
             viewModel.onDeleteClick()
-            assertEquals(2, viewModel.uiState.value.deletion?.contents?.dayCount)
-            assertEquals(2, viewModel.uiState.value.deletion?.contents?.exerciseCount)
+            assertEquals(
+                2,
+                viewModel.uiState.value.deletion
+                    ?.contents
+                    ?.dayCount,
+            )
+            assertEquals(
+                2,
+                viewModel.uiState.value.deletion
+                    ?.contents
+                    ?.exerciseCount,
+            )
             routines.addExercisesToDay(lower, listOf(fly.id))
             viewModel.onConfirmDelete()
-            assertTrue(viewModel.uiState.value.deletion!!.countsChanged)
+            assertTrue(
+                viewModel.uiState.value.deletion!!
+                    .countsChanged,
+            )
             viewModel.onConfirmDelete()
 
             assertNull(viewModel.uiState.value.deletion)
@@ -267,7 +324,11 @@ class RoutineViewModelTest {
             viewModel.onEditingChange(true)
             viewModel.onSelectClick(a)
             assertTrue(viewModel.uiState.value.isEditing)
-            assertEquals(1, viewModel.uiState.value.selection?.count)
+            assertEquals(
+                1,
+                viewModel.uiState.value.selection
+                    ?.count,
+            )
             assertTrue(viewModel(copyOf(savedState)).uiState.value.isEditing)
 
             viewModel.onEditingChange(false)
@@ -282,21 +343,44 @@ class RoutineViewModelTest {
             val viewModel = viewModel()
 
             viewModel.onAddDayClick()
-            assertNull(viewModel.uiState.value.dayName?.dayId)
+            assertNull(
+                viewModel.uiState.value.dayName
+                    ?.dayId,
+            )
             viewModel.onDayNameChange(" ")
             viewModel.onSaveDayName()
-            assertTrue(viewModel.uiState.value.dayName!!.draft.showError)
+            assertTrue(
+                viewModel.uiState.value.dayName!!
+                    .draft.showError,
+            )
             viewModel.onDayNameChange(" Legs ")
             viewModel.onSaveDayName()
             assertNull(viewModel.uiState.value.dayName)
-            assertEquals(listOf("Upper", "Lower", "Legs"), viewModel.uiState.value.days.map { it.name })
+            assertEquals(
+                listOf("Upper", "Lower", "Legs"),
+                viewModel.uiState.value.days
+                    .map { it.name },
+            )
 
             viewModel.onRenameDayClick(lower)
-            assertEquals(lower, viewModel.uiState.value.dayName?.dayId)
-            assertEquals("Lower", viewModel.uiState.value.dayName?.draft?.name)
+            assertEquals(
+                lower,
+                viewModel.uiState.value.dayName
+                    ?.dayId,
+            )
+            assertEquals(
+                "Lower",
+                viewModel.uiState.value.dayName
+                    ?.draft
+                    ?.name,
+            )
             viewModel.onDayNameChange("Pull")
             viewModel.onSaveDayName()
-            assertEquals(listOf("Upper", "Pull", "Legs"), viewModel.uiState.value.days.map { it.name })
+            assertEquals(
+                listOf("Upper", "Pull", "Legs"),
+                viewModel.uiState.value.days
+                    .map { it.name },
+            )
 
             viewModel.onDeleteDayClick(upper)
             assertEquals(DayDeletionUi(upper, "Upper", 2, countsChanged = false), viewModel.uiState.value.dayDeletion)
@@ -305,7 +389,11 @@ class RoutineViewModelTest {
             assertEquals(DayDeletionUi(upper, "Upper", 3, countsChanged = true), viewModel.uiState.value.dayDeletion)
             viewModel.onConfirmDeleteDay()
             assertNull(viewModel.uiState.value.dayDeletion)
-            assertEquals(listOf("Pull", "Legs"), viewModel.uiState.value.days.map { it.name })
+            assertEquals(
+                listOf("Pull", "Legs"),
+                viewModel.uiState.value.days
+                    .map { it.name },
+            )
         }
 
     @Test
@@ -316,11 +404,19 @@ class RoutineViewModelTest {
             routines.reorders.clear()
 
             viewModel.onReorderDays(listOf(legs, upper, lower))
-            assertEquals(listOf("Legs", "Upper", "Lower"), viewModel.uiState.value.days.map { it.name })
+            assertEquals(
+                listOf("Legs", "Upper", "Lower"),
+                viewModel.uiState.value.days
+                    .map { it.name },
+            )
             assertEquals(1, routines.reorders.size)
 
             viewModel.onMoveDay(lower, -1)
-            assertEquals(listOf("Legs", "Lower", "Upper"), viewModel.uiState.value.days.map { it.name })
+            assertEquals(
+                listOf("Legs", "Lower", "Upper"),
+                viewModel.uiState.value.days
+                    .map { it.name },
+            )
         }
 
     @Test
@@ -377,7 +473,12 @@ class RoutineViewModelTest {
 
             viewModel.onMoveClick(ids[0])
             assertEquals(ids[0], viewModel.uiState.value.movingId)
-            assertEquals(listOf(lower), viewModel.uiState.value.otherDays(upper).map { it.id })
+            assertEquals(
+                listOf(lower),
+                viewModel.uiState.value
+                    .otherDays(upper)
+                    .map { it.id },
+            )
             viewModel.onMoveTo(lower)
 
             assertNull(viewModel.uiState.value.movingId)
@@ -399,7 +500,12 @@ class RoutineViewModelTest {
             viewModel.onSelectClick(a)
             assertEquals(DaySelectionUi(upper, 1, SupersetSelection.None), viewModel.uiState.value.selection)
             viewModel.onToggleSelected(d)
-            assertEquals("an exercise of another day is not selected", 1, viewModel.uiState.value.selection?.count)
+            assertEquals(
+                "an exercise of another day is not selected",
+                1,
+                viewModel.uiState.value.selection
+                    ?.count,
+            )
             viewModel.onToggleSelected(b)
             assertEquals(DaySelectionUi(upper, 2, SupersetSelection.Create), viewModel.uiState.value.selection)
             assertEquals(listOf(true, true, false), viewModel.exercisesOf(upper).map { it.isSelected })
@@ -421,7 +527,11 @@ class RoutineViewModelTest {
             viewModel.onToggleSelected(c)
 
             viewModel.onSupersetClick()
-            assertEquals(emptyList<String>(), viewModel.uiState.value.supersets.create!!.usedNames)
+            assertEquals(
+                emptyList<String>(),
+                viewModel.uiState.value.supersets.create!!
+                    .usedNames,
+            )
             viewModel.supersets.creation.onColorChange(CategoryRules.palette[3])
             viewModel.supersets.creation.onConfirm("Push pair")
 
@@ -435,10 +545,25 @@ class RoutineViewModelTest {
             assertNull(viewModel.exercisesOf(upper).last().superset)
 
             viewModel.supersets.editor.onOpen(label.id)
-            assertEquals(listOf("Bench Press", "Cable Fly"), viewModel.uiState.value.supersets.editor!!.members.map { it.name })
+            assertEquals(
+                listOf("Bench Press", "Cable Fly"),
+                viewModel.uiState.value.supersets.editor!!
+                    .members
+                    .map { it.name },
+            )
             viewModel.supersets.editor.onNameChange("Heavy pair")
-            viewModel.supersets.editor.onSave(viewModel.uiState.value.supersets.editor!!.settings)
-            assertEquals("Heavy pair", routines.observeDaySupersets(upper).first().single().name)
+            viewModel.supersets.editor.onSave(
+                viewModel.uiState.value.supersets.editor!!
+                    .settings,
+            )
+            assertEquals(
+                "Heavy pair",
+                routines
+                    .observeDaySupersets(upper)
+                    .first()
+                    .single()
+                    .name,
+            )
 
             viewModel.supersets.editor.onOpen(label.id)
             viewModel.supersets.editor.onRemove(c)
@@ -455,10 +580,20 @@ class RoutineViewModelTest {
 
             viewModel.onSelectClick(a)
             viewModel.onToggleSelected(c)
-            assertTrue(viewModel.uiState.value.selection!!.supersetAction is SupersetSelection.AddTo)
+            assertTrue(
+                viewModel.uiState.value.selection!!
+                    .supersetAction is SupersetSelection.AddTo,
+            )
             viewModel.onSupersetClick()
 
-            assertEquals(listOf(a, b, c), routines.observeDaySupersets(upper).first().single().routineExerciseIds)
+            assertEquals(
+                listOf(a, b, c),
+                routines
+                    .observeDaySupersets(upper)
+                    .first()
+                    .single()
+                    .routineExerciseIds,
+            )
             assertNull(viewModel.uiState.value.selection)
         }
 

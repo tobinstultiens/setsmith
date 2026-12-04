@@ -110,7 +110,11 @@ private fun DeleteRoutineDialog(
             stringResource(
                 R.string.routine_delete_message,
                 pluralStringResource(R.plurals.routine_delete_days, contents.dayCount, contents.dayCount),
-                pluralStringResource(R.plurals.routine_delete_exercises, contents.exerciseCount, contents.exerciseCount),
+                pluralStringResource(
+                    R.plurals.routine_delete_exercises,
+                    contents.exerciseCount,
+                    contents.exerciseCount,
+                ),
             )
         }
     ConfirmationDialog(

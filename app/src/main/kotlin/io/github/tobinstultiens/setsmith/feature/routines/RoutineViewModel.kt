@@ -126,7 +126,12 @@ class RoutineViewModel
                 contents,
                 catalog,
             ) { id, routine, contents, (byId, categoriesById) ->
-                RoutineShown(id, routine?.name.orEmpty(), routine?.notes.orEmpty(), blocks(contents, byId, categoriesById))
+                RoutineShown(
+                    id,
+                    routine?.name.orEmpty(),
+                    routine?.notes.orEmpty(),
+                    blocks(contents, byId, categoriesById),
+                )
             }
 
         val uiState: StateFlow<RoutineUiState> =
@@ -136,7 +141,18 @@ class RoutineViewModel
                 combine(dialogState.dialogs, selected, supersets.revision) { dialogs, ids, _ -> dialogs to ids },
                 contents,
             ) { all, shown, (dialogs, ids), contents ->
-                val rows = shown.days.map { day -> day.copy(exercises = day.exercises.map { it.copy(isSelected = it.id in ids) }) }
+                val rows =
+                    shown.days.map { day ->
+                        day.copy(
+                            exercises =
+                                day.exercises.map {
+                                    it.copy(
+                                        isSelected =
+                                            it.id in ids,
+                                    )
+                                },
+                        )
+                    }
                 val names = rows.flatMap { it.exercises }.associate { it.id to it.name }
                 val allSupersets = contents.flatMap { it.supersets }
                 RoutineUiState(
@@ -157,7 +173,10 @@ class RoutineViewModel
                     selection = selectionOf(rows, ids, contents),
                     supersets =
                         DaySupersetUi(
-                            create = supersets.creation.ui { dayId -> contents.firstOrNull { it.day.id == dayId }?.supersets.orEmpty() },
+                            create =
+                                supersets.creation.ui { dayId ->
+                                    contents.firstOrNull { it.day.id == dayId }?.supersets.orEmpty()
+                                },
                             editor = supersets.editor.ui(allSupersets, names),
                             refused = dialogs.supersetRefused,
                         ),
@@ -257,9 +276,13 @@ class RoutineViewModel
                         }
                     }
 
-                    SaveRoutineResult.NotFound -> draft.close()
+                    SaveRoutineResult.NotFound -> {
+                        draft.close()
+                    }
 
-                    is SaveRoutineResult.InvalidName -> draft.markEdited()
+                    is SaveRoutineResult.InvalidName -> {
+                        draft.markEdited()
+                    }
                 }
             }
         }
@@ -329,7 +352,10 @@ class RoutineViewModel
         fun onAddDayClick() = dialogState.openDayName(dayId = null, name = "")
 
         fun onRenameDayClick(dayId: Long) {
-            val name = uiState.value.days.firstOrNull { it.id == dayId }?.name ?: return
+            val name =
+                uiState.value.days
+                    .firstOrNull { it.id == dayId }
+                    ?.name ?: return
             dialogState.openDayName(dayId, name)
         }
 

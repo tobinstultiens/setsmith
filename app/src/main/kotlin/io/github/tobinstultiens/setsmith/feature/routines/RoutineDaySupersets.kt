@@ -92,11 +92,11 @@ internal class RoutineSupersetCreation(
 
     /** "Create" with the [name] the dialog shows and the chosen colour. */
     fun onConfirm(name: String) {
-        val ids = keys.get<LongArray>(RoutineSupersetKeys.CREATE_IDS)?.toList() ?: return
-        val dayId = keys.get<Long>(RoutineSupersetKeys.CREATE_DAY) ?: return
+        val ids = keys.get<LongArray>(RoutineSupersetKeys.CREATE_IDS)?.toList()
+        val dayId = keys.get<Long>(RoutineSupersetKeys.CREATE_DAY)
         val color = keys.get<Int>(RoutineSupersetKeys.CREATE_COLOR) ?: CategoryRules.palette.first()
         val settings = SupersetSettings(name, color)
-        if (!SupersetRules.isValid(settings)) return
+        if (ids == null || dayId == null || !SupersetRules.isValid(settings)) return
         onDismiss()
         host.launch {
             val result = supersets.createRoutineSuperset(dayId, ids, settings)
@@ -108,8 +108,9 @@ internal class RoutineSupersetCreation(
 
     /** The dialog; [supersetsOf] gives the supersets of the day the new one is made in. */
     fun ui(supersetsOf: (dayId: Long) -> List<RoutineSuperset>): SupersetCreateUi? {
-        if (keys.get<LongArray>(RoutineSupersetKeys.CREATE_IDS) == null) return null
-        val day = supersetsOf(keys.get<Long>(RoutineSupersetKeys.CREATE_DAY) ?: return null)
+        val dayId = keys.get<Long>(RoutineSupersetKeys.CREATE_DAY)
+        if (keys.get<LongArray>(RoutineSupersetKeys.CREATE_IDS) == null || dayId == null) return null
+        val day = supersetsOf(dayId)
         return SupersetCreateUi(
             name = keys.get(RoutineSupersetKeys.CREATE_NAME),
             usedNames = day.map { it.name },

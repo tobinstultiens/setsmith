@@ -95,66 +95,80 @@ private fun routineActions(
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
 ) = RoutineActions(
-    routine =
-        RoutineLevelActions(
-            onBack = onBack,
-            onSelectRoutine = viewModel::onSelectRoutine,
-            onNewRoutine = viewModel::onNewRoutineClick,
-            onEditingChange = viewModel::onEditingChange,
-            onEditName = viewModel::onEditNameClick,
-            onNameChange = viewModel::onNameChange,
-            onNotesChange = viewModel::onNotesChange,
-            onSaveDraft = viewModel::onSaveDraft,
-            onDismissDraft = viewModel::onDismissDraft,
-            onCopy = { viewModel.onCopy(naming) },
-            onCopyFailedShown = viewModel::onCopyFailedShown,
-            onDelete = viewModel::onDeleteClick,
-            onConfirmDelete = viewModel::onConfirmDelete,
-            onDismissDelete = viewModel::onDismissDelete,
-        ),
-    days =
-        DayActions(
-            onAddDay = viewModel::onAddDayClick,
-            onRenameDay = viewModel::onRenameDayClick,
-            onDayNameChange = viewModel::onDayNameChange,
-            onSaveDayName = viewModel::onSaveDayName,
-            onDismissDayName = viewModel::onDismissDayName,
-            onDeleteDay = viewModel::onDeleteDayClick,
-            onConfirmDeleteDay = viewModel::onConfirmDeleteDay,
-            onDismissDeleteDay = viewModel::onDismissDeleteDay,
-            onReorderDays = viewModel::onReorderDays,
-            onMoveDay = viewModel::onMoveDay,
-            onAddExercise = {
-                viewModel.onPickTarget(it)
-                onNavigate(PickExerciseKey(pickRequest = EXERCISE_PICK_REQUEST))
-            },
-            onAddFromWorkout = {
-                viewModel.onPickTarget(it)
-                onNavigate(CalendarKey(pickRequest = WORKOUT_PICK_REQUEST))
-            },
-            onNoticeShown = viewModel::onNoticeShown,
-            onLogAll = viewModel::onLogAllClick,
-            onConfirmLog = viewModel::onConfirmLog,
-            onDismissLogWarning = viewModel::onDismissLogWarning,
-        ),
-    exercises =
-        ExerciseActions(
-            onExerciseClick = { onNavigate(TrainingKey(it.exerciseId, key.date)) },
-            onSetsClick = { onNavigate(RoutineExerciseKey(it)) },
-            onReorder = viewModel::onReorderExercises,
-            onMove = viewModel::onMoveExercise,
-            onRemove = viewModel::onRemove,
-            onMoveClick = viewModel::onMoveClick,
-            onMoveTo = viewModel::onMoveTo,
-            onDismissMove = viewModel::onDismissMove,
-            onSelectClick = viewModel::onSelectClick,
-            onToggleSelected = viewModel::onToggleSelected,
-            onCloseSelection = viewModel::onCloseSelection,
-            onSupersetClick = viewModel::onSupersetClick,
-            onSupersetEdit = viewModel.supersets.editor::onOpen,
-            supersetDialogs = supersetDialogActions(viewModel.supersets),
-            onSupersetRefusedShown = viewModel::onSupersetRefusedShown,
-        ),
+    routine = routineLevelActions(viewModel, naming, onBack),
+    days = dayActions(viewModel, onNavigate),
+    exercises = exerciseActions(key, viewModel, onNavigate),
+)
+
+private fun routineLevelActions(
+    viewModel: RoutineViewModel,
+    naming: CopyNaming,
+    onBack: () -> Unit,
+) = RoutineLevelActions(
+    onBack = onBack,
+    onSelectRoutine = viewModel::onSelectRoutine,
+    onNewRoutine = viewModel::onNewRoutineClick,
+    onEditingChange = viewModel::onEditingChange,
+    onEditName = viewModel::onEditNameClick,
+    onNameChange = viewModel::onNameChange,
+    onNotesChange = viewModel::onNotesChange,
+    onSaveDraft = viewModel::onSaveDraft,
+    onDismissDraft = viewModel::onDismissDraft,
+    onCopy = { viewModel.onCopy(naming) },
+    onCopyFailedShown = viewModel::onCopyFailedShown,
+    onDelete = viewModel::onDeleteClick,
+    onConfirmDelete = viewModel::onConfirmDelete,
+    onDismissDelete = viewModel::onDismissDelete,
+)
+
+private fun dayActions(
+    viewModel: RoutineViewModel,
+    onNavigate: (NavKey) -> Unit,
+) = DayActions(
+    onAddDay = viewModel::onAddDayClick,
+    onRenameDay = viewModel::onRenameDayClick,
+    onDayNameChange = viewModel::onDayNameChange,
+    onSaveDayName = viewModel::onSaveDayName,
+    onDismissDayName = viewModel::onDismissDayName,
+    onDeleteDay = viewModel::onDeleteDayClick,
+    onConfirmDeleteDay = viewModel::onConfirmDeleteDay,
+    onDismissDeleteDay = viewModel::onDismissDeleteDay,
+    onReorderDays = viewModel::onReorderDays,
+    onMoveDay = viewModel::onMoveDay,
+    onAddExercise = {
+        viewModel.onPickTarget(it)
+        onNavigate(PickExerciseKey(pickRequest = EXERCISE_PICK_REQUEST))
+    },
+    onAddFromWorkout = {
+        viewModel.onPickTarget(it)
+        onNavigate(CalendarKey(pickRequest = WORKOUT_PICK_REQUEST))
+    },
+    onNoticeShown = viewModel::onNoticeShown,
+    onLogAll = viewModel::onLogAllClick,
+    onConfirmLog = viewModel::onConfirmLog,
+    onDismissLogWarning = viewModel::onDismissLogWarning,
+)
+
+private fun exerciseActions(
+    key: RoutinesKey,
+    viewModel: RoutineViewModel,
+    onNavigate: (NavKey) -> Unit,
+) = ExerciseActions(
+    onExerciseClick = { onNavigate(TrainingKey(it.exerciseId, key.date)) },
+    onSetsClick = { onNavigate(RoutineExerciseKey(it)) },
+    onReorder = viewModel::onReorderExercises,
+    onMove = viewModel::onMoveExercise,
+    onRemove = viewModel::onRemove,
+    onMoveClick = viewModel::onMoveClick,
+    onMoveTo = viewModel::onMoveTo,
+    onDismissMove = viewModel::onDismissMove,
+    onSelectClick = viewModel::onSelectClick,
+    onToggleSelected = viewModel::onToggleSelected,
+    onCloseSelection = viewModel::onCloseSelection,
+    onSupersetClick = viewModel::onSupersetClick,
+    onSupersetEdit = viewModel.supersets.editor::onOpen,
+    supersetDialogs = supersetDialogActions(viewModel.supersets),
+    onSupersetRefusedShown = viewModel::onSupersetRefusedShown,
 )
 
 /** Adds what the exercise picker or the calendar handed back to the screen's day once, then takes it out of the results. */

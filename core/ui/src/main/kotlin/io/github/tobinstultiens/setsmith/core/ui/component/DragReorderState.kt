@@ -63,14 +63,7 @@ class DragReorderState internal constructor(
      * The measured heights of the rows of a list that is not lazy (rows of a block that sit in a column), reported
      * with [measuredItem]; a lazy list is asked for its sizes instead.
      */
-    private val measuredSizes = HashMap<Long, Int>()
-
-    internal fun reportSize(
-        id: Long,
-        height: Int,
-    ) {
-        measuredSizes[id] = height
-    }
+    internal val measuredSizes = HashMap<Long, Int>()
 
     /** The order while a row is dragged, and after the drop until the stored order arrives. */
     private var draggedOrder by mutableStateOf<List<Long>?>(null)
@@ -180,8 +173,9 @@ class DragReorderState internal constructor(
         edge: Float,
         maxStep: Float,
     ): Float {
-        val info = listState?.layoutInfo ?: return 0f
-        val item = info.visibleItemsInfo.firstOrNull { it.key == draggedId } ?: return 0f
+        val info = listState?.layoutInfo
+        val item = info?.visibleItemsInfo?.firstOrNull { it.key == draggedId }
+        if (info == null || item == null) return 0f
         val top = item.offset + offset
         val intoTop = info.viewportStartOffset + edge - top
         val intoBottom = top + item.size - (info.viewportEndOffset - edge)
@@ -270,7 +264,7 @@ fun rememberColumnReorderState(
 fun Modifier.measuredItem(
     state: DragReorderState,
     id: Long,
-): Modifier = onSizeChanged { state.reportSize(id, it.height) }
+): Modifier = onSizeChanged { state.measuredSizes[id] = it.height }
 
 /** Draws the row [id] above the others and under the finger while it is dragged. */
 fun Modifier.reorderableItem(

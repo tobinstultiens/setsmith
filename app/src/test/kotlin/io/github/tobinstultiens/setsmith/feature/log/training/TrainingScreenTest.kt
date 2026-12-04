@@ -143,11 +143,11 @@ class TrainingScreenTest {
         composeRule.onNodeWithText("Clear").assertIsDisplayed()
 
         // Enter weight by typing and reps with the plus button, then save.
-        composeRule.onNodeWithContentDescription("Weight").performTextReplacement("80")
+        composeRule.onNodeWithContentDescription("Weight (kg)").performTextReplacement("80")
         repeat(8) { composeRule.onNodeWithContentDescription("Increase Reps").performClick() }
         composeRule.onNodeWithText("Save").performClick()
 
-        composeRule.onNodeWithText("80 kg × 8").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("80 kg, 8 reps", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("1").assertIsDisplayed()
 
         // Saving the same values again adds a second set.
@@ -155,18 +155,18 @@ class TrainingScreenTest {
         composeRule.onNodeWithText("2").assertIsDisplayed()
 
         // Select the first set: the buttons change and its values are loaded.
-        composeRule.onAllNodesWithText("80 kg × 8")[0].performClick()
+        composeRule.onAllNodesWithContentDescription("80 kg, 8 reps", substring = true)[0].performClick()
         composeRule.onNodeWithText("Update").assertIsDisplayed()
         composeRule.onNodeWithText("Delete").assertIsDisplayed()
         composeRule.onNodeWithText("Save").assertDoesNotExist()
 
-        composeRule.onNodeWithContentDescription("Increase Weight").performClick()
+        composeRule.onNodeWithContentDescription("Increase Weight (kg)").performClick()
         composeRule.onNodeWithText("Update").performClick()
-        composeRule.onNodeWithText("82.5 kg × 8").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("82.5 kg, 8 reps", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Save").assertIsDisplayed()
 
         // Select and delete it, after confirming.
-        composeRule.onNodeWithText("82.5 kg × 8").performClick()
+        composeRule.onNodeWithContentDescription("82.5 kg, 8 reps", substring = true).performClick()
         composeRule.onNodeWithText("Delete").performClick()
         composeRule.onNodeWithText("Delete set?").assertIsDisplayed()
         composeRule
@@ -174,20 +174,20 @@ class TrainingScreenTest {
             .filterToOne(hasAnyAncestor(isDialog()))
             .performClick()
 
-        composeRule.onNodeWithText("82.5 kg × 8").assertDoesNotExist()
-        composeRule.onNodeWithText("80 kg × 8").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("82.5 kg, 8 reps", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("80 kg, 8 reps", substring = true).assertIsDisplayed()
     }
 
     @Test
     fun `tapping a selected set again deselects it`() {
         setContent()
-        composeRule.onNodeWithContentDescription("Weight").performTextReplacement("60")
+        composeRule.onNodeWithContentDescription("Weight (kg)").performTextReplacement("60")
         composeRule.onNodeWithContentDescription("Increase Reps").performClick()
         composeRule.onNodeWithText("Save").performClick()
 
-        composeRule.onNodeWithText("60 kg × 1").performClick()
+        composeRule.onNodeWithContentDescription("60 kg, 1 reps", substring = true).performClick()
         composeRule.onNodeWithText("Update").assertIsDisplayed()
-        composeRule.onNodeWithText("60 kg × 1").performClick()
+        composeRule.onNodeWithContentDescription("60 kg, 1 reps", substring = true).performClick()
 
         composeRule.onNodeWithText("Save").assertIsDisplayed()
         composeRule.onNodeWithText("Update").assertDoesNotExist()
@@ -216,7 +216,7 @@ class TrainingScreenTest {
         composeRule.onNodeWithText("Running").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Distance").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Minutes").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Weight").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Weight (kg)").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Reps").assertDoesNotExist()
         composeRule.onNodeWithText("Enter at least one value above zero to save this set.").assertIsDisplayed()
         composeRule.onNodeWithText("Save").assertIsNotEnabled()
@@ -235,19 +235,19 @@ class TrainingScreenTest {
         composeRule.onNodeWithText("Enter at least one value above zero to save this set.").assertDoesNotExist()
         composeRule.onNodeWithText("Save").performClick()
 
-        composeRule.onNodeWithText("5 mi · 25:00").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("5 mi, 25:00", substring = true).assertIsDisplayed()
 
         // Select it, step the distance up by half a mile and update.
-        composeRule.onNodeWithText("5 mi · 25:00").performClick()
+        composeRule.onNodeWithContentDescription("5 mi, 25:00", substring = true).performClick()
         composeRule.onNodeWithText("Update").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Increase Distance").performClick()
         composeRule.onNodeWithContentDescription("Seconds").performTextReplacement("90")
         composeRule.onNodeWithText("Update").performClick()
         // 90 seconds were carried over to 1:30.
-        composeRule.onNodeWithText("5.5 mi · 26:30").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("5.5 mi, 26:30", substring = true).assertIsDisplayed()
 
         // Select and delete it, after confirming.
-        composeRule.onNodeWithText("5.5 mi · 26:30").performClick()
+        composeRule.onNodeWithContentDescription("5.5 mi, 26:30", substring = true).performClick()
         composeRule.onNodeWithText("Delete").performClick()
         composeRule.onNodeWithText("Delete set?").assertIsDisplayed()
         composeRule
@@ -255,7 +255,7 @@ class TrainingScreenTest {
             .filterToOne(hasAnyAncestor(isDialog()))
             .performClick()
 
-        composeRule.onNodeWithText("5.5 mi · 26:30").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("5.5 mi, 26:30", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -268,7 +268,7 @@ class TrainingScreenTest {
         composeRule.onNodeWithContentDescription("Seconds").performTextReplacement("3")
         composeRule.onNodeWithText("Save").performClick()
 
-        composeRule.onNodeWithText("10 km · 1:02:03").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("10 km, 1:02:03", substring = true).assertIsDisplayed()
     }
 
     private fun logSets(vararg weights: Double) {
@@ -370,12 +370,12 @@ class TrainingScreenTest {
 
         composeRule.onNodeWithText("Save").assertIsDisplayed()
         composeRule.onNodeWithText("Update").assertDoesNotExist()
-        composeRule.onNodeWithText("80 kg × 8").assertIsNotSelected()
+        composeRule.onNodeWithContentDescription("80 kg, 8 reps", substring = true).assertIsNotSelected()
 
         // Tapping the row itself still selects it.
-        composeRule.onNodeWithText("80 kg × 8").performClick()
+        composeRule.onNodeWithContentDescription("80 kg, 8 reps", substring = true).performClick()
         composeRule.onNodeWithText("Update").assertIsDisplayed()
-        composeRule.onNodeWithText("80 kg × 8").assertIsSelected()
+        composeRule.onNodeWithContentDescription("80 kg, 8 reps", substring = true).assertIsSelected()
     }
 
     @Test
@@ -384,12 +384,12 @@ class TrainingScreenTest {
         runBlocking { workouts.updateSetComment(1, "Felt easy") }
         setContent()
 
-        composeRule.onNodeWithText("80 kg × 8", substring = true).performClick()
-        composeRule.onNodeWithContentDescription("Increase Weight").performClick()
+        composeRule.onNodeWithContentDescription("80 kg, 8 reps", substring = true).performClick()
+        composeRule.onNodeWithContentDescription("Increase Weight (kg)").performClick()
         composeRule.onNodeWithText("Update").performClick()
         composeRule.onNodeWithText("Felt easy", substring = true).assertIsDisplayed()
 
-        composeRule.onNodeWithText("82.5 kg × 8", substring = true).performClick()
+        composeRule.onNodeWithContentDescription("82.5 kg, 8 reps", substring = true).performClick()
         composeRule.onNodeWithText("Delete").performClick()
         composeRule.onAllNodesWithText("Delete").filterToOne(hasAnyAncestor(isDialog())).performClick()
 
@@ -451,11 +451,11 @@ class TrainingScreenTest {
         setContent(press)
 
         // The stored 45.3592 kg is shown, and pre-filled, as 100 lb; the field steps by the pound increment.
-        composeRule.onNodeWithText("100 lb × 5").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Increase Weight").performClick()
+        composeRule.onNodeWithContentDescription("100 lb, 5 reps", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Increase Weight (lb)").performClick()
         composeRule.onNodeWithText("Save").performClick()
 
-        composeRule.onNodeWithText("105 lb × 5").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("105 lb, 5 reps", substring = true).assertIsDisplayed()
         val stored = runBlocking { workouts.observeSetsOn(day, press.id).first() }.map { it.weightKg }
         assertEquals(listOf(45.3592, 47.6272), stored)
     }

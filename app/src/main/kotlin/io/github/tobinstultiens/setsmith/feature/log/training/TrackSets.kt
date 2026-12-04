@@ -1,67 +1,55 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetColumns
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
-import io.github.tobinstultiens.setsmith.core.ui.component.DragHandle
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.DragReorderState
-import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
-import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
+import io.github.tobinstultiens.setsmith.core.ui.component.SetColumnWidths
+import io.github.tobinstultiens.setsmith.core.ui.component.SetColumnsRow
+import io.github.tobinstultiens.setsmith.core.ui.component.dragAfterLongPress
 import io.github.tobinstultiens.setsmith.core.ui.component.moveActions
 import io.github.tobinstultiens.setsmith.core.ui.component.reorderableItem
+import io.github.tobinstultiens.setsmith.core.ui.format.SetColumnFormatter
+import io.github.tobinstultiens.setsmith.core.ui.format.SetValueFormat
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.recordHistoryLabel
+import io.github.tobinstultiens.setsmith.shared.unitLabels
 
-/** The test tag of the drag handle of the set [id] on the Track tab. */
-internal fun setDragHandleTag(id: Long) = "training-set-drag-$id"
+/** The column widths of the set list of an exercise of [type], one per list so the rows line up. */
+internal fun trackColumnWidths(type: ExerciseType): SetColumnWidths = SetColumnWidths.of(SetColumns.kindsOf(type))
 
-/** "Sets" with, from two sets on, "Reorder" (or "Done" while reordering) at its end. */
+/** The hint under the set list: tapping selects a set, pressing and holding reorders. */
 @Composable
-internal fun SetsHeader(
-    canReorder: Boolean,
-    isReordering: Boolean,
-    onReorderClick: () -> Unit,
-) {
-    SectionHeader(
-        title = stringResource(R.string.training_sets_header),
-        action =
-            if (canReorder) {
-                {
-                    TextButton(onClick = onReorderClick, modifier = Modifier.padding(end = Spacing.Sm)) {
-                        Text(
-                            stringResource(
-                                if (isReordering) {
-                                    R.string.training_sets_reorder_done
-                                } else {
-                                    R.string.training_sets_reorder
-                                },
-                            ),
-                        )
-                    }
-                }
-            } else {
-                null
-            },
+internal fun SetsHint() {
+    Text(
+        text = stringResource(R.string.training_sets_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = Spacing.Lg, vertical = Spacing.Md),
     )
 }
 
 /**
- * One set on the Track tab, at [place] (index and count of the shown sets). While the sets are reordered
- * (LOG-07) a drag handle takes the place of the comment icon and the checkbox, and TalkBack offers "Move set N up"
- * and "Move set N down" on the row. The trophy of a record set of a weight-and-reps exercise is a button of its own
- * that calls [onRecordClick] with the set's rep count (not while reordering); the rest of the row selects the set.
+ * One set on the Track tab, at [place] (index and count of the shown sets), as a touch row in columns: comment marker,
+ * set number, values, record mark, and the checkbox while "Mark sets complete" is on. Tapping the row selects the set;
+ * pressing and holding it drags it to another place (LOG-07; no mode, no handle), and TalkBack offers "Move set N up"
+ * and "Move set N down" on the row. The comment marker, the trophy of a record set of a weight-and-reps exercise
+ * (which calls [onRecordClick] with the set's rep count) and the checkbox are buttons of their own.
  */
 @Composable
 internal fun TrackSetRow(
     numbered: NumberedSet,
-    summary: String,
+    columns: TrackColumns,
     place: Pair<Int, Int>,
     state: TrainingUiState,
     drag: DragReorderState,
@@ -72,40 +60,40 @@ internal fun TrackSetRow(
     onRecordClick: (reps: Int) -> Unit,
 ) {
     val id = numbered.set.id
-    val reordering = state.isReorderingSets
     val moveUp = stringResource(R.string.training_set_move_up, numbered.number)
     val moveDown = stringResource(R.string.training_set_move_down, numbered.number)
     // The trophy opens the record history of the set's rep count; only weight and reps exercises have one.
-    val hasHistory = state.exerciseType == ExerciseType.WEIGHT_AND_REPS && !reordering
-    SetRow(
-        number = numbered.number,
-        summary = summary,
-        onClick = { onSetClick(id) },
+    val hasHistory = state.exerciseType == ExerciseType.WEIGHT_AND_REPS
+    SetColumnsRow(
+        texts = columns.formatter.format(SetColumns.of(numbered.set, columns.type)),
+        widths = columns.widths,
         modifier = Modifier.reorderableItem(drag, id),
+        number = numbered.number,
         comment = numbered.set.comment.ifEmpty { null },
+        showComment = true,
         isPersonalRecord = state.showRecords && numbered.set.isPersonalRecord,
         isSelected = id == state.selectedSetId,
+        onClick = { onSetClick(id) },
+        onCommentClick = { onCommentClick(id) },
         onRecordClick = if (hasHistory) ({ onRecordClick(numbered.set.reps) }) else null,
         recordClickLabel = recordHistoryLabel(numbered.set.reps),
-        onCommentClick = if (reordering) null else ({ onCommentClick(id) }),
         isCompleted = numbered.set.isCompleted,
         onCompletedChange =
-            if (state.markSetsComplete && !reordering) {
+            if (state.markSetsComplete) {
                 { checked -> onSetCompletedChange(id, checked) }
             } else {
                 null
             },
-        trailing =
-            if (reordering) {
-                { DragHandle(drag, id, modifier = Modifier.testTag(setDragHandleTag(id))) }
-            } else {
-                null
-            },
         contentModifier =
-            if (reordering) {
-                Modifier.moveActions(moveUp, moveDown, place.first, place.second) { by -> onSetMove(id, by) }
-            } else {
-                Modifier
-            },
+            Modifier
+                .dragAfterLongPress(drag, id)
+                .moveActions(moveUp, moveDown, place.first, place.second) { by -> onSetMove(id, by) },
     )
 }
+
+/** What every set row of the Track tab's list shares: the exercise type, its column widths and the formatter. */
+internal class TrackColumns(
+    val type: ExerciseType,
+    val widths: SetColumnWidths,
+    val formatter: SetColumnFormatter,
+)

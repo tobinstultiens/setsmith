@@ -188,7 +188,7 @@ class PlateCalculatorFlowTest {
     fun `the training screen's weight is the target and gives the plates as text and as a drawing`() {
         setContent()
         composeRule.onNodeWithText("Open squat").performClick()
-        composeRule.onNodeWithContentDescription("Weight").performTextReplacement("102.5")
+        composeRule.onNodeWithContentDescription("Weight (kg)").performTextReplacement("102.5")
 
         openFromMenu("Plate calculator")
 
@@ -230,7 +230,7 @@ class PlateCalculatorFlowTest {
     fun `a pound exercise calculates with the pound plates and the 45 lb bar`() {
         setContent()
         composeRule.onNodeWithText("Open press").performClick()
-        composeRule.onNodeWithContentDescription("Weight").performTextReplacement("135")
+        composeRule.onNodeWithContentDescription("Weight (lb)").performTextReplacement("135")
         openFromMenu("Plate calculator")
 
         composeRule.onNodeWithText("Plates: Press").assertIsDisplayed()

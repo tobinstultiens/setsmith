@@ -33,8 +33,6 @@ import io.github.tobinstultiens.setsmith.shared.SupersetLabel
  * @property showRecords whether trophies are shown on the set rows (the setting "Track personal records").
  * @property recordNotice whether the "New personal record" notice is to be shown now; the screen calls
  *   `onRecordNoticeShown` when it starts showing it, which clears it. Never true while [showRecords] is false.
- * @property isReorderingSets whether the set rows show drag handles (and TalkBack moves) instead of their checkbox and
- *   comment icon (LOG-07). Only with two or more sets.
  * @property exerciseNotes the exercise's permanent notes (EXR-03), shown in the notes panel.
  * @property exerciseLink the exercise's link as stored, or empty.
  * @property canOpenExerciseLink whether [exerciseLink] may be opened (`ExerciseLink.canOpen`): false for an empty one
@@ -69,7 +67,6 @@ data class TrainingUiState(
     val keepScreenOn: Boolean = false,
     val showRecords: Boolean = true,
     val recordNotice: Boolean = false,
-    val isReorderingSets: Boolean = false,
     val exerciseNotes: String = "",
     val exerciseLink: String = "",
     val canOpenExerciseLink: Boolean = false,

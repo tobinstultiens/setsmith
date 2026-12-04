@@ -9,6 +9,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,21 @@ class LargeStepperTest {
         composeRule.onNodeWithContentDescription("Decrease Weight (kg)").performClick()
         composeRule.onNodeWithContentDescription("Decrease Weight (kg)").performClick()
         assertEquals(77.5, value, 0.0)
+    }
+
+    @Test
+    fun `the row is as wide as its contents and centred, not stretched to the screen edges`() {
+        setContent()
+
+        val minus = composeRule.onNodeWithContentDescription("Decrease Weight (kg)").getUnclippedBoundsInRoot()
+        val plus = composeRule.onNodeWithContentDescription("Increase Weight (kg)").getUnclippedBoundsInRoot()
+        val field = composeRule.onNodeWithContentDescription("Weight (kg)").getUnclippedBoundsInRoot()
+        val root = composeRule.onRoot().getUnclippedBoundsInRoot()
+
+        assertEquals("the value is 132 dp wide", 132f, (field.right - field.left).value, 1f)
+        assertEquals("64 dp buttons", 64f, (minus.right - minus.left).value, 1f)
+        assertEquals("16 dp gaps", 16f, (field.left - minus.right).value, 1f)
+        assertEquals("centred", (root.left + root.right).value / 2, (minus.left + plus.right).value / 2, 1f)
     }
 
     @Test

@@ -410,10 +410,10 @@ class ExerciseExtrasFlowTest {
         field("Weight increment (lb)").performTextReplacement("2.5")
         composeRule.onNodeWithText("Save").performScrollTo().performClick()
 
-        composeRule.onNodeWithContentDescription("Increase Weight").performClick()
-        composeRule.onNodeWithContentDescription("Weight").assertTextEquals("2.5")
-        composeRule.onNodeWithContentDescription("Increase Weight").performClick()
-        composeRule.onNodeWithContentDescription("Weight").assertTextEquals("5")
+        composeRule.onNodeWithContentDescription("Increase Weight (lb)").performClick()
+        composeRule.onNodeWithContentDescription("Weight (lb)").assertTextEquals("2.5")
+        composeRule.onNodeWithContentDescription("Increase Weight (lb)").performClick()
+        composeRule.onNodeWithContentDescription("Weight (lb)").assertTextEquals("5")
     }
 
     private fun setPicker(): ExercisePickerViewModel {

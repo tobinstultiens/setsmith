@@ -24,10 +24,9 @@ import io.github.tobinstultiens.setsmith.core.ui.format.SetColumnFormatter
 import io.github.tobinstultiens.setsmith.core.ui.format.SetValueFormat
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.SupersetHeader
-import io.github.tobinstultiens.setsmith.shared.UnitLabels
+import io.github.tobinstultiens.setsmith.shared.rememberColumnFormatter
 import io.github.tobinstultiens.setsmith.shared.supersetBarTag
 import io.github.tobinstultiens.setsmith.shared.supersetMembership
-import java.util.Locale
 
 /**
  * The day's exercises on the home screen, in the day's order, each as an [ExerciseBlock] on the tinted page: the
@@ -40,28 +39,11 @@ import java.util.Locale
 @Composable
 internal fun WorkoutList(
     state: HomeUiState,
-    locale: Locale,
     onExerciseClick: (Long) -> Unit,
     selection: HomeSelectionActions,
     hasWorkoutLine: Boolean,
     onSupersetClick: (supersetId: Long) -> Unit = {},
 ) {
-    val labels =
-        UnitLabels(
-            kilograms = stringResource(R.string.unit_kilograms),
-            pounds = stringResource(R.string.unit_pounds),
-            metres = stringResource(R.string.unit_metres),
-            kilometres = stringResource(R.string.unit_kilometres),
-            miles = stringResource(R.string.unit_miles),
-            feet = stringResource(R.string.unit_feet),
-            reps = stringResource(R.string.unit_reps),
-        )
-    val blank = stringResource(R.string.home_set_blank)
-    // Each exercise shows its weights in its own resolved unit.
-    val formatters =
-        remember(locale, labels, blank) {
-            UnitSystem.entries.associateWith { SetColumnFormatter(SetValueFormat(it, locale, labels), blank) }
-        }
     val selectLabel = stringResource(R.string.home_select_exercise)
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag(HOME_LIST_TAG),
@@ -84,7 +66,6 @@ internal fun WorkoutList(
                 val onClick = { if (state.isSelecting) selection.onToggle(id) else onExerciseClick(id) }
                 HomeExerciseBlock(
                     exercise = exercise,
-                    formatter = formatters.getValue(exercise.weightUnits),
                     showProgress = state.showProgress,
                     onClick = onClick,
                     onLongClick = { selection.onLongClick(id) },
@@ -98,7 +79,6 @@ internal fun WorkoutList(
 @Composable
 private fun HomeExerciseBlock(
     exercise: HomeExerciseUi,
-    formatter: SetColumnFormatter,
     showProgress: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -106,6 +86,7 @@ private fun HomeExerciseBlock(
 ) {
     // The superset is said as well as shown: colour is never the only sign.
     val membership = supersetMembership(exercise.superset)
+    val formatter = rememberColumnFormatter(exercise.weightUnits)
     val widths = remember(exercise.type) { SetColumnWidths.of(SetColumns.kindsOf(exercise.type)) }
     val progress = exercise.progress
     ExerciseBlock(

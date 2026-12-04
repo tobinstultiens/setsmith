@@ -347,6 +347,28 @@ class SetColumnsRowTest {
     }
 
     @Test
+    fun `a touch row with every control fits 1000 kg and 100 reps at font scale 2 on 360 dp`() {
+        val big = set(weightKg = 1000.0, reps = 100)
+        assertFits(
+            *listOf(1f, 1.3f, 2f)
+                .map { scale ->
+                    FitCase(scale, 360, listOf("1000", "kg", "100", "reps")) {
+                        Row(
+                            number = 12,
+                            set = big,
+                            comment = "Felt heavy",
+                            showComment = true,
+                            onCommentClick = {},
+                            isPersonalRecord = true,
+                            onRecordClick = {},
+                            onCompletedChange = {},
+                        )
+                    }
+                }.toTypedArray(),
+        )
+    }
+
+    @Test
     fun `the largest values of every type fit at font scale 2 on 320 dp`() {
         val big = set(weightKg = 1000.0, reps = 100, seconds = 359_999)
         val cases =

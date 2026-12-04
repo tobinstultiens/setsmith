@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -175,8 +176,10 @@ private fun LargeValueField(
     label: String,
     modifier: Modifier,
 ) {
+    // 132 dp, wider with the font size; the row never gives it more than what the buttons leave.
+    val width = VALUE_WIDTH * LocalDensity.current.fontScale.coerceAtLeast(1f)
     Box(
-        modifier = modifier.widthIn(min = VALUE_WIDTH).height(Spacing.MinTouchTarget),
+        modifier = modifier.width(width).height(Spacing.MinTouchTarget),
         contentAlignment = Alignment.Center,
     ) {
         BasicTextField(
@@ -192,11 +195,10 @@ private fun LargeValueField(
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
-        HorizontalDivider(
-            modifier = Modifier.align(Alignment.BottomCenter),
-            thickness = 2.dp,
-            color = MaterialTheme.colorScheme.primary,
-        )
+        // Drawn over the box's own size, so the underline does not stretch the box to the row's full width.
+        Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.BottomCenter) {
+            HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.primary)
+        }
     }
 }
 

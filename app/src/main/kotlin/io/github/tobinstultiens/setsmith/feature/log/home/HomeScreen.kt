@@ -142,7 +142,6 @@ fun HomeScreen(
         ) {
             DayBody(
                 state = state,
-                locale = locale,
                 onAddExerciseClick = onAddExerciseClick,
                 onExerciseClick = onExerciseClick,
                 onCommentClick = onCommentWorkoutClick,
@@ -196,7 +195,6 @@ private fun CommentAndSelectionDialogs(
 @Composable
 private fun ColumnScope.DayBody(
     state: HomeUiState,
-    locale: Locale,
     onAddExerciseClick: () -> Unit,
     onExerciseClick: (exerciseId: Long) -> Unit,
     onCommentClick: () -> Unit,
@@ -222,7 +220,6 @@ private fun ColumnScope.DayBody(
         } else {
             WorkoutList(
                 state = state,
-                locale = locale,
                 onExerciseClick = onExerciseClick,
                 selection = selection,
                 hasWorkoutLine = workoutTime != null || state.workoutComment != null,

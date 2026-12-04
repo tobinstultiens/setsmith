@@ -1,6 +1,5 @@
 package io.github.tobinstultiens.setsmith.feature.progress.calendar
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,15 +8,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,8 +35,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.R
@@ -54,8 +56,8 @@ internal const val MONTH_PAGER_TAG = "calendar-month-pager"
 // The pager has a page for every month from January 1950 for 200 years, which no one swipes to the end of.
 private val FirstMonth = YearMonth.of(1950, 1)
 private const val MONTH_COUNT = 200 * 12
-private const val GRID_ROWS = 6
 private val DotSize = 6.dp
+private val DotGap = 3.dp
 
 private fun pageOf(month: YearMonth): Int =
     ChronoUnit.MONTHS.between(FirstMonth, month).toInt().coerceIn(
@@ -65,7 +67,11 @@ private fun pageOf(month: YearMonth): Int =
 
 private fun monthOf(page: Int): YearMonth = FirstMonth.plusMonths(page.toLong())
 
-/** The month view: header, weekday names, the swipeable grid and, below it, the panel of the selected day. */
+/**
+ * The month view: the month row, the weekday names, the swipeable grid and, at the bottom of the screen, the panel of
+ * the selected day. The grid is as tall as the month's weeks (five or six rows of [CellHeight]); the panel takes what
+ * is left, at most half the screen, and scrolls its exercises inside itself.
+ */
 @Composable
 internal fun ColumnScope.MonthContent(
     state: CalendarUiState,
@@ -87,7 +93,12 @@ internal fun ColumnScope.MonthContent(
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { actions.onMonthChange(monthOf(it)) }
     }
-    HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().testTag(MONTH_PAGER_TAG)) { page ->
+    val rows = remember(state.month, state.weekStart) { MonthGrid.weeks(state.month, state.weekStart).size }
+    val gridHeight = CellHeight * rows + CellGap * (rows - 1)
+    HorizontalPager(
+        state = pager,
+        modifier = Modifier.fillMaxWidth().height(gridHeight).testTag(MONTH_PAGER_TAG),
+    ) { page ->
         MonthGridPage(monthOf(page), state, actions.onDayClick)
     }
     if (state.isPicker) {
@@ -98,15 +109,15 @@ internal fun ColumnScope.MonthContent(
             modifier = Modifier.padding(Spacing.Lg),
         )
     } else {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        DayPanelSection(state, actions, scrollable = false)
+        Spacer(Modifier.weight(1f))
+        DayPanel(state, actions)
     }
 }
 
 @Composable
 private fun WeekdayRow(weekStart: WeekStart) {
     val locale = LocalConfiguration.current.locales[0]
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Xs)) {
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = GridPadding)) {
         for (day in MonthGrid.weekdays(weekStart)) {
             Text(
                 text = day.getDisplayName(TextStyle.SHORT, locale),
@@ -114,13 +125,13 @@ private fun WeekdayRow(weekStart: WeekStart) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                modifier = Modifier.weight(1f).padding(vertical = Spacing.Xs),
+                modifier = Modifier.weight(1f).height(WeekdayHeight).wrapContentHeight(Alignment.CenterVertically),
             )
         }
     }
 }
 
-/** One month as rows of seven days; days of the neighbouring months are left empty. Always as tall as six rows. */
+/** One month as rows of seven days; days of the neighbouring months are left empty. */
 @Composable
 private fun MonthGridPage(
     month: YearMonth,
@@ -128,9 +139,12 @@ private fun MonthGridPage(
     onDayClick: (LocalDate) -> Unit,
 ) {
     val weeks = remember(month, state.weekStart) { MonthGrid.weeks(month, state.weekStart) }
-    Column(modifier = Modifier.fillMaxWidth().height(CellHeight * GRID_ROWS).padding(horizontal = Spacing.Xs)) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = GridPadding),
+        verticalArrangement = Arrangement.spacedBy(CellGap),
+    ) {
         for (week in weeks) {
-            Row(modifier = Modifier.fillMaxWidth()) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CellGap)) {
                 for (date in week) {
                     Box(modifier = Modifier.weight(1f).height(CellHeight)) {
                         if (date != null) {
@@ -149,7 +163,13 @@ private fun MonthGridPage(
     }
 }
 
-private val CellHeight = Spacing.MinTouchTarget
+// A cell is 50 dp high, at least the 48 dp touch target, with 2 dp between cells, as in the mock-up.
+private val CellHeight = 50.dp
+private val CellGap = 2.dp
+private val GridPadding = Spacing.Sm
+private val WeekdayHeight = 28.dp
+private val TodayStroke = 1.dp
+private val SelectedStroke = 2.dp
 
 @Composable
 private fun DayCell(
@@ -159,64 +179,72 @@ private fun DayCell(
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
-    val dateText = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
-    val todayText = stringResource(R.string.calendar_day_today)
-    val workoutText = dots?.let { stringResource(R.string.calendar_day_workout, it.categoryNames.joinToString(", ")) }
-    val description = listOfNotNull(dateText, todayText.takeIf { isToday }, workoutText).joinToString(", ")
+    val description = dayDescription(date, dots, isToday, isSelected)
     val colors = MaterialTheme.colorScheme
-    // The cell is the 48 dp tap target; the marking is drawn a little inside it.
-    Box(
+    val shape = RoundedCornerShape(Spacing.BlockCorner)
+    // Selected: tinted background and a 2 dp outline. Today: a thin outline and the number in the accent colour, so it
+    // differs from selected by more than colour. A day with a workout has its number in medium weight.
+    val border =
+        when {
+            isSelected -> Modifier.border(SelectedStroke, colors.primary, shape)
+            isToday -> Modifier.border(TodayStroke, colors.primary, shape)
+            else -> Modifier
+        }
+    Column(
         modifier =
             Modifier
-                .fillMaxWidth()
-                .height(CellHeight)
+                .fillMaxSize()
+                .clip(shape)
+                .background(if (isSelected) colors.primaryContainer else Color.Transparent)
+                .then(border)
                 .clickable(role = Role.Button, onClick = onClick)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = description
-                    selected = isSelected
-                }.testTag("calendar-day-$date"),
+                .semantics(mergeDescendants = true) { contentDescription = description }
+                .testTag("calendar-day-$date"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.Xs, Alignment.CenterVertically),
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(Spacing.Xs / 2)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(if (isSelected) colors.primaryContainer else Color.Transparent)
-                    .then(
-                        if (isToday) {
-                            Modifier.border(
-                                BorderStroke(2.dp, colors.primary),
-                                MaterialTheme.shapes.small,
-                            )
-                        } else {
-                            Modifier
-                        },
-                    ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            DayCellContent(date, dots, isToday)
-        }
+        Text(
+            text = date.dayOfMonth.toString(),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (dots != null) FontWeight.Medium else FontWeight.Normal,
+            color = if (isToday) colors.primary else colors.onSurface,
+        )
+        DayDots(date, dots)
     }
 }
 
+/** What TalkBack says of a day: the date, "today", the workout and its categories or "no workout", "selected". */
 @Composable
-private fun ColumnScope.DayCellContent(
+private fun dayDescription(
     date: LocalDate,
     dots: DayDotsUi?,
     isToday: Boolean,
+    isSelected: Boolean,
+): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val dateText = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+    val workout =
+        if (dots == null) {
+            stringResource(R.string.calendar_day_no_workout)
+        } else {
+            stringResource(R.string.calendar_day_workout, dots.categoryNames.joinToString(", "))
+        }
+    return listOfNotNull(
+        dateText,
+        stringResource(R.string.calendar_day_today).takeIf { isToday },
+        workout,
+        stringResource(R.string.calendar_day_selected).takeIf { isSelected },
+    ).joinToString(", ")
+}
+
+@Composable
+private fun DayDots(
+    date: LocalDate,
+    dots: DayDotsUi?,
 ) {
-    val colors = MaterialTheme.colorScheme
-    Text(
-        text = date.dayOfMonth.toString(),
-        style = MaterialTheme.typography.bodyMedium,
-        color = if (isToday) colors.primary else colors.onSurface,
-    )
     Row(
-        modifier = Modifier.height(DotSize + 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.heightIn(min = DotSize),
+        horizontalArrangement = Arrangement.spacedBy(DotGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (dots != null) {
@@ -233,7 +261,7 @@ private fun ColumnScope.DayCellContent(
                 Text(
                     text = stringResource(R.string.calendar_day_more_categories, dots.hidden),
                     style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

@@ -445,3 +445,25 @@ class FixtureDatasetRecordsTest {
         assertNotNull(estimated)
     }
 }
+
+class TopSetTest {
+    @Test
+    fun `with weight the heaviest set is the top set and of tied ones the earliest`() {
+        val sets = listOf(set(1, 60.0, 8), set(2, 67.5, 5, order = 2), set(3, 67.5, 6, order = 3))
+
+        assertEquals(2L, PersonalRecords.topSet(weightAndReps, sets)?.id)
+    }
+
+    @Test
+    fun `without weight the most reps, then distance, then time decide`() {
+        assertEquals(2L, PersonalRecords.topSet(ExerciseType.REPS, listOf(set(1, reps = 10), set(2, reps = 12)))?.id)
+        val runs = listOf(set(1, distance = 500.0), set(2, distance = 900.0))
+        assertEquals(2L, PersonalRecords.topSet(ExerciseType.DISTANCE, runs)?.id)
+    }
+
+    @Test
+    fun `a day without a value above zero has no top set`() {
+        assertNull(PersonalRecords.topSet(weightAndReps, listOf(set(1), set(2))))
+        assertNull(PersonalRecords.topSet(weightAndReps, emptyList()))
+    }
+}

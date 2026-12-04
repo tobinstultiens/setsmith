@@ -29,6 +29,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHist
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
@@ -154,6 +155,7 @@ class ExerciseOverviewFlowTest {
                     exercises,
                     ObserveCategoriesInOrderUseCase(categories, settings),
                     FakeSupersetRepository(workouts),
+                    FakeWorkoutTimeRepository(workouts),
                 )
             },
         )
@@ -340,7 +342,7 @@ class ExerciseOverviewFlowTest {
         setContent()
         composeRule.onNodeWithText("Open calendar").performClick()
         composeRule.onNodeWithTag("calendar-day-2026-12-15").performClick()
-        composeRule.onNodeWithText("Go to day").assertIsDisplayed()
+        composeRule.onNodeWithText("Open day").assertIsDisplayed()
 
         // TalkBack announces what the tap does.
         composeRule
@@ -357,7 +359,7 @@ class ExerciseOverviewFlowTest {
         composeRule.onNodeWithContentDescription("1, 80 kg, 8 reps", substring = true).assertIsDisplayed()
 
         back()
-        composeRule.onNodeWithText("December 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("December 2026", substring = true).assertIsDisplayed()
         assertEquals(before, stored())
     }
 

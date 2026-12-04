@@ -14,6 +14,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -85,6 +86,7 @@ class CalendarViewModelTest {
                 extraExercises,
                 ObserveCategoriesInOrderUseCase(extraCategories, settings),
                 FakeSupersetRepository(workouts),
+                FakeWorkoutTimeRepository(workouts),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
@@ -181,7 +183,7 @@ class CalendarViewModelTest {
 
             val dots = state.dots.getValue(today)
             assertEquals(WorkoutDays.MAX_DOTS, dots.colors.size)
-            assertEquals(2, dots.hidden)
+            assertEquals(6 - WorkoutDays.MAX_DOTS, dots.hidden)
             assertEquals(6, dots.categoryNames.size)
         }
 
@@ -231,7 +233,12 @@ class CalendarViewModelTest {
             log(run, today)
             workouts.saveWorkoutComment(WorkoutComment(today, "Short on time"))
             val viewModel = viewModel()
-            assertNull(viewModel.uiState.value.panel)
+            viewModel.onDayClick(LocalDate.of(2026, 12, 1))
+            assertEquals(
+                LocalDate.of(2026, 12, 1),
+                viewModel.uiState.value.panel!!
+                    .date,
+            )
 
             viewModel.onDayClick(today)
 
@@ -294,7 +301,7 @@ class CalendarViewModelTest {
         }
 
     @Test
-    fun `a day without anything has an empty panel and the panel can be closed`() =
+    fun `a day without anything has an empty panel`() =
         runTest {
             val viewModel = viewModel()
             viewModel.onDayClick(LocalDate.of(2026, 12, 9))
@@ -302,10 +309,8 @@ class CalendarViewModelTest {
             val panel = viewModel.uiState.value.panel!!
             assertNull(panel.comment)
             assertEquals(emptyList<CalendarExerciseUi>(), panel.exercises)
-
-            viewModel.onPanelDismiss()
-            assertNull(viewModel.uiState.value.panel)
-            assertNull(viewModel.uiState.value.selectedDate)
+            assertEquals(emptyList<String>(), panel.categoryNames)
+            assertNull(panel.duration)
         }
 
     @Test

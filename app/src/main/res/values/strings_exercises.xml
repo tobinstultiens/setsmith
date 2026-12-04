@@ -33,7 +33,7 @@
     </plurals>
 
     <string name="picker_new_exercise">New exercise</string>
-    <string name="picker_exercise_options">More options for %1$s</string>
+    <string name="picker_row_actions">Show actions</string>
     <string name="picker_edit_exercise">Edit exercise</string>
 
     <string name="exercise_new">New exercise</string>

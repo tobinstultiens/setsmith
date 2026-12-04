@@ -254,7 +254,7 @@ class ExerciseOverviewFlowTest {
     ) {
         composeRule.onNodeWithText("Open picker").performClick()
         composeRule.onNodeWithText(category).performClick()
-        composeRule.onNodeWithContentDescription("More options for $exercise").performClick()
+        composeRule.onNodeWithText(exercise).performTouchInput { longClick() }
         composeRule.onNodeWithText("View history").performClick()
     }
 

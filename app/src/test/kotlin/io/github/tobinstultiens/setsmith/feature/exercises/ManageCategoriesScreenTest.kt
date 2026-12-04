@@ -141,6 +141,7 @@ class ManageCategoriesScreenTest {
     @Test
     fun `create a category from the picker, see it there, rename it and delete it after confirming the counts`() {
         openPicker()
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Edit categories").performClick()
         composeRule.onNodeWithText("Categories").assertIsDisplayed()
         composeRule.onNodeWithText("Chest").assertIsDisplayed()
@@ -167,6 +168,7 @@ class ManageCategoriesScreenTest {
         composeRule.onNodeWithText("Mobility").assertIsDisplayed()
 
         // Rename.
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Edit categories").performClick()
         composeRule.onNodeWithText("Mobility").performClick()
         composeRule.onNodeWithText("Edit category").assertIsDisplayed()
@@ -202,6 +204,7 @@ class ManageCategoriesScreenTest {
     fun `switching to custom order and dragging a category reorders the picker`() {
         runBlocking { categories.addCategory(Category(name = "Abs", color = CategoryRules.palette[8])) }
         openPicker()
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Edit categories").performClick()
         composeRule.onNodeWithText("Custom (drag to reorder)").performClick()
         assertEquals(CategoryOrder.MANUAL, runBlocking { settings.categoryOrder.first() })
@@ -258,6 +261,7 @@ class ManageCategoriesScreenTest {
         assertTitleMarker(CategoryRules.palette[0])
 
         composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Edit categories").performClick()
         composeRule.onNodeWithText("Chest").performClick()
         composeRule.onNodeWithContentDescription("Blue").performClick()
@@ -268,9 +272,12 @@ class ManageCategoriesScreenTest {
         assertTitleMarker(CategoryRules.palette[4])
     }
 
-    /** The marker in the picker's top bar is shown and painted in [color]. */
-    private fun assertTitleMarker(color: Int) {
-        val marker = composeRule.onNodeWithTag(PICKER_TITLE_MARKER_TAG, useUnmergedTree = true)
+    /** The colour dot of the picker's row of category [categoryId] is shown and painted in [color]. */
+    private fun assertCategoryMarker(
+        categoryId: Long,
+        color: Int,
+    ) {
+        val marker = composeRule.onNodeWithTag(categoryMarkerTag(categoryId), useUnmergedTree = true)
         marker.assertIsDisplayed()
         val pixels = marker.captureToImage().toPixelMap()
         assertEquals(Color(color), pixels[pixels.width / 2, pixels.height / 2])
@@ -284,6 +291,7 @@ class ManageCategoriesScreenTest {
             }
         }
         openPicker()
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Edit categories").performClick()
         composeRule.onNodeWithText("Custom (drag to reorder)").performClick()
         val before = runBlocking { orderedCategories().first().categories.map { it.id } }

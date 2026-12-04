@@ -10,13 +10,16 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation3.runtime.NavKey
@@ -27,6 +30,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeGoalRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTimeRepository
@@ -47,10 +51,7 @@ import io.github.tobinstultiens.setsmith.feature.log.training.GraphViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.HistoryViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarViewModel
-import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsRoute
-import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsViewModel
-import io.github.tobinstultiens.setsmith.feature.progress.statistics.StatisticsRoute
-import io.github.tobinstultiens.setsmith.feature.progress.statistics.StatisticsViewModel
+import io.github.tobinstultiens.setsmith.feature.progress.statistics.PERIOD_SELECTOR_TAG
 import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -90,6 +91,7 @@ class ExerciseOverviewFlowTest {
     private val workouts = FakeWorkoutRepository()
     private val exercises = FakeExerciseRepository(listOf(bench, run, lonely), sharedWorkouts = workouts)
     private val categories = FakeCategoryRepository(listOf(chest, cardio))
+    private val goals = FakeGoalRepository(exercises)
     private val benchDay = LocalDate.of(2026, 12, 1)
     private val calendarDay = LocalDate.of(2026, 12, 15)
 
@@ -226,24 +228,8 @@ class ExerciseOverviewFlowTest {
                     exerciseOverview = { key, onBack, onNavigate, onGoToDay ->
                         Overview(key, onBack, onNavigate, onGoToDay)
                     },
-                    records = { key, onGoToDay, onNavigate, onBack ->
-                        RecordsRoute(
-                            key = key,
-                            onGoToDay = onGoToDay,
-                            recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
-                            onBack = onBack,
-                            onNavigate = onNavigate,
-                            viewModel = remember { RecordsViewModel(key, SavedStateHandle(), settings, exercises) },
-                        )
-                    },
-                    statistics = { key, onGoToDay, onBack ->
-                        StatisticsRoute(
-                            key = key,
-                            onGoToDay = onGoToDay,
-                            onBack = onBack,
-                            viewModel =
-                                remember { StatisticsViewModel(key, SavedStateHandle(), settings, exercises, clock) },
-                        )
+                    progress = { key, onGoToDay, onBack ->
+                        ProgressUnderTest(key, onGoToDay, onBack, settings, exercises, categories, goals, clock)
                     },
                     training = { _, onBack, _ -> PlaceholderScreen("Training", onBack) },
                 )
@@ -300,16 +286,16 @@ class ExerciseOverviewFlowTest {
         composeRule.onNodeWithContentDescription("Graph options", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("All").assertIsDisplayed()
 
-        // The trophy opens the records; their menu leads to the statistics, which keep the latest day.
+        // The trophy opens the progress screen on Records; its Statistics tab keeps the latest day.
         composeRule.onNodeWithContentDescription("Records").performClick()
-        composeRule.onNodeWithText("Records: Bench Press").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Statistics").performClick()
-        composeRule.onNodeWithText("Statistics: Bench Press").assertIsDisplayed()
+        composeRule.onNodeWithText("Chest").assertIsDisplayed()
+        composeRule.onNodeWithText("Actual").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("More options").assertDoesNotExist()
+        composeRule.onNode(isTab("Statistics")).performClick()
         // The latest day is 15 December, so "this workout" is that day and is offered.
-        composeRule.onNodeWithText("This workout").performScrollTo().performClick()
+        composeRule.onNodeWithTag(PERIOD_SELECTOR_TAG).performClick()
+        composeRule.onNode(hasText("This workout") and hasAnyAncestor(isPopup())).performClick()
         composeRule.onNodeWithText("Dec 15, 2026").assertIsDisplayed()
-        back()
         back()
 
         composeRule.onNodeWithContentDescription("Notes (this exercise has notes)").performClick()
@@ -371,10 +357,13 @@ class ExerciseOverviewFlowTest {
         setContent()
         openOverviewFromPicker("Cardio", "Run")
 
-        // No records for this type: the trophy opens the statistics, and there is no menu.
+        // No records for this type: the trophy opens the progress screen on Statistics, and there is no Records tab.
         composeRule.onNodeWithContentDescription("More options").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Records").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Statistics").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Statistics").performClick()
+        composeRule.onNode(isTab("Records")).assertDoesNotExist()
+        composeRule.onNode(isTab("Statistics")).assertIsSelected()
+        composeRule.onNode(isTab("Goals")).assertIsDisplayed()
     }
 
     @Test
@@ -384,10 +373,9 @@ class ExerciseOverviewFlowTest {
 
         composeRule.onNodeWithText("No history yet").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Records").performClick()
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Statistics").performClick()
-        composeRule.onNodeWithText("Statistics: Cable Fly").assertIsDisplayed()
-        composeRule.onNodeWithText("Week").assertIsDisplayed()
-        composeRule.onNodeWithText("This workout").assertDoesNotExist()
+        composeRule.onNode(isTab("Statistics")).performClick()
+        composeRule.onNodeWithTag(PERIOD_SELECTOR_TAG).performClick()
+        composeRule.onNode(hasText("Week") and hasAnyAncestor(isPopup())).assertIsDisplayed()
+        composeRule.onNode(hasText("This workout") and hasAnyAncestor(isPopup())).assertDoesNotExist()
     }
 }

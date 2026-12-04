@@ -64,7 +64,9 @@ internal fun currentToTarget(row: GoalRow): String {
 /**
  * One goal in the list, dense: the exercise and the state on the first line, the goal type, current → target and the
  * percentage on the second, and a thin progress bar capped at 100 %. Tapping it opens what is behind the current
- * value; the menu changes or deletes it; the handle drags it, and TalkBack offers "move up" and "move down".
+ * value; the menu changes or deletes it; the handle drags it, and TalkBack offers "move up" and "move down" (without a
+ * [reorder] state, on an exercise's own list, neither). With [showExercise] false (that list) the first line is the
+ * goal type, since the exercise is the screen's.
  */
 @Composable
 internal fun GoalItem(
@@ -72,8 +74,9 @@ internal fun GoalItem(
     index: Int,
     count: Int,
     actions: GoalsActions,
-    reorder: DragReorderState,
+    reorder: DragReorderState?,
     modifier: Modifier = Modifier,
+    showExercise: Boolean = true,
 ) {
     val typeName = stringResource(row.type.label())
     val moveUp = stringResource(R.string.goal_move_up, typeName, row.exerciseName)
@@ -87,15 +90,20 @@ internal fun GoalItem(
                     .fillMaxWidth()
                     .heightIn(min = Spacing.MinTouchTarget)
                     .clickable(role = Role.Button) { actions.onGoalClick(row.id) }
-                    .moveActions(moveUp, moveDown, index, count) { actions.onMove(row.id, it) }
-                    .testTag(goalRowTag(row.id))
+                    .let {
+                        if (reorder != null) {
+                            it.moveActions(moveUp, moveDown, index, count) { by -> actions.onMove(row.id, by) }
+                        } else {
+                            it
+                        }
+                    }.testTag(goalRowTag(row.id))
                     .padding(start = Spacing.Lg, top = Spacing.Sm, bottom = Spacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = row.exerciseName,
+                        text = if (showExercise) row.exerciseName else typeName,
                         style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -109,7 +117,12 @@ internal fun GoalItem(
                     )
                 }
                 Text(
-                    text = stringResource(R.string.goal_summary, typeName, currentToTarget(row), percent),
+                    text =
+                        if (showExercise) {
+                            stringResource(R.string.goal_summary, typeName, currentToTarget(row), percent)
+                        } else {
+                            stringResource(R.string.goal_summary_short, currentToTarget(row), percent)
+                        },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -117,7 +130,7 @@ internal fun GoalItem(
             }
             GoalMenu(row, typeName, actions)
             // Dragging needs a finger; TalkBack users move rows with the custom actions above.
-            DragHandle(reorder, row.id, Modifier.testTag(goalDragHandleTag(row.id)))
+            if (reorder != null) DragHandle(reorder, row.id, Modifier.testTag(goalDragHandleTag(row.id)))
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }

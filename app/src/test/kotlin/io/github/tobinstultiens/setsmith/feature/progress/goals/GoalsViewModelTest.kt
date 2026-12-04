@@ -53,7 +53,7 @@ class GoalsViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.viewModel(savedState: SavedStateHandle = SavedStateHandle()): GoalsViewModel {
-        val viewModel = GoalsViewModel(savedState, goals, exercises, settings, clock)
+        val viewModel = GoalsViewModel(null, savedState, goals, exercises, settings, clock)
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
     }
@@ -200,7 +200,7 @@ class GoalsViewModelTest {
     fun `a target typed right after picking is converted with the picked exercise's unit`() =
         runTest {
             // No one collects the state, so the last shown form is still empty (or another exercise's) here.
-            val viewModel = GoalsViewModel(SavedStateHandle(), goals, exercises, settings, clock)
+            val viewModel = GoalsViewModel(null, SavedStateHandle(), goals, exercises, settings, clock)
             viewModel.onExercisePicked(bench.id)
             viewModel.onTypeChange(GoalType.MAX_WEIGHT)
             viewModel.onExercisePicked(squat.id)
@@ -214,7 +214,7 @@ class GoalsViewModelTest {
     @Test
     fun `a target typed right after the unit system changed is converted with the new unit`() =
         runTest {
-            val viewModel = GoalsViewModel(SavedStateHandle(), goals, exercises, settings, clock)
+            val viewModel = GoalsViewModel(null, SavedStateHandle(), goals, exercises, settings, clock)
             viewModel.onExercisePicked(bench.id)
             viewModel.onTypeChange(GoalType.MAX_WEIGHT)
             settings.setUnitSystem(UnitSystem.IMPERIAL)
@@ -376,5 +376,72 @@ class GoalsViewModelTest {
                 viewModel.state().rows.map { it.progress.state },
             )
             assertEquals(listOf(0, 90, 100, 100), viewModel.state().rows.map { it.progress.percent })
+        }
+
+    private fun TestScope.exerciseViewModel(exerciseId: Long): GoalsViewModel {
+        val viewModel = GoalsViewModel(exerciseId, SavedStateHandle(), goals, exercises, settings, clock)
+        viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        return viewModel
+    }
+
+    @Test
+    fun `an exercise's goals tab lists only that exercise's goals, the global list all`() =
+        runTest {
+            val global = viewModel()
+            val tab = exerciseViewModel(squat.id)
+            add(Goal(exerciseId = bench.id, type = GoalType.MAX_WEIGHT, target = 100.0))
+            add(Goal(exerciseId = squat.id, type = GoalType.MAX_WEIGHT, target = 136.0777))
+
+            assertEquals(listOf("Bench press", "Back squat"), global.state().rows.map { it.exerciseName })
+            assertEquals(listOf("Back squat"), tab.state().rows.map { it.exerciseName })
+        }
+
+    @Test
+    fun `adding on an exercise's tab opens the form for that exercise, fixed, and the saved goal is its own`() =
+        runTest {
+            val global = viewModel()
+            val tab = exerciseViewModel(bench.id)
+
+            tab.onAddClick()
+            assertEquals(bench.id, tab.state().form!!.exerciseId)
+            assertTrue(tab.state().form!!.exerciseFixed)
+            assertTrue(tab.state().form!!.isNew)
+
+            tab.onTypeChange(GoalType.MAX_WEIGHT)
+            tab.onTargetChange(100.0)
+            tab.onSave()
+
+            assertNull(tab.state().form)
+            assertEquals(listOf(bench.id), goals.all.map { it.exerciseId })
+            assertEquals(1, global.state().rows.size)
+        }
+
+    @Test
+    fun `the global list's form lets the exercise be picked, and its add button opens nothing by itself`() =
+        runTest {
+            val global = viewModel()
+
+            global.onAddClick()
+            assertNull(global.state().form)
+            global.onExercisePicked(bench.id)
+
+            assertFalse(global.state().form!!.exerciseFixed)
+        }
+
+    @Test
+    fun `changing and deleting a goal of the exercise's tab`() =
+        runTest {
+            val tab = exerciseViewModel(bench.id)
+            val id = add(Goal(exerciseId = bench.id, type = GoalType.MAX_WEIGHT, target = 100.0))
+
+            tab.onChangeClick(id)
+            tab.onTargetChange(120.0)
+            tab.onSave()
+            assertEquals(120.0, goals.all.single().target, 0.0)
+
+            tab.onDeleteClick(id)
+            tab.onConfirmDelete()
+            assertEquals(emptyList<Goal>(), goals.all)
+            assertEquals(emptyList<GoalRow>(), tab.state().rows)
         }
 }

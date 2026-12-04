@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,49 +24,54 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
-import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-import io.github.tobinstultiens.setsmith.shared.UnitLabels
-import io.github.tobinstultiens.setsmith.shared.unitLabels
-import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.util.Locale
 
 private enum class RangeEnd { START, END }
 
-/** The two dates that limit the records, each a row that opens a date picker, with a button to clear it. */
+/**
+ * The date range of the records as a dialog opened from the calendar action of the progress bar: the two dates that
+ * limit them, each a row that opens a date picker, with a button to clear it. The records change as the dates do;
+ * "Done" closes the dialog.
+ */
 @Composable
-internal fun DateRangeSection(
+internal fun DateRangeDialog(
     start: LocalDate?,
     end: LocalDate?,
     onStartChange: (LocalDate?) -> Unit,
     onEndChange: (LocalDate?) -> Unit,
+    onDismiss: () -> Unit,
 ) {
     var picking by rememberSaveable { mutableStateOf<RangeEnd?>(null) }
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
-        DateField(
-            label = stringResource(R.string.records_range_from),
-            date = start,
-            onClick = { picking = RangeEnd.START },
-            onClear = { onStartChange(null) },
-            modifier = Modifier.weight(1f),
-        )
-        DateField(
-            label = stringResource(R.string.records_range_to),
-            date = end,
-            onClick = { picking = RangeEnd.END },
-            onClear = { onEndChange(null) },
-            modifier = Modifier.weight(1f),
-        )
-    }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag(DATE_RANGE_DIALOG_TAG),
+        title = { Text(stringResource(R.string.records_range_title)) },
+        text = {
+            Column {
+                DateField(
+                    label = stringResource(R.string.records_range_from),
+                    date = start,
+                    onClick = { picking = RangeEnd.START },
+                    onClear = { onStartChange(null) },
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DateField(
+                    label = stringResource(R.string.records_range_to),
+                    date = end,
+                    onClick = { picking = RangeEnd.END },
+                    onClear = { onEndChange(null) },
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.records_range_done)) } },
+    )
     picking?.let { which ->
         RangeDatePicker(
             initial = if (which == RangeEnd.START) start else end,
@@ -74,6 +80,38 @@ internal fun DateRangeSection(
         )
     }
 }
+
+/** The text of the calendar action's name and of the range at a glance: "all time", "from Dec 1, 2026", ... */
+@Composable
+internal fun rangeSummary(
+    start: LocalDate?,
+    end: LocalDate?,
+): String {
+    val dates = dateFormat()
+    return when {
+        start != null && end != null -> {
+            stringResource(
+                R.string.records_range_between,
+                dates.format(start),
+                dates.format(end),
+            )
+        }
+
+        start != null -> {
+            stringResource(R.string.records_range_since, dates.format(start))
+        }
+
+        end != null -> {
+            stringResource(R.string.records_range_until, dates.format(end))
+        }
+
+        else -> {
+            stringResource(R.string.records_range_all_time)
+        }
+    }
+}
+
+internal const val DATE_RANGE_DIALOG_TAG = "records-date-range"
 
 @Composable
 private fun DateField(
@@ -86,13 +124,16 @@ private fun DateField(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
-        modifier =
-            modifier
-                .heightIn(min = Spacing.MinTouchTarget)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = Spacing.Lg),
+        modifier = modifier.fillMaxWidth().heightIn(min = Spacing.MinTouchTarget),
     ) {
-        Column(modifier = Modifier.padding(vertical = Spacing.Sm)) {
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = Spacing.MinTouchTarget)
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .padding(vertical = Spacing.Sm),
+        ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,

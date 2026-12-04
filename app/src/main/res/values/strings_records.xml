@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="records_title">Records: %1$s</string>
   <string name="records_tab_actual">Actual</string>
   <string name="records_tab_estimated">Estimated</string>
   <string name="records_date_ok">OK</string>
@@ -24,6 +23,16 @@
     <item quantity="one">Counting sets of up to %1$d rep</item>
     <item quantity="other">Counting sets of up to %1$d reps</item>
   </plurals>
+  <string name="records_kind_group">Kind of record</string>
+  <string name="records_mark">Personal record</string>
+  <string name="records_hint">Tap a rep max for its history. A faded record was matched or beaten with more reps.</string>
+  <string name="records_range_title">Date range</string>
+  <string name="records_range_done">Done</string>
+  <string name="records_range_action">Date range: %1$s</string>
+  <string name="records_range_all_time">all time</string>
+  <string name="records_range_between">%1$s to %2$s</string>
+  <string name="records_range_since">from %1$s</string>
+  <string name="records_range_until">up to %1$s</string>
   <string name="records_loading">Loading records</string>
   <string name="records_actual_row_description">%1$s, %2$s</string>
 </resources>

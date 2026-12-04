@@ -13,7 +13,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
-import io.github.tobinstultiens.setsmith.navigation.RecordsKey
+import io.github.tobinstultiens.setsmith.navigation.ProgressKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
- * Drives the records screen of one weight-and-reps exercise (PRG-02): the actual and the estimated records of its
+ * Drives the records tab of the progress screen of one weight-and-reps exercise (PRG-02): the actual and the estimated records of its
  * logged sets, limited to a date range that is kept in [SavedStateHandle] (so it survives rotation and the app
  * being killed). The records are calculated in `PersonalRecords`; this class only picks the sets and hands the
  * results to the screen. The trophies on the set rows are not limited by the range, they always consider the
@@ -33,14 +33,14 @@ import java.time.LocalDate
 class RecordsViewModel
     @AssistedInject
     constructor(
-        @Assisted key: RecordsKey,
+        @Assisted key: ProgressKey,
         private val savedState: SavedStateHandle,
         settings: SettingsRepository,
         private val exercises: ExerciseRepository,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
-            fun create(key: RecordsKey): RecordsViewModel
+            fun create(key: ProgressKey): RecordsViewModel
         }
 
         private val exerciseId = key.exerciseId
@@ -66,7 +66,6 @@ class RecordsViewModel
                 val inRange = PersonalRecords.inRange(sets.orEmpty(), fromDate, toDate)
                 RecordsUiState(
                     isLoading = sets == null || exercise == null,
-                    exerciseName = exercise?.name.orEmpty(),
                     unitSystem =
                         WeightUnitRules.resolve(exercise?.weightUnit ?: ExerciseWeightUnit.APP_DEFAULT, appSystem),
                     start = fromDate,

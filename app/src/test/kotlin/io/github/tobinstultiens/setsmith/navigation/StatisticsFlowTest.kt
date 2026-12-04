@@ -6,17 +6,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.core.domain.fixture.FixtureDataset
 import io.github.tobinstultiens.setsmith.core.domain.fixture.FixtureStatistics
+import io.github.tobinstultiens.setsmith.core.domain.model.Category
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeGoalRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
@@ -35,10 +42,7 @@ import io.github.tobinstultiens.setsmith.feature.log.training.HistoryViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
-import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsRoute
-import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsViewModel
-import io.github.tobinstultiens.setsmith.feature.progress.statistics.StatisticsRoute
-import io.github.tobinstultiens.setsmith.feature.progress.statistics.StatisticsViewModel
+import io.github.tobinstultiens.setsmith.feature.progress.statistics.PERIOD_SELECTOR_TAG
 import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import org.junit.Rule
 import org.junit.Test
@@ -60,6 +64,9 @@ class StatisticsFlowTest {
     private val settings = FakeSettingsRepository()
     private val workouts = FakeWorkoutRepository(FixtureDataset.sets)
     private val exercises = FakeExerciseRepository(FixtureDataset.exercises, sharedWorkouts = workouts)
+    private val categories =
+        FakeCategoryRepository(listOf(Category(id = 1, name = "Chest", color = 0xFFE53935.toInt())))
+    private val goals = FakeGoalRepository(exercises)
     private val clock = fixedClock("2026-09-01T12:00:00Z")
 
     @Composable
@@ -118,32 +125,8 @@ class StatisticsFlowTest {
                         Button(onClick = { onNavigate(trainingKey) }) { Text("Open exercise") }
                     },
                     training = { key, onBack, onNavigate -> Training(key, onBack, onNavigate) },
-                    records = { key, onGoToDay, onNavigate, onBack ->
-                        RecordsRoute(
-                            key = key,
-                            onGoToDay = onGoToDay,
-                            onNavigate = onNavigate,
-                            onBack = onBack,
-                            recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
-                            viewModel = remember { RecordsViewModel(key, SavedStateHandle(), settings, exercises) },
-                        )
-                    },
-                    statistics = { key, onGoToDay, onBack ->
-                        StatisticsRoute(
-                            key = key,
-                            onGoToDay = onGoToDay,
-                            onBack = onBack,
-                            viewModel =
-                                remember {
-                                    StatisticsViewModel(
-                                        key,
-                                        SavedStateHandle(),
-                                        settings,
-                                        exercises,
-                                        clock,
-                                    )
-                                },
-                        )
+                    progress = { key, onGoToDay, onBack ->
+                        ProgressUnderTest(key, onGoToDay, onBack, settings, exercises, categories, goals, clock)
                     },
                 )
             }
@@ -151,22 +134,23 @@ class StatisticsFlowTest {
         composeRule.onNodeWithText("Open exercise").performClick()
     }
 
-    // The six periods are in a scrolling row, which is scrolled to the chosen one; a tab may be out of sight.
+    // The six periods are one dropdown.
     private fun openPeriod(title: String) {
-        composeRule.onNodeWithText(title).performScrollTo().performClick()
+        composeRule.onNodeWithTag(PERIOD_SELECTOR_TAG).performClick()
+        composeRule.onNode(hasText(title) and hasAnyAncestor(isPopup())).performClick()
     }
 
+    // The trophy of a weight and reps exercise opens Records; the Statistics tab is next to it.
     private fun openStatistics(title: String) {
         composeRule.onNodeWithContentDescription("Records").performClick()
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Statistics").performClick()
+        composeRule.onNode(isTab("Statistics")).performClick()
         composeRule.onNodeWithText(title).assertIsDisplayed()
     }
 
     @Test
     fun `read the values of a weight exercise, change the period, open the set behind a max and pick a custom range`() {
         setContent()
-        openStatistics("Statistics: Bench press")
+        openStatistics("Bench press")
 
         // All time is the first period: 24 sets in 16 workouts, volume 10675 kg, best estimate 70 x 16 (no rep cap).
         composeRule.onNodeWithText("All dates").assertIsDisplayed()
@@ -205,7 +189,7 @@ class StatisticsFlowTest {
     @Test
     fun `a period without sets shows the empty state and not zeros`() {
         setContent()
-        openStatistics("Statistics: Bench press")
+        openStatistics("Bench press")
 
         // The bench press has no set on Tuesday 1 September.
         openPeriod("This workout")
@@ -216,13 +200,15 @@ class StatisticsFlowTest {
     }
 
     @Test
-    fun `a distance and time exercise shows speed and pace and its statistics menu has no records entry`() {
+    fun `a distance and time exercise opens on its statistics and has no Records tab`() {
         setContent(FixtureDataset.run.id)
         composeRule.onNodeWithContentDescription("Records").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Statistics").performClick()
 
         // All time: the best speed is 1.6 km in 8:00 and the best pace 5:00 per km.
-        composeRule.onNodeWithText("Statistics: Run").assertIsDisplayed()
+        composeRule.onNodeWithText("Run").assertIsDisplayed()
+        composeRule.onNode(isTab("Records")).assertDoesNotExist()
+        composeRule.onNode(isTab("Statistics")).assertIsSelected()
         composeRule.onNodeWithText("12 km/h").assertIsDisplayed()
         composeRule.onNodeWithText("5:00 min/km").assertIsDisplayed()
         composeRule.onNodeWithText("Max speed").performClick()

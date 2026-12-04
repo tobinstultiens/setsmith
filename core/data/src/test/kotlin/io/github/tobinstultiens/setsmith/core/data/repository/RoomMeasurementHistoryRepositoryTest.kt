@@ -36,10 +36,11 @@ class RoomMeasurementHistoryRepositoryTest {
             database = inMemoryDatabase()
             repository = RoomMeasurementHistoryRepository(database.measurementEntryDao(), Dispatchers.Unconfined)
             val measurements = database.measurementDao()
-            // Positions: waist first, then weight, then body fat, regardless of the order they were added.
+            // Order: waist first, then weight, then body fat, regardless of the order they were added.
             weight = measurements.insertAtEnd(measurement("Body Weight", position = 1)).id
             fat = measurements.insertAtEnd(measurement("Body Fat", position = 2, unit = "percent")).id
             waist = measurements.insertAtEnd(measurement("Waist", position = 0, isEnabled = false)).id
+            measurements.reorder(listOf(waist, weight, fat))
         }
 
     @After
@@ -59,7 +60,10 @@ class RoomMeasurementHistoryRepositoryTest {
     ): List<HistoryEntry> = repository.observeHistory(filter, limit).first()
 
     private fun List<HistoryEntry>.summary() =
-        map { "${it.entry.dateTime.toLocalDate().dayOfMonth} ${it.entry.measurementId} ${it.entry.value} ${it.previousValue}" }
+        map {
+            val entry = it.entry
+            "${entry.dateTime.toLocalDate().dayOfMonth} ${entry.measurementId} ${entry.value} ${it.previousValue}"
+        }
 
     @Test
     fun `entries are grouped newest date first and in the measurements' order within a date`() =

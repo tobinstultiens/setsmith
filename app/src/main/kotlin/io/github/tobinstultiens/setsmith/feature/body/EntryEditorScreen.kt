@@ -27,9 +27,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.calc.EntryContext
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.NumberStepper
@@ -40,6 +43,9 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+
+/** Test tag of the line with the last value, how long ago it was and the difference from the typed value. */
+internal const val BODY_ENTRY_CONTEXT_TAG = "body_entry_context"
 
 /** Step of the plus and minus buttons, in the shown unit. */
 private const val VALUE_INCREMENT = 0.1
@@ -114,6 +120,7 @@ private fun EntryForm(
         verticalArrangement = Arrangement.spacedBy(Spacing.Md),
     ) {
         Text(text = state.measurementName, style = MaterialTheme.typography.titleMedium)
+        state.context?.let { EntryContextLine(it, unit) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
             NumberStepper(
                 value = state.value,
@@ -128,6 +135,28 @@ private fun EntryForm(
         Button(onClick = actions.onSave, enabled = state.canSave, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.body_save))
         }
+    }
+}
+
+/** "Last: 81.5 kg, 3 days ago" and, while a value is typed, its difference from that: "-0.5 kg". */
+@Composable
+private fun EntryContextLine(
+    context: EntryContext,
+    unit: ShownUnit,
+) {
+    val last =
+        stringResource(R.string.body_entry_last, valueWithUnit(context.lastValue, unit), entryAgeText(context.age))
+    Row(
+        modifier = Modifier.testTag(BODY_ENTRY_CONTEXT_TAG).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+    ) {
+        Text(
+            text = last,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        context.change?.let { EntryChangeLabel(it, unit) }
     }
 }
 

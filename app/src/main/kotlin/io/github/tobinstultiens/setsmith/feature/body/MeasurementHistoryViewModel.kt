@@ -7,6 +7,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalEntries
+import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementChanges
 import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementGoalRules
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoalKind
@@ -21,7 +22,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * One measurement's history, newest first. [name] is empty while loading or if the measurement is gone. [goal] is the
+ * One measurement's history, newest first, each entry with its change from the one before ([EntryRow.change]). [name] is empty while loading or if the measurement is gone. [goal] is the
  * measurement's goal and [status] where its latest entry (the first of [entries]) stands against it (BDY-02).
  */
 data class MeasurementHistoryUiState(
@@ -60,11 +61,12 @@ class MeasurementHistoryViewModel
                 if (measurement == null) {
                     MeasurementHistoryUiState(isLoading = false)
                 } else {
+                    val changes = MeasurementChanges.perEntry(entries, measurement.goal, measurement.unit, system)
                     MeasurementHistoryUiState(
                         isLoading = false,
                         name = measurement.name,
                         unit = measurement.shownUnit(system),
-                        entries = entries.map { it.toRow(measurement, system) },
+                        entries = entries.map { it.toRow(measurement, system, changes[it.id]) },
                         goal = measurement.goalSummary(system),
                         status = measurement.goalStatus(GoalEntries.of(entries), system),
                     )

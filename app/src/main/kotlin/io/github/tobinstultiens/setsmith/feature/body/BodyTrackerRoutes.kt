@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import io.github.tobinstultiens.setsmith.navigation.BodyHistoryKey
 import io.github.tobinstultiens.setsmith.navigation.ManageMeasurementsKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementEntryKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementGraphKey
@@ -27,6 +28,27 @@ fun BodyTrackerRoute(
         onBack = onBack,
         onMeasurementClick = { onNavigate(MeasurementHistoryKey(it)) },
         onManageClick = { onNavigate(ManageMeasurementsKey) },
+        onHistoryClick = { onNavigate(BodyHistoryKey()) },
+    )
+}
+
+@Composable
+fun BodyHistoryRoute(
+    viewModel: BodyHistoryViewModel,
+    onNavigate: (NavKey) -> Unit,
+    onBack: () -> Unit,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    BodyHistoryScreen(
+        state = state,
+        actions =
+            BodyHistoryActions(
+                onBack = onBack,
+                onEntryClick = { measurementId, entryId -> onNavigate(MeasurementEntryKey(measurementId, entryId)) },
+                onMeasurementChange = viewModel::onMeasurementChange,
+                onShowAllDates = viewModel::onShowAllDates,
+                onLoadMore = viewModel::onLoadMore,
+            ),
     )
 }
 
@@ -55,6 +77,7 @@ fun MeasurementHistoryRoute(
 @Composable
 fun MeasurementGraphRoute(
     viewModel: MeasurementGraphViewModel,
+    onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -68,6 +91,7 @@ fun MeasurementGraphRoute(
                 onEndChange = viewModel::onEndChange,
                 onOptionsChange = viewModel::onOptionsChange,
                 onPointSelect = viewModel::onPointSelect,
+                onShowDate = { onNavigate(BodyHistoryKey(it.toEpochDay())) },
             ),
     )
 }

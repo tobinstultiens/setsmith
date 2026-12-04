@@ -30,8 +30,9 @@ internal object MeasurementModule {
 
     /** The combined history only reads, so it needs no backup scheduling. */
     @Provides
-    fun provideMeasurementHistoryRepository(repository: RoomMeasurementHistoryRepository): MeasurementHistoryRepository =
-        repository
+    fun provideMeasurementHistoryRepository(
+        repository: RoomMeasurementHistoryRepository,
+    ): MeasurementHistoryRepository = repository
 
     @Provides
     fun provideMeasurementDao(database: SetsmithDatabase): MeasurementDao = database.measurementDao()

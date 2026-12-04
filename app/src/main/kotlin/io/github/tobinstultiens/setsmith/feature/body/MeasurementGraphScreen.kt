@@ -16,6 +16,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -67,11 +68,12 @@ data class MeasurementGraphActions(
     val onEndChange: (LocalDate) -> Unit = {},
     val onOptionsChange: (GraphOptions) -> Unit = {},
     val onPointSelect: (Int?) -> Unit = {},
+    val onShowDate: (LocalDate) -> Unit = {},
 )
 
 /**
  * The graph of one measurement (BDY-02): the range, the goal with its remaining difference, the chart with the value
- * and date of the tapped point and the goal line of a specific value, and the options shared with the exercise graphs.
+ * and date of the tapped point (with an action to list all measurements recorded on that date) and the goal line of a specific value, and the options shared with the exercise graphs.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -110,7 +112,7 @@ fun MeasurementGraphScreen(
                     )
                 }
                 GoalLine(state, unit)
-                GraphBody(state, unit, dates, actions.onPointSelect)
+                GraphBody(state, unit, dates, actions.onPointSelect, actions.onShowDate)
                 GraphOptionsSection(state.options, actions.onOptionsChange)
             }
         }
@@ -147,12 +149,39 @@ private fun GoalLine(
     }
 }
 
+/** The value and date of the tapped point (or the hint to tap one) and, for a tapped point, the action to list its date. */
+@Composable
+private fun SelectedPoint(
+    state: MeasurementGraphUiState,
+    text: String?,
+    onShowDate: (LocalDate) -> Unit,
+) {
+    Text(
+        text = text ?: stringResource(R.string.graph_hint_tap),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Spacing.MinTouchTarget)
+                .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)
+                .testTag(BODY_GRAPH_SELECTION_TAG),
+    )
+    state.selected?.let { point ->
+        TextButton(
+            onClick = { onShowDate(point.date) },
+            modifier = Modifier.padding(horizontal = Spacing.Sm),
+        ) { Text(stringResource(R.string.body_graph_all_on_date)) }
+    }
+}
+
 @Composable
 private fun GraphBody(
     state: MeasurementGraphUiState,
     unit: ShownUnit,
     dates: BodyDates,
     onPointSelect: (Int?) -> Unit,
+    onShowDate: (LocalDate) -> Unit,
 ) {
     when {
         !state.hasEntries -> {
@@ -169,17 +198,7 @@ private fun GraphBody(
 
         else -> {
             val pointText = pointTexts(state.points, unit, dates)
-            Text(
-                text = state.selectedIndex?.let(pointText::getOrNull) ?: stringResource(R.string.graph_hint_tap),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = Spacing.MinTouchTarget)
-                        .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)
-                        .testTag(BODY_GRAPH_SELECTION_TAG),
-            )
+            SelectedPoint(state, pointText.getOrNull(state.selectedIndex ?: -1), onShowDate)
             val unitText = unitLabel(unit)
             val goalLabel =
                 state.goalLine?.let {

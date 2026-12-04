@@ -1,7 +1,12 @@
 package io.github.tobinstultiens.setsmith.feature.body
 
 import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.calc.EntryAge
+import io.github.tobinstultiens.setsmith.core.domain.calc.EntryChange
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalEffect
+import io.github.tobinstultiens.setsmith.core.domain.calc.ValueDirection
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementEntry
+import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeMeasurementRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -233,5 +238,81 @@ class EntryEditorViewModelTest {
             viewModel.save()
 
             assertEquals(1, repository.observeEntries(1).first().size)
+        }
+
+    @Test
+    fun `a new entry shows the last value, how long ago it was and the difference while typing`() =
+        runTest {
+            repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = now.minusDays(3), value = 82.0))
+            repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = now.minusDays(1), value = 81.0))
+            repository.setGoal(1, MeasurementGoal.Decrease)
+            val viewModel = viewModel(MeasurementEntryKey(1))
+
+            // It starts at the last value, so the difference is none.
+            val start = viewModel.uiState.value.context!!
+            assertEquals(81.0, start.lastValue, 0.0)
+            assertEquals(EntryAge.Yesterday, start.age)
+            assertEquals(EntryChange(null, 0.0, GoalEffect.NEUTRAL), start.change)
+
+            viewModel.onValueChange(79.5)
+            assertEquals(
+                EntryChange(ValueDirection.DOWN, 1.5, GoalEffect.TOWARDS),
+                viewModel.uiState.value.context!!
+                    .change,
+            )
+            viewModel.onValueChange(82.0)
+            assertEquals(
+                EntryChange(ValueDirection.UP, 1.0, GoalEffect.AWAY),
+                viewModel.uiState.value.context!!
+                    .change,
+            )
+        }
+
+    @Test
+    fun `an edited entry compares with the entry before it`() =
+        runTest {
+            repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = now.minusDays(10), value = 82.0))
+            val edited =
+                repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = now.minusDays(3), value = 81.0))
+            repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = now.minusDays(1), value = 70.0))
+            val viewModel = viewModel(MeasurementEntryKey(1, edited))
+
+            val context = viewModel.uiState.value.context!!
+            assertEquals(82.0, context.lastValue, 0.0)
+            assertEquals(EntryAge.Days(10), context.age)
+            assertEquals(EntryChange(ValueDirection.DOWN, 1.0, GoalEffect.NEUTRAL), context.change)
+
+            // Moving the entry before the first one leaves nothing to compare with.
+            viewModel.onDateChange(now.minusDays(20).toLocalDate())
+            assertNull(viewModel.uiState.value.context)
+        }
+
+    @Test
+    fun `the context is in pounds when the unit system is imperial`() =
+        runTest {
+            settings.setUnitSystem(UnitSystem.IMPERIAL)
+            repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = now.minusDays(1), value = 80.0))
+            val viewModel = viewModel(MeasurementEntryKey(1))
+
+            assertEquals(
+                176.37,
+                viewModel.uiState.value.context!!
+                    .lastValue,
+                1e-9,
+            )
+            viewModel.onValueChange(175.0)
+            assertEquals(
+                1.37,
+                viewModel.uiState.value.context!!
+                    .change!!
+                    .amount,
+                1e-9,
+            )
+        }
+
+    @Test
+    fun `the first entry of a measurement has no context`() =
+        runTest {
+            assertNull(viewModel(MeasurementEntryKey(1)).uiState.value.context)
         }
 }

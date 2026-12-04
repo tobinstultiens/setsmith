@@ -31,7 +31,11 @@ internal class RoomMeasurementHistoryRepository
                 .observeHistory(
                     measurementId = filter.measurementId,
                     from = filter.date?.atStartOfDay()?.let(::text),
-                    until = filter.date?.plusDays(1)?.atStartOfDay()?.let(::text),
+                    until =
+                        filter.date
+                            ?.plusDays(1)
+                            ?.atStartOfDay()
+                            ?.let(::text),
                     limit = limit,
                 ).map { rows -> rows.map { HistoryEntry(it.entry.toDomain(), it.previousValue) } }
                 .flowOn(ioDispatcher)

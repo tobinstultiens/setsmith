@@ -1,6 +1,8 @@
 package io.github.tobinstultiens.setsmith.feature.body
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.EntryChange
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalArrow
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalEffect
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalRemaining
 import io.github.tobinstultiens.setsmith.core.domain.calc.ValueDirection
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementEntry
@@ -207,5 +209,26 @@ class MeasurementHistoryViewModelTest {
             val state = viewModel(99).uiState.value
 
             assertEquals(MeasurementHistoryUiState(isLoading = false), state)
+        }
+
+    @Test
+    fun `every entry carries its change from the entry before it, the first none`() =
+        runTest {
+            val first = add(1, morning.minusDays(2), 82.0)
+            val second = add(1, morning.minusDays(1), 81.0)
+            val third = add(1, morning, 81.0)
+            // Added last but dated between the first two.
+            val between = add(1, morning.minusDays(2).plusHours(1), 83.0)
+            repository.setGoal(1, MeasurementGoal.Decrease)
+
+            val rows =
+                viewModel(1)
+                    .uiState.value.entries
+                    .associateBy { it.id }
+
+            assertEquals(null, rows.getValue(first).change)
+            assertEquals(EntryChange(ValueDirection.UP, 1.0, GoalEffect.AWAY), rows.getValue(between).change)
+            assertEquals(EntryChange(ValueDirection.DOWN, 2.0, GoalEffect.TOWARDS), rows.getValue(second).change)
+            assertEquals(EntryChange(null, 0.0, GoalEffect.NEUTRAL), rows.getValue(third).change)
         }
 }

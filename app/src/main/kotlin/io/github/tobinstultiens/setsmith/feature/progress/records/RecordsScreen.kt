@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -24,6 +26,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,7 +68,9 @@ private enum class RecordsTab(
  * The records of one weight-and-reps exercise: the heaviest weight lifted at each rep count ("Actual", a record
  * beaten by the same or more weight at more reps is faded) and 1RM to 15RM derived from the best estimated 1RM
  * ("Estimated"), both limited to the dates chosen at the top. A row of the actual records, faded or not, is a button
- * that calls [onRecordClick] with its rep count, which opens the record history; the estimated rows are not.
+ * that calls [onRecordClick] with its rep count, which opens the record history; the estimated rows are not. The
+ * menu in the top bar has "Statistics" ([onStatisticsClick]), the way to them until the progress screen has its own
+ * tabs.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,6 +81,7 @@ fun RecordsScreen(
     onEndChange: (LocalDate?) -> Unit,
     onRecordClick: (reps: Int) -> Unit,
     modifier: Modifier = Modifier,
+    onStatisticsClick: () -> Unit = {},
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     Scaffold(
@@ -87,6 +94,7 @@ fun RecordsScreen(
                         Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
+                actions = { RecordsMenu(onStatisticsClick) },
             )
         },
     ) { padding ->
@@ -108,6 +116,26 @@ fun RecordsScreen(
                     RecordsTab.Estimated -> EstimatedRecordsList(state)
                 }
             }
+        }
+    }
+}
+
+/** The overflow menu of the records screen: the exercise's statistics. */
+@Composable
+private fun RecordsMenu(onStatisticsClick: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(SetsmithIcons.MoreVert, contentDescription = stringResource(R.string.action_more_options))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.training_menu_statistics)) },
+                onClick = {
+                    expanded = false
+                    onStatisticsClick()
+                },
+            )
         }
     }
 }

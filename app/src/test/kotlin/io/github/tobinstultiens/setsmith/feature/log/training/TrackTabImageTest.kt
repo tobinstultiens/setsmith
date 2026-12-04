@@ -4,9 +4,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
@@ -30,6 +32,7 @@ class TrackTabImageTest {
     private var primaryContainer = 0
     private var surface = 0
     private var error = 0
+    private var outlineVariant = 0
 
     private fun show(
         mode: ThemeMode,
@@ -66,6 +69,33 @@ class TrackTabImageTest {
         assertNotEquals(surface, primaryContainer)
         assertEquals("selected, $mode", primaryContainer, backgroundOf(2))
         assertEquals("not selected, $mode", surface, backgroundOf(1))
+    }
+
+    @Test
+    fun `the divider under a set row is drawn in the divider colour in light`() = checkDivider(ThemeMode.LIGHT)
+
+    @Test
+    fun `the divider under a set row is drawn in the divider colour in dark`() = checkDivider(ThemeMode.DARK)
+
+    private fun checkDivider(mode: ThemeMode) {
+        composeRule.setContent {
+            SetsmithTheme(themeMode = mode) {
+                outlineVariant = MaterialTheme.colorScheme.outlineVariant.toArgb()
+                surface = MaterialTheme.colorScheme.surface.toArgb()
+                TrackTabScreen(trackState(ExerciseType.WEIGHT_AND_REPS, benchSets(4)))
+            }
+        }
+        val density = composeRule.density.density
+        val first = composeRule.onNodeWithContentDescription("1, 57.5 kg, 9 reps")
+        val bottom = first.getUnclippedBoundsInRoot().bottom
+        val image = composeRule.onRoot().captureToImage()
+        val pixels = image.toPixelMap()
+        assertEquals(
+            "divider, $mode",
+            outlineVariant,
+            pixels[image.width / 2, (bottom.value * density).toInt()].toArgb(),
+        )
+        assertEquals("row, $mode", surface, pixels[image.width / 2, ((bottom.value - 2) * density).toInt()].toArgb())
     }
 
     @Test

@@ -111,12 +111,13 @@ class RecordsFlowTest {
                             },
                         )
                     },
-                    records = { key, onGoToDay, onBack ->
+                    records = { key, onGoToDay, onNavigate, onBack ->
                         RecordsRoute(
                             key = key,
                             onGoToDay = onGoToDay,
                             recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                             onBack = onBack,
+                            onNavigate = onNavigate,
                             viewModel = remember { RecordsViewModel(key, recordsState, settings, exercises) },
                         )
                     },
@@ -153,8 +154,7 @@ class RecordsFlowTest {
         composeRule.onNodeWithContentDescription("80 kg, 6 reps", substring = true).assertIsDisplayed()
         trophies().assertCountEquals(1)
 
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Records").performClick()
+        composeRule.onNodeWithContentDescription("Records").performClick()
 
         composeRule.onNodeWithText("Records: Bench Press").assertIsDisplayed()
         composeRule.onNodeWithText("5 reps").assertIsDisplayed()
@@ -197,8 +197,7 @@ class RecordsFlowTest {
             workouts.rebuildRecords()(bench.id)
         }
         setContent(range)
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Records").performClick()
+        composeRule.onNodeWithContentDescription("Records").performClick()
 
         composeRule.onNodeWithText("No records yet. Log a set with weight and reps to start.").assertIsDisplayed()
         composeRule.onNodeWithText("Clear dates").performClick()

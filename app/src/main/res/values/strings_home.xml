@@ -39,4 +39,8 @@
     <string name="unit_miles">mi</string>
     <string name="unit_feet">ft</string>
     <string name="unit_reps">reps</string>
+    <string name="home_exit_title">Leave Setsmith?</string>
+    <string name="home_exit_message">Back will close the app.</string>
+    <string name="home_exit_confirm">Leave</string>
+    <string name="home_exit_stay">Stay</string>
 </resources>

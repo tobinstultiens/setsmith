@@ -171,13 +171,13 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `theme entry in the menu cycles the stored choice`() {
+    fun `the menu leads to settings and has no theme entry of its own any more`() {
         setContent()
 
         composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Theme: Follow system").performClick()
 
-        composeRule.onNodeWithText("Theme: Light").assertIsDisplayed()
+        composeRule.onNodeWithText("Settings").assertIsDisplayed()
+        composeRule.onNodeWithText("Theme: Follow system").assertDoesNotExist()
     }
 
     @Test

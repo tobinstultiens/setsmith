@@ -8,10 +8,12 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,6 +55,7 @@ fun TrainingRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     SupersetJumpEffect(state.jump, key, viewModel::onJumpDone, onNavigate)
+    KeepScreenOn(state.keepScreenOn)
     TrainingScreen(
         state = state,
         onBackClick = onBack,
@@ -218,5 +221,18 @@ internal fun openLink(
         // (SecurityException), a `file:` address (FileUriExposedException), or the system refusing the request
         // ("Failure from system", for example a link too long to pass to it).
         false
+    }
+}
+
+/**
+ * Keeps the display awake while this screen is shown and the setting is on ("Keep screen on", SET-01), and stops
+ * doing so as soon as the setting is turned off or the screen is left, so no other screen is kept awake.
+ */
+@Composable
+internal fun KeepScreenOn(keep: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(view, keep) {
+        view.keepScreenOn = keep
+        onDispose { view.keepScreenOn = false }
     }
 }

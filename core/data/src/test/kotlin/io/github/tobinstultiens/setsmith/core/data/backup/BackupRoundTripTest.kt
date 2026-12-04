@@ -400,6 +400,8 @@ class BackupRoundTripTest {
             HomeDisplayOptions(3, SetsShown.LAST, showCategoryName = false, showCategoryColor = false),
             app.settings.homeDisplayOptions.first(),
         )
+        assertEquals(true, app.settings.keepScreenOn.first())
+        assertEquals(true, app.settings.confirmBeforeExit.first())
         assertSettingKeys(app)
     }
 
@@ -441,6 +443,8 @@ class BackupRoundTripTest {
                 "rest_timer_beep",
                 "rest_timer_beep_volume",
                 "rest_timer_last_seconds",
+                "keep_screen_on",
+                "confirm_before_exit",
             ),
             app.snapshot().settings.keys,
         )

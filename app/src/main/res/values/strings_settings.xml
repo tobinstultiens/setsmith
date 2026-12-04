@@ -1,12 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="settings_backup">Backup and restore</string>
+  <!-- General -->
+  <string name="settings_general_header">General</string>
+  <string name="settings_theme">Theme</string>
+  <string name="settings_units">Units</string>
+  <string name="settings_units_metric">Metric (kg, km)</string>
+  <string name="settings_units_imperial">Imperial (lb, miles)</string>
   <string name="settings_week_start">First day of the week</string>
+  <string name="settings_weight_increment">Default weight increment (%1$s)</string>
+  <string name="settings_weight_increment_summary">Used for exercises without an increment of their own.</string>
+  <string name="settings_weight_increment_error">Enter a number above zero, up to %1$s.</string>
+  <string name="settings_keep_screen_on">Keep screen on</string>
+  <string name="settings_keep_screen_on_summary">Keep the screen awake while the training screen is shown</string>
+  <string name="settings_confirm_exit">Confirm before exit</string>
+  <string name="settings_confirm_exit_summary">Ask before Back on the home screen leaves the app</string>
+
+  <!-- Home screen -->
+  <string name="settings_home_header">Home screen</string>
+  <string name="settings_home_max_sets">Sets shown per exercise</string>
+  <string name="settings_home_max_sets_all">All sets</string>
+  <plurals name="settings_home_max_sets_value">
+    <item quantity="one">%1$d set</item>
+    <item quantity="other">%1$d sets</item>
+  </plurals>
+  <string name="settings_home_sets_shown">Which sets are shown</string>
+  <string name="settings_home_sets_first">The first sets</string>
+  <string name="settings_home_sets_last">The last sets</string>
+  <string name="settings_home_sets_shown_disabled">Choose a number of sets above first</string>
+  <string name="settings_home_category_name">Show category name</string>
+  <string name="settings_home_category_color">Show category colour</string>
+
+  <!-- Workout -->
+  <string name="settings_workout_header">Workout</string>
   <string name="settings_mark_sets_complete">Mark sets complete</string>
   <string name="settings_mark_sets_complete_summary">Add a checkbox to every set and show how many sets are done</string>
   <string name="settings_auto_select_next_set">Auto-select next set</string>
   <string name="settings_auto_select_next_set_summary">After ticking a set, select the next one that is not done</string>
-  <string name="settings_records_header">Personal records</string>
+  <string name="settings_needs_mark_sets_complete">Needs \"Mark sets complete\"</string>
+  <string name="settings_skip_empty_days">Skip empty days</string>
+  <string name="settings_skip_empty_days_summary">The arrows and swipes on the home screen jump over days without a workout</string>
+  <string name="settings_timer_auto_start">Start workout timer automatically</string>
+  <string name="settings_timer_auto_start_summary">Saving the first set of today starts the timer</string>
+  <string name="settings_timer_auto_stop">Stop workout timer automatically</string>
+  <string name="settings_timer_auto_stop_summary">Ticking the last set of today stops the timer</string>
   <string name="settings_track_records">Track personal records</string>
   <string name="settings_track_records_summary">Show a trophy on record sets and tell me when I set one</string>
   <string name="settings_rep_cap">Most reps for the estimated 1RM</string>
@@ -20,4 +56,38 @@
   <string name="settings_recalculate_records_summary">Rebuild the record marks of every exercise from the logged sets</string>
   <string name="settings_recalculating_records">Recalculating...</string>
   <string name="settings_recalculated_records">Personal records recalculated (%1$d marks changed)</string>
+
+  <!-- Rest timer -->
+  <string name="settings_rest_header">Rest timer</string>
+  <string name="settings_rest_auto_start">Start automatically</string>
+  <string name="settings_rest_auto_start_summary">Saving a set (or ticking it, with \"Mark sets complete\") starts the rest timer</string>
+  <string name="settings_rest_vibrate">Vibrate</string>
+  <string name="settings_rest_beep">Beep</string>
+  <string name="settings_rest_beep_volume">Beep volume</string>
+  <string name="settings_rest_beep_volume_value">%1$d%%</string>
+  <string name="settings_rest_beep_volume_decrease">Lower the beep volume</string>
+  <string name="settings_rest_beep_volume_increase">Raise the beep volume</string>
+  <string name="settings_rest_beep_volume_disabled">Needs \"Beep\"</string>
+
+  <!-- Calendar -->
+  <string name="settings_calendar_header">Calendar</string>
+  <string name="settings_calendar_one_dot">One dot per workout day</string>
+  <string name="settings_calendar_one_dot_summary">Instead of one dot for every trained category</string>
+  <string name="settings_calendar_list_dots">List: show category dots</string>
+  <string name="settings_calendar_list_names">List: show category names</string>
+  <string name="settings_calendar_list_sets">List: show exercises and sets</string>
+
+  <!-- Exercises -->
+  <string name="settings_exercises_header">Exercises</string>
+  <string name="settings_picker_usage">Show usage in the exercise list</string>
+  <string name="settings_picker_usage_summary">How often and when an exercise was last used, under its name</string>
+  <string name="settings_category_order">Order of categories</string>
+  <string name="settings_category_order_alphabetical">Alphabetical</string>
+  <string name="settings_category_order_custom">Custom order</string>
+
+  <!-- Data -->
+  <string name="settings_data_header">Data</string>
+  <string name="settings_backup">Backup and restore</string>
+  <string name="settings_automatic_backup">Automatic backup</string>
+  <string name="settings_automatic_backup_summary">Choose a folder on the backup screen</string>
 </resources>

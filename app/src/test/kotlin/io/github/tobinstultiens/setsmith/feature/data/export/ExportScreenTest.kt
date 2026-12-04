@@ -28,6 +28,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
 import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
+import io.github.tobinstultiens.setsmith.feature.settings.SettingsFixture
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
@@ -66,7 +67,7 @@ class ExportScreenTest {
                 workoutTransfersIn(),
             )
         val viewModel = ExportViewModel(handle, exports, CurrentDate(clock))
-        val settingsViewModel = SettingsViewModel(FakeSettingsRepository(), FakeWorkoutRepository().rebuildRecords())
+        val settingsViewModel = SettingsFixture().viewModel()
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(
@@ -96,7 +97,7 @@ class ExportScreenTest {
         setContent(SavedStateHandle(mapOf("export_start" to "2026-12-01")))
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithText("Export to CSV").performClick()
+        composeRule.onNodeWithText("Export to CSV").performScrollTo().performClick()
 
         composeRule.onNodeWithText("Date range").assertIsDisplayed()
         composeRule.onNodeWithText("Any day").assertIsDisplayed()
@@ -134,7 +135,7 @@ class ExportScreenTest {
         setContent(SavedStateHandle(mapOf("export_start" to "2026-12-05", "export_end" to "2026-12-01")))
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithText("Export to CSV").performClick()
+        composeRule.onNodeWithText("Export to CSV").performScrollTo().performClick()
 
         composeRule.onNodeWithText("The last day is before the first day", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Save workouts to file").assertIsNotEnabled()

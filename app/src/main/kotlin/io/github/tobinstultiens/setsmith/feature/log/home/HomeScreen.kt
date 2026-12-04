@@ -59,7 +59,6 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
-import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
@@ -90,7 +89,6 @@ fun HomeScreen(
     onAddExerciseClick: () -> Unit,
     onExerciseClick: (exerciseId: Long) -> Unit,
     onMenuItemClick: (HomeMenuItem) -> Unit,
-    onThemeClick: () -> Unit,
     modifier: Modifier = Modifier,
     onCommentWorkoutClick: () -> Unit = {},
     onCommentChange: (String) -> Unit = {},
@@ -123,7 +121,6 @@ fun HomeScreen(
                     onCalendarClick = onCalendarClick,
                     onAddExerciseClick = onAddExerciseClick,
                     onMenuItemClick = onMenuItemClick,
-                    onThemeClick = onThemeClick,
                     onCommentWorkoutClick = onCommentWorkoutClick,
                     transfer = transfer,
                     onCopySupersetClick = supersets.onCopyClick,
@@ -225,7 +222,6 @@ private fun DayTopBar(
     onCalendarClick: () -> Unit,
     onAddExerciseClick: () -> Unit,
     onMenuItemClick: (HomeMenuItem) -> Unit,
-    onThemeClick: () -> Unit,
     onCommentWorkoutClick: () -> Unit,
     transfer: HomeTransferActions,
     onCopySupersetClick: () -> Unit,
@@ -244,7 +240,6 @@ private fun DayTopBar(
                 OverflowMenu(
                     state = state,
                     onMenuItemClick = onMenuItemClick,
-                    onThemeClick = onThemeClick,
                     onCommentWorkoutClick = onCommentWorkoutClick,
                     transfer = transfer,
                     onCopySupersetClick = onCopySupersetClick,
@@ -367,7 +362,6 @@ private fun EmptyDay(
 private fun OverflowMenu(
     state: HomeUiState,
     onMenuItemClick: (HomeMenuItem) -> Unit,
-    onThemeClick: () -> Unit,
     onCommentWorkoutClick: () -> Unit,
     transfer: HomeTransferActions,
     onCopySupersetClick: () -> Unit,
@@ -413,23 +407,9 @@ private fun OverflowMenu(
                     },
                 )
             }
-            HorizontalDivider()
-            // Stays open so the choice can be cycled and seen; replaced by the settings screen later.
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.menu_theme, stringResource(state.themeMode.label()))) },
-                onClick = onThemeClick,
-            )
         }
     }
 }
-
-@StringRes
-private fun ThemeMode.label(): Int =
-    when (this) {
-        ThemeMode.SYSTEM -> R.string.theme_system
-        ThemeMode.LIGHT -> R.string.theme_light
-        ThemeMode.DARK -> R.string.theme_dark
-    }
 
 @PreviewLightDark
 @Composable
@@ -472,7 +452,6 @@ private fun HomeScreenPreview() {
             onAddExerciseClick = {},
             onExerciseClick = {},
             onMenuItemClick = {},
-            onThemeClick = {},
         )
     }
 }

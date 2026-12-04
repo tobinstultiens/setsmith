@@ -6,10 +6,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
-import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
-import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
-import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -21,16 +19,17 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
 
-/** The personal record rows of the settings screen (PRG-02). */
+/** The personal record rows of the settings screen (PRG-02), now in its Workout section. */
 @Config(qualifiers = "w400dp-h900dp")
 @RunWith(RobolectricTestRunner::class)
 class SettingsRecordsTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val settings = FakeSettingsRepository()
-    private val workouts = FakeWorkoutRepository()
-    private val viewModel = SettingsViewModel(settings, workouts.rebuildRecords())
+    private val fixture = SettingsFixture()
+    private val settings = fixture.settings
+    private val workouts = fixture.workouts
+    private val viewModel = fixture.viewModel()
 
     private fun setContent() {
         composeRule.setContent {
@@ -42,14 +41,14 @@ class SettingsRecordsTest {
     fun `track personal records is on by default and the row switches it off and on`() {
         setContent()
 
-        composeRule.onNodeWithText("Track personal records").assertIsDisplayed()
+        composeRule.onNodeWithText("Track personal records").performScrollTo().assertIsDisplayed()
         assertEquals(true, runBlocking { settings.trackPersonalRecords.first() })
 
-        composeRule.onNodeWithText("Track personal records").performClick()
+        composeRule.onNodeWithText("Track personal records").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertEquals(false, runBlocking { settings.trackPersonalRecords.first() })
 
-        composeRule.onNodeWithText("Track personal records").performClick()
+        composeRule.onNodeWithText("Track personal records").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertEquals(true, runBlocking { settings.trackPersonalRecords.first() })
     }
@@ -57,7 +56,7 @@ class SettingsRecordsTest {
     @Test
     fun `the rep cap is 15 by default, steps down and up and stays between 1 and 15`() {
         setContent()
-        composeRule.onNodeWithText("15 reps").assertIsDisplayed()
+        composeRule.onNodeWithText("15 reps").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Increase the rep cap").assertIsNotEnabled()
 
         composeRule.onNodeWithContentDescription("Decrease the rep cap").performClick()
@@ -77,7 +76,7 @@ class SettingsRecordsTest {
         }
         setContent()
 
-        composeRule.onNodeWithText("Recalculate personal records").performClick()
+        composeRule.onNodeWithText("Recalculate personal records").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Personal records recalculated (1 marks changed)").assertIsDisplayed()

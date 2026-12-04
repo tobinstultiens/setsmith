@@ -5,15 +5,17 @@ import kotlinx.coroutines.flow.Flow
 /**
  * App-wide preferences. Reads that can change return a [Flow]; writes are main-safe. The picker's option is declared
  * in [PickerSettings], the share dialog's options in [WorkoutShareSettings], the Graph tab's in [GraphSettings], the
- * workout timer's in [WorkoutTimerSettings] and the rest timer's in [RestTimerSettings], which keeps this interface
- * under the detekt limit of functions per interface.
+ * workout timer's in [WorkoutTimerSettings], the rest timer's in [RestTimerSettings] and keep-screen-on and
+ * confirm-before-exit in [BehaviourSettings], which keeps this interface under the detekt limit of functions per
+ * interface.
  */
 interface SettingsRepository :
     PickerSettings,
     WorkoutShareSettings,
     GraphSettings,
     WorkoutTimerSettings,
-    RestTimerSettings {
+    RestTimerSettings,
+    BehaviourSettings {
     /** The stored theme choice; [ThemeMode.Default] until one is stored. */
     val themeMode: Flow<ThemeMode>
 

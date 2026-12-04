@@ -15,6 +15,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.RecordRepCap
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
@@ -162,11 +163,11 @@ internal class DataStoreSettingsRepository(
 
     override val recordRepCap: Flow<Int> =
         dataStore.data.map { preferences ->
-            (preferences[RECORD_REP_CAP] ?: OneRepMax.DEFAULT_REP_CAP).coerceIn(1, OneRepMax.MAX_RECORD_REPS)
+            (preferences[RECORD_REP_CAP] ?: OneRepMax.DEFAULT_REP_CAP).coerceIn(RecordRepCap.MIN, RecordRepCap.MAX)
         }
 
     override suspend fun setRecordRepCap(cap: Int) {
-        require(cap in 1..OneRepMax.MAX_RECORD_REPS) { "cap must be from 1 to ${OneRepMax.MAX_RECORD_REPS}" }
+        require(RecordRepCap.isValid(cap)) { "cap must be from ${RecordRepCap.MIN} to ${RecordRepCap.MAX}" }
         dataStore.edit { it[RECORD_REP_CAP] = cap }
     }
 
@@ -268,7 +269,23 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[REST_LAST_SECONDS] = seconds }
     }
 
+    override val keepScreenOn: Flow<Boolean> =
+        dataStore.data.map { preferences -> preferences[KEEP_SCREEN_ON] ?: false }
+
+    override suspend fun setKeepScreenOn(keep: Boolean) {
+        dataStore.edit { it[KEEP_SCREEN_ON] = keep }
+    }
+
+    override val confirmBeforeExit: Flow<Boolean> =
+        dataStore.data.map { preferences -> preferences[CONFIRM_BEFORE_EXIT] ?: false }
+
+    override suspend fun setConfirmBeforeExit(confirm: Boolean) {
+        dataStore.edit { it[CONFIRM_BEFORE_EXIT] = confirm }
+    }
+
     private companion object {
+        val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
+        val CONFIRM_BEFORE_EXIT = booleanPreferencesKey("confirm_before_exit")
         val REST_AUTO_START = booleanPreferencesKey("rest_timer_auto_start")
         val REST_VIBRATE = booleanPreferencesKey("rest_timer_vibrate")
         val REST_BEEP = booleanPreferencesKey("rest_timer_beep")

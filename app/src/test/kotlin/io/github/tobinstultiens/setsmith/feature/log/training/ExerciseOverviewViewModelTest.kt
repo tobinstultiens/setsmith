@@ -132,8 +132,7 @@ class ExerciseOverviewViewModelTest {
             viewModel.onShown()
             val setId = before.first().id
 
-            viewModel.onSelectToggle()
-            viewModel.onSetClick(setId)
+            viewModel.onSetLongClick(setId)
             viewModel.onCopyClick()
             viewModel.onEditClick(setId)
 

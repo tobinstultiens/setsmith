@@ -8,13 +8,14 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import java.time.LocalDate
 
-/** One workout of the history: its date and its sets, numbered from 1 within the day. */
+/** One workout of the history: its date, its sets numbered from 1 within the day, and the day's [totals]. */
 data class HistoryDay(
     val date: LocalDate,
     val sets: List<NumberedSet>,
+    val totals: WorkoutTotals = WorkoutTotals(setCount = sets.size),
 )
 
-/** The totals shown under the date of one workout. */
+/** The totals of the workout whose header was tapped, shown in a dialog. */
 data class HistoryTotals(
     val date: LocalDate,
     val totals: WorkoutTotals,

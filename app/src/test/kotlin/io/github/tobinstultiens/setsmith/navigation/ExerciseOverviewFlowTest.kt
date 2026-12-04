@@ -11,12 +11,13 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
@@ -271,11 +272,20 @@ class ExerciseOverviewFlowTest {
         composeRule.onNodeWithText("Graph").assertIsDisplayed()
         composeRule.onNodeWithText("Track").assertDoesNotExist()
         composeRule.onNodeWithText("Save").assertDoesNotExist()
-        composeRule.onNodeWithText("Select sets").assertDoesNotExist()
         composeRule.onNodeWithText("Training").assertDoesNotExist()
-        composeRule.onNodeWithText("80 kg × 8").assertIsDisplayed()
+        // The same list as the training screen's, with day headers and set columns, but nothing to select.
+        composeRule.onNodeWithText("Tuesday, December 1, 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("1 set · 640 kg").assertIsDisplayed()
+        val set = composeRule.onNodeWithContentDescription("1, 80 kg, 8 reps", substring = true)
+        set.assertIsDisplayed()
+        // Pressing and holding starts no selection and is no click; TalkBack has no "Select".
+        set.performTouchInput { longClick() }
+        composeRule.onNodeWithText("1 selected").assertDoesNotExist()
+        composeRule.onNodeWithText("Copy").assertDoesNotExist()
+        composeRule.onNodeWithText("Volume: 640 kg").assertDoesNotExist()
+        assertEquals(null, set.fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions))
         // A set can be looked at, not edited.
-        composeRule.onNodeWithText("80 kg × 8").performClick()
+        set.performClick()
         composeRule.onNodeWithText("Volume: 640 kg").assertIsDisplayed()
         composeRule.onNodeWithText("Edit set").assertDoesNotExist()
         composeRule.onNodeWithText("Close").performClick()
@@ -314,10 +324,10 @@ class ExerciseOverviewFlowTest {
         setContent()
         openOverviewFromPicker("Chest", "Bench Press")
 
-        // Newest first: the 15th, then the 1st.
-        composeRule
-            .onAllNodesWithText("Go to day")[1]
-            .performClick()
+        // Newest first: the 15th, then the 1st. The header of a day opens its totals with "Go to day".
+        composeRule.onNodeWithText("Tuesday, December 1, 2026").performClick()
+        composeRule.onNodeWithText("Volume: 640 kg").assertIsDisplayed()
+        composeRule.onNodeWithText("Go to day").performClick()
 
         composeRule.onNodeWithText("Home on 2026-12-01").assertIsDisplayed()
     }
@@ -342,8 +352,8 @@ class ExerciseOverviewFlowTest {
 
         composeRule.onNodeWithText("Track").assertDoesNotExist()
         composeRule.onNodeWithText("Graph").assertIsDisplayed()
-        composeRule.onNodeWithText("82.5 kg × 6").assertIsDisplayed()
-        composeRule.onNodeWithText("80 kg × 8").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("1, 82.5 kg, 6 reps", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("1, 80 kg, 8 reps", substring = true).assertIsDisplayed()
 
         back()
         composeRule.onNodeWithText("December 2026").assertIsDisplayed()

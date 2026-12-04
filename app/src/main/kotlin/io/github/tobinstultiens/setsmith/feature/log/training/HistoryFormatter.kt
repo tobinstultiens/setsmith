@@ -23,6 +23,9 @@ class HistoryFormatter(
             isGroupingUsed = false
         }
 
+    private val groupedFormat =
+        NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }
+
     /** A number with up to two decimals in the locale's format. */
     fun number(value: Double): String = numberFormat.format(value)
 
@@ -30,6 +33,12 @@ class HistoryFormatter(
     fun weight(kilograms: Double): String {
         val label = if (unitSystem == UnitSystem.METRIC) labels.kilograms else labels.pounds
         return "${number(UnitConverter.toDisplayWeight(kilograms, unitSystem))} $label"
+    }
+
+    /** Like [weight], with the locale's thousands separator, for the one-line summary of a day: `1,817.5 kg`. */
+    fun groupedWeight(kilograms: Double): String {
+        val label = if (unitSystem == UnitSystem.METRIC) labels.kilograms else labels.pounds
+        return "${groupedFormat.format(UnitConverter.toDisplayWeight(kilograms, unitSystem))} $label"
     }
 
     /** [metres] in [unit], such as `6.61 km`. */

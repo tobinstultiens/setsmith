@@ -96,6 +96,26 @@ class WorkoutTotalsTest(
         durationSeconds = seconds,
         distanceUnit = unit,
     )
+
+    @Test
+    fun `the headline figure is one the type records`() {
+        val expected =
+            when (type) {
+                ExerciseType.WEIGHT_AND_REPS -> TotalsFigure.VOLUME
+
+                ExerciseType.DISTANCE_AND_TIME, ExerciseType.WEIGHT_AND_DISTANCE,
+                ExerciseType.REPS_AND_DISTANCE, ExerciseType.DISTANCE,
+                -> TotalsFigure.DISTANCE
+
+                ExerciseType.WEIGHT_AND_TIME, ExerciseType.REPS_AND_TIME, ExerciseType.TIME -> TotalsFigure.DURATION
+
+                ExerciseType.WEIGHT -> TotalsFigure.WEIGHT
+
+                ExerciseType.REPS -> TotalsFigure.REPS
+            }
+
+        assertEquals(expected, WorkoutTotals.of(type, sets).headline)
+    }
 }
 
 /** The best estimated 1RM of a workout. */

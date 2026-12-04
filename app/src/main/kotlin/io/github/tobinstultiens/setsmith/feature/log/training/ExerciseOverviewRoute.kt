@@ -91,14 +91,14 @@ private fun OverviewHistory(
     LaunchedEffect(viewModel) { viewModel.onShown() }
     HistoryTab(
         state = state,
-        onDateClick = viewModel::onDateClick,
-        onSetClick = viewModel::onSetClick,
-        onDetailsDismiss = viewModel::onDetailsDismiss,
-        onEditClick = viewModel::onEditClick,
-        onSelectToggle = viewModel::onSelectToggle,
-        onCopyClick = viewModel::onCopyClick,
-        onLoadMore = viewModel::onLoadMore,
-        onGoToDayClick = { date -> onGoToDay(date.toString()) },
-        onRecordClick = onRecordClick,
+        actions =
+            HistoryActions(
+                onDateClick = viewModel::onDateClick,
+                onSetClick = viewModel::onSetClick,
+                onDetailsDismiss = viewModel::onDetailsDismiss,
+                onLoadMore = viewModel::onLoadMore,
+                onGoToDayClick = { date -> onGoToDay(date.toString()) },
+                onRecordClick = onRecordClick,
+            ),
     )
 }

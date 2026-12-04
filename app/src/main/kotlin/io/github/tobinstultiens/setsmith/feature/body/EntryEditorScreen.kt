@@ -151,10 +151,12 @@ private fun EntryContextLine(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
     ) {
+        // The change keeps its line; on a narrow screen or a large font it is the "Last" text that wraps.
         Text(
             text = last,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f, fill = false),
         )
         context.change?.let { EntryChangeLabel(it, unit) }
     }

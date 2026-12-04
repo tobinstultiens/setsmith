@@ -77,6 +77,7 @@ internal fun EntryChangeLabel(
                 text = stringResource(R.string.body_change_none),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                softWrap = false,
             )
         } else {
             ChangeArrow(direction, change.effect)
@@ -88,6 +89,7 @@ internal fun EntryChangeLabel(
                     ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = effectColor(change.effect),
+                softWrap = false,
             )
         }
     }

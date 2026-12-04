@@ -156,22 +156,25 @@ private fun SelectedPoint(
     text: String?,
     onShowDate: (LocalDate) -> Unit,
 ) {
-    Text(
-        text = text ?: stringResource(R.string.graph_hint_tap),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    // One row, so tapping a point does not move the chart under the finger.
+    Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = Spacing.MinTouchTarget)
-                .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)
-                .testTag(BODY_GRAPH_SELECTION_TAG),
-    )
-    state.selected?.let { point ->
-        TextButton(
-            onClick = { onShowDate(point.date) },
-            modifier = Modifier.padding(horizontal = Spacing.Sm),
-        ) { Text(stringResource(R.string.body_graph_all_on_date)) }
+                .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+    ) {
+        Text(
+            text = text ?: stringResource(R.string.graph_hint_tap),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f).testTag(BODY_GRAPH_SELECTION_TAG),
+        )
+        state.selected?.let { point ->
+            TextButton(onClick = { onShowDate(point.date) }) { Text(stringResource(R.string.body_graph_all_on_date)) }
+        }
     }
 }
 

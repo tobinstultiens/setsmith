@@ -79,29 +79,9 @@ class SettingsViewModel
 
         private fun exercisesSettings(): Flow<ExerciseSettingsUi> =
             combine(
-<<<<<<< HEAD
-                settings.calendarDisplayOptions,
-                combine(
-                    settings.showExerciseUsage,
-                    settings.categoryOrder,
-                    ::ExerciseSettingsUi,
-                ),
-                ::Pair,
-||||||| 657689c7
-                settings.calendarDisplayOptions,
-                combine(
-                    settings.showExerciseUsage,
-                    settings.categoryOrder,
-                    settings.graphOptions,
-                    ::ExerciseSettingsUi,
-                ),
-                ::Pair,
-=======
                 settings.showExerciseUsage,
                 settings.categoryOrder,
-                settings.graphOptions,
                 ::ExerciseSettingsUi,
->>>>>>> origin/main
             )
 
         fun onThemeChange(mode: ThemeMode) {

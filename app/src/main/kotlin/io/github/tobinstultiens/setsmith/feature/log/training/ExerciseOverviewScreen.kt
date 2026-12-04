@@ -3,19 +3,12 @@ package io.github.tobinstultiens.setsmith.feature.log.training
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
-import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 
 private fun OverviewTab.title(): Int =
@@ -26,10 +19,10 @@ private fun OverviewTab.title(): Int =
 
 /**
  * The exercise overview: one exercise outside a workout, with the same History and Graph tabs as the training screen
- * ([historyTab] and [graphTab] are those tabs' content), and in the top bar the exercise's notes and link and a menu
- * with its Records (weight and reps only) and Statistics. There is no Track tab and no way to log a set.
+ * ([historyTab] and [graphTab] are those tabs' content), and the training screen's one-line top bar without its rest
+ * timer, exercise list and calculators: back, the exercise's name (not a button), the trophy (its records, or its
+ * statistics when the type has no records) and its notes and link. There is no Track tab and no way to log a set.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExerciseOverviewScreen(
     state: ExerciseOverviewUiState,
@@ -41,25 +34,15 @@ fun ExerciseOverviewScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(state.exerciseName) },
-                navigationIcon = {
-                    IconButton(onClick = actions.onBackClick) {
-                        Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    NotesAction(state.hasNotesOrLink, actions.notes.onOpen)
-                    if (!state.isLoading) {
-                        RecordsMenu(
-                            onRecordsClick = actions.onRecordsClick.takeIf { state.hasRecords },
-                            onOneRepMaxClick = null,
-                            onSetCalculatorClick = null,
-                            onPlateCalculatorClick = null,
-                            onStatisticsClick = actions.onStatisticsClick,
-                        )
-                    }
-                },
+            ExerciseTopBar(
+                title = state.exerciseName,
+                onBackClick = actions.onBackClick,
+                notes = notesBarAction(state.hasNotesOrLink, actions.notes.onOpen),
+                progress =
+                    ProgressAction(
+                        hasRecords = state.hasRecords,
+                        onClick = if (state.hasRecords) actions.onRecordsClick else actions.onStatisticsClick,
+                    ).takeUnless { state.isLoading },
             )
         },
     ) { padding ->
@@ -77,6 +60,7 @@ fun ExerciseOverviewScreen(
     }
     state.notesPanel?.let { panel ->
         NotesPanelSheet(
+            exerciseName = state.exerciseName,
             notes = state.exerciseNotes,
             link = state.exerciseLink,
             canOpenLink = state.canOpenExerciseLink,

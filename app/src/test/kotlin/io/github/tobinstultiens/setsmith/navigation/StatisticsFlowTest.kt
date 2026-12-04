@@ -35,6 +35,8 @@ import io.github.tobinstultiens.setsmith.feature.log.training.HistoryViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
+import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsRoute
+import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.statistics.StatisticsRoute
 import io.github.tobinstultiens.setsmith.feature.progress.statistics.StatisticsViewModel
 import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
@@ -116,6 +118,16 @@ class StatisticsFlowTest {
                         Button(onClick = { onNavigate(trainingKey) }) { Text("Open exercise") }
                     },
                     training = { key, onBack, onNavigate -> Training(key, onBack, onNavigate) },
+                    records = { key, onGoToDay, onNavigate, onBack ->
+                        RecordsRoute(
+                            key = key,
+                            onGoToDay = onGoToDay,
+                            onNavigate = onNavigate,
+                            onBack = onBack,
+                            recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
+                            viewModel = remember { RecordsViewModel(key, SavedStateHandle(), settings, exercises) },
+                        )
+                    },
                     statistics = { key, onGoToDay, onBack ->
                         StatisticsRoute(
                             key = key,
@@ -145,6 +157,7 @@ class StatisticsFlowTest {
     }
 
     private fun openStatistics(title: String) {
+        composeRule.onNodeWithContentDescription("Records").performClick()
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Statistics").performClick()
         composeRule.onNodeWithText(title).assertIsDisplayed()
@@ -205,9 +218,8 @@ class StatisticsFlowTest {
     @Test
     fun `a distance and time exercise shows speed and pace and its statistics menu has no records entry`() {
         setContent(FixtureDataset.run.id)
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Records").assertDoesNotExist()
-        composeRule.onNodeWithText("Statistics").performClick()
+        composeRule.onNodeWithContentDescription("Records").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Statistics").performClick()
 
         // All time: the best speed is 1.6 km in 8:00 and the best pace 5:00 per km.
         composeRule.onNodeWithText("Statistics: Run").assertIsDisplayed()

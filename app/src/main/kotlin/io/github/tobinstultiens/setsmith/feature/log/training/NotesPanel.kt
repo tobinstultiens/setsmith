@@ -45,32 +45,6 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
- * The notes action of the top bar (EXR-03): a filled sheet in the primary colour, announced as having notes, when the
- * exercise has notes or a link; an outlined sheet otherwise.
- */
-@Composable
-internal fun NotesAction(
-    hasNotesOrLink: Boolean,
-    onClick: () -> Unit,
-) {
-    IconButton(onClick = onClick) {
-        if (hasNotesOrLink) {
-            Icon(
-                SetsmithIcons.NotesFilled,
-                contentDescription = stringResource(R.string.training_notes_show_filled),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        } else {
-            Icon(
-                SetsmithIcons.Notes,
-                contentDescription = stringResource(R.string.training_notes_show),
-                tint = LocalContentColor.current,
-            )
-        }
-    }
-}
-
-/**
  * The notes panel (a bottom sheet): the exercise's notes as selectable text and its link with "Open link"; "Edit"
  * changes both in place, with the link checked as in the exercise editor. When no app can open the link the panel says
  * so instead. A stored link that may not be opened ([TrainingUiState.canOpenExerciseLink] is false, as for a `file:`
@@ -79,6 +53,7 @@ internal fun NotesAction(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun NotesPanelSheet(
+    exerciseName: String,
     notes: String,
     link: String,
     canOpenLink: Boolean,
@@ -91,7 +66,7 @@ internal fun NotesPanelSheet(
     ) {
         Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             // The header has its own padding and a full-width divider, like the other sheets.
-            SectionHeader(stringResource(R.string.training_notes_title))
+            SectionHeader(stringResource(R.string.training_notes_title_for, exerciseName))
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Md),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Md),
@@ -114,6 +89,7 @@ internal fun TrainingNotesSheet(
     actions: TrainingNotesActions,
 ) {
     NotesPanelSheet(
+        exerciseName = state.exerciseName,
         notes = state.exerciseNotes,
         link = state.exerciseLink,
         canOpenLink = state.canOpenExerciseLink,
@@ -232,6 +208,7 @@ private fun LinkError.message(): Int =
 private fun NotesPanelPreview() {
     SetsmithTheme {
         NotesPanelSheet(
+            exerciseName = "Barbell Bench Press",
             notes = "Elbows tucked\nPause on the chest",
             link = "https://example.com",
             canOpenLink = true,
@@ -246,22 +223,12 @@ private fun NotesPanelPreview() {
 private fun NotesPanelLinkCannotOpenPreview() {
     SetsmithTheme {
         NotesPanelSheet(
+            exerciseName = "Barbell Bench Press",
             notes = "",
             link = "file:///sdcard/video.mp4",
             canOpenLink = false,
             panel = NotesPanelUi(),
             actions = TrainingNotesActions(),
         )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun NotesActionPreview() {
-    SetsmithTheme {
-        Row {
-            NotesAction(hasNotesOrLink = false, onClick = {})
-            NotesAction(hasNotesOrLink = true, onClick = {})
-        }
     }
 }

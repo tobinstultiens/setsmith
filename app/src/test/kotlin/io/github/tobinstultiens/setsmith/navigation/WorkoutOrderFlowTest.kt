@@ -53,6 +53,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
+import io.github.tobinstultiens.setsmith.feature.log.training.openExerciseList
 import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import io.github.tobinstultiens.setsmith.shared.workoutExerciseDragHandleTag
@@ -270,7 +271,7 @@ class WorkoutOrderFlowTest {
         )
         composeRule.onNodeWithText("Bench Press").performClick()
 
-        composeRule.onNodeWithText("Exercises").performClick()
+        composeRule.openExerciseList()
         dragTo(
             composeRule.onNodeWithTag(workoutExerciseDragHandleTag(incline.id), useUnmergedTree = true),
             composeRule.onNodeWithTag(workoutExerciseDragHandleTag(squat.id), useUnmergedTree = true),

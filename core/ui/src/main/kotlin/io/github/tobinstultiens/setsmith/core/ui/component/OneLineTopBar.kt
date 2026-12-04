@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -16,14 +17,16 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,12 +65,44 @@ fun OneLineTopBar(
             if (navigationIcon != null) navigationIcon() else Box(Modifier.padding(start = Spacing.Lg))
             Title(title, onTitleClick, titleClickLabel, Modifier.weight(1f))
             for (action in actions) {
-                IconButton(onClick = action.onClick) { Icon(action.icon, contentDescription = action.description) }
+                ActionButton(action)
             }
             overflow?.invoke()
         }
     }
 }
+
+@Composable
+private fun ActionButton(action: TopBarAction) {
+    if (action.text == null) {
+        IconButton(onClick = action.onClick) {
+            Icon(
+                imageVector = action.icon,
+                contentDescription = action.description,
+                tint = action.tint.takeOrElse { LocalContentColor.current },
+            )
+        }
+    } else {
+        Box(
+            modifier =
+                Modifier
+                    .defaultMinSize(minWidth = Spacing.MinTouchTarget, minHeight = Spacing.MinTouchTarget)
+                    .clickable(role = Role.Button, onClick = action.onClick)
+                    .padding(horizontal = Spacing.Xs)
+                    .semantics { contentDescription = action.description },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = action.text,
+                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = TABULAR_FIGURES),
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+}
+
+private const val TABULAR_FIGURES = "tnum"
 
 @Composable
 private fun Title(

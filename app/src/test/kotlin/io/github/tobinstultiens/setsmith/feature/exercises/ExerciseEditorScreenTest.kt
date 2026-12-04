@@ -26,6 +26,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeGoalRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
@@ -97,7 +98,7 @@ class ExerciseEditorScreenTest {
                         exercises,
                         orderedCategories,
                         settings,
-                        SaveExerciseUseCase(exercises, categories, settings),
+                        SaveExerciseUseCase(exercises, categories, settings, FakeGoalRepository(exercises)),
                         createSavedStateHandle(),
                     )
                 }

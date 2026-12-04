@@ -24,6 +24,9 @@ import kotlinx.coroutines.flow.update
  * the sets of that repository (for tests where one screen logs sets and another reads them back); the usage
  * ([observeExerciseUsage]) is counted from the same sets. [routineCounts] says in how many routines an exercise is,
  * for the delete confirmation.
+ *
+ * Goals (PRG-07) live in a [FakeGoalRepository] made on this repository, as the database keeps both in one file: a
+ * type change counts and deletes the goals that no longer apply, and deleting an exercise deletes its goals.
  */
 class FakeExerciseRepository(
     initial: List<Exercise> = emptyList(),
@@ -46,6 +49,12 @@ class FakeExerciseRepository(
 
     /** The sets this repository holds, of every exercise. */
     val loggedSets: List<WorkoutSet> get() = sets.value
+
+    /** The goals of the exercises, once a [FakeGoalRepository] was made on this repository. */
+    internal var goals: FakeGoalRepository? = null
+
+    /** Every logged set [getLoggedSets] reads from, of every exercise; emits again whenever they change. */
+    fun observeLoggedSets(): Flow<List<WorkoutSet>> = sharedWorkouts?.observeHistory()?.map { it.first } ?: sets
 
     /** Replaces the logged sets of the exercise [exerciseId] with [logged]. */
     fun setLoggedSets(
@@ -78,13 +87,15 @@ class FakeExerciseRepository(
         checkName(updated.name, exceptId = updated.id)
         val unchangedBasis = current.type == update.basedOn.type && current.weightUnit == update.basedOn.weightUnit
         val history = getLoggedSets(updated.id)
+        val goalTypes = goals?.goalsOf(updated.id).orEmpty().map { it.type }
         val impact =
             if (updated.type == current.type) {
                 null
             } else {
-                TypeChangeRules.impact(current.type, updated.type, history)
+                TypeChangeRules.impact(current.type, updated.type, history, goalTypes)
             }
         if (!unchangedBasis || impact != update.typeChange) return ExerciseUpdateResult.Changed
+        if (impact != null) goals?.removeWhere { it.exerciseId == updated.id && !it.type.appliesTo(updated.type) }
         val rewritten =
             history
                 .filterNot { TypeChangeRules.isDeleted(SetValues.of(it), current.type, updated.type) }
@@ -106,6 +117,7 @@ class FakeExerciseRepository(
         if (current != confirmed) return ExerciseDeletion.Changed(current)
         sets.update { all -> all.filterNot { it.exerciseId == id } }
         exercises.update { all -> all.filterNot { it.id == id } }
+        goals?.removeWhere { it.exerciseId == id }
         routineCounts.remove(id)
         return ExerciseDeletion.Deleted(current)
     }

@@ -14,12 +14,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,7 +60,15 @@ internal fun ColumnScope.ListContent(
                 )
             }
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize().testTag(WORKOUT_LIST_TAG)) {
+            val listState = rememberLazyListState()
+            // A workout reached with the previous or next workout control is scrolled into view when it is not.
+            LaunchedEffect(state.selectedDate, state.entries.size) {
+                val index = state.entries.indexOfFirst { it.date == state.selectedDate }
+                if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+                    listState.scrollToItem(index)
+                }
+            }
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize().testTag(WORKOUT_LIST_TAG)) {
                 items(state.entries, key = { it.date.toString() }) { entry ->
                     EntryRow(entry, state, onClick = { actions.onDayClick(entry.date) })
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

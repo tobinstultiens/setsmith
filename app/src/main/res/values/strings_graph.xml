@@ -20,6 +20,12 @@
     <string name="graph_share">Share graph</string>
     <string name="graph_share_chooser">Share graph</string>
     <string name="graph_share_subtitle">%1$s, %2$s</string>
+    <string name="graph_previous_point">Previous point</string>
+    <string name="graph_next_point">Next point</string>
+    <string name="graph_previous_reps">Previous rep count</string>
+    <string name="graph_next_reps">Next rep count</string>
+    <string name="graph_go_to_day">Go to day</string>
+    <string name="graph_go_to_day_description">Go to day %1$s on the home screen</string>
     <string name="graph_hint_tap">Tap a point to see its value and date.</string>
     <string name="graph_selected">%1$s on %2$s</string>
     <string name="graph_selected_reps">%1$s for %2$s, lifted on %3$s</string>

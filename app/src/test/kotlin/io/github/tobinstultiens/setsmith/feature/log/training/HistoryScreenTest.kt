@@ -30,6 +30,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
+import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -78,6 +79,7 @@ class HistoryScreenTest {
             SetsmithTheme {
                 TrainingRoute(
                     key = key,
+                    recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                     onBack = {},
                     onNavigate = { navigated += it },
                     viewModel = viewModel,
@@ -262,6 +264,7 @@ class HistoryScreenTest {
                     }
                 TrainingRoute(
                     key = key,
+                    recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                     onBack = {},
                     onNavigate = {},
                     viewModel = viewModel,

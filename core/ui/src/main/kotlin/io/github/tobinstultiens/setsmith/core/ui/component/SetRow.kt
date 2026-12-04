@@ -46,6 +46,10 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * With [onCompletedChange] the row also has a checkbox ([isCompleted]) before the comment icon, again its own 48 dp
  * tap target that does not trigger [onClick]; TalkBack reads it as "Mark set N complete".
  *
+ * With [onRecordClick] the trophy of a record set is its own 48 dp tap target (after the text, before the checkbox)
+ * that does not trigger [onClick]; TalkBack reads it as [recordClickLabel] ("Record history for 5 reps"). Without it
+ * the trophy is a plain mark inside the row.
+ *
  * With [onLongClick] a long press on the row calls it (TalkBack offers it as [onLongClickLabel]). [trailing] is
  * drawn at the very end of the row, after the other controls (a drag handle while the sets are reordered; the
  * caller then leaves out the checkbox and the comment icon). [contentModifier] is applied to the row's single
@@ -71,6 +75,8 @@ fun SetRow(
     trailing: (@Composable () -> Unit)? = null,
     contentModifier: Modifier = Modifier,
     isError: Boolean = false,
+    onRecordClick: (() -> Unit)? = null,
+    recordClickLabel: String? = null,
 ) {
     val recordDescription = stringResource(R.string.set_row_record)
     val description =
@@ -81,7 +87,8 @@ fun SetRow(
         }
     val rowColor = MaterialTheme.colorScheme.rowColor(isError, isSelected)
     // Controls after the text bring their own touch padding.
-    val hasControls = onCommentClick != null || onCompletedChange != null || trailing != null
+    val recordClick = onRecordClick.takeIf { isPersonalRecord }
+    val hasControls = onCommentClick != null || onCompletedChange != null || trailing != null || recordClick != null
     val endPadding = if (hasControls) Spacing.Sm else Spacing.Lg
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -113,7 +120,7 @@ fun SetRow(
                     modifier = Modifier.widthIn(min = Spacing.Xl),
                 )
                 SummaryAndComment(summary, comment, isError, Modifier.weight(1f))
-                if (isPersonalRecord) {
+                if (isPersonalRecord && recordClick == null) {
                     Icon(
                         imageVector = SetsmithIcons.Trophy,
                         contentDescription = recordDescription,
@@ -121,6 +128,7 @@ fun SetRow(
                     )
                 }
             }
+            if (recordClick != null) RecordButton(recordClickLabel ?: recordDescription, recordClick)
             if (onCompletedChange != null) CompletedCheckbox(number, isCompleted, onCompletedChange)
             if (onCommentClick != null) CommentButton(hasComment = comment != null, onClick = onCommentClick)
             trailing?.invoke()
@@ -158,6 +166,24 @@ private fun SummaryAndComment(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+/**
+ * The trophy of a record set as a button of its own. TalkBack reads [label] ("Record history for 5 reps") and then the
+ * trophy's own "Personal record", so the mark is still announced as what it is.
+ */
+@Composable
+private fun RecordButton(
+    label: String,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
+        Icon(
+            imageVector = SetsmithIcons.Trophy,
+            contentDescription = stringResource(R.string.set_row_record),
+            tint = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

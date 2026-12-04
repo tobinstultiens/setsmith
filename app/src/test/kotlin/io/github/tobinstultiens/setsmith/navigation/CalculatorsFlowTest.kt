@@ -42,6 +42,7 @@ import io.github.tobinstultiens.setsmith.feature.tools.OneRepMaxCalculatorRoute
 import io.github.tobinstultiens.setsmith.feature.tools.OneRepMaxCalculatorViewModel
 import io.github.tobinstultiens.setsmith.feature.tools.SetCalculatorRoute
 import io.github.tobinstultiens.setsmith.feature.tools.SetCalculatorViewModel
+import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,6 +80,7 @@ class CalculatorsFlowTest {
                     training = { key, onBack, onNavigate ->
                         TrainingRoute(
                             key = key,
+                            recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                             onBack = onBack,
                             onNavigate = onNavigate,
                             viewModel = remember { trainingViewModel(key) },

@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -30,6 +31,7 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 import io.github.tobinstultiens.setsmith.shared.FakeNotificationPermissionPrompt
 import io.github.tobinstultiens.setsmith.shared.LocalClock
+import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -78,6 +80,7 @@ class RestTimerScreenTest {
                 SetsmithTheme {
                     TrainingRoute(
                         key = TrainingKey(bench.id, "2026-12-02"),
+                        recordHistoryViewModel = { remember { recordHistoryViewModel(1) } },
                         onBack = {},
                         onNavigate = {},
                         viewModel = viewModel,

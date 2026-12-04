@@ -41,6 +41,7 @@
   <string name="statistics_panel_date">Date: %1$s</string>
   <string name="statistics_panel_set">Set: %1$s</string>
   <string name="statistics_close">Close</string>
+  <string name="statistics_go_to_day">Go to day</string>
   <string name="statistics_speed_kmh">%1$s km/h</string>
   <string name="statistics_speed_mph">%1$s mph</string>
   <string name="statistics_pace_km">%1$s min/km</string>

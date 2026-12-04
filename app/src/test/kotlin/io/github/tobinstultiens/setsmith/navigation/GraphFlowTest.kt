@@ -4,12 +4,14 @@ import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -50,6 +52,7 @@ import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.chartSpec
 import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
+import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -89,6 +92,7 @@ class GraphFlowTest {
         )
     private val clock = fixedClock("2026-12-03T12:00:00Z")
     private lateinit var graph: GraphViewModel
+    private val navigated = mutableListOf<Any>()
 
     private fun setContent(exercise: Exercise = bench) {
         val key = TrainingKey(exercise.id, "2026-12-03")
@@ -97,8 +101,9 @@ class GraphFlowTest {
             SetsmithTheme {
                 TrainingRoute(
                     key = key,
+                    recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                     onBack = {},
-                    onNavigate = {},
+                    onNavigate = { navigated += it },
                     viewModel =
                         remember {
                             TrainingViewModel(
@@ -215,6 +220,64 @@ class GraphFlowTest {
         tapPoint(1)
 
         assertSelection("90 kg for 3 reps, lifted on Aug 24, 2026")
+    }
+
+    @Test
+    fun `a selected point has previous and next controls, off at the ends`() {
+        setContent()
+        composeRule.onNodeWithContentDescription("Previous point").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Next point").assertDoesNotExist()
+
+        // The first point: 70 kg on 3 August.
+        tapPoint(0)
+        assertSelection("70 kg on Aug 3, 2026")
+        composeRule.onNodeWithContentDescription("Previous point").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Next point").assertIsEnabled().performClick()
+        assertSelection("80 kg on Aug 10, 2026")
+        composeRule.onNodeWithContentDescription("Previous point").assertIsEnabled()
+        composeRule.onNodeWithContentDescription("Previous point").performClick()
+        assertSelection("70 kg on Aug 3, 2026")
+
+        // The last point: 70 kg on 30 November.
+        tapPoint(
+            graph.uiState.value.series!!
+                .points.lastIndex,
+        )
+        assertSelection("70 kg on Nov 30, 2026")
+        composeRule.onNodeWithContentDescription("Next point").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Previous point").assertIsEnabled()
+    }
+
+    @Test
+    fun `Go to day opens the day of the selected point, also after stepping`() {
+        setContent()
+        tapPoint(3)
+        assertSelection("90 kg on Aug 24, 2026")
+
+        composeRule.onNodeWithContentDescription("Go to day Aug 24, 2026 on the home screen").performClick()
+        assertEquals(listOf<Any>(HomeKey(date = "2026-08-24")), navigated)
+
+        composeRule.onNodeWithContentDescription("Next point").performClick()
+        composeRule.onNodeWithContentDescription("Go to day Aug 29, 2026 on the home screen").performClick()
+        assertEquals(HomeKey(date = "2026-08-29"), navigated.last())
+    }
+
+    @Test
+    fun `on rep maxes the controls step across rep counts and Go to day uses the date of the set`() {
+        setContent()
+        composeRule.onNodeWithText("Rep maxes").performScrollTo().performClick()
+        tapPoint(1)
+        assertSelection("90 kg for 3 reps, lifted on Aug 24, 2026")
+
+        composeRule.onNodeWithContentDescription("Next rep count").performClick()
+        assertSelection("90 kg for 4 reps, lifted on Oct 5, 2026")
+        composeRule.onNodeWithContentDescription("Go to day Oct 5, 2026 on the home screen").performClick()
+        assertEquals(listOf<Any>(HomeKey(date = "2026-10-05")), navigated)
+
+        composeRule.onNodeWithContentDescription("Previous rep count").performClick()
+        composeRule.onNodeWithContentDescription("Previous rep count").performClick()
+        assertSelection("85 kg for 1 rep, lifted on Aug 17, 2026")
+        composeRule.onNodeWithContentDescription("Previous rep count").assertIsNotEnabled()
     }
 
     @Test

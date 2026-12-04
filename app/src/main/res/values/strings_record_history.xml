@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="record_history_title">
+        <item quantity="one">Record history: %1$d rep</item>
+        <item quantity="other">Record history: %1$d reps</item>
+    </plurals>
+    <plurals name="record_history_trophy_label">
+        <item quantity="one">Record history for %1$d rep</item>
+        <item quantity="other">Record history for %1$d reps</item>
+    </plurals>
+    <string name="record_history_hint">Every set that was the heaviest at exactly this many reps when it was logged, newest first.</string>
+    <string name="record_history_row">%1$s on %2$s</string>
+    <string name="record_history_loading">Loading record history</string>
+    <plurals name="record_history_empty">
+        <item quantity="one">No record at %1$d rep yet.</item>
+        <item quantity="other">No record at %1$d reps yet.</item>
+    </plurals>
+    <string name="record_history_go_to_day">Go to day</string>
+    <string name="record_history_go_to_day_description">Go to day %1$s on the home screen</string>
+    <string name="record_history_close">Close</string>
+</resources>

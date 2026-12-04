@@ -22,6 +22,9 @@ import java.time.YearMonth
  * @property dots the dots of every workout day in the loaded range that passes the filter.
  * @property entries the list view's workouts, newest first.
  * @property hasEarlier whether the list view could load an earlier year.
+ * @property previousWorkout the nearest earlier day with a workout that passes the filter, [nextWorkout] the nearest
+ *   later one; null when there is none (the controls are off). They look at the whole history, not at the loaded
+ *   months, and start from the selected day (see `CalendarWorkoutSteps`).
  * @property pickedDate the day tapped in the picker; the route hands it on and calls `onPickHandled`.
  */
 data class CalendarUiState(
@@ -39,6 +42,8 @@ data class CalendarUiState(
     val panel: DayPanelUi? = null,
     val filter: CalendarFilterUi = CalendarFilterUi(),
     val pickedDate: LocalDate? = null,
+    val previousWorkout: LocalDate? = null,
+    val nextWorkout: LocalDate? = null,
 ) {
     val view: CalendarView get() = options.view
 }

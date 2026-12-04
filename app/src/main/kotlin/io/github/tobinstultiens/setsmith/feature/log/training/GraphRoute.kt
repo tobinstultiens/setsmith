@@ -11,10 +11,14 @@ import io.github.tobinstultiens.setsmith.R
 
 /**
  * Connects the Graph tab to [viewModel]. A graph to share is held in the state; the picture is made here, handed to
- * the system share sheet, and then the ViewModel is told it was handed over.
+ * the system share sheet, and then the ViewModel is told it was handed over. "Go to day" of the selected point goes to
+ * [onGoToDay] with the ISO date.
  */
 @Composable
-fun GraphRoute(viewModel: GraphViewModel) {
+fun GraphRoute(
+    viewModel: GraphViewModel,
+    onGoToDay: (String) -> Unit,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val formatter = rememberGraphFormatter()
@@ -42,6 +46,8 @@ fun GraphRoute(viewModel: GraphViewModel) {
                 onRepCountChange = viewModel::onRepCountChange,
                 onOptionsChange = viewModel::onOptionsChange,
                 onPointSelect = viewModel::onPointSelect,
+                onPointStep = viewModel::onPointStep,
+                onGoToDayClick = { date -> onGoToDay(date.toString()) },
                 onShareClick = viewModel::onShareClick,
             ),
     )

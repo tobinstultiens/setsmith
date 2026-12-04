@@ -31,6 +31,7 @@ import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.unitLabels
+import java.time.LocalDate
 
 /** One line of the statistics: [label] and its [value]; a [kind] marks a max or best, [best] is its set if any. */
 internal data class StatisticRow(
@@ -160,6 +161,7 @@ internal fun LazyListScope.statisticSections(
     state: StatisticsUiState,
     onStatisticClick: (StatisticKind) -> Unit,
     onPanelDismiss: () -> Unit,
+    onGoToDay: (LocalDate) -> Unit,
 ) {
     item(key = "totals-header") { SectionHeader(stringResource(R.string.statistics_section_totals)) }
     items(rows.totals, key = { "total-${it.label}" }) { row -> ValueRow(row, onClick = null) }
@@ -176,7 +178,7 @@ internal fun LazyListScope.statisticSections(
                 )
                 val panel = state.panel
                 if (panel != null && panel.kind == row.kind) {
-                    SetPanel(panel.best, state, onPanelDismiss)
+                    SetPanel(panel.best, state, onPanelDismiss, onGoToDay)
                 }
             }
         }
@@ -218,12 +220,16 @@ private fun ValueRow(
     }
 }
 
-/** The set behind a max or best value: its date and its values in the row format used for sets elsewhere. */
+/**
+ * The set behind a max or best value: its date and its values in the row format used for sets elsewhere, with "Go to
+ * day" (the home screen on that date) next to Close.
+ */
 @Composable
 private fun SetPanel(
     best: StatisticBest,
     state: StatisticsUiState,
     onDismiss: () -> Unit,
+    onGoToDay: (LocalDate) -> Unit,
 ) {
     val locale = LocalLocale.current.platformLocale
     val labels = unitLabels()
@@ -242,6 +248,12 @@ private fun SetPanel(
                 style = MaterialTheme.typography.bodyMedium,
             )
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                TextButton(
+                    onClick = { onGoToDay(best.set.date) },
+                    modifier = Modifier.heightIn(min = Spacing.MinTouchTarget),
+                ) {
+                    Text(stringResource(R.string.statistics_go_to_day))
+                }
                 TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
                     Text(stringResource(R.string.statistics_close))
                 }

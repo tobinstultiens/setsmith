@@ -65,6 +65,7 @@ import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarViewModel
 import io.github.tobinstultiens.setsmith.shared.SUPERSET_NAME_FIELD_TAG
+import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import io.github.tobinstultiens.setsmith.shared.supersetBarTag
 import io.github.tobinstultiens.setsmith.shared.supersetDragHandleTag
 import io.github.tobinstultiens.setsmith.shared.supersetHeaderTag
@@ -170,6 +171,7 @@ class SupersetFlowTest {
                     training = { key, onBack, onNavigate ->
                         TrainingRoute(
                             key = key,
+                            recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                             onBack = onBack,
                             onNavigate = onNavigate,
                             viewModel = remember(key) { trainingViewModel(key, rebuild) },

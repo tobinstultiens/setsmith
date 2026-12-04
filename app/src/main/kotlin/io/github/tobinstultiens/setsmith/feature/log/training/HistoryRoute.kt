@@ -10,7 +10,8 @@ import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 /**
  * Connects the History tab of the training screen for [key] to [viewModel]. A request to edit a set of the open day
  * goes to [onEditHere] and then to [showTrack]; a set of another day opens that day's training screen with the set
- * selected through [onNavigate], so back returns here. After copying, [showTrack] shows the new sets.
+ * selected through [onNavigate], so back returns here. After copying, [showTrack] shows the new sets. The trophy of a
+ * record set calls [onRecordClick] with its rep count, which opens the record history.
  */
 @Composable
 fun HistoryRoute(
@@ -19,6 +20,7 @@ fun HistoryRoute(
     onEditHere: (setId: Long) -> Unit,
     onNavigate: (NavKey) -> Unit,
     showTrack: () -> Unit,
+    onRecordClick: (reps: Int) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.onShown() }
@@ -50,5 +52,6 @@ fun HistoryRoute(
         onSelectToggle = viewModel::onSelectToggle,
         onCopyClick = viewModel::onCopyClick,
         onLoadMore = viewModel::onLoadMore,
+        onRecordClick = onRecordClick,
     )
 }

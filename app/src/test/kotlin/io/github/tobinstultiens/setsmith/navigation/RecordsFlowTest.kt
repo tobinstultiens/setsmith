@@ -37,6 +37,7 @@ import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsRoute
 import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsViewModel
+import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -101,6 +102,7 @@ class RecordsFlowTest {
                     training = { key, onBack, onNavigate ->
                         TrainingRoute(
                             key = key,
+                            recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                             onBack = onBack,
                             onNavigate = onNavigate,
                             viewModel = remember { trainingViewModel(key) },
@@ -109,9 +111,11 @@ class RecordsFlowTest {
                             },
                         )
                     },
-                    records = { key, onBack ->
+                    records = { key, onGoToDay, onBack ->
                         RecordsRoute(
                             key = key,
+                            onGoToDay = onGoToDay,
+                            recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                             onBack = onBack,
                             viewModel = remember { RecordsViewModel(key, recordsState, settings, exercises) },
                         )

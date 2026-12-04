@@ -51,6 +51,7 @@ import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
 import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
+import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -105,6 +106,7 @@ class CompleteSetsFlowTest {
             SetsmithTheme {
                 SetsmithNavDisplay(
                     home = { key, onNavigate -> HomeRoute(onNavigate = onNavigate, key = key, viewModel = home) },
+                    recordHistoryViewModel = { key -> remember(key) { recordHistoryViewModel(key.exerciseId) } },
                     trainingViewModel = { key ->
                         remember(key) {
                             TrainingViewModel(
@@ -300,6 +302,7 @@ class CompleteSetsFlowTest {
                     }
                 TrainingRoute(
                     key = TrainingKey(bench.id, "2026-12-02"),
+                    recordHistoryViewModel = { remember { recordHistoryViewModel(1) } },
                     onBack = {},
                     onNavigate = {},
                     viewModel = viewModel,

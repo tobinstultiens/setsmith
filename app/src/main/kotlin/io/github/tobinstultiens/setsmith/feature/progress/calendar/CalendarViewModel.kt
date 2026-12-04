@@ -8,7 +8,9 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.CalendarFilter
+import io.github.tobinstultiens.setsmith.core.domain.calc.CalendarWorkoutSteps
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryMatch
+import io.github.tobinstultiens.setsmith.core.domain.calc.DayDirection
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
@@ -164,6 +166,20 @@ class CalendarViewModel
                     }
                 }
 
+        // Every workout day of the whole history, for the previous and next workout controls (not the picker's).
+        private val allDays: Flow<List<WorkoutDay>> =
+            if (isPicker) {
+                flowOf(emptyList())
+            } else {
+                combine(
+                    ranges.observeSetsBetween(EARLIEST_DATE, LATEST_DATE),
+                    exercises.observeExercises(),
+                    categories(),
+                ) { sets, allExercises, ordered ->
+                    WorkoutDays.build(sets, allExercises.associateBy { it.id }, ordered.categories)
+                }
+            }
+
         private val panel: Flow<PanelData?> =
             selected.flatMapLatest { date ->
                 if (date == null || isPicker) {
@@ -197,10 +213,10 @@ class CalendarViewModel
                 combine(month, selected, today, pickedDate, ::Navigation),
                 combine(settings.weekStart, settings.calendarDisplayOptions, settings.unitSystem, ::Preferences),
                 loaded,
-                filterInput,
+                combine(filterInput, allDays, ::Pair),
                 panel,
-            ) { navigation, preferences, loaded, filterInput, panel ->
-                buildState(navigation, preferences, loaded, filterInput, panel)
+            ) { navigation, preferences, loaded, (filterInput, days), panel ->
+                buildState(navigation, preferences, loaded, filterInput, days, panel)
             }.stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(5_000),
@@ -219,27 +235,22 @@ class CalendarViewModel
             preferences: Preferences,
             loaded: Loaded,
             filterInput: FilterInput,
+            allDays: List<WorkoutDay>,
             panel: PanelData?,
         ): CalendarUiState {
-            val options = preferences.options.let { if (isPicker) it.copy(view = CalendarView.MONTH) else it }
+            val options = optionsOf(preferences)
             val unit = preferences.unitSystem
             val chosenExercise = filterInput.exerciseId?.let { id -> loaded.exercises.firstOrNull { it.id == id } }
             val weightUnit = chosenExercise?.let { weightUnitSystem(it, unit) } ?: unit
-            val categoryIds = loaded.categories.mapTo(mutableSetOf()) { it.id }
-            val filter =
-                if (isPicker) {
-                    CalendarFilter()
-                } else {
-                    CalendarFilter(
-                        categoryIds = filterInput.categoryIds.filterTo(mutableSetOf()) { it in categoryIds },
-                        categoryMatch = filterInput.categoryMatch,
-                        exerciseId = chosenExercise?.id,
-                        minWeightKg = filterInput.minWeightKg(weightUnit),
-                        minReps = filterInput.repsText.toIntOrNull(),
-                    ).forExercise(chosenExercise)
-                }
+            val filter = filterOf(filterInput, loaded, chosenExercise, weightUnit)
             val matching = loaded.days.filter { filter.matches(it) { exercise -> weightUnitSystem(exercise, unit) } }
             val isList = options.view == CalendarView.LIST
+            val anchor = Anchor(navigation.selected, navigation.today, navigation.month, isList)
+
+            fun step(direction: DayDirection) =
+                CalendarWorkoutSteps.nearest(allDays, filter, anchor.from(direction), direction) {
+                    weightUnitSystem(it, unit)
+                }
             return CalendarUiState(
                 isPicker = isPicker,
                 month = navigation.month,
@@ -260,7 +271,29 @@ class CalendarViewModel
                         filterUi(filter, filterInput, loaded, chosenExercise, weightUnit)
                     },
                 pickedDate = navigation.pickedDate,
+                previousWorkout = if (isPicker) null else step(DayDirection.BACKWARD),
+                nextWorkout = if (isPicker) null else step(DayDirection.FORWARD),
             )
+        }
+
+        private fun optionsOf(preferences: Preferences) =
+            preferences.options.let { if (isPicker) it.copy(view = CalendarView.MONTH) else it }
+
+        private fun filterOf(
+            input: FilterInput,
+            loaded: Loaded,
+            chosen: Exercise?,
+            weightUnit: UnitSystem,
+        ): CalendarFilter {
+            if (isPicker) return CalendarFilter()
+            val categoryIds = loaded.categories.mapTo(mutableSetOf()) { it.id }
+            return CalendarFilter(
+                categoryIds = input.categoryIds.filterTo(mutableSetOf()) { it in categoryIds },
+                categoryMatch = input.categoryMatch,
+                exerciseId = chosen?.id,
+                minWeightKg = input.minWeightKg(weightUnit),
+                minReps = input.repsText.toIntOrNull(),
+            ).forExercise(chosen)
         }
 
         private fun filterUi(
@@ -372,6 +405,21 @@ class CalendarViewModel
             savedState[SELECTED] = ""
         }
 
+        /** Moves to the nearest earlier workout that passes the filter, if there is one. */
+        fun onPreviousWorkoutClick() = goToWorkout(uiState.value.previousWorkout)
+
+        /** Moves to the nearest later workout that passes the filter, if there is one. */
+        fun onNextWorkoutClick() = goToWorkout(uiState.value.nextWorkout)
+
+        // Selects the day (its panel shows), shows its month, and in the list view loads back to its year.
+        private fun goToWorkout(date: LocalDate?) {
+            if (date == null || isPicker) return
+            savedState[SELECTED] = date.toString()
+            savedState[MONTH] = YearMonth.from(date).toString()
+            val yearsBack = currentDate().year - date.year + 1
+            if (yearsBack > (savedState[LIST_YEARS] ?: 1)) savedState[LIST_YEARS] = yearsBack
+        }
+
         /** The list loads one more year back. */
         fun onLoadEarlier() {
             savedState[LIST_YEARS] = (savedState[LIST_YEARS] ?: 1) + 1
@@ -451,6 +499,25 @@ class CalendarViewModel
             val today: LocalDate,
             val pickedDate: LocalDate?,
         )
+
+        /**
+         * Where the previous and next workout controls start from: the selected day, else today when the month view
+         * shows today's month or in the list view, else just outside the shown month so the first step lands in it.
+         */
+        private class Anchor(
+            val selected: LocalDate?,
+            val today: LocalDate,
+            val month: YearMonth,
+            val isList: Boolean,
+        ) {
+            fun from(direction: DayDirection): LocalDate =
+                when {
+                    selected != null -> selected
+                    isList || month == YearMonth.from(today) -> today
+                    direction == DayDirection.BACKWARD -> month.atEndOfMonth().plusDays(1)
+                    else -> month.atDay(1).minusDays(1)
+                }
+        }
 
         private data class Preferences(
             val weekStart: WeekStart,
@@ -536,6 +603,8 @@ class CalendarViewModel
             const val FILTER_REPS = "filter_reps"
             const val FILTER_DIALOG = "filter_dialog"
             const val NO_EXERCISE = -1L
+            val EARLIEST_DATE: LocalDate = LocalDate.of(1900, 1, 1)
+            val LATEST_DATE: LocalDate = LocalDate.of(9999, 12, 31)
             const val MAX_NUMBER_LENGTH = 8
             const val MAX_REPS_LENGTH = 4
         }

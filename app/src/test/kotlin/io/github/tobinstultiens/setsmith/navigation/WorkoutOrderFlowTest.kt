@@ -55,6 +55,7 @@ import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewMo
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import io.github.tobinstultiens.setsmith.feature.log.training.setDragHandleTag
+import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import io.github.tobinstultiens.setsmith.shared.workoutExerciseDragHandleTag
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -148,6 +149,7 @@ class WorkoutOrderFlowTest {
                             )
                         }
                     },
+                    recordHistoryViewModel = { key -> remember(key) { recordHistoryViewModel(key.exerciseId) } },
                     // The real picker, limited as the key says, as the app's own wiring does.
                     exercisePicker = { key, onPicked, onBack, onNavigate ->
                         ExercisePickerRoute(

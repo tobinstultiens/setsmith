@@ -49,6 +49,7 @@ import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsRoute
 import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.statistics.StatisticsRoute
 import io.github.tobinstultiens.setsmith.feature.progress.statistics.StatisticsViewModel
+import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -167,6 +168,7 @@ class ExerciseOverviewFlowTest {
         val history = FakeExerciseHistoryRepository(workouts)
         ExerciseOverviewRoute(
             key = key,
+            recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
             onBack = onBack,
             onNavigate = onNavigate,
             onGoToDay = onGoToDay,
@@ -220,16 +222,19 @@ class ExerciseOverviewFlowTest {
                     exerciseOverview = { key, onBack, onNavigate, onGoToDay ->
                         Overview(key, onBack, onNavigate, onGoToDay)
                     },
-                    records = { key, onBack ->
+                    records = { key, onGoToDay, onBack ->
                         RecordsRoute(
                             key = key,
+                            onGoToDay = onGoToDay,
+                            recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                             onBack = onBack,
                             viewModel = remember { RecordsViewModel(key, SavedStateHandle(), settings, exercises) },
                         )
                     },
-                    statistics = { key, onBack ->
+                    statistics = { key, onGoToDay, onBack ->
                         StatisticsRoute(
                             key = key,
+                            onGoToDay = onGoToDay,
                             onBack = onBack,
                             viewModel =
                                 remember { StatisticsViewModel(key, SavedStateHandle(), settings, exercises, clock) },

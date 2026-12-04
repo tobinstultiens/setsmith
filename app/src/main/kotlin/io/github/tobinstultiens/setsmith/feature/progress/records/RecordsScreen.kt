@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.progress.records
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -61,7 +63,8 @@ private enum class RecordsTab(
 /**
  * The records of one weight-and-reps exercise: the heaviest weight lifted at each rep count ("Actual", a record
  * beaten by the same or more weight at more reps is faded) and 1RM to 15RM derived from the best estimated 1RM
- * ("Estimated"), both limited to the dates chosen at the top.
+ * ("Estimated"), both limited to the dates chosen at the top. A row of the actual records, faded or not, is a button
+ * that calls [onRecordClick] with its rep count, which opens the record history; the estimated rows are not.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +73,7 @@ fun RecordsScreen(
     onBackClick: () -> Unit,
     onStartChange: (LocalDate?) -> Unit,
     onEndChange: (LocalDate?) -> Unit,
+    onRecordClick: (reps: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -100,7 +104,7 @@ fun RecordsScreen(
             }
             if (!state.isLoading) {
                 when (RecordsTab.entries[selectedTab]) {
-                    RecordsTab.Actual -> ActualRecords(state)
+                    RecordsTab.Actual -> ActualRecords(state, onRecordClick)
                     RecordsTab.Estimated -> EstimatedRecordsList(state)
                 }
             }
@@ -109,7 +113,10 @@ fun RecordsScreen(
 }
 
 @Composable
-private fun ActualRecords(state: RecordsUiState) {
+private fun ActualRecords(
+    state: RecordsUiState,
+    onRecordClick: (reps: Int) -> Unit,
+) {
     val weights = rememberWeightFormatter(state.unitSystem)
     val dates = dateFormat()
     if (state.actual.isEmpty()) {
@@ -118,7 +125,12 @@ private fun ActualRecords(state: RecordsUiState) {
     }
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         items(state.actual, key = { it.reps }) { record ->
-            ActualRow(record, weights.format(record.set.weightKg), dates.format(record.set.date))
+            ActualRow(
+                record = record,
+                weight = weights.format(record.set.weightKg),
+                date = dates.format(record.set.date),
+                onClick = { onRecordClick(record.reps) },
+            )
         }
     }
 }
@@ -128,8 +140,10 @@ private fun ActualRow(
     record: ActualRecord,
     weight: String,
     date: String,
+    onClick: () -> Unit,
 ) {
     val reps = pluralStringResource(R.plurals.records_actual_row, record.reps, record.reps)
+    val historyLabel = pluralStringResource(R.plurals.record_history_trophy_label, record.reps, record.reps)
     val value = stringResource(R.string.records_actual_value, weight, date)
     val faded = stringResource(R.string.records_faded)
     val description =
@@ -143,6 +157,7 @@ private fun ActualRow(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = Spacing.MinTouchTarget)
+                    .clickable(onClickLabel = historyLabel, role = Role.Button, onClick = onClick)
                     .alpha(if (record.isFaded) FADED_ALPHA else 1f)
                     .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)
                     .semantics(mergeDescendants = true) { contentDescription = description },
@@ -260,6 +275,7 @@ private fun RecordsScreenPreview() {
             onBackClick = {},
             onStartChange = {},
             onEndChange = {},
+            onRecordClick = {},
         )
     }
 }

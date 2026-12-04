@@ -52,13 +52,22 @@ object PersonalRecords {
         if (type == ExerciseType.WEIGHT_AND_REPS) {
             actualRecords(sets).filterNot { it.isFaded }.mapTo(mutableSetOf()) { it.set.id }
         } else {
-            val best =
-                sets
-                    .filter { mainMeasure(type, it) > 0.0 }
-                    .sortedWith(compareByDescending<WorkoutSet> { mainMeasure(type, it) }.then(earliestFirst))
-                    .firstOrNull()
-            setOfNotNull(best?.id)
+            setOfNotNull(topSet(type, sets)?.id)
         }
+
+    /**
+     * The top set of one exercise's [sets]: the one with the best [mainMeasure] (the heaviest weight with weight, else
+     * the most reps, else the longest distance, else the longest time), the earliest of tied ones; null when no set
+     * has a value above zero. It is the set a one-line summary of a day names.
+     */
+    fun topSet(
+        type: ExerciseType,
+        sets: List<WorkoutSet>,
+    ): WorkoutSet? =
+        sets
+            .filter { mainMeasure(type, it) > 0.0 }
+            .sortedWith(compareByDescending<WorkoutSet> { mainMeasure(type, it) }.then(earliestFirst))
+            .firstOrNull()
 
     /**
      * The value that decides the single best entry of a type other than weight and reps: the weight for types

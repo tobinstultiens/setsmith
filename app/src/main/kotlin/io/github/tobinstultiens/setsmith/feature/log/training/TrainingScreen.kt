@@ -65,6 +65,7 @@ import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
+import io.github.tobinstultiens.setsmith.shared.rememberColumnFormatter
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 import kotlinx.coroutines.flow.filter
 import java.time.LocalDate

@@ -25,17 +25,6 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.recordHistoryLabel
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 
-/** The formatter of the set columns of the Track tab, for the unit system the exercise's weights are shown in. */
-@Composable
-internal fun rememberColumnFormatter(unitSystem: UnitSystem): SetColumnFormatter {
-    val locale = LocalLocale.current.platformLocale
-    val labels = unitLabels()
-    val blank = stringResource(R.string.predefined_set_blank)
-    return remember(unitSystem, locale, labels, blank) {
-        SetColumnFormatter(SetValueFormat(unitSystem, locale, labels), blank)
-    }
-}
-
 /** The column widths of the set list of an exercise of [type], one per list so the rows line up. */
 internal fun trackColumnWidths(type: ExerciseType): SetColumnWidths = SetColumnWidths.of(SetColumns.kindsOf(type))
 

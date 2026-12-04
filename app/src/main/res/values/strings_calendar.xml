@@ -3,7 +3,7 @@
     <string name="calendar_title">Calendar</string>
     <string name="calendar_title_pick">Pick a date</string>
     <string name="calendar_pick_hint">Tap the day to use.</string>
-    <string name="calendar_action_today">Today</string>
+    <string name="calendar_action_today">Go to today</string>
     <string name="calendar_previous_month">Previous month</string>
     <string name="calendar_next_month">Next month</string>
     <plurals name="calendar_workout_count">
@@ -14,16 +14,18 @@
     <string name="calendar_day_today">today</string>
     <string name="calendar_day_workout">workout: %1$s</string>
     <string name="calendar_day_no_workout">no workout</string>
+    <string name="calendar_day_selected">selected</string>
     <string name="calendar_day_more_categories">+%d</string>
 
-    <string name="calendar_previous_workout">Previous workout</string>
-    <string name="calendar_next_workout">Next workout</string>
+    <string name="calendar_previous_workout_on">Previous workout, %1$s</string>
+    <string name="calendar_next_workout_on">Next workout, %1$s</string>
     <string name="calendar_no_earlier_workout">No earlier workout</string>
     <string name="calendar_no_later_workout">No later workout</string>
 
-    <string name="calendar_show_list">List</string>
-    <string name="calendar_show_month">Month</string>
+    <string name="calendar_show_list">Show as list</string>
+    <string name="calendar_show_month">Show as month</string>
     <string name="calendar_filter">Filter</string>
+    <string name="calendar_filter_on">Filter, on</string>
     <string name="calendar_options">Display options</string>
     <string name="calendar_option_one_dot">One dot per day</string>
     <string name="calendar_option_list_dots">List: show dots</string>
@@ -33,9 +35,15 @@
     <string name="calendar_list_empty">No workouts to show.</string>
     <string name="calendar_list_load_earlier">Load earlier year</string>
 
-    <string name="calendar_panel_go_to_day">Go to day</string>
-    <string name="calendar_panel_close">Close</string>
-    <string name="calendar_panel_empty">No workout logged for this day.</string>
+    <string name="calendar_panel_open_day">Open day</string>
+    <string name="calendar_panel_no_workout">No workout</string>
+    <string name="calendar_panel_duration_minutes">%1$d min</string>
+    <string name="calendar_panel_duration_hours">%1$d h %2$02d min</string>
+    <plurals name="calendar_exercise_sets">
+        <item quantity="one">%d set</item>
+        <item quantity="other">%d sets</item>
+    </plurals>
+    <string name="calendar_exercise_summary_top">%1$s · top %2$s</string>
     <string name="calendar_panel_comment">Workout comment: %1$s</string>
     <string name="calendar_set_description">%1$d, %2$s</string>
 

@@ -307,6 +307,30 @@ object SetsmithIcons {
     val Filter: ImageVector =
         materialIcon("Filter", "M10,18h4v-2h-4v2zM3,6v2h18L21,6L3,6zM6,13h12v-2L6,11v2z")
 
+    /** A funnel, filled: a filter is on (the plain [Filter] is the three bars). */
+    val FilterOn: ImageVector =
+        materialIcon(
+            "FilterOn",
+            "M4.25,5.61C6.27,8.2 10,13 10,13v6c0,0.55 0.45,1 1,1h2c0.55,0 1,-0.45 1,-1v-6c0,0 3.72,-4.8 5.74,-7.39 " +
+                "0.51,-0.66 0.04,-1.61 -0.79,-1.61H5.04c-0.83,0 -1.3,0.95 -0.79,1.61z",
+        )
+
+    /** A calendar page with today's square marked: go to today. */
+    val Today: ImageVector =
+        materialIcon(
+            "Today",
+            "M19,3h-1L18,1h-2v2L8,3L8,1L6,1v2L5,3c-1.11,0 -1.99,0.9 -1.99,2L3,19c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 " +
+                "2,-2L21,5c0,-1.1 -0.9,-2 -2,-2zM19,19L5,19L5,8h14v11zM7,10h5v5L7,15z",
+        )
+
+    /** Four squares: show as a grid, such as the calendar's month view. */
+    val GridView: ImageVector =
+        materialIcon(
+            "GridView",
+            "M3,3v8h8L11,3L3,3zM9,9L5,9L5,5h4v4zM3,13v8h8v-8L3,13zM9,19L5,19v-4h4v4zM13,3v8h8L21,3h-8zM19,9h-4L15,5" +
+                "h4v4zM13,13v8h8v-8h-8zM19,19h-4v-4h4v4z",
+        )
+
     /** Three sliders: display options. */
     val Tune: ImageVector =
         materialIcon(

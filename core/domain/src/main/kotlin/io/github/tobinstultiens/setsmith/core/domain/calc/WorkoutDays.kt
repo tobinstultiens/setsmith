@@ -32,7 +32,7 @@ data class DayDots(
 /** What the calendar derives from logged sets. */
 object WorkoutDays {
     /** The most dots a day shows; a day with more trained categories shows this many and counts the rest. */
-    const val MAX_DOTS = 4
+    const val MAX_DOTS = 3
 
     /**
      * The workout days of [sets], oldest first. A day exists for every date with a set; a set whose exercise is

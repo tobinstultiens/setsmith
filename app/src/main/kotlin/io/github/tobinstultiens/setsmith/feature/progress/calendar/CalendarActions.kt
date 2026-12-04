@@ -13,7 +13,6 @@ data class CalendarActions(
     val onMonthChange: (YearMonth) -> Unit = {},
     val onTodayClick: () -> Unit = {},
     val onDayClick: (LocalDate) -> Unit = {},
-    val onPanelDismiss: () -> Unit = {},
     val onGoToDay: (LocalDate) -> Unit = {},
     val onPreviousWorkoutClick: () -> Unit = {},
     val onNextWorkoutClick: () -> Unit = {},

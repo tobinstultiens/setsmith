@@ -177,6 +177,18 @@ class GraphViewModel
             savedState[KEY_SELECTED] = index?.let { points?.getOrNull(it)?.x }
         }
 
+        /**
+         * Selects the neighbouring point, [by] places further along the series (-1 the previous, 1 the next). Does
+         * nothing without a selected point or past either end. For Rep Maxes the points are the rep counts, so it steps
+         * across them.
+         */
+        fun onPointStep(by: Int) {
+            val state = uiState.value
+            val last = state.series?.points?.lastIndex ?: return
+            val target = (state.selectedIndex ?: return) + by
+            if (target in 0..last) onPointSelect(target)
+        }
+
         /** "Share graph" was tapped: the graph as shown is held in the state until the Route has handed it over. */
         fun onShareClick() {
             val state = uiState.value

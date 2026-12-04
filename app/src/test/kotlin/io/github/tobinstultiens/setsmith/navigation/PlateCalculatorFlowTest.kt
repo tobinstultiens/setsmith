@@ -51,6 +51,7 @@ import io.github.tobinstultiens.setsmith.feature.tools.PlateCalculatorRoute
 import io.github.tobinstultiens.setsmith.feature.tools.PlateCalculatorViewModel
 import io.github.tobinstultiens.setsmith.feature.tools.PlatesRoute
 import io.github.tobinstultiens.setsmith.feature.tools.PlatesViewModel
+import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -104,6 +105,7 @@ class PlateCalculatorFlowTest {
                     training = { key, onBack, onNavigate ->
                         TrainingRoute(
                             key = key,
+                            recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                             onBack = onBack,
                             onNavigate = onNavigate,
                             viewModel = remember { trainingViewModel(key) },

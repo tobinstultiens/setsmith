@@ -37,6 +37,7 @@ import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import io.github.tobinstultiens.setsmith.feature.progress.statistics.StatisticsRoute
 import io.github.tobinstultiens.setsmith.feature.progress.statistics.StatisticsViewModel
+import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,6 +68,7 @@ class StatisticsFlowTest {
     ) {
         TrainingRoute(
             key = key,
+            recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
             onBack = onBack,
             onNavigate = onNavigate,
             viewModel =
@@ -114,9 +116,10 @@ class StatisticsFlowTest {
                         Button(onClick = { onNavigate(trainingKey) }) { Text("Open exercise") }
                     },
                     training = { key, onBack, onNavigate -> Training(key, onBack, onNavigate) },
-                    statistics = { key, onBack ->
+                    statistics = { key, onGoToDay, onBack ->
                         StatisticsRoute(
                             key = key,
+                            onGoToDay = onGoToDay,
                             onBack = onBack,
                             viewModel =
                                 remember {

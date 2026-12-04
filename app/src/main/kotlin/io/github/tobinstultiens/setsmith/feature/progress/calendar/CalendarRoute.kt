@@ -48,6 +48,8 @@ fun CalendarRoute(
                 onDayClick = viewModel::onDayClick,
                 onPanelDismiss = viewModel::onPanelDismiss,
                 onGoToDay = { onGoToDay(it.toString()) },
+                onPreviousWorkoutClick = viewModel::onPreviousWorkoutClick,
+                onNextWorkoutClick = viewModel::onNextWorkoutClick,
                 onExerciseClick = onOpenExercise,
                 onViewChange = viewModel::onViewChange,
                 onOneDotChange = viewModel::onOneDotChange,

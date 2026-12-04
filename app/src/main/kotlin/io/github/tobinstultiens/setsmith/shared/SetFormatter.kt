@@ -73,7 +73,8 @@ class SetFormatter(
     // Weight and reps, or weight and another value, read as "80 kg × 8"; a distance with a time as "5 km · 25:00".
     private fun separator(type: ExerciseType) = if (type.hasDistance && type.hasTime) " · " else " × "
 
-    private fun weight(kilograms: Double): String {
+    /** A weight in kilograms in the weight unit of the unit system, with its unit: `82.5 kg`. */
+    fun weight(kilograms: Double): String {
         val label = if (unitSystem == UnitSystem.METRIC) labels.kilograms else labels.pounds
         return "${numberFormat.format(UnitConverter.toDisplayWeight(kilograms, unitSystem))} $label"
     }

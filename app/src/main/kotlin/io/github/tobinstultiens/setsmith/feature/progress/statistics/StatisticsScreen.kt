@@ -51,7 +51,8 @@ private fun StatisticsPeriodKind.title(): Int =
 /**
  * The statistics of one exercise (PRG-04): the period at the top (this workout, week, month, year, all time or a
  * custom range) with the dates it covers, then the totals and the "max" and "best" values the exercise type has.
- * Tapping a max or best value shows the set behind it.
+ * Tapping a max or best value shows the set behind it, with its date, a "Go to day" that calls [onGoToDay] with that
+ * date, and Close.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,6 +64,7 @@ fun StatisticsScreen(
     onEndChange: (LocalDate) -> Unit,
     onStatisticClick: (StatisticKind) -> Unit,
     onPanelDismiss: () -> Unit,
+    onGoToDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -98,7 +100,7 @@ fun StatisticsScreen(
                         if (state.span.isInverted) R.string.statistics_empty_inverted else R.string.statistics_empty
                     Empty(stringResource(message))
                 } else {
-                    StatisticsList(state, statistics, onStatisticClick, onPanelDismiss)
+                    StatisticsList(state, statistics, onStatisticClick, onPanelDismiss, onGoToDay)
                 }
             }
         }
@@ -158,10 +160,11 @@ private fun StatisticsList(
     statistics: ExerciseStatistics,
     onStatisticClick: (StatisticKind) -> Unit,
     onPanelDismiss: () -> Unit,
+    onGoToDay: (LocalDate) -> Unit,
 ) {
     val rows = statisticRows(state.exerciseType, statistics, state.weightSystem)
     LazyColumn(modifier = Modifier.fillMaxSize()) {
-        statisticSections(rows, state, onStatisticClick, onPanelDismiss)
+        statisticSections(rows, state, onStatisticClick, onPanelDismiss, onGoToDay)
     }
 }
 
@@ -211,6 +214,7 @@ private fun StatisticsScreenPreview() {
             onEndChange = {},
             onStatisticClick = {},
             onPanelDismiss = {},
+            onGoToDay = {},
         )
     }
 }

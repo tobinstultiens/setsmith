@@ -44,6 +44,7 @@ import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
+import io.github.tobinstultiens.setsmith.shared.recordHistoryLabel
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -56,7 +57,10 @@ private const val LOAD_MORE_DISTANCE = 8
 /**
  * The History tab: the past workouts of the exercise, newest first, in pages loaded as the list is scrolled.
  * A read-only state ([HistoryUiState.isReadOnly], the exercise overview) has no selecting, copying or editing; with
- * [onGoToDayClick] each workout's date row has a "Go to day" button that opens that day.
+ * [onGoToDayClick] each workout's date row has a "Go to day" button that opens that day. With [onRecordClick] the
+ * trophy of a record set of a weight-and-reps exercise is a button of its own that opens the record history of the
+ * set's rep count (also in the read-only state; not while sets are being selected for a copy); the rest of the row
+ * works as before.
  */
 @Composable
 fun HistoryTab(
@@ -71,6 +75,7 @@ fun HistoryTab(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     onGoToDayClick: ((LocalDate) -> Unit)? = null,
+    onRecordClick: ((reps: Int) -> Unit)? = null,
 ) {
     when {
         state.isLoading -> {
@@ -93,6 +98,7 @@ fun HistoryTab(
                     onEditClick = onEditClick,
                     onLoadMore = onLoadMore,
                     onGoToDayClick = onGoToDayClick,
+                    onRecordClick = onRecordClick,
                     modifier = Modifier.weight(1f),
                 )
                 if (state.isSelecting) CopyBar(state, onCopyClick)
@@ -111,6 +117,7 @@ private fun HistoryList(
     onEditClick: (Long) -> Unit,
     onLoadMore: () -> Unit,
     onGoToDayClick: ((LocalDate) -> Unit)?,
+    onRecordClick: ((reps: Int) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val type = checkNotNull(state.exerciseType)
@@ -152,6 +159,7 @@ private fun HistoryList(
                     onSetClick = onSetClick,
                     onDetailsDismiss = onDetailsDismiss,
                     onEditClick = onEditClick,
+                    onRecordClick = onRecordClick,
                 )
             }
         }
@@ -176,8 +184,10 @@ private fun SetItem(
     onSetClick: (Long) -> Unit,
     onDetailsDismiss: () -> Unit,
     onEditClick: (Long) -> Unit,
+    onRecordClick: ((reps: Int) -> Unit)?,
 ) {
     val set = numbered.set
+    val hasHistory = type == ExerciseType.WEIGHT_AND_REPS && !state.isSelecting
     Column {
         SetRow(
             number = numbered.number,
@@ -186,6 +196,8 @@ private fun SetItem(
             comment = set.comment.ifEmpty { null },
             isPersonalRecord = state.showRecords && set.isPersonalRecord,
             isSelected = set.id in state.selectedSetIds,
+            onRecordClick = onRecordClick?.takeIf { hasHistory }?.let { open -> { open(set.reps) } },
+            recordClickLabel = recordHistoryLabel(set.reps),
         )
         if (state.details?.set?.id == set.id) {
             DetailsPanel(

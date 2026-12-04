@@ -31,6 +31,7 @@ class StatisticsScreenTest {
     val composeRule = createComposeRule()
 
     private val clicked = mutableListOf<StatisticKind>()
+    private val wentTo = mutableListOf<LocalDate>()
 
     private fun stateOf(
         exercise: Exercise,
@@ -69,6 +70,7 @@ class StatisticsScreenTest {
             onEndChange = {},
             onStatisticClick = { clicked += it },
             onPanelDismiss = {},
+            onGoToDay = { wentTo += it },
         )
     }
 
@@ -126,6 +128,30 @@ class StatisticsScreenTest {
         composeRule.onNodeWithText("Best estimated 1RM").performClick()
 
         assertEquals(listOf(StatisticKind.MAX_WEIGHT, StatisticKind.BEST_ONE_REP_MAX), clicked)
+    }
+
+    @Test
+    fun `the panel behind a value offers Go to day for the date of its set, next to Close`() {
+        val state = stateOf(FixtureDataset.benchPress, UnitSystem.METRIC, panel = StatisticKind.MAX_WEIGHT)
+        show(state)
+
+        composeRule.onNodeWithText("Close").assertIsDisplayed()
+        composeRule.onNodeWithText("Go to day").assertIsDisplayed().performClick()
+
+        // The earliest of the two 90 kg sets, 24 August.
+        assertEquals(listOf(LocalDate.of(2026, 8, 24)), wentTo)
+        assertEquals(
+            state.panel!!
+                .best.set.date,
+            wentTo.single(),
+        )
+    }
+
+    @Test
+    fun `without an open panel there is no Go to day`() {
+        show(stateOf(FixtureDataset.benchPress, UnitSystem.METRIC))
+
+        composeRule.onNodeWithText("Go to day").assertDoesNotExist()
     }
 
     @Test

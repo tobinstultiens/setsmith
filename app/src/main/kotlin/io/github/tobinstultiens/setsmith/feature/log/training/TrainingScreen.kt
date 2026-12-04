@@ -107,6 +107,7 @@ fun TrainingScreen(
     onNextExerciseGo: (exerciseId: Long) -> Unit = {},
     onNextExerciseStay: () -> Unit = {},
     onRecordNoticeShown: () -> Unit = {},
+    onRecordHistoryClick: (reps: Int) -> Unit = {},
     onRecordsClick: () -> Unit = {},
     onOneRepMaxClick: () -> Unit = {},
     onSetCalculatorClick: () -> Unit = {},
@@ -138,6 +139,7 @@ fun TrainingScreen(
         onCommentClick = onCommentClick,
         onSetCompletedChange = onSetCompletedChange,
         onRecordNoticeShown = onRecordNoticeShown,
+        onRecordHistoryClick = onRecordHistoryClick,
         onRecordsClick = onRecordsClick,
         onOneRepMaxClick = onOneRepMaxClick,
         onSetCalculatorClick = onSetCalculatorClick,
@@ -243,6 +245,7 @@ private fun TrainingContent(
     onCommentClick: (Long) -> Unit,
     onSetCompletedChange: (Long, Boolean) -> Unit,
     onRecordNoticeShown: () -> Unit,
+    onRecordHistoryClick: (reps: Int) -> Unit,
     onRecordsClick: () -> Unit,
     onOneRepMaxClick: () -> Unit,
     onSetCalculatorClick: () -> Unit,
@@ -295,6 +298,7 @@ private fun TrainingContent(
                             onSetClick = onSetClick,
                             onCommentClick = onCommentClick,
                             onSetCompletedChange = onSetCompletedChange,
+                            onRecordClick = onRecordHistoryClick,
                             reordering = reordering,
                         )
                     }
@@ -392,6 +396,7 @@ private fun TrackTab(
     onSetClick: (Long) -> Unit,
     onCommentClick: (Long) -> Unit,
     onSetCompletedChange: (Long, Boolean) -> Unit,
+    onRecordClick: (reps: Int) -> Unit,
     reordering: TrainingReorderActions,
 ) {
     val formatter = rememberFormatter(state.unitSystem)
@@ -441,6 +446,7 @@ private fun TrackTab(
                     onCommentClick = onCommentClick,
                     onSetCompletedChange = onSetCompletedChange,
                     onSetMove = reordering.onSetMove,
+                    onRecordClick = onRecordClick,
                 )
             }
         }

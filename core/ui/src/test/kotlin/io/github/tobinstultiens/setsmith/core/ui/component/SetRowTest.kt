@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -116,5 +118,68 @@ class SetRowTest {
         row.performCustomAccessibilityActionWithLabel("Move set 2 down")
         row.performCustomAccessibilityActionWithLabel("Move set 2 down")
         assertEquals(1, moved)
+    }
+
+    @Test
+    fun `the trophy is its own 48 dp button and the rest of the row still selects the set`() {
+        var rowClicks = 0
+        var trophyClicks = 0
+        composeRule.setContent {
+            SetsmithTheme {
+                SetRow(
+                    number = 3,
+                    summary = "80 kg x 5",
+                    onClick = { rowClicks++ },
+                    modifier = Modifier.width(320.dp),
+                    isPersonalRecord = true,
+                    onRecordClick = { trophyClicks++ },
+                    recordClickLabel = "Record history for 5 reps",
+                    onCommentClick = {},
+                    onCompletedChange = {},
+                )
+            }
+        }
+
+        val trophy = composeRule.onNodeWithContentDescription("Record history for 5 reps")
+        trophy.performClick()
+        assertEquals(1, trophyClicks)
+        assertEquals(0, rowClicks)
+        // The icon is drawn 40 dp; the touch area the system uses is 48 dp in both directions.
+        val touch = trophy.fetchSemanticsNode().touchBoundsInRoot
+        val minimum = with(composeRule.density) { 48.dp.toPx() }
+        assertTrue(touch.width >= minimum)
+        assertTrue(touch.height >= minimum)
+        // Still announced as the record mark.
+        composeRule.onNodeWithContentDescription("Personal record", useUnmergedTree = true).assertExists()
+
+        composeRule.onNodeWithText("80 kg x 5", useUnmergedTree = true).performClick()
+        assertEquals(1, rowClicks)
+        assertEquals(1, trophyClicks)
+    }
+
+    @Test
+    fun `a set that is no record has no trophy button even with a record action`() {
+        composeRule.setContent {
+            SetsmithTheme {
+                SetRow(
+                    number = 1,
+                    summary = "80 kg x 5",
+                    onClick = {},
+                    onRecordClick = {},
+                    recordClickLabel = "Record history for 5 reps",
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Record history for 5 reps").assertDoesNotExist()
+    }
+
+    @Test
+    fun `without a record action the trophy stays a plain mark`() {
+        composeRule.setContent {
+            SetsmithTheme { SetRow(number = 1, summary = "80 kg x 5", onClick = {}, isPersonalRecord = true) }
+        }
+
+        composeRule.onNodeWithContentDescription("Personal record", useUnmergedTree = true).assertHasNoClickAction()
     }
 }

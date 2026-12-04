@@ -57,6 +57,7 @@ import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.openLink
 import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
+import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -136,6 +137,7 @@ class ExerciseExtrasFlowTest {
                 } else {
                     TrainingRoute(
                         key = key,
+                        recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                         onBack = {},
                         onNavigate = {},
                         viewModel = remember { trainingViewModel(key) },
@@ -251,6 +253,7 @@ class ExerciseExtrasFlowTest {
             SetsmithTheme {
                 TrainingRoute(
                     key = key,
+                    recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                     onBack = {},
                     onNavigate = {},
                     viewModel = remember { viewModel },
@@ -274,6 +277,7 @@ class ExerciseExtrasFlowTest {
             SetsmithTheme {
                 TrainingRoute(
                     key = key,
+                    recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                     onBack = {},
                     onNavigate = {},
                     viewModel = remember { trainingViewModel(key) },
@@ -365,6 +369,7 @@ class ExerciseExtrasFlowTest {
             SetsmithTheme {
                 TrainingRoute(
                     key = key,
+                    recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                     onBack = {},
                     onNavigate = {},
                     viewModel = remember { viewModel },

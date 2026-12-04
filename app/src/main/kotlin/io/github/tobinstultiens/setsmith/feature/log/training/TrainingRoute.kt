@@ -19,12 +19,15 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
+import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import io.github.tobinstultiens.setsmith.navigation.OneRepMaxCalculatorKey
 import io.github.tobinstultiens.setsmith.navigation.PlateCalculatorKey
 import io.github.tobinstultiens.setsmith.navigation.RecordsKey
 import io.github.tobinstultiens.setsmith.navigation.SetCalculatorKey
 import io.github.tobinstultiens.setsmith.navigation.StatisticsKey
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
+import io.github.tobinstultiens.setsmith.shared.RecordHistorySheet
+import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
 
 /**
  * Entry point of the training feature: obtains the ViewModel for [key] and connects it to the screen.
@@ -32,6 +35,8 @@ import io.github.tobinstultiens.setsmith.navigation.TrainingKey
  * their tab is shown.
  * Another exercise of the same day (from the exercise list, the "next exercise" question or a superset jump) is opened
  * through [onNavigate] too; the navigation replaces this screen with it rather than stacking it.
+ * The trophy of a record set, on the Track list and in the History tab, opens the record history of its rep count
+ * ([recordHistoryViewModel]); its "Go to day" opens the home screen on that day, as [HomeKey] through [onNavigate].
  */
 @Composable
 fun TrainingRoute(
@@ -42,18 +47,13 @@ fun TrainingRoute(
         hiltViewModel<TrainingViewModel, TrainingViewModel.Factory>(
             creationCallback = { factory -> factory.create(key) },
         ),
-    historyViewModel: @Composable () -> HistoryViewModel = {
-        hiltViewModel<HistoryViewModel, HistoryViewModel.Factory>(
-            creationCallback = { factory -> factory.create(key) },
-        )
-    },
-    graphViewModel: @Composable () -> GraphViewModel = {
-        hiltViewModel<GraphViewModel, GraphViewModel.Factory>(
-            creationCallback = { factory -> factory.create(key) },
-        )
-    },
+    historyViewModel: @Composable () -> HistoryViewModel = { hiltHistoryViewModel(key) },
+    graphViewModel: @Composable () -> GraphViewModel = { hiltGraphViewModel(key) },
+    recordHistoryViewModel: @Composable () -> RecordHistoryViewModel = { hiltRecordHistoryViewModel(key.exerciseId) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val recordHistory = recordHistoryViewModel()
+    val recordHistoryState by recordHistory.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     SupersetJumpEffect(state.jump, key, viewModel::onJumpDone, onNavigate)
     KeepScreenOn(state.keepScreenOn)
@@ -78,6 +78,7 @@ fun TrainingRoute(
         onCommentDelete = viewModel::onCommentDelete,
         onCommentDismiss = viewModel::onCommentDismiss,
         onRecordNoticeShown = viewModel::onRecordNoticeShown,
+        onRecordHistoryClick = recordHistory::onOpen,
         onRecordsClick = { onNavigate(RecordsKey(key.exerciseId)) },
         onOneRepMaxClick = { onNavigate(OneRepMaxCalculatorKey(key.exerciseId, key.date, state.selectedSetId)) },
         onSetCalculatorClick = { onNavigate(SetCalculatorKey(key.exerciseId, key.date)) },
@@ -85,15 +86,9 @@ fun TrainingRoute(
         onPlateCalculatorClick = { onNavigate(PlateCalculatorKey(key.exerciseId, state.weight)) },
         onStatisticsClick = { onNavigate(StatisticsKey(key.exerciseId, key.date)) },
         historyTab = { showTrack ->
-            HistoryRoute(
-                key = key,
-                viewModel = historyViewModel(),
-                onEditHere = viewModel::onEditSet,
-                onNavigate = onNavigate,
-                showTrack = showTrack,
-            )
+            HistoryTabSlot(key, historyViewModel(), viewModel, onNavigate, showTrack, recordHistory::onOpen)
         },
-        graphTab = { GraphRoute(viewModel = graphViewModel()) },
+        graphTab = { GraphTabSlot(graphViewModel(), onNavigate) },
         onSetCompletedChange = viewModel::onSetCompletedChange,
         onExerciseClick = { exerciseId -> onNavigate(TrainingKey(exerciseId, key.date)) },
         onNextExerciseGo = { exerciseId ->
@@ -106,6 +101,11 @@ fun TrainingRoute(
         restTimer = restTimerActions(viewModel.restTimer),
     )
     RestTimerPermissionRequest(state.restTimer.permission, viewModel.restTimer.permission::onRequestShown)
+    RecordHistorySheet(
+        state = recordHistoryState,
+        onGoToDay = { date -> onNavigate(HomeKey(date = date.toString())) },
+        onDismiss = recordHistory::onDismiss,
+    )
 }
 
 /** Reordering sets and exercises (LOG-07). */

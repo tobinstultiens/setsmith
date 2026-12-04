@@ -242,6 +242,84 @@ class GraphViewModelTest {
         }
 
     @Test
+    fun `previous and next step to the neighbouring point and stop at both ends`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onMetricChange(GraphMetric.MAX_WEIGHT)
+            val last =
+                viewModel
+                    .state()
+                    .series!!
+                    .points.lastIndex
+
+            viewModel.onPointSelect(3)
+            viewModel.onPointStep(1)
+            assertEquals(4, viewModel.state().selectedIndex)
+            assertEquals(LocalDate.of(2026, 8, 29), viewModel.state().selected!!.date)
+            viewModel.onPointStep(-1)
+            viewModel.onPointStep(-1)
+            assertEquals(2, viewModel.state().selectedIndex)
+
+            viewModel.onPointSelect(0)
+            viewModel.onPointStep(-1)
+            assertEquals(0, viewModel.state().selectedIndex)
+            viewModel.onPointSelect(last)
+            viewModel.onPointStep(1)
+            assertEquals(last, viewModel.state().selectedIndex)
+        }
+
+    @Test
+    fun `stepping without a selected point selects nothing`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onPointStep(1)
+            viewModel.onPointStep(-1)
+
+            assertNull(viewModel.state().selected)
+        }
+
+    @Test
+    fun `on rep maxes the steps go across the rep counts and keep the date of the set behind each`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onMetricChange(GraphMetric.REP_MAXES)
+            val points = viewModel.state().series!!.points
+
+            // Rep counts 1, 3, 4, 5, ...: the first point is 85 kg for one rep, lifted on 17 August.
+            viewModel.onPointSelect(0)
+            assertEquals(1.0, viewModel.state().selected!!.x, 0.0)
+            viewModel.onPointStep(1)
+            val third = viewModel.state().selected!!
+            assertEquals(3.0, third.x, 0.0)
+            assertEquals(LocalDate.of(2026, 8, 24), third.date)
+            viewModel.onPointStep(1)
+            assertEquals(4.0, viewModel.state().selected!!.x, 0.0)
+            assertEquals(LocalDate.of(2026, 10, 5), viewModel.state().selected!!.date)
+            viewModel.onPointStep(-1)
+            viewModel.onPointStep(-1)
+            viewModel.onPointStep(-1)
+            assertEquals(0, viewModel.state().selectedIndex)
+            viewModel.onPointSelect(points.lastIndex)
+            viewModel.onPointStep(1)
+            assertEquals(points.lastIndex, viewModel.state().selectedIndex)
+        }
+
+    @Test
+    fun `the point stepped to survives the app being killed`() =
+        runTest {
+            val first = SavedStateHandle()
+            val viewModel = viewModel(savedState = first)
+            viewModel.onMetricChange(GraphMetric.MAX_WEIGHT)
+            viewModel.onPointSelect(2)
+            viewModel.onPointStep(1)
+
+            val restored = viewModel(savedState = SavedStateHandle(first.keys().associateWith { first.get<Any?>(it) }))
+
+            assertEquals(3, restored.state().selectedIndex)
+        }
+
+    @Test
     fun `changing the metric, the range or the rep count forgets the tapped point`() =
         runTest {
             val viewModel = viewModel()

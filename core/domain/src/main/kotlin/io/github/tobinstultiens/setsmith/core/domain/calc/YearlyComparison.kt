@@ -59,5 +59,3 @@ object YearlyComparisons {
         )
     }
 }
-
-val   brokenForCiProof =   1

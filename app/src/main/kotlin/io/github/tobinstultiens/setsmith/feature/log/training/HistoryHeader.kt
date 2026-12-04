@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,14 +29,25 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTotals
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 
-/** The weekday and full date of a day, "Friday, December 4, 2026", in the locale's order. */
+/**
+ * The weekday and date of a day in the locale's order: "Friday, December 4" in [currentYear], with the year
+ * ("Saturday, November 28, 2025") in any other.
+ */
 internal fun dayTitle(
     date: LocalDate,
     locale: Locale,
-): String = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+    currentYear: Int,
+): String {
+    val pattern =
+        if (date.year == currentYear) {
+            DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd")
+        } else {
+            DateFormat.getBestDateTimePattern(locale, "EEEEMMMMdy")
+        }
+    return date.format(DateTimeFormatter.ofPattern(pattern, locale))
+}
 
 /**
  * The one-line totals of a day at the end of its header: the set count and the headline figure of the exercise type
@@ -50,11 +62,11 @@ internal fun daySummary(
     val figure =
         when (totals.headline) {
             TotalsFigure.VOLUME -> {
-                totals.volumeKg?.let(formatter::groupedWeight)
+                totals.volumeKg?.let(formatter::weight)
             }
 
             TotalsFigure.WEIGHT -> {
-                totals.weightKg?.let(formatter::groupedWeight)
+                totals.weightKg?.let(formatter::weight)
             }
 
             TotalsFigure.REPS -> {

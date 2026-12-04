@@ -131,7 +131,7 @@ private fun HistoryList(
         state.days.forEach { day ->
             item(key = "day-${day.date}") {
                 DayHeader(
-                    title = dayTitle(day.date, locale),
+                    title = dayTitle(day.date, locale, state.currentYear),
                     summary = daySummary(day.totals, formatter),
                     onClick = { actions.onDateClick(day.date) },
                 )
@@ -158,7 +158,7 @@ private fun HistoryList(
     }
     state.totals?.let { open ->
         TotalsDialog(
-            title = dayTitle(open.date, locale),
+            title = dayTitle(open.date, locale, state.currentYear),
             totals = open.totals,
             formatter = formatter,
             onGoToDayClick = actions.onGoToDayClick?.let { goToDay -> { goToDay(open.date) } },

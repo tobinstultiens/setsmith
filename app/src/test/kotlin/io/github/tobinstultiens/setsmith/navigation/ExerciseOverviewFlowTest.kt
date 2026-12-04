@@ -183,6 +183,7 @@ class ExerciseOverviewFlowTest {
                         history,
                         exercises,
                         CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())),
+                        CurrentDate(clock),
                     )
                 }
             },
@@ -274,7 +275,7 @@ class ExerciseOverviewFlowTest {
         composeRule.onNodeWithText("Save").assertDoesNotExist()
         composeRule.onNodeWithText("Training").assertDoesNotExist()
         // The same list as the training screen's, with day headers and set columns, but nothing to select.
-        composeRule.onNodeWithText("Tuesday, December 1, 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("Tuesday, December 1").assertIsDisplayed()
         composeRule.onNodeWithText("1 set · 640 kg").assertIsDisplayed()
         val set = composeRule.onNodeWithContentDescription("1, 80 kg, 8 reps", substring = true)
         set.assertIsDisplayed()
@@ -325,7 +326,7 @@ class ExerciseOverviewFlowTest {
         openOverviewFromPicker("Chest", "Bench Press")
 
         // Newest first: the 15th, then the 1st. The header of a day opens its totals with "Go to day".
-        composeRule.onNodeWithText("Tuesday, December 1, 2026").performClick()
+        composeRule.onNodeWithText("Tuesday, December 1").performClick()
         composeRule.onNodeWithText("Volume: 640 kg").assertIsDisplayed()
         composeRule.onNodeWithText("Go to day").performClick()
 

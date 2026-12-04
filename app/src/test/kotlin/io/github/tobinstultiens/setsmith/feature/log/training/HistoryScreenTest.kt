@@ -30,6 +30,8 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
+import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
@@ -105,6 +107,7 @@ class HistoryScreenTest {
                                     CopySetsUseCase(
                                         SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
                                     ),
+                                currentDate = CurrentDate(fixedClock("2026-12-02T12:00:00Z")),
                             )
                         }
                     },
@@ -140,19 +143,19 @@ class HistoryScreenTest {
         setContent()
 
         composeRule.onNodeWithText("History").performClick()
-        composeRule.onNodeWithText("Saturday, November 28, 2026").assertIsDisplayed()
-        composeRule.onNodeWithText("Monday, November 2, 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("Saturday, November 28").assertIsDisplayed()
+        composeRule.onNodeWithText("Monday, November 2").assertIsDisplayed()
         row("1, 80 kg, 8 reps").assertIsDisplayed()
         row("2, 82.5 kg, 6 reps, Felt easy").assertIsDisplayed()
         composeRule.onNodeWithText("Felt easy").assertIsDisplayed()
 
         // The header opens all the totals: 80 x 8 + 82.5 x 6 = 1135.
-        composeRule.onNodeWithText("Saturday, November 28, 2026").performClick()
-        composeRule.onNodeWithText("Volume: 1135 kg").assertIsDisplayed()
+        composeRule.onNodeWithText("Saturday, November 28").performClick()
+        composeRule.onNodeWithText("Volume: 1,135 kg").assertIsDisplayed()
         composeRule.onNodeWithText("Reps: 14").assertIsDisplayed()
         composeRule.onNodeWithText("Sets: 2").assertIsDisplayed()
         composeRule.onNodeWithText("Close").performClick()
-        composeRule.onNodeWithText("Volume: 1135 kg").assertDoesNotExist()
+        composeRule.onNodeWithText("Volume: 1,135 kg").assertDoesNotExist()
 
         // A set opens its details: 82.5 x 6 = 495.
         row("2, 82.5 kg, 6 reps").performClick()
@@ -199,9 +202,23 @@ class HistoryScreenTest {
                 SemanticsMatcher("heading with the date and totals") {
                     it.config.getOrNull(SemanticsProperties.Heading) != null &&
                         it.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull() ==
-                        "Saturday, November 28, 2026, 2 sets · 1,135 kg"
+                        "Saturday, November 28, 2 sets · 1,135 kg"
                 },
             ).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a day of an earlier year has the year in its header, a day of this year has none`() {
+        runBlocking {
+            workouts.addSet(WorkoutSet(exerciseId = 1, date = earlier, weightKg = 80.0, reps = 8))
+            workouts.addSet(WorkoutSet(exerciseId = 1, date = LocalDate.of(2025, 11, 28), weightKg = 70.0, reps = 8))
+        }
+        setContent()
+
+        composeRule.onNodeWithText("History").performClick()
+
+        composeRule.onNodeWithText("Saturday, November 28").assertIsDisplayed()
+        composeRule.onNodeWithText("Friday, November 28, 2025").assertIsDisplayed()
     }
 
     @Test
@@ -257,7 +274,7 @@ class HistoryScreenTest {
 
         composeRule.onNodeWithText("1 selected").assertDoesNotExist()
         row("1, 80 kg, 8 reps").assertIsNotSelected()
-        composeRule.onNodeWithText("Saturday, November 28, 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("Saturday, November 28").assertIsDisplayed()
     }
 
     @Test
@@ -335,7 +352,7 @@ class HistoryScreenTest {
         composeRule.onNodeWithText("History").performClick()
         // The header: the set count and the distance, then all totals in the dialog.
         composeRule.onNodeWithText("1 set · 5 km").assertIsDisplayed()
-        composeRule.onNodeWithText("Saturday, November 28, 2026").performClick()
+        composeRule.onNodeWithText("Saturday, November 28").performClick()
         composeRule.onNodeWithText("Distance: 5 km").assertIsDisplayed()
         composeRule.onNodeWithText("Duration: 25:00").assertIsDisplayed()
         composeRule.onNodeWithText("Close").performClick()
@@ -366,12 +383,44 @@ class HistoryScreenTest {
         // 80 kg = 176.37 lb; volume 640 kg = 1410.96 lb.
         row("1, 176.37 lb, 8 reps").assertIsDisplayed()
         composeRule.onNodeWithText("1 set · 1,410.96 lb").assertIsDisplayed()
-        composeRule.onNodeWithText("Saturday, November 28, 2026").performClick()
-        composeRule.onNodeWithText("Volume: 1410.96 lb").assertIsDisplayed()
+        composeRule.onNodeWithText("Saturday, November 28").performClick()
+        composeRule.onNodeWithText("Volume: 1,410.96 lb").assertIsDisplayed()
         composeRule.onNodeWithText("Close").performClick()
         row("1, 176.37 lb, 8 reps").performClick()
         composeRule.onNodeWithText("Weight: 176.37 lb").assertIsDisplayed()
     }
+
+    private fun trainingViewModel(
+        key: TrainingKey,
+        savedState: SavedStateHandle,
+    ) = TrainingViewModel(
+        key = key,
+        savedState = savedState,
+        settings = FakeSettingsRepository(),
+        workouts = workouts,
+        exercises = exercises,
+        getInitialValues = GetInitialSetValuesUseCase(workouts),
+        saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
+        updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
+        deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
+        reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
+        supersets = FakeSupersetRepository(workouts),
+        completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+        restTimerTools = restTimerTools(),
+    )
+
+    private fun historyViewModel(
+        key: TrainingKey,
+        savedState: SavedStateHandle,
+    ) = HistoryViewModel(
+        key = key,
+        savedState = savedState,
+        settings = FakeSettingsRepository(),
+        history = FakeExerciseHistoryRepository(workouts),
+        exercises = exercises,
+        copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())),
+        currentDate = CurrentDate(fixedClock("2026-12-02T12:00:00Z")),
+    )
 
     @Test
     fun `the selection and the open totals dialog survive the screen being recreated`() {
@@ -383,58 +432,26 @@ class HistoryScreenTest {
         restoration.setContent {
             SetsmithTheme {
                 // New ViewModels on the same saved state, like the activity coming back after rotation.
-                val viewModel =
-                    remember {
-                        TrainingViewModel(
-                            key = key,
-                            savedState = trainingState,
-                            settings = FakeSettingsRepository(),
-                            workouts = workouts,
-                            exercises = exercises,
-                            getInitialValues = GetInitialSetValuesUseCase(workouts),
-                            saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
-                            updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
-                            deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
-                            reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
-                            supersets = FakeSupersetRepository(workouts),
-                            completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
-                            restTimerTools = restTimerTools(),
-                        )
-                    }
                 TrainingRoute(
                     key = key,
                     recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                     onBack = {},
                     onNavigate = {},
-                    viewModel = viewModel,
-                    historyViewModel = {
-                        remember {
-                            HistoryViewModel(
-                                key = key,
-                                savedState = historyState,
-                                settings = FakeSettingsRepository(),
-                                history = FakeExerciseHistoryRepository(workouts),
-                                exercises = exercises,
-                                copySets =
-                                    CopySetsUseCase(
-                                        SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
-                                    ),
-                            )
-                        }
-                    },
+                    viewModel = remember { trainingViewModel(key, trainingState) },
+                    historyViewModel = { remember { historyViewModel(key, historyState) } },
                 )
             }
         }
         composeRule.onNodeWithText("History").performClick()
-        composeRule.onNodeWithText("Saturday, November 28, 2026").performClick()
+        composeRule.onNodeWithText("Saturday, November 28").performClick()
         composeRule.onNodeWithText("Close").performClick()
         row("1, 80 kg, 8 reps").performTouchInput { longClick() }
         row("2, 82.5 kg, 6 reps").performClick()
-        composeRule.onNodeWithText("Saturday, November 28, 2026").performClick()
+        composeRule.onNodeWithText("Saturday, November 28").performClick()
 
         restoration.emulateSavedInstanceStateRestore()
 
-        composeRule.onNodeWithText("Volume: 1135 kg").assertIsDisplayed()
+        composeRule.onNodeWithText("Volume: 1,135 kg").assertIsDisplayed()
         composeRule.onNodeWithText("2 selected").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Copy 2 sets to Dec 2, 2026").assertIsEnabled()
     }

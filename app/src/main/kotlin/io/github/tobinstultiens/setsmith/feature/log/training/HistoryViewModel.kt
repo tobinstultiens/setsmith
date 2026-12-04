@@ -18,6 +18,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseHistoryR
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.navigation.ExerciseTabsKey
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Clock
 import java.time.LocalDate
 
 /**
@@ -49,6 +51,7 @@ class HistoryViewModel
         private val history: ExerciseHistoryRepository,
         private val exercises: ExerciseRepository,
         private val copySets: CopySetsUseCase,
+        private val currentDate: CurrentDate = CurrentDate(Clock.systemDefaultZone()),
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -139,6 +142,7 @@ class HistoryViewModel
                 copyDate = copyDate,
                 exit = pendingExit,
                 showRecords = records,
+                currentYear = currentDate().year,
             )
         }
 

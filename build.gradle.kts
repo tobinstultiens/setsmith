@@ -29,3 +29,11 @@ subprojects {
         parallel = true
     }
 }
+
+// The release build logic (REL-01) is an included build; its tests, ktlint and detekt run with the project's own.
+val buildLogic = gradle.includedBuild("build-logic")
+listOf("test", "ktlintCheck", "ktlintFormat", "detekt").forEach { name ->
+    tasks.register(name) {
+        dependsOn(buildLogic.task(":$name"))
+    }
+}

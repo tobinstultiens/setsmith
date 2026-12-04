@@ -64,10 +64,13 @@ jobs:
           fi
           echo "All four signing secrets are set."
 
-  # Exactly the checks of every pull request (ci.yml): debug and unsigned release build, tests, lint, ktlint, detekt.
+  # The checks of every pull request (ci.yml): debug build, tests, lint, ktlint, detekt. Its unsigned release build
+  # is skipped here, because the build job below builds the release variant with R8 right after.
   check:
     needs: preflight
     uses: ./.github/workflows/ci.yml
+    with:
+      release-variant: false
 
   build:
     name: build

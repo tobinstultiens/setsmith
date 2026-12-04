@@ -102,11 +102,11 @@ class WorkoutDaysTest {
         assertEquals(6, day.categories.size)
         val dots = WorkoutDays.dots(day, oneDot = false)
         assertEquals(WorkoutDays.MAX_DOTS, dots.categories.size)
-        assertEquals(listOf("Legs", "Chest", "Back", "Arms"), dots.categories.map { it.name })
-        assertEquals(2, dots.hidden)
+        assertEquals(listOf("Legs", "Chest", "Back"), dots.categories.map { it.name })
+        assertEquals(3, dots.hidden)
         // Exactly the cap has nothing hidden.
-        val four = WorkoutDays.build(sets.take(4), exercises, categories).single()
-        assertEquals(0, WorkoutDays.dots(four, oneDot = false).hidden)
+        val three = WorkoutDays.build(sets.take(3), exercises, categories).single()
+        assertEquals(0, WorkoutDays.dots(three, oneDot = false).hidden)
     }
 
     @Test

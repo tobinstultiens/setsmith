@@ -410,9 +410,6 @@ class CalendarLayoutTest {
 
         // Six rows of 50 dp and five gaps of 2 dp.
         assertEquals(310.dp, grid.height)
-        println(
-            "month row ${monthRow.top}..${monthRow.bottom}, grid ${grid.top}..${grid.bottom}, panel ${panel.top}..${panel.bottom} (${panel.height})",
-        )
         assertTrue(monthRow.bottom <= grid.top)
         assertTrue("grid ${grid.bottom} overlaps panel ${panel.top}", grid.bottom <= panel.top)
         assertTrue("panel ends at ${panel.bottom}", panel.bottom <= 640.dp)

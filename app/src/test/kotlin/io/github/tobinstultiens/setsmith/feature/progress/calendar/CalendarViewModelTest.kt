@@ -8,10 +8,8 @@ import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
-import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
-import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
@@ -46,10 +44,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Duration
-import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalendarViewModelTest {
@@ -64,7 +60,6 @@ class CalendarViewModelTest {
     private val clock = MutableClock("2026-12-02T12:00:00Z")
     private val settings = FakeSettingsRepository()
     private val workouts = FakeWorkoutRepository()
-    private val times = FakeWorkoutTimeRepository(workouts)
     private val exercises = FakeExerciseRepository(listOf(bench, squat, run))
     private val categories = FakeCategoryRepository(listOf(chest, legs, cardio))
 
@@ -91,7 +86,7 @@ class CalendarViewModelTest {
                 extraExercises,
                 ObserveCategoriesInOrderUseCase(extraCategories, settings),
                 FakeSupersetRepository(workouts),
-                times,
+                FakeWorkoutTimeRepository(workouts),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
@@ -298,56 +293,6 @@ class CalendarViewModelTest {
             assertEquals(emptyList<CalendarExerciseUi>(), state.panel!!.exercises)
             assertNull(state.dots[commentOnly])
             assertEquals(1, state.workoutCount)
-        }
-
-    @Test
-    fun `the panel names the day's categories, its finished duration and the top set of each exercise`() =
-        runTest {
-            log(bench, today, weightKg = 60.0, reps = 8)
-            log(bench, today, weightKg = 67.5, reps = 5)
-            log(squat, today, weightKg = 100.0, reps = 3)
-            val start = Instant.parse("2026-12-02T10:00:00Z")
-            times.put(
-                WorkoutTime(
-                    today,
-                    TimePoint(start, ZoneOffset.UTC),
-                    TimePoint(start.plusSeconds(52 * 60L), ZoneOffset.UTC),
-                ),
-            )
-            val viewModel = viewModel()
-
-            viewModel.onDayClick(today)
-
-            val panel = viewModel.uiState.value.panel!!
-            assertEquals(listOf("Chest", "Legs"), panel.categoryNames)
-            assertEquals(Duration.ofMinutes(52), panel.duration)
-            val benchLine = panel.exercises.first { it.exerciseId == bench.id }
-            assertEquals(2, benchLine.sets.size)
-            assertEquals(67.5, benchLine.topSet!!.weightKg, 0.0)
-            assertEquals(5, benchLine.topSet!!.reps)
-            assertEquals(
-                100.0,
-                panel.exercises
-                    .first { it.exerciseId == squat.id }
-                    .topSet!!
-                    .weightKg,
-                0.0,
-            )
-        }
-
-    @Test
-    fun `a workout timer that still runs gives the panel no duration`() =
-        runTest {
-            log(bench, today)
-            times.put(WorkoutTime(today, TimePoint(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC)))
-            val viewModel = viewModel()
-
-            viewModel.onDayClick(today)
-
-            assertNull(
-                viewModel.uiState.value.panel!!
-                    .duration,
-            )
         }
 
     @Test

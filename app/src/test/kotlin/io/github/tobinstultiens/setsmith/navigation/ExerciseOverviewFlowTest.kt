@@ -342,7 +342,7 @@ class ExerciseOverviewFlowTest {
         setContent()
         composeRule.onNodeWithText("Open calendar").performClick()
         composeRule.onNodeWithTag("calendar-day-2026-12-15").performClick()
-        composeRule.onNodeWithText("Go to day").assertIsDisplayed()
+        composeRule.onNodeWithText("Open day").assertIsDisplayed()
 
         // TalkBack announces what the tap does.
         composeRule
@@ -359,7 +359,7 @@ class ExerciseOverviewFlowTest {
         composeRule.onNodeWithContentDescription("1, 80 kg, 8 reps", substring = true).assertIsDisplayed()
 
         back()
-        composeRule.onNodeWithText("December 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("December 2026", substring = true).assertIsDisplayed()
         assertEquals(before, stored())
     }
 

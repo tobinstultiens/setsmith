@@ -36,10 +36,14 @@ internal enum class ExerciseWrite {
     NOT_FOUND,
 }
 
-/** What deleting an exercise removes with it: its logged sets and its places in the days of that many routines. */
+/**
+ * What deleting an exercise removes with it: its logged sets, its places in the days of that many routines and its
+ * goals.
+ */
 internal data class ExerciseContentsRow(
     val setCount: Int,
     val routineCount: Int,
+    val goalCount: Int = 0,
 )
 
 /** How much one exercise was used: the days with a set of it and the latest of them (EXR-03). */
@@ -82,15 +86,16 @@ internal interface ExerciseDao {
     suspend fun setsOf(exerciseId: Long): List<WorkoutSetEntity>
 
     /**
-     * The number of sets logged for the exercise [id] and of the routines it is in (in any of their days), or null
-     * if there is no such exercise.
+     * The number of sets logged for the exercise [id], of the routines it is in (in any of their days) and of its
+     * goals, or null if there is no such exercise.
      */
     @Query(
         """
         SELECT (SELECT COUNT(*) FROM workout_set WHERE exercise_id = :id) AS setCount,
             (SELECT COUNT(DISTINCT routine_day.routine_id) FROM routine_exercise
                 JOIN routine_day ON routine_day.id = routine_exercise.routine_day_id
-                WHERE routine_exercise.exercise_id = :id) AS routineCount
+                WHERE routine_exercise.exercise_id = :id) AS routineCount,
+            (SELECT COUNT(*) FROM goal WHERE exercise_id = :id) AS goalCount
         FROM exercise WHERE id = :id
         """,
     )
@@ -272,7 +277,7 @@ internal interface ExerciseDao {
     }
 
     /**
-     * Deletes the exercise [id], and through the foreign keys its sets and its routine day entries, if it holds
+     * Deletes the exercise [id], and through the foreign keys its sets, routine day entries and goals, if it holds
      * exactly [confirmed]. Counting and deleting are one transaction, so the rows removed are the rows counted.
      *
      * @return what the exercise held when this ran: equal to [confirmed] if it was deleted, different if it was kept

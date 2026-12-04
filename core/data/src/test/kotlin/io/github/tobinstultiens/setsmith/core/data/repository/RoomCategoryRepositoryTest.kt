@@ -4,11 +4,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.day
 import io.github.tobinstultiens.setsmith.core.data.db.inMemoryDatabase
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.CategoryContents
 import io.github.tobinstultiens.setsmith.core.domain.model.CategoryDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.Goal
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryNameTakenException
 import kotlinx.coroutines.Dispatchers
@@ -156,6 +158,46 @@ class RoomCategoryRepositoryTest {
             assertEquals(listOf("Squat"), exercises.observeExercises().first().map { it.name })
             assertEquals(listOf(kept.id), workouts.observeSetsOn(day).first().map { it.id })
             assertEquals(CategoryDeletion.NotFound, categories.deleteCategory(chest, contents))
+        }
+
+    @Test
+    fun theContentsOfACategoryCountTheGoalsOfAllItsExercisesAndOnlyThose() =
+        runTest {
+            val chest = categories.addCategory(Category(name = "Chest", color = 1))
+            val legs = categories.addCategory(Category(name = "Legs", color = 1))
+            val bench =
+                exercises.addExercise(
+                    Exercise(name = "Bench", categoryId = chest, type = ExerciseType.WEIGHT_AND_REPS),
+                )
+            val fly =
+                exercises.addExercise(
+                    Exercise(name = "Fly", categoryId = chest, type = ExerciseType.WEIGHT_AND_REPS),
+                )
+            val squat =
+                exercises.addExercise(
+                    Exercise(name = "Squat", categoryId = legs, type = ExerciseType.WEIGHT_AND_REPS),
+                )
+            val goals = RoomGoalRepository(database.goalDao, Dispatchers.IO)
+            goals.addGoal(Goal(exerciseId = bench, type = GoalType.MAX_WEIGHT, target = 100.0))
+            goals.addGoal(Goal(exerciseId = bench, type = GoalType.WORKOUT_REPS, target = 20.0))
+            goals.addGoal(Goal(exerciseId = fly, type = GoalType.MAX_WEIGHT, target = 40.0))
+            val kept = goals.addGoal(Goal(exerciseId = squat, type = GoalType.MAX_WEIGHT, target = 150.0))!!
+
+            val contents = categories.getCategoryContents(chest)
+            assertEquals(CategoryContents(exerciseCount = 2, setCount = 0, goalCount = 3), contents)
+            assertEquals(
+                CategoryContents(exerciseCount = 1, setCount = 0, goalCount = 1),
+                categories.getCategoryContents(legs),
+            )
+
+            // A goal added after the counts were shown makes the delete refuse.
+            goals.addGoal(Goal(exerciseId = fly, type = GoalType.WORKOUT_REPS, target = 30.0))
+            val refused = categories.deleteCategory(chest, contents!!)
+            assertEquals(CategoryDeletion.Changed(contents.copy(goalCount = 4)), refused)
+
+            val current = categories.getCategoryContents(chest)!!
+            assertEquals(CategoryDeletion.Deleted(current), categories.deleteCategory(chest, current))
+            assertEquals(listOf(kept), goals.observeGoals().first().map { it.id })
         }
 
     @Test

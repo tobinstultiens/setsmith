@@ -383,6 +383,36 @@ class ExerciseEditorViewModelTest {
         }
 
     @Test
+    fun `delete counts the goals of the exercise and a goal added meanwhile is shown again`() =
+        runTest {
+            val viewModel = editBench()
+            viewModel.requestDelete()
+            assertEquals(
+                0,
+                viewModel.uiState.value.deletion
+                    ?.contents
+                    ?.goalCount,
+            )
+
+            viewModel.dismissDelete()
+            goals.addGoal(Goal(exerciseId = bench.id, type = GoalType.MAX_WEIGHT, target = 120.0))
+            goals.addGoal(Goal(exerciseId = bench.id, type = GoalType.WORKOUT_REPS, target = 30.0))
+            goals.addGoal(Goal(exerciseId = squat.id, type = GoalType.MAX_WEIGHT, target = 150.0))
+            viewModel.requestDelete()
+            assertEquals(PendingExerciseDeletion(ExerciseContents(3, 0, 2), false), viewModel.uiState.value.deletion)
+
+            // The confirmation counted two goals; a third makes the delete refuse and show the new number.
+            goals.addGoal(Goal(exerciseId = bench.id, type = GoalType.WORKOUT_VOLUME, target = 5000.0))
+            viewModel.confirmDelete()
+            assertEquals(PendingExerciseDeletion(ExerciseContents(3, 0, 3), true), viewModel.uiState.value.deletion)
+            assertEquals(bench, exercises.getExercise(bench.id))
+
+            viewModel.confirmDelete()
+            assertTrue(viewModel.uiState.value.isFinished)
+            assertEquals(listOf(squat.id), goals.all.map { it.exerciseId })
+        }
+
+    @Test
     fun `every field and an open confirmation survive the app being restored`() =
         runTest {
             val savedState = SavedStateHandle()
@@ -426,9 +456,10 @@ class ExerciseEditorViewModelTest {
             assertEquals(PendingUnitChange(UnitSystem.METRIC, UnitSystem.IMPERIAL), restored.uiState.value.unitChange)
 
             restored.dismissWeightUnitChange()
+            goals.addGoal(Goal(exerciseId = bench.id, type = GoalType.MAX_WEIGHT, target = 120.0))
             restored.requestDelete()
             val again = editBench(restoredState.copied())
-            assertEquals(PendingExerciseDeletion(ExerciseContents(3), false), again.uiState.value.deletion)
+            assertEquals(PendingExerciseDeletion(ExerciseContents(3, 0, 1), false), again.uiState.value.deletion)
             assertEquals(ExerciseWeightUnit.POUNDS, again.uiState.value.weightUnit)
         }
 

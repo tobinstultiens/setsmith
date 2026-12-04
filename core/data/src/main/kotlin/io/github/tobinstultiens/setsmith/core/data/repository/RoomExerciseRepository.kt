@@ -79,7 +79,7 @@ internal class RoomExerciseRepository
             confirmed: ExerciseContents,
         ): ExerciseDeletion =
             withContext(ioDispatcher) {
-                val row = ExerciseContentsRow(confirmed.setCount, confirmed.routineCount)
+                val row = ExerciseContentsRow(confirmed.setCount, confirmed.routineCount, confirmed.goalCount)
                 when (val current = dao.deleteIfContentsAre(id, row)?.toDomain()) {
                     null -> ExerciseDeletion.NotFound
                     confirmed -> ExerciseDeletion.Deleted(current)
@@ -119,5 +119,5 @@ internal class RoomExerciseRepository
                 .map { rows -> rows.associate { it.exerciseId to ExerciseUsage(it.workoutCount, it.lastDate) } }
                 .flowOn(ioDispatcher)
 
-        private fun ExerciseContentsRow.toDomain() = ExerciseContents(setCount, routineCount)
+        private fun ExerciseContentsRow.toDomain() = ExerciseContents(setCount, routineCount, goalCount)
     }

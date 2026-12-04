@@ -195,14 +195,38 @@ class CategoryEditorViewModelTest {
         }
 
     @Test
+    fun `delete counts the goals of the exercises and a goal added meanwhile is shown again`() =
+        runTest {
+            categories.setContents(chest.id, CategoryContents(exerciseCount = 2, setCount = 4, goalCount = 3))
+            val viewModel = viewModel(chest.id)
+            viewModel.requestDelete()
+            assertEquals(
+                PendingDeletion(CategoryContents(2, 4, 3), countsChanged = false),
+                viewModel.uiState.value.deletion,
+            )
+
+            categories.setContents(chest.id, CategoryContents(2, 4, 4))
+            viewModel.confirmDelete()
+            assertEquals(
+                PendingDeletion(CategoryContents(2, 4, 4), countsChanged = true),
+                viewModel.uiState.value.deletion,
+            )
+            assertEquals(chest, categories.getCategory(chest.id))
+
+            viewModel.confirmDelete()
+            assertTrue(viewModel.uiState.value.isFinished)
+            assertNull(categories.getCategory(chest.id))
+        }
+
+    @Test
     fun `an open confirmation survives a restored saved state`() =
         runTest {
-            categories.setContents(chest.id, CategoryContents(2, 3))
+            categories.setContents(chest.id, CategoryContents(2, 3, 5))
             val saved = SavedStateHandle()
             viewModel(chest.id, saved).requestDelete()
 
             assertEquals(
-                CategoryContents(2, 3),
+                CategoryContents(2, 3, 5),
                 viewModel(chest.id, saved)
                     .uiState.value.deletion
                     ?.contents,

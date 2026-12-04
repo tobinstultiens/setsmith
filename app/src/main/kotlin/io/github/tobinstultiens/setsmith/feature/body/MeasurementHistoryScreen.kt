@@ -32,7 +32,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.calc.GoalArrow
+import io.github.tobinstultiens.setsmith.core.domain.calc.EntryChange
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalEffect
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalRemaining
 import io.github.tobinstultiens.setsmith.core.domain.calc.ValueDirection
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoalKind
@@ -44,8 +45,8 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.time.LocalDateTime
 
 /**
- * One measurement's screen: its goal (BDY-02), tapped to change it, and its entries, newest first, the latest with the
- * goal's arrow and remaining difference; with actions to open the graph, add an entry and reset the measurement.
+ * One measurement's screen: its goal (BDY-02), tapped to change it, and its entries, newest first, each with its change from
+ * the entry before and the latest with the goal's remaining difference; with actions to open the graph, add an entry and reset the measurement.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,7 +114,7 @@ fun MeasurementHistoryScreen(
     }
 }
 
-/** The goal row and the entries, newest first; the latest carries the goal's arrow and remaining difference. */
+/** The goal row and the entries, newest first, each with its change; the latest carries the remaining difference. */
 @Composable
 private fun HistoryContent(
     state: MeasurementHistoryUiState,
@@ -197,7 +198,7 @@ private fun EntryItem(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
                 ) {
                     Text(text = valueWithUnit(entry.value, unit), style = MaterialTheme.typography.bodyLarge)
-                    status.arrow?.let { GoalArrowIcon(it) }
+                    entry.change?.let { EntryChangeLabel(it, unit, Modifier.padding(start = Spacing.Sm)) }
                 }
                 status.remaining?.let {
                     Text(
@@ -259,9 +260,18 @@ private fun MeasurementHistoryArrowPreview() {
                     isLoading = false,
                     name = "Waist",
                     unit = ShownUnit(MeasurementUnit.CENTIMETRES),
-                    entries = listOf(EntryRow(2, 86.0, LocalDateTime.of(2026, 12, 2, 7, 30), "")),
+                    entries =
+                        listOf(
+                            EntryRow(
+                                2,
+                                86.0,
+                                LocalDateTime.of(2026, 12, 2, 7, 30),
+                                "",
+                                EntryChange(ValueDirection.UP, 1.0, GoalEffect.AWAY),
+                            ),
+                            EntryRow(1, 85.0, LocalDateTime.of(2026, 11, 25, 7, 30), ""),
+                        ),
                     goal = GoalSummary(MeasurementGoalKind.DECREASE),
-                    status = GoalStatus(arrow = GoalArrow(ValueDirection.UP, towardsGoal = false)),
                 ),
             actions = MeasurementHistoryActions(),
         )

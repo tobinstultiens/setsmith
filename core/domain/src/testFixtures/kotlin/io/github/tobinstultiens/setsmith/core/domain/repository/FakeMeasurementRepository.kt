@@ -106,6 +106,9 @@ class FakeMeasurementRepository(
     override fun observeEntries(measurementId: Long): Flow<List<MeasurementEntry>> =
         entries.map { all -> all.filter { it.measurementId == measurementId }.sortedWith(newestFirst) }
 
+    /** Every entry of every measurement, in no particular order; for [FakeMeasurementHistoryRepository]. */
+    fun observeAllEntries(): Flow<List<MeasurementEntry>> = entries
+
     override suspend fun getEntry(id: Long): MeasurementEntry? = entries.value.firstOrNull { it.id == id }
 
     override suspend fun saveEntry(entry: MeasurementEntry): Long {

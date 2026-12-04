@@ -8,8 +8,10 @@ import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementEntryDao
 import io.github.tobinstultiens.setsmith.core.data.repository.BackupSchedulingMeasurementRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomMeasurementHistoryRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomMeasurementRepository
 import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupScheduler
+import io.github.tobinstultiens.setsmith.core.domain.repository.MeasurementHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.MeasurementRepository
 
 /** The body tracker's DAOs and its Room repository. The database itself comes from [DatabaseModule]. */
@@ -25,6 +27,12 @@ internal object MeasurementModule {
         repository: RoomMeasurementRepository,
         scheduler: AutomaticBackupScheduler,
     ): MeasurementRepository = BackupSchedulingMeasurementRepository(repository, scheduler)
+
+    /** The combined history only reads, so it needs no backup scheduling. */
+    @Provides
+    fun provideMeasurementHistoryRepository(
+        repository: RoomMeasurementHistoryRepository,
+    ): MeasurementHistoryRepository = repository
 
     @Provides
     fun provideMeasurementDao(database: SetsmithDatabase): MeasurementDao = database.measurementDao()

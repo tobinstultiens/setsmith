@@ -7,8 +7,11 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.tobinstultiens.setsmith.core.domain.calc.EntryContext
+import io.github.tobinstultiens.setsmith.core.domain.calc.EntryContextRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementConversion
 import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementShown
 import io.github.tobinstultiens.setsmith.core.domain.model.Measurement
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementEntry
 import io.github.tobinstultiens.setsmith.core.domain.repository.MeasurementRepository
@@ -30,7 +33,9 @@ import java.time.LocalTime
 
 /**
  * The entry being added or changed. [value] is in the shown unit. [isFinished] turns true once the
- * entry is saved or deleted; the screen then closes.
+ * entry is saved or deleted; the screen then closes. [context] is the line above the value field: the measurement's
+ * last entry before this one, how long ago it was recorded and the difference from the typed value; null without an
+ * earlier entry.
  */
 data class EntryEditorUiState(
     val isLoading: Boolean = true,
@@ -42,6 +47,7 @@ data class EntryEditorUiState(
     val comment: String = "",
     val canSave: Boolean = false,
     val isFinished: Boolean = false,
+    val context: EntryContext? = null,
 )
 
 /**
@@ -81,15 +87,21 @@ class EntryEditorViewModel
             )
 
         val uiState: StateFlow<EntryEditorUiState> =
-            combine(measurement, settings.unitSystem, draft) { measurement, system, draft ->
+            combine(
+                measurement,
+                settings.unitSystem,
+                draft,
+                repository.observeEntries(key.measurementId),
+            ) { measurement, system, draft, entries ->
                 val value = draft.value ?: 0.0
+                val dateTime = draft.dateTime?.let(LocalDateTime::parse)
                 EntryEditorUiState(
                     isLoading = measurement == null || draft.dateTime == null,
                     isNew = isNew,
                     measurementName = measurement?.name.orEmpty(),
                     unit = measurement?.shownUnit(system),
                     value = value,
-                    dateTime = draft.dateTime?.let(LocalDateTime::parse),
+                    dateTime = dateTime,
                     comment = draft.comment,
                     canSave =
                         measurement != null && draft.dateTime != null &&
@@ -97,6 +109,19 @@ class EntryEditorViewModel
                                 value,
                             ),
                     isFinished = draft.isFinished,
+                    context =
+                        if (measurement == null || dateTime == null) {
+                            null
+                        } else {
+                            EntryContextRules.of(
+                                entries = entries,
+                                dateTime = dateTime,
+                                editedId = key.entryId,
+                                typedShown = value,
+                                today = currentDateTime().toLocalDate(),
+                                measurement = MeasurementShown(measurement.goal, measurement.unit, system),
+                            )
+                        },
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EntryEditorUiState(isNew = isNew))
 

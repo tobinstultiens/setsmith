@@ -33,3 +33,12 @@ data class MeasurementEntryKey(
 data class MeasurementGraphKey(
     val measurementId: Long,
 ) : NavKey
+
+/**
+ * The entries of all measurements grouped by date, newest first. With [epochDay] (a `LocalDate.toEpochDay`) it lists only
+ * that date, as the graph's "All measurements on this date" opens it.
+ */
+@Serializable
+data class BodyHistoryKey(
+    val epochDay: Long? = null,
+) : NavKey

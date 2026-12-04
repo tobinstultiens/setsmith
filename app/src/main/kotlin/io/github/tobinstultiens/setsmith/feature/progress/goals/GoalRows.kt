@@ -64,7 +64,7 @@ internal fun currentToTarget(row: GoalRow): String {
 /**
  * One goal in the list, dense: the exercise and the state on the first line, the goal type, current → target and the
  * percentage on the second, and a thin progress bar capped at 100 %. Tapping it opens what is behind the current
- * value; the menu changes or deletes it; the handle drags it, and TalkBack offers "move up" and "move down" (without a [reorder] state, on an exercise's own list, neither).
+ * value; the menu changes or deletes it; on an exercise's own list ([showExercise] false) the first line is the goal type, since the exercise is the screen's; the handle drags it, and TalkBack offers "move up" and "move down" (without a [reorder] state, on an exercise's own list, neither).
  */
 @Composable
 internal fun GoalItem(
@@ -74,6 +74,7 @@ internal fun GoalItem(
     actions: GoalsActions,
     reorder: DragReorderState?,
     modifier: Modifier = Modifier,
+    showExercise: Boolean = true,
 ) {
     val typeName = stringResource(row.type.label())
     val moveUp = stringResource(R.string.goal_move_up, typeName, row.exerciseName)
@@ -102,7 +103,7 @@ internal fun GoalItem(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = row.exerciseName,
+                        text = if (showExercise) row.exerciseName else typeName,
                         style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -116,7 +117,12 @@ internal fun GoalItem(
                     )
                 }
                 Text(
-                    text = stringResource(R.string.goal_summary, typeName, currentToTarget(row), percent),
+                    text =
+                        if (showExercise) {
+                            stringResource(R.string.goal_summary, typeName, currentToTarget(row), percent)
+                        } else {
+                            stringResource(R.string.goal_summary_short, currentToTarget(row), percent)
+                        },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

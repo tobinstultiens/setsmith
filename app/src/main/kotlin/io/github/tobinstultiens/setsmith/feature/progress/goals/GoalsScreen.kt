@@ -96,7 +96,14 @@ fun GoalsTab(
         } else {
             LazyColumn(modifier = modifier.fillMaxSize()) {
                 items(state.rows, key = { it.id }) { row ->
-                    GoalItem(row, state.rows.indexOf(row), state.rows.size, actions, reorder = null)
+                    GoalItem(
+                        row,
+                        state.rows.indexOf(row),
+                        state.rows.size,
+                        actions,
+                        reorder = null,
+                        showExercise = false,
+                    )
                 }
             }
         }

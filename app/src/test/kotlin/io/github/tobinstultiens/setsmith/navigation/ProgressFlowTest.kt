@@ -218,7 +218,8 @@ class ProgressFlowTest {
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitForIdle()
         assertEquals(listOf(run.id, bench.id), goals.all.map { it.exerciseId })
-        composeRule.onNodeWithText("Max weight · 90 kg → 100 kg · 90%").assertIsDisplayed()
+        composeRule.onNodeWithText("Max weight").assertIsDisplayed()
+        composeRule.onNodeWithText("90 kg → 100 kg · 90%").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("More options for the Max weight goal of Bench press").performClick()
         composeRule.onNodeWithText("Change").performClick()
@@ -228,7 +229,7 @@ class ProgressFlowTest {
             .performTextReplacement("120")
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Max weight · 90 kg → 120 kg · 75%").assertIsDisplayed()
+        composeRule.onNodeWithText("90 kg → 120 kg · 75%").assertIsDisplayed()
 
         // The global list holds both exercises' goals.
         composeRule.onNodeWithContentDescription("Back").performClick()

@@ -32,10 +32,24 @@ data class SettingsActions(
     val onRestVibrateChange: (Boolean) -> Unit = {},
     val onRestBeepChange: (Boolean) -> Unit = {},
     val onRestBeepVolumeChange: (Int) -> Unit = {},
+<<<<<<< HEAD
     val onCalendarOneDotChange: (Boolean) -> Unit = {},
     val onCalendarListDotsChange: (Boolean) -> Unit = {},
     val onCalendarListCategoryNamesChange: (Boolean) -> Unit = {},
     val onCalendarListSetsChange: (Boolean) -> Unit = {},
+||||||| 657689c7
+    val onCalendarOneDotChange: (Boolean) -> Unit = {},
+    val onCalendarListDotsChange: (Boolean) -> Unit = {},
+    val onCalendarListCategoryNamesChange: (Boolean) -> Unit = {},
+    val onCalendarListSetsChange: (Boolean) -> Unit = {},
+    val onGraphShowPointsChange: (Boolean) -> Unit = {},
+    val onGraphShowTrendLineChange: (Boolean) -> Unit = {},
+    val onGraphStartAtZeroChange: (Boolean) -> Unit = {},
+=======
+    val onGraphShowPointsChange: (Boolean) -> Unit = {},
+    val onGraphShowTrendLineChange: (Boolean) -> Unit = {},
+    val onGraphStartAtZeroChange: (Boolean) -> Unit = {},
+>>>>>>> origin/main
     val onShareIncludeVolumeChange: (Boolean) -> Unit = {},
     val onShareIncludeSetCountsChange: (Boolean) -> Unit = {},
     val onShowUsageChange: (Boolean) -> Unit = {},
@@ -77,10 +91,24 @@ internal fun settingsActions(
     onRestVibrateChange = viewModel::onRestVibrateChange,
     onRestBeepChange = viewModel::onRestBeepChange,
     onRestBeepVolumeChange = viewModel::onRestBeepVolumeChange,
+<<<<<<< HEAD
     onCalendarOneDotChange = viewModel::onCalendarOneDotChange,
     onCalendarListDotsChange = viewModel::onCalendarListDotsChange,
     onCalendarListCategoryNamesChange = viewModel::onCalendarListCategoryNamesChange,
     onCalendarListSetsChange = viewModel::onCalendarListSetsChange,
+||||||| 657689c7
+    onCalendarOneDotChange = viewModel::onCalendarOneDotChange,
+    onCalendarListDotsChange = viewModel::onCalendarListDotsChange,
+    onCalendarListCategoryNamesChange = viewModel::onCalendarListCategoryNamesChange,
+    onCalendarListSetsChange = viewModel::onCalendarListSetsChange,
+    onGraphShowPointsChange = viewModel::onGraphShowPointsChange,
+    onGraphShowTrendLineChange = viewModel::onGraphShowTrendLineChange,
+    onGraphStartAtZeroChange = viewModel::onGraphStartAtZeroChange,
+=======
+    onGraphShowPointsChange = viewModel::onGraphShowPointsChange,
+    onGraphShowTrendLineChange = viewModel::onGraphShowTrendLineChange,
+    onGraphStartAtZeroChange = viewModel::onGraphStartAtZeroChange,
+>>>>>>> origin/main
     onShareIncludeVolumeChange = viewModel::onShareIncludeVolumeChange,
     onShareIncludeSetCountsChange = viewModel::onShareIncludeSetCountsChange,
     onShowUsageChange = viewModel::onShowUsageChange,

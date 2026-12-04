@@ -232,13 +232,15 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun `calendar and exercise options are on the screen too`() {
+    fun `exercise options are on the screen too`() {
         setContent()
 
-        text("One dot per workout day").performClick()
+        // The calendar's display options live in the calendar's overflow menu only (UI-11).
+        composeRule.onNodeWithText("One dot per workout day").assertDoesNotExist()
+        composeRule.onNodeWithText("List: show category dots").assertDoesNotExist()
+
         text("Show usage in the exercise list").performClick()
 
-        assertEquals(true, runBlocking { settings.calendarDisplayOptions.first().oneDot })
         assertEquals(true, runBlocking { settings.showExerciseUsage.first() })
     }
 

@@ -34,6 +34,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTransferRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -223,6 +224,7 @@ class SupersetFlowTest {
                 exercises,
                 ObserveCategoriesInOrderUseCase(categories, settings),
                 supersets,
+                FakeWorkoutTimeRepository(workouts),
             )
         },
     )

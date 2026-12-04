@@ -3,7 +3,6 @@ package io.github.tobinstultiens.setsmith.feature.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
@@ -49,6 +48,7 @@ internal fun RestTimerSection(
     )
 }
 
+<<<<<<< HEAD
 /** The section "Calendar" (PRG-05): what the month grid and the list show. */
 @Composable
 internal fun CalendarSection(
@@ -83,6 +83,41 @@ internal fun CalendarSection(
  * The section "Exercises" (EXR-01, EXR-03): the picker's usage line and category order. The graph options are in the
  * Graph tab's options menu (UI-06) and nowhere else.
  */
+||||||| 657689c7
+/** The section "Calendar" (PRG-05): what the month grid and the list show. */
+@Composable
+internal fun CalendarSection(
+    options: CalendarDisplayOptions,
+    actions: SettingsActions,
+) {
+    SectionHeader(stringResource(R.string.settings_calendar_header))
+    SwitchRow(
+        title = stringResource(R.string.settings_calendar_one_dot),
+        summary = stringResource(R.string.settings_calendar_one_dot_summary),
+        checked = options.oneDot,
+        onCheckedChange = actions.onCalendarOneDotChange,
+    )
+    SwitchRow(
+        title = stringResource(R.string.settings_calendar_list_dots),
+        checked = options.listShowDots,
+        onCheckedChange = actions.onCalendarListDotsChange,
+    )
+    SwitchRow(
+        title = stringResource(R.string.settings_calendar_list_names),
+        checked = options.listShowCategoryNames,
+        onCheckedChange = actions.onCalendarListCategoryNamesChange,
+    )
+    SwitchRow(
+        title = stringResource(R.string.settings_calendar_list_sets),
+        checked = options.listShowSets,
+        onCheckedChange = actions.onCalendarListSetsChange,
+    )
+}
+
+/** The section "Exercises" (EXR-01, EXR-03, PRG-03): the picker's usage line, category order and graph options. */
+=======
+/** The section "Exercises" (EXR-01, EXR-03, PRG-03): the picker's usage line, category order and graph options. */
+>>>>>>> origin/main
 @Composable
 internal fun ExercisesSection(
     state: ExerciseSettingsUi,

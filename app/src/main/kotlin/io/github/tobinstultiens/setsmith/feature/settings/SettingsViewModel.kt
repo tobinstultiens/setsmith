@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
-import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RecordRepCap
@@ -51,10 +50,10 @@ class SettingsViewModel
             combine(
                 combine(general(), workout(), ::Pair),
                 combine(settings.homeDisplayOptions, settings.workoutShareOptions, ::Pair),
-                calendarAndExercises(),
+                exercisesSettings(),
                 settings.restTimerOptions,
-            ) { (general, workout), (home, share), (calendar, exercises), rest ->
-                SettingsUiState(general, home, share, workout, rest, calendar, exercises)
+            ) { (general, workout), (home, share), exercises, rest ->
+                SettingsUiState(general, home, share, workout, rest, exercises)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState())
 
         @OptIn(ExperimentalCoroutinesApi::class)
@@ -78,8 +77,9 @@ class SettingsViewModel
                 WorkoutSettingsUi(markComplete, autoSelect, skipEmpty, timer, track, repCap, recalculated)
             }
 
-        private fun calendarAndExercises(): Flow<Pair<CalendarDisplayOptions, ExerciseSettingsUi>> =
+        private fun exercisesSettings(): Flow<ExerciseSettingsUi> =
             combine(
+<<<<<<< HEAD
                 settings.calendarDisplayOptions,
                 combine(
                     settings.showExerciseUsage,
@@ -87,6 +87,21 @@ class SettingsViewModel
                     ::ExerciseSettingsUi,
                 ),
                 ::Pair,
+||||||| 657689c7
+                settings.calendarDisplayOptions,
+                combine(
+                    settings.showExerciseUsage,
+                    settings.categoryOrder,
+                    settings.graphOptions,
+                    ::ExerciseSettingsUi,
+                ),
+                ::Pair,
+=======
+                settings.showExerciseUsage,
+                settings.categoryOrder,
+                settings.graphOptions,
+                ::ExerciseSettingsUi,
+>>>>>>> origin/main
             )
 
         fun onThemeChange(mode: ThemeMode) {
@@ -206,20 +221,6 @@ class SettingsViewModel
 
         private fun changeRest(change: (RestTimerOptions) -> RestTimerOptions) {
             viewModelScope.launch { settings.setRestTimerOptions(change(settings.restTimerOptions.first())) }
-        }
-
-        fun onCalendarOneDotChange(oneDot: Boolean) = changeCalendar { it.copy(oneDot = oneDot) }
-
-        fun onCalendarListDotsChange(show: Boolean) = changeCalendar { it.copy(listShowDots = show) }
-
-        fun onCalendarListCategoryNamesChange(show: Boolean) = changeCalendar { it.copy(listShowCategoryNames = show) }
-
-        fun onCalendarListSetsChange(show: Boolean) = changeCalendar { it.copy(listShowSets = show) }
-
-        private fun changeCalendar(change: (CalendarDisplayOptions) -> CalendarDisplayOptions) {
-            viewModelScope.launch {
-                settings.setCalendarDisplayOptions(change(settings.calendarDisplayOptions.first()))
-            }
         }
 
         fun onShowUsageChange(show: Boolean) {

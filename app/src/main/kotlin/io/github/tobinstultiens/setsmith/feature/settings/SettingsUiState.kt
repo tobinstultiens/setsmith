@@ -2,7 +2,6 @@ package io.github.tobinstultiens.setsmith.feature.settings
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
-import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
@@ -63,6 +62,5 @@ data class SettingsUiState(
     val share: WorkoutShareOptions = WorkoutShareOptions.Default,
     val workout: WorkoutSettingsUi = WorkoutSettingsUi(),
     val restTimer: RestTimerOptions = RestTimerOptions.Default,
-    val calendar: CalendarDisplayOptions = CalendarDisplayOptions.Default,
     val exercises: ExerciseSettingsUi = ExerciseSettingsUi(),
 )

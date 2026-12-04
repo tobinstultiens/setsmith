@@ -44,7 +44,7 @@ internal fun ColumnScope.ListContent(
     actions: CalendarActions,
 ) {
     CalendarHeader(
-        title = stringResource(R.string.calendar_title),
+        title = null,
         count = state.workoutCount,
         onPrevious = null,
         onNext = null,
@@ -86,13 +86,8 @@ internal fun ColumnScope.ListContent(
             }
         }
     }
-    if (state.panel != null) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        DayPanelSection(state, actions, scrollable = true, modifier = Modifier.heightIn(max = PanelMaxHeight))
-    }
+    DayPanel(state, actions)
 }
-
-private val PanelMaxHeight = 300.dp
 
 @Composable
 private fun EntryRow(

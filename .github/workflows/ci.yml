@@ -6,6 +6,12 @@ on:
     branches: [main]
   # The release workflow (release.yml) runs these same checks before it builds a release.
   workflow_call:
+    inputs:
+      # The release workflow passes false: its own build job builds the release variant with R8 right after.
+      release-variant:
+        description: Run the release-build job (assembleRelease, unsigned)
+        type: boolean
+        default: true
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -14,12 +20,13 @@ concurrency:
 permissions:
   contents: read
 
+# Three jobs run in parallel, then `check` joins them. Each job has its own Gradle cache entry (the key of
+# gradle/actions/setup-gradle contains the job id), so they do not overwrite one another.
 jobs:
-  check:
-    name: check
+  build-test:
+    name: build-test
     runs-on: ubuntu-latest
-    # R8 on the release variant takes about 10 minutes on a hosted runner when the code changed.
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -32,19 +39,15 @@ jobs:
       # Accepts the SDK licenses so AGP can download missing platform components.
       - uses: android-actions/setup-android@v4
 
-      # Caches Gradle dependencies and build state. Pull request runs also write
-      # the cache so that a PR's second run is warm even before main has one.
-      # A release (tag) run, which calls this workflow, only reads it.
+      # Caches Gradle dependencies and build state. Pull request runs also write the cache so that a PR's
+      # second run is warm even before main has one. A release (tag) run, which calls this workflow, only reads it.
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ startsWith(github.ref, 'refs/tags/') }}
 
-      # --continue runs every check even if an earlier one fails, so the reports are complete.
-      # assembleRelease builds the release variant with R8 and resource shrinking, unsigned (no key here), so a
-      # shrinking or keep-rule problem fails the pull request. It also runs lint's fatal checks on the release
-      # variant (lintVital); the full lint runs on debug.
-      - name: Build, test and check
-        run: ./gradlew assembleDebug assembleRelease test lint ktlintCheck detekt --continue --stacktrace
+      # --continue runs every task even if an earlier one fails, so the reports are complete.
+      - name: Build the debug APK and run the tests
+        run: ./gradlew assembleDebug test --continue --stacktrace
 
       - name: Upload debug APK
         if: ${{ !cancelled() }}
@@ -54,12 +57,106 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
 
-      - name: Upload test and lint reports
+      - name: Upload test reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: reports
+          name: test-reports
           path: |
-            **/build/reports/
+            **/build/reports/tests/
             **/build/test-results/
           if-no-files-found: warn
+
+  # The release variant with R8 and resource shrinking, unsigned (no key here), so a shrinking or keep-rule
+  # problem fails the pull request. Skipped when the release workflow calls this one (input release-variant).
+  release-build:
+    name: release-build
+    if: ${{ format('{0}', inputs.release-variant) != 'false' }}
+    runs-on: ubuntu-latest
+    # R8 takes about 10 minutes on a hosted runner when the code changed.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # JDK 17 for the Gradle daemon (gradle/gradle-daemon-jvm.properties).
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Accepts the SDK licenses so AGP can download missing platform components.
+      - uses: android-actions/setup-android@v4
+
+      # Same cache rule as in build-test.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Build the release variant
+        run: ./gradlew assembleRelease --continue --stacktrace
+
+  static-checks:
+    name: static-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # JDK 17 for the Gradle daemon (gradle/gradle-daemon-jvm.properties).
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Accepts the SDK licenses so AGP can download missing platform components.
+      - uses: android-actions/setup-android@v4
+
+      # Same cache rule as in build-test.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Lint, ktlint and detekt
+        run: ./gradlew lint ktlintCheck detekt --continue --stacktrace
+
+      - name: Upload lint and detekt reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: static-check-reports
+          path: |
+            **/build/reports/lint-results*
+            **/build/reports/ktlint/
+            **/build/reports/detekt/
+          if-no-files-found: warn
+
+  # The one status to require and to look for: green only when every job succeeded. always() makes it run (and
+  # fail) when a job failed or the run was cancelled; a skipped job counts as a failure, except release-build
+  # when the caller turned it off.
+  check:
+    name: check
+    needs: [build-test, release-build, static-checks]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job succeeded
+        env:
+          BUILD_TEST: ${{ needs.build-test.result }}
+          RELEASE_BUILD: ${{ needs.release-build.result }}
+          STATIC_CHECKS: ${{ needs.static-checks.result }}
+          RELEASE_VARIANT: ${{ format('{0}', inputs.release-variant) }}
+        run: |
+          ok=true
+          [[ "$BUILD_TEST" == success ]] || ok=false
+          [[ "$STATIC_CHECKS" == success ]] || ok=false
+          if [[ "$RELEASE_VARIANT" == false ]]; then
+            [[ "$RELEASE_BUILD" == skipped ]] || ok=false
+          else
+            [[ "$RELEASE_BUILD" == success ]] || ok=false
+          fi
+          echo "build-test=$BUILD_TEST release-build=$RELEASE_BUILD static-checks=$STATIC_CHECKS"
+          if [[ "$ok" != true ]]; then
+            echo "::error title=check::A job did not succeed."
+            exit 1
+          fi

@@ -32,15 +32,22 @@ Gradle and the Kotlin toolchain are pinned to JDK 17 (`gradle/gradle-daemon-jvm.
 | Build the debug APK (`app/build/outputs/apk/debug/`) | `./gradlew assembleDebug` |
 | Build the release APK (R8, signed if a key is set up, see [Releases](#releases)) | `./gradlew assembleRelease` |
 | Unit tests, including the Compose UI tests (Robolectric, no emulator) and the release build logic | `./gradlew test` |
-| Android lint (debug and release variant), ktlint and detekt | `./gradlew lint lintRelease ktlintCheck detekt` |
+| Android lint (debug variant), ktlint and detekt | `./gradlew lint ktlintCheck detekt` |
 | Fix ktlint formatting | `./gradlew ktlintFormat` |
 | Install on a connected device or running emulator | `./gradlew installDebug` |
 
 ### Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`: `assembleDebug`, `assembleRelease` (the release variant with R8 and resource shrinking, unsigned, so a shrinking or keep-rule problem fails the pull request), `test` (including the Robolectric Compose tests and the tests of `build-logic/`), Android lint of the debug variant (the release build itself runs lint's fatal checks), ktlint and detekt. It fails if any of them fails. The debug APK (`debug-apk`) and the test and lint reports (`reports`) are uploaded as workflow artifacts. Gradle is cached between runs. The release workflow runs the same checks (see [Releases](#releases)).
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`, as three jobs in parallel and a fourth that joins them:
 
-Rule: only pull requests whose `check` run is green are merged.
+- `build-test`: `assembleDebug` and `test` (including the Robolectric Compose tests and the tests of `build-logic/`). Uploads the debug APK (`debug-apk`) and the test reports (`test-reports`).
+- `release-build`: `assembleRelease`, the release variant with R8 and resource shrinking, unsigned, so a shrinking or keep-rule problem fails the pull request.
+- `static-checks`: Android lint of the debug variant, ktlint and detekt. Uploads the reports (`static-check-reports`).
+- `check`: fails unless all three jobs succeeded (also when one failed, was skipped or the run was cancelled).
+
+`assembleRelease` does not run lint's fatal checks on the release variant (`checkReleaseBuilds = false` in the Android modules): the full lint of the debug variant already covers them, and they cost minutes. `./gradlew lintRelease` still works by hand. Gradle is cached between runs, one cache entry per job. The release workflow runs the same checks without `release-build` (see [Releases](#releases)).
+
+Rule: only pull requests whose `check` job is green are merged.
 
 ### Emulators
 
@@ -62,7 +69,7 @@ A release (REL-01) is an APK signed with the release key, built with R8 (code sh
 
 - **Version.** It comes from the git tag: tag `v1.2.3` gives version name `1.2.3` and version code `1 * 1 000 000 + 2 * 1 000 + 3 = 1002003`. MINOR and PATCH are 0 to 999, MAJOR 0 to 2099, without leading zeros. Any other tag (`v1.2`, `v1.2.3-rc1`) fails the release build with a message that says why. A local build without `-PreleaseTag` takes the nearest tag from `git describe`; on a later commit or with uncommitted changes the name is marked as a development build (`1.2.3-dev.4-gabc1234`), and without any tag it is `0.0.0-dev-g<commit>` (or `0.0.0-dev` outside a git checkout) with code 1. The rules and their tests are in `build-logic/` (`ReleaseVersion.kt`). The debug build keeps its own fixed version (code 1).
 - **Signing.** The key is never in the repository (`.gitignore` covers `keystore.properties`, `*.jks` and `*.keystore`). The release build takes it from four environment variables (CI) or from an untracked `keystore.properties` in the project root (a local build). With neither it builds an **unsigned** APK (`app-release-unsigned.apk`), which Android does not install; it never signs with the debug key. With only some of the values it fails and names what is missing. Rules and tests: `build-logic/` (`SigningSetup.kt`).
-- **R8.** The libraries (Room, Hilt, WorkManager, kotlinx.serialization, DataStore, the bundled SQLite driver, Compose, lifecycle) ship their own keep rules, and the app needs none of its own beyond them. The project's own rules go in `<module>/src/main/keepRules/*.keep`, one narrow rule per need with its reason; today there is one: `core/data/src/main/keepRules/logging.keep` removes the calls of `DataLog`, the only logging of the app's own code, from the release build. CI builds the release variant on every pull request.
+- **R8.** The libraries (Room, Hilt, WorkManager, kotlinx.serialization, DataStore, the bundled SQLite driver, Compose, lifecycle) ship their own keep rules, and the app needs none of its own beyond them. The project's own rules go in `<module>/src/main/keepRules/*.keep`, one narrow rule per need with its reason; today there is one: `core/data/src/main/keepRules/logging.keep` removes the calls of `DataLog`, the only logging of the app's own code, from the release build. CI builds the release variant (unsigned) on every pull request, in its `release-build` job.
 
 ### Once: create the release key and add the secrets (owner)
 
@@ -96,7 +103,7 @@ A release (REL-01) is an APK signed with the release key, built with R8 (code sh
    git push origin v1.2.3
    ```
 
-3. `.github/workflows/release.yml` runs (Actions, Release): it checks the tag and that the four secrets are set, runs the same checks as CI, builds the release APK with the key and `-PreleaseTag=v1.2.3`, verifies it with `apksigner verify` and checks that its version is the tag's, and creates the GitHub release **Setsmith 1.2.3** for the tag with `setsmith-1.2.3.apk`, its SHA-256 checksum and the R8 mapping file `setsmith-1.2.3-mapping.txt` (to read the stack trace of a crash in this version, `retrace` from the Android SDK's command-line tools).
+3. `.github/workflows/release.yml` runs (Actions, Release): it checks the tag and that the four secrets are set, runs the checks of CI (all but its unsigned release build, since the next step builds the release variant), builds the release APK with the key and `-PreleaseTag=v1.2.3`, verifies it with `apksigner verify` and checks that its version is the tag's, and creates the GitHub release **Setsmith 1.2.3** for the tag with `setsmith-1.2.3.apk`, its SHA-256 checksum and the R8 mapping file `setsmith-1.2.3-mapping.txt` (to read the stack trace of a crash in this version, `retrace` from the Android SDK's command-line tools).
 4. The APK appears on the repository's Releases page.
 
 If the workflow fails before it publishes, fix the cause on `main`, delete the tag (`git push --delete origin v1.2.3`, `git tag -d v1.2.3`) and tag again; or tag the fix as the next patch version. Never publish two different APKs with the same version.

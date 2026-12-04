@@ -55,6 +55,13 @@ android {
         }
     }
 
+    lint {
+        // assembleRelease would otherwise run lint's fatal checks on the release variant (lintVital, about 5
+        // minutes of CI). The full lint of the debug variant, which CI and the release workflow both run, already
+        // covers those checks. `./gradlew lintRelease` still runs when asked for.
+        checkReleaseBuilds = false
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -1,40 +1,26 @@
 package io.github.tobinstultiens.setsmith.feature.log.picker
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -44,20 +30,21 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseUsage
-import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
-import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
+import io.github.tobinstultiens.setsmith.core.ui.component.OneLineTopBar
+import io.github.tobinstultiens.setsmith.core.ui.component.TopBarAction
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.time.LocalDate
 
 /**
- * The exercise picker: the category list with a search field, the exercises of one category, or the search
- * results across all categories. The category list offers "Edit categories", which opens category management.
- * Every list offers a new exercise (in the open category, if one is open), and every exercise row has a menu with
- * "Edit exercise" and "View history" (the exercise's overview, which does not choose it); tapping the row itself still chooses the exercise.
+ * The exercise picker (UI-08): a one-line top bar (back, the title, the add action for a new exercise in the open
+ * category, if one is open, and an overflow menu with "Edit categories" and "Show usage"), the search field directly
+ * under it, and the category list, the exercises of one category or the search results across all categories as
+ * 48 dp rows. Tapping an exercise chooses it; pressing and holding it opens a menu with "Edit exercise" and "View
+ * history" (the exercise's overview, which does not choose it), also offered to TalkBack as custom actions; the
+ * star is a target of its own.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExercisePickerScreen(
     state: ExercisePickerUiState,
@@ -77,23 +64,28 @@ fun ExercisePickerScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { PickerTitle(state.category) },
+            OneLineTopBar(
+                title = state.category?.name ?: stringResource(R.string.picker_title),
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
-                actions = {
-                    IconButton(onClick = onNewExerciseClick) {
-                        Icon(SetsmithIcons.Add, contentDescription = stringResource(R.string.picker_new_exercise))
-                    }
-                    if (state.mode == PickerMode.CATEGORIES) {
-                        TextButton(onClick = onEditCategoriesClick) {
-                            Text(stringResource(R.string.picker_edit_categories))
-                        }
-                    }
-                    PickerMenu(state.showUsage, onShowUsageChange)
+                actions =
+                    listOf(
+                        TopBarAction(
+                            SetsmithIcons.Add,
+                            stringResource(R.string.picker_new_exercise),
+                            onClick = onNewExerciseClick,
+                        ),
+                    ),
+                overflow = {
+                    PickerMenu(
+                        showUsage = state.showUsage,
+                        canEditCategories = state.mode == PickerMode.CATEGORIES,
+                        onShowUsageChange = onShowUsageChange,
+                        onEditCategoriesClick = onEditCategoriesClick,
+                    )
                 },
             )
         },
@@ -101,42 +93,55 @@ fun ExercisePickerScreen(
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (state.showsSearchField) SearchField(state.query, onQueryChange)
             if (state.isLimitedToType) SameTypeOnlyNote()
-            if (!state.isLoading) {
-                when (state.mode) {
-                    PickerMode.CATEGORIES -> {
-                        CategoryList(state, onCategoryClick, rowActions)
-                    }
-
-                    PickerMode.CATEGORY_EXERCISES -> {
-                        ExerciseList(
-                            header = stringResource(R.string.picker_exercises),
-                            emptyText = stringResource(R.string.picker_no_exercises),
-                            exercises = state.exercises,
-                            showUsage = state.showUsage,
-                            rowActions = rowActions,
-                        )
-                    }
-
-                    PickerMode.SEARCH_RESULTS -> {
-                        ExerciseList(
-                            header = stringResource(R.string.picker_results),
-                            emptyText = stringResource(R.string.picker_no_results),
-                            exercises = state.exercises,
-                            showUsage = state.showUsage,
-                            rowActions = rowActions,
-                        )
-                    }
-                }
-            }
+            if (!state.isLoading) PickerContent(state, onCategoryClick, rowActions)
         }
     }
 }
 
-/** The picker's menu: "Show workout count and last use", a check item stored as a setting (EXR-03). */
+/** The list below the search field: the categories, the exercises of the open category or the search results. */
+@Composable
+private fun PickerContent(
+    state: ExercisePickerUiState,
+    onCategoryClick: (Long) -> Unit,
+    rowActions: PickerRowActions,
+) {
+    when (state.mode) {
+        PickerMode.CATEGORIES -> {
+            CategoryList(state, onCategoryClick, rowActions)
+        }
+
+        PickerMode.CATEGORY_EXERCISES -> {
+            ExerciseList(
+                header = stringResource(R.string.picker_exercises),
+                emptyText = stringResource(R.string.picker_no_exercises),
+                exercises = state.exercises,
+                showUsage = state.showUsage,
+                rowActions = rowActions,
+            )
+        }
+
+        PickerMode.SEARCH_RESULTS -> {
+            ExerciseList(
+                header = stringResource(R.string.picker_results),
+                emptyText = stringResource(R.string.picker_no_results),
+                exercises = state.exercises,
+                showUsage = state.showUsage,
+                rowActions = rowActions,
+            )
+        }
+    }
+}
+
+/**
+ * The picker's overflow menu: "Edit categories" (in the category list) and "Show workout count and last use"
+ * (called "Show usage" in the issue), a check item stored as a setting (EXR-03).
+ */
 @Composable
 private fun PickerMenu(
     showUsage: Boolean,
+    canEditCategories: Boolean,
     onShowUsageChange: (Boolean) -> Unit,
+    onEditCategoriesClick: () -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
@@ -144,6 +149,15 @@ private fun PickerMenu(
             Icon(SetsmithIcons.MoreVert, contentDescription = stringResource(R.string.picker_menu))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (canEditCategories) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.picker_edit_categories)) },
+                    onClick = {
+                        expanded = false
+                        onEditCategoriesClick()
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.picker_show_usage)) },
                 trailingIcon = { Checkbox(checked = showUsage, onCheckedChange = null) },
@@ -172,25 +186,6 @@ private fun SameTypeOnlyNote() {
     )
 }
 
-/** Test tag of the colour marker next to the open category's name in the top bar. */
-internal const val PICKER_TITLE_MARKER_TAG = "picker-title-category-marker"
-
-/** "Choose exercise", or the open category's name next to its colour. */
-@Composable
-private fun PickerTitle(category: PickerCategoryUi?) {
-    if (category == null) {
-        Text(stringResource(R.string.picker_title))
-        return
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-    ) {
-        CategoryMarker(color = Color(category.color), modifier = Modifier.testTag(PICKER_TITLE_MARKER_TAG))
-        Text(category.name)
-    }
-}
-
 @Composable
 private fun SearchField(
     query: String,
@@ -208,7 +203,7 @@ private fun SearchField(
         },
         label = { Text(stringResource(R.string.picker_search_label)) },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Xs),
     )
 }
 

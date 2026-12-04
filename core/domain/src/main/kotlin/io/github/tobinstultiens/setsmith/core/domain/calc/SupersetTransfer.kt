@@ -12,10 +12,10 @@ data class CarriedSuperset(
  * Supersets when a workout is copied or moved (LOG-08 with LOG-11), and "Copy superset". See `docs/calculations.md`,
  * "Supersets".
  *
- * - **Move** carries each superset of the day to the target day as it is (same superset, name, colour and option);
+ * - **Move** carries each superset of the day to the target day as it is (same superset, name, colour and options);
  *   a name the target day already has for another superset is allowed (names need not be unique).
  * - **Copy** ("Copy workout", "Copy previous workout", "Copy superset") recreates each superset on the target day as
- *   a new superset with the same name, colour and option, for the members that were copied, when at least
+ *   a new superset with the same name, colour and options, for the members that were copied, when at least
  *   [SupersetRules.MIN_EXERCISES] of them were.
  * - **On both:** a member that is already in a superset on the target day stays in it where it is, and is not
  *   in the carried superset. A member already on the target day in no superset joins the carried superset. A
@@ -63,6 +63,7 @@ object SupersetTransfer {
                 superset.name,
                 superset.color,
                 superset.jumpBetweenExercises,
+                superset.restAfterFullRound,
                 superset.exerciseIds.joinToString(","),
             ).joinToString("|")
         }

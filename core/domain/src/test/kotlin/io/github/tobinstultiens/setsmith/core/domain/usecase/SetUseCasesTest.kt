@@ -20,7 +20,7 @@ class SetUseCasesTest {
     private val today = LocalDate.of(2026, 12, 2)
     private val bench = Exercise(id = 1, name = "Bench Press", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)
     private val workouts = FakeWorkoutRepository()
-    private val save = SaveSetUseCase(workouts, workouts.rebuildRecords())
+    private val save = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())
     private val update = UpdateSetUseCase(workouts, workouts.rebuildRecords())
     private val initialValues = GetInitialSetValuesUseCase(workouts)
 

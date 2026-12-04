@@ -17,6 +17,7 @@ internal data class SupersetMemberRow(
     val name: String,
     val color: Int,
     val jumpBetweenExercises: Boolean,
+    val restAfterFullRound: Boolean,
     val exerciseId: Long,
     val position: Int?,
     val firstSetId: Long?,
@@ -32,7 +33,8 @@ internal data class SupersetMembership(
 internal const val SUPERSET_MEMBER_COLUMNS =
     """
     su.id AS id, su.date AS date, su.name AS name, su.color AS color,
-    su.jump_between_exercises AS jumpBetweenExercises, m.exercise_id AS exerciseId,
+    su.jump_between_exercises AS jumpBetweenExercises, su.rest_after_full_round AS restAfterFullRound,
+    m.exercise_id AS exerciseId,
     (SELECT MIN(s.exercise_position) FROM workout_set AS s
         WHERE s.date = m.date AND s.exercise_id = m.exercise_id) AS position,
     (SELECT MIN(s.id) FROM workout_set AS s WHERE s.date = m.date AND s.exercise_id = m.exercise_id) AS firstSetId
@@ -65,6 +67,7 @@ internal fun List<SupersetMemberRow>.toSupersets(newestFirst: Boolean = false): 
                     color = first.color,
                     jumpBetweenExercises = first.jumpBetweenExercises,
                     exerciseIds = members.map { it.exerciseId },
+                    restAfterFullRound = first.restAfterFullRound,
                 )
             }
     // A stable sort: within a date the supersets keep the day's order.

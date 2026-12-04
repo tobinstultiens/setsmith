@@ -19,6 +19,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsReposi
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.MutableClock
+import io.github.tobinstultiens.setsmith.shared.FakeNotificationPermissionPrompt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first

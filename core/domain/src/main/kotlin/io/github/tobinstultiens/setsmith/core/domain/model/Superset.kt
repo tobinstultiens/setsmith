@@ -12,6 +12,8 @@ import java.time.LocalDate
  *   next member (`SupersetJump`); on by default.
  * @property exerciseIds its exercises in the day's order (`WorkoutOrder`), at least `SupersetRules.MIN_EXERCISES`.
  *   They are next to each other in that order (`SupersetOrder`).
+ * @property restAfterFullRound whether the rest timer (TLS-01) starts automatically only when a save or tick completes
+ *   a round of the superset (`SupersetRounds`); off by default.
  */
 data class Superset(
     val id: Long,
@@ -20,16 +22,21 @@ data class Superset(
     val color: Int,
     val jumpBetweenExercises: Boolean = true,
     val exerciseIds: List<Long>,
+    val restAfterFullRound: Boolean = false,
 ) {
     /** What the user chose for it. */
-    val settings: SupersetSettings get() = SupersetSettings(name, color, jumpBetweenExercises)
+    val settings: SupersetSettings get() = SupersetSettings(name, color, jumpBetweenExercises, restAfterFullRound)
 }
 
-/** What the user chooses for a superset: its [name] (stored trimmed), its [color] and the jump option. */
+/**
+ * What the user chooses for a superset: its [name] (stored trimmed), its [color], the jump option and whether the rest
+ * timer waits for a full round ([Superset.restAfterFullRound]).
+ */
 data class SupersetSettings(
     val name: String,
     val color: Int,
     val jumpBetweenExercises: Boolean = true,
+    val restAfterFullRound: Boolean = false,
 )
 
 /** The outcome of a change to a superset. */

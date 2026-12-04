@@ -39,8 +39,10 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
@@ -60,6 +62,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
 import io.github.tobinstultiens.setsmith.feature.log.training.GraphViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
+import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarViewModel
 import io.github.tobinstultiens.setsmith.shared.supersetBarTag
@@ -137,11 +140,13 @@ class SupersetFlowTest {
         workouts = workouts,
         exercises = exercises,
         getInitialValues = GetInitialSetValuesUseCase(workouts),
-        saveSet = SaveSetUseCase(workouts, rebuild),
+        saveSet = SaveSetUseCase(workouts, rebuild, FakeSetAutomation()),
         updateSet = UpdateSetUseCase(workouts, rebuild),
         deleteSet = DeleteSetUseCase(workouts, rebuild),
         reorderSets = ReorderSetsUseCase(workouts, rebuild),
         supersets = supersets,
+        completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+        restTimerTools = restTimerTools(),
     )
 
     private fun setContent() {

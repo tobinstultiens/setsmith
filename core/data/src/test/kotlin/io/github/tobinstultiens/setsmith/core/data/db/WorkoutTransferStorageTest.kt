@@ -38,6 +38,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyPreviousWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyWorkoutUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.MoveWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetResult
@@ -144,6 +145,7 @@ abstract class WorkoutTransferStorageTest {
                 RebuildPersonalRecordsUseCase(
                     RoomRecordMarkRepository(database.workoutSetDao(), database, Dispatchers.IO),
                 ),
+                FakeSetAutomation(),
             )
 
         suspend fun log(

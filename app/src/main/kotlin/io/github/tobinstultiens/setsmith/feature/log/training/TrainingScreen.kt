@@ -113,6 +113,7 @@ fun TrainingScreen(
     onStatisticsClick: () -> Unit = {},
     reordering: TrainingReorderActions = TrainingReorderActions(),
     notes: TrainingNotesActions = TrainingNotesActions(),
+    restTimer: RestTimerActions = RestTimerActions(),
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     // Kept across rotation; the sheet is only composed while open, so it is not read out or found behind the screen.
@@ -141,12 +142,15 @@ fun TrainingScreen(
         onSetCalculatorClick = onSetCalculatorClick,
         onStatisticsClick = onStatisticsClick,
         onNotesClick = notes.onOpen,
+        onRestTimerClick = restTimer.onOpen,
         reordering = reordering,
         historyTab = historyTab,
         graphTab = graphTab,
         modifier = modifier,
     )
     state.notesPanel?.let { panel -> NotesPanelSheet(state = state, panel = panel, actions = notes) }
+    if (state.restTimer.isPanelOpen) RestTimerPanelSheet(state.restTimer, restTimer)
+    if (state.restTimer.permission == RestTimerPermissionStep.REASON) RestTimerPermissionDialog(restTimer)
     if (isListOpen) {
         ExercisesSheetHost(state, reordering, onExerciseClick) { isListOpen = false }
     }
@@ -242,6 +246,7 @@ private fun TrainingContent(
     onSetCalculatorClick: () -> Unit,
     onStatisticsClick: () -> Unit,
     onNotesClick: () -> Unit,
+    onRestTimerClick: () -> Unit,
     reordering: TrainingReorderActions,
     historyTab: @Composable (showTrack: () -> Unit) -> Unit,
     graphTab: @Composable () -> Unit,
@@ -262,6 +267,7 @@ private fun TrainingContent(
                 onSetCalculatorClick = onSetCalculatorClick.takeIf { weightAndReps },
                 onStatisticsClick = onStatisticsClick,
                 notesAction = { NotesAction(state.hasNotesOrLink, onNotesClick) },
+                restTimerAction = { RestTimerAction(state.restTimer.timer, onRestTimerClick) },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -313,10 +319,12 @@ private fun TrainingTopBar(
     onSetCalculatorClick: (() -> Unit)?,
     onStatisticsClick: () -> Unit,
     notesAction: @Composable () -> Unit = {},
+    restTimerAction: @Composable () -> Unit = {},
 ) {
     TopAppBar(
         title = { Text(title) },
         actions = {
+            restTimerAction()
             notesAction()
             TextButton(onClick = onExercisesClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
                 Text(stringResource(R.string.training_exercises_action))

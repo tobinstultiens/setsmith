@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
 import android.content.res.Resources
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,7 @@ data class HomeSupersetActions(
     val onEditorNameChange: (String) -> Unit = {},
     val onEditorColorChange: (Int) -> Unit = {},
     val onEditorJumpChange: (Boolean) -> Unit = {},
+    val onEditorRestAfterRoundChange: (Boolean) -> Unit = {},
     val onEditorSave: (SupersetSettings) -> Unit = {},
     val onEditorRemove: (exerciseId: Long) -> Unit = {},
     val onEditorDissolve: () -> Unit = {},
@@ -147,9 +149,9 @@ private fun defaultNameFor(usedNames: List<String>): String {
 }
 
 /**
- * The editor of a superset: rename, recolour, "Jump between exercises", remove a member (it stays in the workout,
- * right after the superset) and dissolve. Name, colour and the option are stored by "Save"; removing and dissolving
- * at once.
+ * The editor of a superset: rename, recolour, "Jump between exercises", "Rest after a full round" (TLS-01), remove a
+ * member (it stays in the workout, right after the superset) and dissolve. Name, colour and the options are stored by
+ * "Save"; removing and dissolving at once.
  */
 @Composable
 internal fun SupersetEditorDialog(
@@ -167,7 +169,18 @@ internal fun SupersetEditorDialog(
                 SupersetNameField(editor.name, actions.onEditorNameChange, isError = !editor.canSave)
                 Text(stringResource(R.string.superset_color_label), style = MaterialTheme.typography.labelLarge)
                 ColorChoices(editor.colors, editor.color, actions.onEditorColorChange)
-                JumpSwitch(editor.jumpBetweenExercises, actions.onEditorJumpChange)
+                OptionSwitch(
+                    label = R.string.superset_jump_label,
+                    description = R.string.superset_jump_description,
+                    checked = editor.jumpBetweenExercises,
+                    onChange = actions.onEditorJumpChange,
+                )
+                OptionSwitch(
+                    label = R.string.superset_rest_after_round,
+                    description = R.string.superset_rest_after_round_description,
+                    checked = editor.restAfterFullRound,
+                    onChange = actions.onEditorRestAfterRoundChange,
+                )
                 Text(stringResource(R.string.superset_members_title), style = MaterialTheme.typography.labelLarge)
                 for (member in editor.members) MemberRow(member, editor.color, actions.onEditorRemove)
                 Text(
@@ -185,9 +198,7 @@ internal fun SupersetEditorDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = {
-                    actions.onEditorSave(SupersetSettings(editor.name, editor.color, editor.jumpBetweenExercises))
-                },
+                onClick = { actions.onEditorSave(editor.settings) },
                 enabled = editor.canSave,
             ) {
                 Text(stringResource(R.string.superset_save))
@@ -200,7 +211,9 @@ internal fun SupersetEditorDialog(
 }
 
 @Composable
-private fun JumpSwitch(
+private fun OptionSwitch(
+    @StringRes label: Int,
+    @StringRes description: Int,
     checked: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
@@ -214,9 +227,9 @@ private fun JumpSwitch(
         horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.superset_jump_label), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = stringResource(R.string.superset_jump_description),
+                text = stringResource(description),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

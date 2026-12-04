@@ -12,7 +12,7 @@ import javax.inject.Inject
  * reps, distance with its unit, time), not the comment. The copies go through [SaveSetUseCase], so they are
  * appended after the sets the exercise already has that day and follow the same rules as a new set. They are
  * added in the order the sets had: oldest date first, then the set order within a date. A copy never starts the
- * workout timer (LOG-10, [SetOrigin.COPIED]).
+ * workout timer (LOG-10) or the rest timer (TLS-01, [SetOrigin.COPIED]).
  */
 class CopySetsUseCase
     @Inject

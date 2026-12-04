@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.isDark
+import io.github.tobinstultiens.setsmith.feature.log.timer.RestTimerSync
 import io.github.tobinstultiens.setsmith.feature.log.timer.WorkoutTimerNotification
 import io.github.tobinstultiens.setsmith.feature.log.timer.WorkoutTimerNotificationSync
 import io.github.tobinstultiens.setsmith.navigation.DayRequest
@@ -47,7 +48,8 @@ private fun RestoreFailedDialog(onDismiss: () -> Unit) {
  * The only activity; every screen is a Navigation 3 entry hosted by [SetsmithNavDisplay].
  *
  * While it is in the foreground it keeps the workout timer's notification in step with the stored timers (LOG-10,
- * [WorkoutTimerNotificationSync]); a tap on that notification opens it on today ([openDay]). [LocalClock] is the
+ * [WorkoutTimerNotificationSync]) and brings up the rest timer's service while that timer runs or is paused (TLS-01,
+ * [RestTimerSync]); a tap on the workout timer's notification opens it on today ([openDay]). [LocalClock] is the
  * injected clock, from which the screens derive a running timer's elapsed time.
  */
 @AndroidEntryPoint
@@ -59,6 +61,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var timerNotification: WorkoutTimerNotificationSync
+
+    @Inject
+    lateinit var restTimer: RestTimerSync
 
     // The number of the last "open on today" request (the timer notification's tap), kept across recreation, and
     // that request while it is not applied; numbered, so each one is applied once.
@@ -74,6 +79,7 @@ class MainActivity : ComponentActivity() {
             lastRequest = savedInstanceState.getInt(OPEN_DAY_REQUEST)
         }
         timerNotification.follow(this)
+        restTimer.follow(this)
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             (state as? MainUiState.Ready)?.let { ready ->

@@ -218,7 +218,16 @@ internal abstract class WorkoutTransferDao {
         for (carried in SupersetTransfer.carried(incoming, copies.map { it.exerciseId }.toSet(), targetSupersets)) {
             val superset = carried.source
             val id =
-                insertSuperset(SupersetEntity(0, target, superset.name, superset.color, superset.jumpBetweenExercises))
+                insertSuperset(
+                    SupersetEntity(
+                        0,
+                        target,
+                        superset.name,
+                        superset.color,
+                        superset.jumpBetweenExercises,
+                        superset.restAfterFullRound,
+                    ),
+                )
             insertSupersetMembers(carried.exerciseIds.map { SupersetExerciseEntity(id, target, it) })
         }
         keepSupersetsTogether(target)

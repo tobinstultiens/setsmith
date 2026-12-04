@@ -34,8 +34,10 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepos
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
@@ -84,11 +86,13 @@ class TrainingScreenTest {
                 workouts = workouts,
                 exercises = exercises,
                 getInitialValues = GetInitialSetValuesUseCase(workouts),
-                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
                 updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                 reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                 supersets = FakeSupersetRepository(workouts),
+                completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                restTimerTools = restTimerTools(),
             )
         composeRule.setContent {
             SetsmithTheme {
@@ -105,7 +109,10 @@ class TrainingScreenTest {
                                 settings = FakeSettingsRepository(),
                                 history = FakeExerciseHistoryRepository(workouts),
                                 exercises = exercises,
-                                copySets = CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords())),
+                                copySets =
+                                    CopySetsUseCase(
+                                        SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
+                                    ),
                             )
                         }
                     },
@@ -406,11 +413,13 @@ class TrainingScreenTest {
                             workouts = workouts,
                             exercises = exercises,
                             getInitialValues = GetInitialSetValuesUseCase(workouts),
-                            saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords()),
+                            saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
                             updateSet = UpdateSetUseCase(workouts, workouts.rebuildRecords()),
                             deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                             reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                             supersets = FakeSupersetRepository(workouts),
+                            completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                            restTimerTools = restTimerTools(),
                         )
                     }
                 TrainingRoute(

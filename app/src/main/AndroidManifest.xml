@@ -4,16 +4,23 @@
 
     <!--
       Tells the user when the automatic backup folder cannot be used (DAT-02), asked for when a folder is chosen; and
-      shows a running workout timer (LOG-10), asked for when the user first starts one.
+      shows a running workout timer (LOG-10) or rest timer (TLS-01), asked for once when the user first starts one.
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!--
-      The running workout timer's notification is kept up by a foreground service (LOG-10). It is started only by the
-      user (a tap, or a set saved while the app is open) and only displays the stored start. No other type fits a
-      user-started workout timer, hence "special use".
+      The running workout timer's notification is kept up by a foreground service (LOG-10), and so is the rest timer's
+      countdown (TLS-01). Both are started only by the user (a tap, or a set saved or ticked while the app is open)
+      and only display a stored moment. No other type fits a user-started timer, hence "special use".
     -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!--
+      The rest timer (TLS-01) keeps the CPU awake while it runs (a partial wake lock with a timeout a little past the
+      end, released on pause, reset and at the end), so its end alerts on time with the screen off; and vibrates at
+      the end. No exact alarm and no start at boot.
+    -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Android's own backup holds the database and the settings only (DAT-02); see the two rule files. -->
     <application
@@ -54,6 +61,19 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Shows the elapsed time of a workout timer the user started, with a Stop action, until the user stops it." />
+        </service>
+        <!--
+          The rest timer's countdown notification, wake lock and alert (TLS-01), while the timer runs or is paused.
+          Main process; not exported: only the app and the notification's own pending intents (Pause, Resume, Reset)
+          start it. It does not come back by itself after a reboot.
+        -->
+        <service
+            android:name=".feature.log.timer.RestTimerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Counts down a rest between sets that the user started, shows the time left with Pause and Reset, and alerts at the end." />
         </service>
         <!-- The notification's "Stop" (LOG-10); only its own pending intent reaches it. Main process. -->
         <receiver

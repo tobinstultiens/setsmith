@@ -33,6 +33,7 @@ import io.github.tobinstultiens.setsmith.core.domain.time.MutableClock
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import io.github.tobinstultiens.setsmith.shared.FakeNotificationPermissionPrompt
 import io.github.tobinstultiens.setsmith.shared.LocalClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

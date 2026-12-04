@@ -64,6 +64,7 @@ class SupersetTransferTest {
         assertFalse(SupersetTransfer.isUnchanged(seen, listOf(seen[0].copy(name = "Arms"), seen[1])))
         assertFalse(SupersetTransfer.isUnchanged(seen, listOf(seen[0].copy(color = 2), seen[1])))
         assertFalse(SupersetTransfer.isUnchanged(seen, listOf(seen[0].copy(jumpBetweenExercises = false), seen[1])))
+        assertFalse(SupersetTransfer.isUnchanged(seen, listOf(seen[0].copy(restAfterFullRound = true), seen[1])))
         assertFalse(SupersetTransfer.isUnchanged(seen, listOf(seen[0].copy(exerciseIds = listOf(2, 1)), seen[1])))
         assertFalse(SupersetTransfer.isUnchanged(seen, listOf(seen[0].copy(exerciseIds = listOf(1, 2, 5)), seen[1])))
         // Names that would run into the separators are still told apart.

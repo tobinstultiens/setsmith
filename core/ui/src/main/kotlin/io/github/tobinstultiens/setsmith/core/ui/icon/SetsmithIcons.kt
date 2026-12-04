@@ -255,6 +255,28 @@ object SetsmithIcons {
             }
         }
 
+    /** An hourglass with a bar at the top and the bottom: the rest timer action of the training screen (TLS-01). */
+    val Hourglass: ImageVector =
+        icon("Hourglass") {
+            moveTo(5f, 2f)
+            horizontalLineTo(19f)
+            verticalLineTo(4f)
+            horizontalLineTo(17.5f)
+            lineTo(13f, 11.2f)
+            verticalLineTo(12.8f)
+            lineTo(17.5f, 20f)
+            horizontalLineTo(19f)
+            verticalLineTo(22f)
+            horizontalLineTo(5f)
+            verticalLineTo(20f)
+            horizontalLineTo(6.5f)
+            lineTo(11f, 12.8f)
+            verticalLineTo(11.2f)
+            lineTo(6.5f, 4f)
+            horizontalLineTo(5f)
+            close()
+        }
+
     /** A filled five-pointed star: a favourite exercise. */
     val Star: ImageVector = icon("Star") { star(starPoints) }
 

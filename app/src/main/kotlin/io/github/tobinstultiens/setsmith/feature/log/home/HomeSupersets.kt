@@ -179,8 +179,8 @@ internal class SupersetCreation(
 }
 
 /**
- * The editor of one superset, opened by tapping its name on the home screen: the name, colour and "Jump between
- * exercises" are edited and stored by "Save"; removing a member and dissolving are stored at once. A removed member
+ * The editor of one superset, opened by tapping its name on the home screen: the name, colour, "Jump between
+ * exercises" and "Rest after a full round" (TLS-01) are edited and stored by "Save"; removing a member and dissolving are stored at once. A removed member
  * stays in the day, right after the superset; with fewer than two members left the superset dissolves itself and the
  * editor closes.
  */
@@ -200,7 +200,9 @@ internal class SupersetEditor(
 
     fun onJumpChange(jump: Boolean) = keys.set(HomeSupersetKeys.EDITOR_JUMP, jump)
 
-    /** "Save": stores the name, colour and option the editor shows. */
+    fun onRestAfterRoundChange(rest: Boolean) = keys.set(HomeSupersetKeys.EDITOR_REST_AFTER_ROUND, rest)
+
+    /** "Save": stores the name, colour and options the editor shows. */
     fun onSave(settings: SupersetSettings) {
         val id = keys.get<Long>(HomeSupersetKeys.EDITOR_ID) ?: return
         if (settings.name.isBlank()) return
@@ -244,6 +246,7 @@ internal class SupersetEditor(
             name = keys.get(HomeSupersetKeys.EDITOR_NAME) ?: superset.name,
             color = keys.get(HomeSupersetKeys.EDITOR_COLOR) ?: superset.color,
             jumpBetweenExercises = keys.get(HomeSupersetKeys.EDITOR_JUMP) ?: superset.jumpBetweenExercises,
+            restAfterFullRound = keys.get(HomeSupersetKeys.EDITOR_REST_AFTER_ROUND) ?: superset.restAfterFullRound,
             members = superset.exerciseIds.map { SupersetMemberUi(it, names[it].orEmpty()) },
             colors = (CategoryRules.palette + superset.color).distinct(),
         )
@@ -342,10 +345,11 @@ internal class HomeSupersetKeys(
         const val EDITOR_NAME = "superset_editor_name"
         const val EDITOR_COLOR = "superset_editor_color"
         const val EDITOR_JUMP = "superset_editor_jump"
+        const val EDITOR_REST_AFTER_ROUND = "superset_editor_rest_after_round"
         const val COPY_OPEN = "superset_copy_open"
         const val MESSAGE = "superset_message"
         const val REVISION = "superset_revision"
         val CREATE_KEYS = listOf(CREATE_IDS, CREATE_NAME, CREATE_COLOR)
-        val EDITOR_KEYS = listOf(EDITOR_ID, EDITOR_NAME, EDITOR_COLOR, EDITOR_JUMP)
+        val EDITOR_KEYS = listOf(EDITOR_ID, EDITOR_NAME, EDITOR_COLOR, EDITOR_JUMP, EDITOR_REST_AFTER_ROUND)
     }
 }

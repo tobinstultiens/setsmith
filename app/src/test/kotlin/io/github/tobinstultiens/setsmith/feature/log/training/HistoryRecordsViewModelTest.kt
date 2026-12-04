@@ -13,6 +13,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 import kotlinx.coroutines.CompletableDeferred
@@ -58,7 +59,7 @@ class HistoryRecordsViewModelTest {
                 settings = settings,
                 history = history,
                 exercises = exercises,
-                copySets = CopySetsUseCase(SaveSetUseCase(saving, workouts.rebuildRecords())),
+                copySets = CopySetsUseCase(SaveSetUseCase(saving, workouts.rebuildRecords(), FakeSetAutomation())),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

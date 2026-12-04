@@ -150,7 +150,7 @@ fun TrainingScreen(
         graphTab = graphTab,
         modifier = modifier,
     )
-    state.notesPanel?.let { panel -> NotesPanelSheet(state = state, panel = panel, actions = notes) }
+    state.notesPanel?.let { panel -> TrainingNotesSheet(state, panel, notes) }
     if (state.restTimer.isPanelOpen) RestTimerPanelSheet(state.restTimer, restTimer)
     if (state.restTimer.permission == RestTimerPermissionStep.REASON) RestTimerPermissionDialog(restTimer)
     if (isListOpen) {
@@ -355,13 +355,23 @@ private fun TrainingTabs(
     selectedTab: Int,
     onTabClick: (Int) -> Unit,
 ) {
+    ExerciseTabs(TrainingTab.entries.map { it.title }, selectedTab, onTabClick)
+}
+
+/** The tab row of the training screen and the exercise overview: one tab per title. */
+@Composable
+internal fun ExerciseTabs(
+    titles: List<Int>,
+    selectedTab: Int,
+    onTabClick: (Int) -> Unit,
+) {
     PrimaryTabRow(selectedTabIndex = selectedTab) {
-        TrainingTab.entries.forEachIndexed { index, tab ->
+        titles.forEachIndexed { index, title ->
             Tab(
                 selected = selectedTab == index,
                 onClick = { onTabClick(index) },
                 modifier = Modifier.heightIn(min = Spacing.MinTouchTarget),
-                text = { Text(stringResource(tab.title)) },
+                text = { Text(stringResource(title)) },
             )
         }
     }

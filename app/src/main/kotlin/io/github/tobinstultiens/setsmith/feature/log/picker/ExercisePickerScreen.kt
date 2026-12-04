@@ -55,7 +55,7 @@ import java.time.LocalDate
  * The exercise picker: the category list with a search field, the exercises of one category, or the search
  * results across all categories. The category list offers "Edit categories", which opens category management.
  * Every list offers a new exercise (in the open category, if one is open), and every exercise row has a menu with
- * "Edit exercise"; tapping the row itself still chooses the exercise.
+ * "Edit exercise" and "View history" (the exercise's overview, which does not choose it); tapping the row itself still chooses the exercise.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,8 +71,9 @@ fun ExercisePickerScreen(
     modifier: Modifier = Modifier,
     onFavouriteChange: (exerciseId: Long, isFavourite: Boolean) -> Unit = { _, _ -> },
     onShowUsageChange: (Boolean) -> Unit = {},
+    onViewHistoryClick: (exerciseId: Long) -> Unit = {},
 ) {
-    val rowActions = PickerRowActions(onExerciseClick, onEditExerciseClick, onFavouriteChange)
+    val rowActions = PickerRowActions(onExerciseClick, onEditExerciseClick, onFavouriteChange, onViewHistoryClick)
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {

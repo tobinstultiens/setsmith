@@ -20,7 +20,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseReposito
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
-import io.github.tobinstultiens.setsmith.navigation.TrainingKey
+import io.github.tobinstultiens.setsmith.navigation.ExerciseTabsKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +41,7 @@ import java.time.LocalDate
 class GraphViewModel
     @AssistedInject
     constructor(
-        @Assisted key: TrainingKey,
+        @Assisted key: ExerciseTabsKey,
         private val savedState: SavedStateHandle,
         private val settings: SettingsRepository,
         private val exercises: ExerciseRepository,
@@ -49,7 +49,7 @@ class GraphViewModel
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
-            fun create(key: TrainingKey): GraphViewModel
+            fun create(key: ExerciseTabsKey): GraphViewModel
         }
 
         private val exerciseId = key.exerciseId

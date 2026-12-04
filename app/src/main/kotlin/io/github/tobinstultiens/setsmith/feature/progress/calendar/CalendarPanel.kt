@@ -1,6 +1,8 @@
 package io.github.tobinstultiens.setsmith.feature.progress.calendar
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -30,6 +33,7 @@ import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.SupersetHeader
+import io.github.tobinstultiens.setsmith.shared.SupersetLabel
 import io.github.tobinstultiens.setsmith.shared.supersetBar
 import io.github.tobinstultiens.setsmith.shared.supersetBarTag
 import io.github.tobinstultiens.setsmith.shared.supersetMembership
@@ -76,7 +80,7 @@ internal fun DayPanelSection(
             modifier =
                 if (scrollable) Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()) else Modifier,
         ) {
-            DayDetails(panel.comment, panel.exercises, showEmptyText = true)
+            DayDetails(panel.comment, panel.exercises, showEmptyText = true, onExerciseClick = actions.onExerciseClick)
         }
     }
 }
@@ -87,6 +91,7 @@ internal fun DayDetails(
     comment: String?,
     exercises: List<CalendarExerciseUi>,
     showEmptyText: Boolean,
+    onExerciseClick: ((exerciseId: Long) -> Unit)? = null,
 ) {
     if (comment != null) {
         Text(
@@ -106,15 +111,19 @@ internal fun DayDetails(
         }
         return
     }
-    ExerciseSets(exercises)
+    ExerciseSets(exercises, onExerciseClick)
 }
 
 /**
  * The exercises with one line per set, formatted as the home screen does. The exercises of a superset (LOG-11) have
- * its name above the first one and a bar in its colour beside them, as on the home screen.
+ * its name above the first one and a bar in its colour beside them, as on the home screen. With [onExerciseClick] each
+ * exercise's name is a button that opens the exercise's overview, announced as "View history of ...".
  */
 @Composable
-internal fun ExerciseSets(exercises: List<CalendarExerciseUi>) {
+internal fun ExerciseSets(
+    exercises: List<CalendarExerciseUi>,
+    onExerciseClick: ((exerciseId: Long) -> Unit)? = null,
+) {
     val locale = LocalConfiguration.current.locales[0]
     val labels = unitLabels()
     val formatters =
@@ -127,14 +136,7 @@ internal fun ExerciseSets(exercises: List<CalendarExerciseUi>) {
             SupersetHeader(superset)
         }
         val membership = supersetMembership(superset)
-        SectionHeader(
-            title = exercise.name,
-            modifier =
-                Modifier
-                    .supersetBar(superset?.color)
-                    .let { if (superset != null) it.testTag(supersetBarTag(exercise.exerciseId)) else it }
-                    .semantics { if (membership != null) stateDescription = membership },
-        )
+        ExerciseHeader(exercise, superset, membership, onExerciseClick)
         val formatter = formatters.getValue(exercise.weightUnit)
         for (numbered in exercise.sets) {
             val summary = formatter.format(numbered.set, exercise.type)
@@ -164,6 +166,35 @@ internal fun ExerciseSets(exercises: List<CalendarExerciseUi>) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** The name of an exercise above its sets; a button to its overview when [onExerciseClick] is given. */
+@Composable
+private fun ExerciseHeader(
+    exercise: CalendarExerciseUi,
+    superset: SupersetLabel?,
+    membership: String?,
+    onExerciseClick: ((exerciseId: Long) -> Unit)?,
+) {
+    val modifier =
+        Modifier
+            .supersetBar(superset?.color)
+            .let { if (superset != null) it.testTag(supersetBarTag(exercise.exerciseId)) else it }
+            .semantics { if (membership != null) stateDescription = membership }
+    if (onExerciseClick == null) {
+        SectionHeader(title = exercise.name, modifier = modifier)
+    } else {
+        val label = stringResource(R.string.calendar_panel_open_exercise, exercise.name)
+        Box(
+            modifier =
+                modifier
+                    .heightIn(min = Spacing.MinTouchTarget)
+                    .clickable(onClickLabel = label, role = Role.Button) { onExerciseClick(exercise.exerciseId) },
+            contentAlignment = Alignment.BottomStart,
+        ) {
+            SectionHeader(title = exercise.name)
         }
     }
 }

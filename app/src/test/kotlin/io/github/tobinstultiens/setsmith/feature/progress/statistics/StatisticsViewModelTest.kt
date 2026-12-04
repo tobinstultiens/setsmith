@@ -97,6 +97,46 @@ class StatisticsViewModelTest {
         }
 
     @Test
+    fun `without a workout day there is no this workout period and the other periods are relative to today`() =
+        runTest {
+            val viewModel =
+                StatisticsViewModel(
+                    StatisticsKey(FixtureDataset.benchPress.id, null),
+                    SavedStateHandle(),
+                    settings,
+                    exercises,
+                    clock,
+                )
+            viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
+
+            assertFalse(StatisticsPeriodKind.WORKOUT in viewModel.state().periods)
+            assertEquals(StatisticsPeriodKind.entries.size - 1, viewModel.state().periods.size)
+
+            viewModel.onPeriodChange(StatisticsPeriodKind.MONTH)
+            assertEquals(
+                DateSpan(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)),
+                viewModel.state().span,
+            )
+        }
+
+    @Test
+    fun `a saved this workout period falls back to all time when there is no workout day`() =
+        runTest {
+            val saved = SavedStateHandle(mapOf("statisticsPeriod" to StatisticsPeriodKind.WORKOUT.name))
+            val viewModel =
+                StatisticsViewModel(
+                    StatisticsKey(FixtureDataset.benchPress.id, null),
+                    saved,
+                    settings,
+                    exercises,
+                    clock,
+                )
+            viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
+
+            assertEquals(StatisticsPeriodKind.ALL_TIME, viewModel.state().period)
+        }
+
+    @Test
     fun `the week follows the week start of the settings`() =
         runTest {
             val viewModel = viewModel()

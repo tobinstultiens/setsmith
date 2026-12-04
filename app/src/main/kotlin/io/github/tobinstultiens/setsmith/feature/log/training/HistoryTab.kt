@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -52,7 +53,11 @@ import java.util.Locale
 /** How many rows before the end of the loaded list the next page is requested. */
 private const val LOAD_MORE_DISTANCE = 8
 
-/** The History tab: the past workouts of the exercise, newest first, in pages loaded as the list is scrolled. */
+/**
+ * The History tab: the past workouts of the exercise, newest first, in pages loaded as the list is scrolled.
+ * A read-only state ([HistoryUiState.isReadOnly], the exercise overview) has no selecting, copying or editing; with
+ * [onGoToDayClick] each workout's date row has a "Go to day" button that opens that day.
+ */
 @Composable
 fun HistoryTab(
     state: HistoryUiState,
@@ -65,6 +70,7 @@ fun HistoryTab(
     onLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
+    onGoToDayClick: ((LocalDate) -> Unit)? = null,
 ) {
     when {
         state.isLoading -> {
@@ -77,7 +83,7 @@ fun HistoryTab(
 
         else -> {
             Column(modifier = modifier.fillMaxSize()) {
-                SelectBar(state.isSelecting, onSelectToggle)
+                if (!state.isReadOnly) SelectBar(state.isSelecting, onSelectToggle)
                 HistoryList(
                     state = state,
                     listState = listState,
@@ -86,6 +92,7 @@ fun HistoryTab(
                     onDetailsDismiss = onDetailsDismiss,
                     onEditClick = onEditClick,
                     onLoadMore = onLoadMore,
+                    onGoToDayClick = onGoToDayClick,
                     modifier = Modifier.weight(1f),
                 )
                 if (state.isSelecting) CopyBar(state, onCopyClick)
@@ -103,6 +110,7 @@ private fun HistoryList(
     onDetailsDismiss: () -> Unit,
     onEditClick: (Long) -> Unit,
     onLoadMore: () -> Unit,
+    onGoToDayClick: ((LocalDate) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val type = checkNotNull(state.exerciseType)
@@ -124,7 +132,12 @@ private fun HistoryList(
     LazyColumn(state = listState, modifier = modifier.fillMaxSize()) {
         state.days.forEach { day ->
             item(key = "day-${day.date}") {
-                DayHeader(date = day.date, locale = locale, onClick = { onDateClick(day.date) })
+                DayHeader(
+                    date = day.date,
+                    locale = locale,
+                    onClick = { onDateClick(day.date) },
+                    onGoToDayClick = onGoToDayClick?.let { goToDay -> { goToDay(day.date) } },
+                )
             }
             if (state.totals?.date == day.date) {
                 item(key = "totals-${day.date}") { TotalsPanel(state.totals.totals, formatter) }
@@ -179,7 +192,7 @@ private fun SetItem(
                 details = state.details,
                 type = type,
                 formatter = formatter,
-                onEditClick = { onEditClick(set.id) },
+                onEditClick = { onEditClick(set.id) }.takeUnless { state.isReadOnly },
                 onDismiss = onDetailsDismiss,
             )
         }
@@ -191,24 +204,41 @@ private fun DayHeader(
     date: LocalDate,
     locale: Locale,
     onClick: () -> Unit,
+    onGoToDayClick: (() -> Unit)?,
 ) {
     val label = stringResource(R.string.history_date_click_label)
+    val text = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
     Column {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = Spacing.MinTouchTarget)
-                    .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
-                    .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)
-                    .semantics { heading() },
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Text(
-                text = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = Spacing.MinTouchTarget)
+                        .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
+                        .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)
+                        .semantics { heading() },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (onGoToDayClick != null) {
+                val description = stringResource(R.string.history_go_to_day_description, text)
+                TextButton(
+                    onClick = onGoToDayClick,
+                    modifier =
+                        Modifier
+                            .heightIn(min = Spacing.MinTouchTarget)
+                            .padding(end = Spacing.Sm)
+                            .semantics { contentDescription = description },
+                ) {
+                    Text(stringResource(R.string.history_go_to_day))
+                }
+            }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
@@ -245,7 +275,10 @@ private fun CopyBar(
 ) {
     val locale = LocalLocale.current.platformLocale
     val count = state.selectedSetIds.size
-    val date = state.copyDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+    val date =
+        (state.copyDate ?: return).format(
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale),
+        )
     Column {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Button(

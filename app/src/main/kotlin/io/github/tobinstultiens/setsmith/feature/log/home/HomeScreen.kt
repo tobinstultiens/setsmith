@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,8 +31,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,8 +62,9 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
+import io.github.tobinstultiens.setsmith.core.ui.component.OneLineTopBar
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
-import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
+import io.github.tobinstultiens.setsmith.core.ui.component.TopBarAction
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
@@ -101,12 +103,12 @@ fun HomeScreen(
     timer: HomeTimerActions = HomeTimerActions(),
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val dateText = dayTitle(state, locale)
     val snackbar = rememberHomeMessages(state, transfer, supersets, timer)
     // Back leaves selection mode before it leaves the screen.
     BackHandler(enabled = state.isSelecting, onBack = selection.onClose)
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
         topBar = {
             val selected = state.selection
             if (selected != null) {
@@ -114,7 +116,7 @@ fun HomeScreen(
             } else {
                 DayTopBar(
                     state = state,
-                    dateText = dateText,
+                    dateText = dayTitle(state, locale),
                     onPreviousDayClick = onPreviousDayClick,
                     onNextDayClick = onNextDayClick,
                     onTodayClick = onTodayClick,
@@ -138,12 +140,39 @@ fun HomeScreen(
                     if (state.isSelecting) it else it.swipeBetweenDays(onPreviousDayClick, onNextDayClick)
                 },
         ) {
-            state.workoutComment?.let { WorkoutCommentRow(text = it, onClick = onCommentWorkoutClick) }
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                DayBody(state, locale, onAddExerciseClick, onExerciseClick, selection, transfer, supersets.onEdit)
-            }
+            DayBody(
+                state = state,
+                onAddExerciseClick = onAddExerciseClick,
+                onExerciseClick = onExerciseClick,
+                onCommentClick = onCommentWorkoutClick,
+                selection = selection,
+                transfer = transfer,
+                supersets = supersets,
+                timer = timer,
+            )
         }
     }
+    CommentAndSelectionDialogs(
+        state = state,
+        selection = selection,
+        onCommentChange = onCommentChange,
+        onCommentSave = onCommentSave,
+        onCommentDelete = onCommentDelete,
+        onCommentDismiss = onCommentDismiss,
+    )
+    HomeDialogs(state, transfer, supersets, timer)
+}
+
+/** The dialogs of the workout comment and of selection mode (the reorder list and the delete question). */
+@Composable
+private fun CommentAndSelectionDialogs(
+    state: HomeUiState,
+    selection: HomeSelectionActions,
+    onCommentChange: (String) -> Unit,
+    onCommentSave: (String) -> Unit,
+    onCommentDelete: () -> Unit,
+    onCommentDismiss: () -> Unit,
+) {
     state.commentDialog?.let { dialog ->
         WorkoutCommentDialog(
             dialog = dialog,
@@ -157,32 +186,45 @@ fun HomeScreen(
         if (selected.isReordering) ReorderSheet(state, selection)
         selected.deletion?.let { DeleteExercisesDialog(it, selection) }
     }
-    HomeDialogs(state, transfer, supersets, timer)
 }
 
-/** The day's workout, or the empty state, which offers "Copy previous workout" when there is one to copy. */
+/**
+ * Under the day bar: the slim line of workout time and comment when there is one, then the day's workout, or the
+ * empty state, which offers "Copy previous workout" when there is one to copy.
+ */
 @Composable
-private fun DayBody(
+private fun ColumnScope.DayBody(
     state: HomeUiState,
-    locale: Locale,
     onAddExerciseClick: () -> Unit,
     onExerciseClick: (exerciseId: Long) -> Unit,
+    onCommentClick: () -> Unit,
     selection: HomeSelectionActions,
     transfer: HomeTransferActions,
-    onSupersetClick: (Long) -> Unit,
+    supersets: HomeSupersetActions,
+    timer: HomeTimerActions,
 ) {
-    if (state.isLoading) return
-
-    when {
-        state.isEmpty -> {
+    val workoutTime = state.timer?.time
+    WorkoutLine(
+        time = workoutTime,
+        comment = state.workoutComment,
+        onTimeClick = timer.onEntryOpen,
+        onCommentClick = onCommentClick,
+    )
+    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        if (state.isLoading) return@Box
+        if (state.isEmpty) {
             EmptyDay(
                 onStartWorkoutClick = onAddExerciseClick,
                 onCopyPreviousClick = transfer.onCopyPreviousClick.takeIf { state.transfer.hasPrevious },
             )
-        }
-
-        else -> {
-            WorkoutList(state, locale, onExerciseClick, selection, onSupersetClick)
+        } else {
+            WorkoutList(
+                state = state,
+                onExerciseClick = onExerciseClick,
+                selection = selection,
+                hasWorkoutLine = workoutTime != null || state.workoutComment != null,
+                onSupersetClick = supersets.onEdit,
+            )
         }
     }
 }
@@ -211,7 +253,6 @@ data class HomeSelectionActions(
 )
 
 /** The usual top bar: the app's actions and below them the day with its arrows. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DayTopBar(
     state: HomeUiState,
@@ -228,22 +269,21 @@ private fun DayTopBar(
     timer: HomeTimerActions,
 ) {
     Column {
-        TopAppBar(
-            title = { Text(stringResource(R.string.app_name)) },
-            actions = {
-                IconButton(onClick = onCalendarClick) {
-                    Icon(SetsmithIcons.Calendar, contentDescription = stringResource(R.string.action_calendar))
-                }
-                IconButton(onClick = onAddExerciseClick) {
-                    Icon(SetsmithIcons.Add, contentDescription = stringResource(R.string.action_add_exercise))
-                }
+        OneLineTopBar(
+            title = stringResource(R.string.app_name),
+            actions =
+                listOf(
+                    TopBarAction(SetsmithIcons.Calendar, stringResource(R.string.action_calendar), onCalendarClick),
+                    TopBarAction(SetsmithIcons.Add, stringResource(R.string.action_add_exercise), onAddExerciseClick),
+                ),
+            overflow = {
                 OverflowMenu(
                     state = state,
                     onMenuItemClick = onMenuItemClick,
                     onCommentWorkoutClick = onCommentWorkoutClick,
                     transfer = transfer,
                     onCopySupersetClick = onCopySupersetClick,
-                    onWorkoutTimesClick = timer.onEntryOpen,
+                    timer = timer,
                 )
             },
         )
@@ -253,7 +293,9 @@ private fun DayTopBar(
             onNextDayClick = onNextDayClick,
             onTodayClick = onTodayClick,
         )
-        state.timer?.let { TimerSection(it, timer) }
+        state.timer?.let {
+            Surface(color = MaterialTheme.colorScheme.surface) { Column { TimerNotices(it, timer) } }
+        }
     }
 }
 
@@ -266,7 +308,7 @@ private fun DayNavigator(
     onTodayClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onPreviousDayClick) {
@@ -288,7 +330,7 @@ private fun DayNavigator(
             Icon(SetsmithIcons.ChevronRight, contentDescription = stringResource(R.string.action_next_day))
         }
     }
-    HorizontalDivider()
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 /** Calls [onPrevious] after a horizontal drag to the right and [onNext] after one to the left. */
@@ -329,35 +371,6 @@ private fun dayTitle(
         RelativeDay.OTHER -> state.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
     }
 
-/** The empty day: start a workout, or copy the previous one when there is one ([onCopyPreviousClick] not null). */
-@Composable
-private fun EmptyDay(
-    onStartWorkoutClick: () -> Unit,
-    onCopyPreviousClick: (() -> Unit)?,
-) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(Spacing.Lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = stringResource(R.string.home_empty_title),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(Spacing.Lg))
-        Button(onClick = onStartWorkoutClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
-            Text(stringResource(R.string.home_start_workout))
-        }
-        if (onCopyPreviousClick != null) {
-            Spacer(Modifier.height(Spacing.Sm))
-            OutlinedButton(onClick = onCopyPreviousClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
-                Text(stringResource(R.string.menu_copy_previous_workout))
-            }
-        }
-    }
-}
-
 @Composable
 private fun OverflowMenu(
     state: HomeUiState,
@@ -365,9 +378,12 @@ private fun OverflowMenu(
     onCommentWorkoutClick: () -> Unit,
     transfer: HomeTransferActions,
     onCopySupersetClick: () -> Unit,
-    onWorkoutTimesClick: () -> Unit,
+    timer: HomeTimerActions,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+
+    // "Workout time" turns the menu into the timer's part of it: start, stop, correct, and the options.
+    var showsTimer by rememberSaveable { mutableStateOf(false) }
 
     @Composable
     fun Item(
@@ -381,31 +397,44 @@ private fun OverflowMenu(
         },
     )
     Box {
-        IconButton(onClick = { expanded = true }) {
+        IconButton(
+            onClick = {
+                showsTimer = false
+                expanded = true
+            },
+        ) {
             Icon(SetsmithIcons.MoreVert, contentDescription = stringResource(R.string.action_more_options))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            Item(R.string.menu_comment_workout, onCommentWorkoutClick)
-            // The start and end of this day's workout, entered or corrected by hand (LOG-10).
-            Item(R.string.menu_workout_times, onWorkoutTimesClick)
-            // Copy, move and share (LOG-08): move and share need sets on this day, copy previous an earlier workout.
-            Item(R.string.menu_copy_workout, transfer.onCopyWorkoutClick)
-            if (state.transfer.hasPrevious) Item(R.string.menu_copy_previous_workout, transfer.onCopyPreviousClick)
-            // Supersets of earlier workouts (LOG-11); the list says when there are none.
-            Item(R.string.home_menu_copy_superset, onCopySupersetClick)
-            if (state.hasSets) {
-                Item(R.string.menu_move_workout, transfer.onMoveWorkoutClick)
-                Item(R.string.menu_share_workout, transfer.onShareWorkoutClick)
-            }
-            HorizontalDivider()
-            for (item in HomeMenuItem.entries) {
+            if (showsTimer) {
+                TimerMenuItems(state.timer, timer) { expanded = false }
+            } else {
+                Item(R.string.menu_comment_workout, onCommentWorkoutClick)
+                // The workout timer (LOG-10): start, stop, and the times entered or corrected by hand.
                 DropdownMenuItem(
-                    text = { Text(stringResource(item.label)) },
-                    onClick = {
-                        expanded = false
-                        onMenuItemClick(item)
-                    },
+                    text = { Text(stringResource(R.string.timer_label)) },
+                    trailingIcon = { Icon(SetsmithIcons.ChevronRight, contentDescription = null) },
+                    onClick = { showsTimer = true },
                 )
+                // Copy, move and share (LOG-08): move and share need sets on this day, copy previous an earlier workout.
+                Item(R.string.menu_copy_workout, transfer.onCopyWorkoutClick)
+                if (state.transfer.hasPrevious) Item(R.string.menu_copy_previous_workout, transfer.onCopyPreviousClick)
+                // Supersets of earlier workouts (LOG-11); the list says when there are none.
+                Item(R.string.home_menu_copy_superset, onCopySupersetClick)
+                if (state.hasSets) {
+                    Item(R.string.menu_move_workout, transfer.onMoveWorkoutClick)
+                    Item(R.string.menu_share_workout, transfer.onShareWorkoutClick)
+                }
+                HorizontalDivider()
+                for (item in HomeMenuItem.entries) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(item.label)) },
+                        onClick = {
+                            expanded = false
+                            onMenuItemClick(item)
+                        },
+                    )
+                }
             }
         }
     }

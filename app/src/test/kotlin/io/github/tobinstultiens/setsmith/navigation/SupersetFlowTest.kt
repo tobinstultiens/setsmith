@@ -357,7 +357,7 @@ class SupersetFlowTest {
         composeRule.onNodeWithText("Squat").performClick()
         assertTraining(squat)
         // A heavier squat is a record: its notice is still seen, on the bench press the jump goes to.
-        composeRule.onNodeWithContentDescription("Increase Weight").performClick()
+        composeRule.onNodeWithContentDescription("Increase Weight (kg)").performClick()
         assertSnackbar("New personal record: Squat") { composeRule.onNodeWithText("Save").performClick() }
         assertTraining(bench)
         repeat(3) { round ->

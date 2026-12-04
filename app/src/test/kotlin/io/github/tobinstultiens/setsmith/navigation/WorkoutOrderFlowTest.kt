@@ -54,7 +54,6 @@ import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
-import io.github.tobinstultiens.setsmith.feature.log.training.setDragHandleTag
 import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import io.github.tobinstultiens.setsmith.shared.workoutExerciseDragHandleTag
 import kotlinx.coroutines.flow.first
@@ -191,6 +190,23 @@ class WorkoutOrderFlowTest {
         composeRule.waitForIdle()
     }
 
+    /** Presses and holds the set row [row], drags it to where the row [target] is, and lets go. */
+    private fun dragSetTo(
+        row: SemanticsNodeInteraction,
+        target: SemanticsNodeInteraction,
+    ) {
+        val distance = target.fetchSemanticsNode().boundsInRoot.top - row.fetchSemanticsNode().boundsInRoot.top
+        row.performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            val direction = if (distance < 0) -1 else 1
+            val step = (distance + direction * viewConfiguration.touchSlop) / 20
+            repeat(20) { moveBy(Offset(0f, step)) }
+            up()
+        }
+        composeRule.waitForIdle()
+    }
+
     private fun setIds(
         exercise: Exercise,
         date: LocalDate = day,
@@ -219,30 +235,27 @@ class WorkoutOrderFlowTest {
         setContent()
         composeRule.onNodeWithText("Bench Press").performClick()
 
-        // Reorder mode: handles instead of the checkbox and the comment icon.
+        // No reorder mode: the checkbox and the comment marker stay, and pressing and holding a row drags it.
         composeRule.onNodeWithContentDescription("Mark set 1 complete").assertIsDisplayed()
-        composeRule.onNodeWithText("Reorder").performClick()
-        composeRule.onNodeWithContentDescription("Mark set 1 complete").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Edit comment").assertDoesNotExist()
+        composeRule.onNodeWithText("Reorder").assertDoesNotExist()
 
-        dragTo(
-            composeRule.onNodeWithTag(setDragHandleTag(third.id), useUnmergedTree = true),
-            composeRule.onNodeWithTag(setDragHandleTag(first.id), useUnmergedTree = true),
+        dragSetTo(
+            composeRule.onNodeWithContentDescription("3, 80 kg, 5 reps"),
+            composeRule.onNodeWithContentDescription("1, 60 kg, 5 reps, Warm-up"),
         )
         assertEquals(listOf(third.id, first.id, second.id), setIds(bench))
-        composeRule.onNodeWithContentDescription("1, 80 kg × 5", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("2, 60 kg × 5, Warm-up", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("1, 80 kg, 5 reps", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("2, 60 kg, 5 reps, Warm-up", substring = true).assertIsDisplayed()
 
         // TalkBack: the same moves as actions of the row.
         composeRule
-            .onNodeWithContentDescription("1, 80 kg × 5", substring = true)
+            .onNodeWithContentDescription("1, 80 kg, 5 reps", substring = true)
             .performCustomAccessibilityActionWithLabel("Move set 1 down")
         assertEquals(listOf(first.id, third.id, second.id), setIds(bench))
 
-        // Done: the checkbox is back, and the tick stayed with its set, now first again.
-        composeRule.onNodeWithText("Done").performClick()
+        // The tick stayed with its set, now first again.
         composeRule.onNodeWithContentDescription("Mark set 1 complete").assertIsOn()
-        composeRule.onNodeWithContentDescription("1, 60 kg × 5, Warm-up", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("1, 60 kg, 5 reps, Warm-up", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -266,7 +279,7 @@ class WorkoutOrderFlowTest {
 
         // A tap on a row still switches to that exercise.
         composeRule.onNode(hasText("Squat") and hasClickAction()).performClick()
-        composeRule.onNodeWithContentDescription("1, 100 kg × 5", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("1, 100 kg, 5 reps", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Reorder").assertDoesNotExist() // One set: nothing to reorder.
 
         // The switch replaced the bench press's screen (LOG-11), so one Back leaves training.
@@ -313,7 +326,7 @@ class WorkoutOrderFlowTest {
         composeRule.onNodeWithText("Today").assertIsDisplayed()
         composeRule.onNodeWithText("Squat").performClick()
         composeRule.onNodeWithText("Reorder").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("1, 100 kg × 5", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("1, 100 kg, 5 reps", substring = true).assertIsDisplayed()
     }
 
     @Test

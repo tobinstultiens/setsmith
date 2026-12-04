@@ -117,9 +117,6 @@ class TrainingViewModel
         // [exercise id, 1 or 0]. Cleared by onJumpDone before the screen switches, so it happens once per save.
         private val jump = savedState.getStateFlow<LongArray?>(KEY_JUMP, null)
 
-        // Whether the set rows show drag handles instead of their checkbox and comment icon.
-        private val isReorderingSets = savedState.getStateFlow(KEY_REORDERING_SETS, false)
-
         // One order write at a time, so each one reads the order the previous one stored.
         private val orderWrites = Mutex()
 
@@ -152,13 +149,6 @@ class TrainingViewModel
                     key.selectedSetId?.let { onEditSet(it) }
                 }
             }
-            // Reorder mode ends when there is nothing left to reorder (sets deleted here, on the home screen or moved
-            // away by Replace), so a set added later does not bring the drag handles back on its own.
-            viewModelScope.launch {
-                workouts.observeSetsOn(date, exerciseId).collect { sets ->
-                    if (sets.size < 2 && isReorderingSets.value) savedState[KEY_REORDERING_SETS] = false
-                }
-            }
         }
 
         @OptIn(ExperimentalCoroutinesApi::class)
@@ -184,7 +174,7 @@ class TrainingViewModel
                     ::Pair,
                 ),
                 combine(
-                    combine(settings.trackPersonalRecords, recordNotice, isReorderingSets, ::Triple),
+                    combine(settings.trackPersonalRecords, recordNotice, ::Pair),
                     notesPanel.state,
                     combine(jump, recordNoticeFor, ::Pair),
                     restTimer.state,
@@ -197,7 +187,7 @@ class TrainingViewModel
                 (entry, selection),
                 panels,
                 ->
-                val (trackRecords, notice, reorder) = panels.display
+                val (trackRecords, notice) = panels.display
                 val (jumpTo, noticeFor) = panels.jump
                 val exercise = allExercises.firstOrNull { it.id == exerciseId }
                 stateFor(
@@ -213,7 +203,6 @@ class TrainingViewModel
                     keepScreenOn = keepScreenOn,
                     showRecords = trackRecords,
                     recordNotice = notice && trackRecords,
-                    isReorderingSets = reorder && sets.size > 1,
                     exerciseNotes = exercise?.notes.orEmpty(),
                     exerciseLink = exercise?.link.orEmpty(),
                     canOpenExerciseLink = ExerciseLink.canOpen(exercise?.link.orEmpty()),
@@ -455,20 +444,6 @@ class TrainingViewModel
 
         fun onCommentDismiss() = closeCommentDialog()
 
-        /**
-         * Turns reordering the sets on or off: the rows show drag handles instead of their other controls. It only
-         * turns on with at least two sets to reorder.
-         */
-        fun onReorderSetsClick() {
-            if (isReorderingSets.value) {
-                savedState[KEY_REORDERING_SETS] = false
-                return
-            }
-            viewModelScope.launch {
-                if (workouts.observeSetsOn(date, exerciseId).first().size > 1) savedState[KEY_REORDERING_SETS] = true
-            }
-        }
-
         /** The sets were dropped in the order [setIds]: stores it, renumbered 1, 2, 3, ... */
         fun onSetsReorder(setIds: List<Long>) = changeOrder { reorderSets(date, exerciseId, setIds) }
 
@@ -528,7 +503,6 @@ class TrainingViewModel
             const val KEY_COMMENT_DRAFT = "commentDraft"
             const val KEY_OFFERED_EXERCISE = "offeredExercise"
             const val KEY_RECORD_NOTICE = "recordNotice"
-            const val KEY_REORDERING_SETS = "reorderingSets"
             const val KEY_RECORD_NOTICE_FOR = "recordNoticeFor"
             const val KEY_CARRIED_NOTICE_TAKEN = "carriedNoticeTaken"
             const val KEY_JUMP = "supersetJump"
@@ -559,7 +533,7 @@ private data class Completion(
 
 /** The display settings, the notes panel, the superset jump with its record notice, and the rest timer. */
 private data class Panels(
-    val display: Triple<Boolean, Boolean, Boolean>,
+    val display: Pair<Boolean, Boolean>,
     val notesPanel: NotesPanelUi?,
     val jump: Pair<LongArray?, Long?>,
     val restTimer: RestTimerUi,

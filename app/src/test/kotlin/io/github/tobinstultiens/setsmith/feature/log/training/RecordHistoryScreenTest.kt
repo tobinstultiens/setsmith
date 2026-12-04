@@ -168,7 +168,7 @@ class RecordHistoryScreenTest {
     fun `tapping the rest of a set row still selects the set and opens no history`() {
         setContent()
 
-        composeRule.onNodeWithText("80 kg × 5").performClick()
+        composeRule.onNodeWithContentDescription("80 kg, 5 reps", substring = true).performClick()
 
         assertEquals(
             training.uiState.value.sets

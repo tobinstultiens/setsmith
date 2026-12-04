@@ -158,10 +158,10 @@ class CalculatorsFlowTest {
     ) {
         setContent()
         composeRule.onNodeWithText("Open bench").performClick()
-        composeRule.onNodeWithContentDescription("Weight").performTextReplacement(weight)
+        composeRule.onNodeWithContentDescription("Weight (kg)").performTextReplacement(weight)
         repeat(reps) { composeRule.onNodeWithContentDescription("Increase Reps").performClick() }
         composeRule.onNodeWithText("Save").performClick()
-        composeRule.onNodeWithText("$weight kg × $reps").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("$weight kg, $reps reps", substring = true).assertIsDisplayed()
     }
 
     /** The result list is longer than the screen: scrolls to the row with [text] and returns it. */
@@ -232,9 +232,9 @@ class CalculatorsFlowTest {
 
         composeRule.onNodeWithContentDescription("Back").performClick()
 
-        composeRule.onNodeWithText("59 kg × 8").assertIsDisplayed()
-        composeRule.onNodeWithText("55 kg × 5").assertIsDisplayed()
-        composeRule.onNodeWithText("60 kg × 5").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("59 kg, 8 reps", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("55 kg, 5 reps", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("60 kg, 5 reps", substring = true).assertIsDisplayed()
     }
 
     @Test

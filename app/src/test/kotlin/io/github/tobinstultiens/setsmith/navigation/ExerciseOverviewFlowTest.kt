@@ -292,8 +292,10 @@ class ExerciseOverviewFlowTest {
         composeRule.onNodeWithText("Close").performClick()
 
         composeRule.onNodeWithText("Graph").performClick()
-        composeRule.onNodeWithText("Metric").assertIsDisplayed()
-        composeRule.onNodeWithText("Max weight").assertIsDisplayed()
+        // The graph's controls: the metric dropdown, the options and the range row.
+        composeRule.onNodeWithContentDescription("Graph: Estimated 1RM, change").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Graph options", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("All").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Records").performClick()

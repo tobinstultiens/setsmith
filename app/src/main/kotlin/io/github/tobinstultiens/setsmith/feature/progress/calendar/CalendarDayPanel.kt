@@ -92,7 +92,6 @@ internal fun DayPanel(
         }
         PrimaryActionRow(
             first = PrimaryAction(stringResource(R.string.calendar_panel_open_day), { actions.onGoToDay(panel.date) }),
-            modifier = Modifier.padding(bottom = Spacing.Sm),
         )
     }
 }
@@ -208,7 +207,7 @@ private fun ExerciseBlock(
     Column(
         modifier =
             modifier
-                .padding(start = Spacing.Md, end = Spacing.Md, top = Spacing.Xs, bottom = Spacing.Xs)
+                .padding(start = Spacing.Md, end = Spacing.Md, top = Spacing.Xs / 2, bottom = Spacing.Xs / 2)
                 .clip(RoundedCornerShape(Spacing.BlockCorner))
                 .background(MaterialTheme.colorScheme.surface)
                 .verticalScroll(rememberScrollState())

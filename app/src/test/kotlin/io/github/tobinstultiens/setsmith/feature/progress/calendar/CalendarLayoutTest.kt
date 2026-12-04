@@ -415,6 +415,9 @@ class CalendarLayoutTest {
         assertTrue("panel ends at ${panel.bottom}", panel.bottom <= 640.dp)
         assertTrue(open.top >= panel.top && open.bottom <= panel.bottom)
         composeRule.onNodeWithText("Open day").assertIsDisplayed()
+        // The first exercise line is whole on the screen; the others scroll inside the panel.
+        val line = composeRule.onNodeWithText("Bench Press").getBoundsInRoot()
+        assertTrue("first line ends at ${line.bottom}, Open day starts at ${open.top}", line.bottom <= open.top)
         composeRule.onNodeWithTag("calendar-day-2026-08-31").assertIsDisplayed()
     }
 

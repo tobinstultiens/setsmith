@@ -1,12 +1,13 @@
 package io.github.tobinstultiens.setsmith.core.domain.model
 
 /**
- * What deleting a category removes along with the category itself: all of its exercises and all logged sets of
- * those exercises. Both numbers are counted in one read, so they describe the same moment.
+ * What deleting a category removes along with the category itself: all of its exercises, and all logged sets and
+ * goals of those exercises. The numbers are counted in one read, so they describe the same moment.
  */
 data class CategoryContents(
     val exerciseCount: Int,
     val setCount: Int,
+    val goalCount: Int = 0,
 )
 
 /** The outcome of deleting a category whose contents the user confirmed. */

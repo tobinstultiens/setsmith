@@ -10,10 +10,11 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryNameTakenException
 import kotlinx.coroutines.flow.Flow
 
-/** What a category holds: its exercises and the sets logged for them, counted at one moment. */
+/** What a category holds: its exercises, the sets logged for them and their goals, counted at one moment. */
 internal data class CategoryContentsRow(
     val exerciseCount: Int,
     val setCount: Int,
+    val goalCount: Int = 0,
 )
 
 /**
@@ -57,15 +58,17 @@ internal interface CategoryDao {
     )
 
     /**
-     * How many exercises the category [id] has and how many sets are logged for them, in one statement so both
-     * numbers describe the same moment; null if there is no such category.
+     * How many exercises the category [id] has and how many sets and goals they have, in one statement so
+     * the numbers describe the same moment; null if there is no such category.
      */
     @Query(
         """
         SELECT
             (SELECT COUNT(*) FROM exercise WHERE category_id = :id) AS exerciseCount,
             (SELECT COUNT(*) FROM workout_set
-                WHERE exercise_id IN (SELECT id FROM exercise WHERE category_id = :id)) AS setCount
+                WHERE exercise_id IN (SELECT id FROM exercise WHERE category_id = :id)) AS setCount,
+            (SELECT COUNT(*) FROM goal
+                WHERE exercise_id IN (SELECT id FROM exercise WHERE category_id = :id)) AS goalCount
         FROM category WHERE id = :id
         """,
     )

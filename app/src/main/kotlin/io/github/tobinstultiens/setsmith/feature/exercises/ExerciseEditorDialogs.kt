@@ -190,10 +190,17 @@ internal fun DeleteConfirmation(
         ).replaceFirstChar { it.titlecase(locale) }
     val routines = deletion.contents.routineCount
     // An exercise in routines also leaves them (EXR-03, an addition to the wording of EXR-01).
+    val goals = deletion.contents.goalCount
+    // Goals (PRG-07) are deleted with the exercise; they are named only when there are some.
     val message =
         stringResource(R.string.exercise_delete_message, sets) +
             if (routines > 0) {
                 "\n\n" + pluralStringResource(R.plurals.exercise_delete_routines, routines, routines)
+            } else {
+                ""
+            } +
+            if (goals > 0) {
+                "\n\n" + pluralStringResource(R.plurals.goals_deleted_with_exercise, goals, goals)
             } else {
                 ""
             }
@@ -238,7 +245,7 @@ private fun DeleteConfirmationPreview() {
     SetsmithTheme {
         DeleteConfirmation(
             "Barbell Bench Press",
-            PendingExerciseDeletion(ExerciseContents(37, 2), false),
+            PendingExerciseDeletion(ExerciseContents(37, 2, 3), false),
             previewActions,
         )
     }

@@ -157,7 +157,15 @@ private fun DeleteConfirmation(
         )
     val sets =
         pluralStringResource(R.plurals.category_delete_sets, deletion.contents.setCount, deletion.contents.setCount)
-    val message = stringResource(R.string.category_delete_message, exercises, sets)
+    val goals = deletion.contents.goalCount
+    // Goals (PRG-07) of its exercises are deleted with the category; they are named only when there are some.
+    val message =
+        stringResource(R.string.category_delete_message, exercises, sets) +
+            if (goals > 0) {
+                "\n\n" + pluralStringResource(R.plurals.goals_deleted_with_category, goals, goals)
+            } else {
+                ""
+            }
     ConfirmationDialog(
         title = stringResource(R.string.category_delete_title, name),
         message =

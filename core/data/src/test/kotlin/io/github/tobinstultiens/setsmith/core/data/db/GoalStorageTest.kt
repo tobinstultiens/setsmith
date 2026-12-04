@@ -154,10 +154,24 @@ abstract class GoalStorageTest {
             goals.addGoal(goal(bench, GoalType.WORKOUT_VOLUME, 1000.0))
             val kept = goals.addGoal(goal(squat, GoalType.MAX_WEIGHT, 150.0))!!
             val contents = exercises.getExerciseContents(bench.id)!!
-            assertEquals(ExerciseContents(setCount = 2), contents)
+            assertEquals(ExerciseContents(setCount = 2, goalCount = 2), contents)
+            assertEquals(ExerciseContents(setCount = 1, goalCount = 1), exercises.getExerciseContents(squat.id))
             assertTrue(exercises.deleteExercise(bench.id, contents) is ExerciseDeletion.Deleted)
             assertEquals(listOf(kept), goals.observeGoals().first().map { it.id })
             assertEquals(emptyList<String>(), database.pragmaRows("PRAGMA foreign_key_check"))
+        }
+
+    @Test
+    fun aDeleteConfirmedWithOutdatedGoalCountsDeletesNothing() =
+        runBlocking {
+            val shown = exercises.getExerciseContents(bench.id)!!
+            assertEquals(0, shown.goalCount)
+            val added = goals.addGoal(goal(bench, GoalType.MAX_WEIGHT))!!
+
+            val refused = exercises.deleteExercise(bench.id, shown)
+            assertEquals(ExerciseDeletion.Changed(shown.copy(goalCount = 1)), refused)
+            assertEquals(listOf(added), goals.observeGoals().first().map { it.id })
+            assertEquals(bench.id, exercises.getExercise(bench.id)?.id)
         }
 
     @Test

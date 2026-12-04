@@ -107,7 +107,11 @@ class FakeExerciseRepository(
     }
 
     override suspend fun getExerciseContents(id: Long): ExerciseContents? =
-        if (getExercise(id) == null) null else ExerciseContents(getLoggedSets(id).size, routineCounts[id] ?: 0)
+        if (getExercise(id) == null) {
+            null
+        } else {
+            ExerciseContents(getLoggedSets(id).size, routineCounts[id] ?: 0, goals?.goalsOf(id)?.size ?: 0)
+        }
 
     override suspend fun deleteExercise(
         id: Long,

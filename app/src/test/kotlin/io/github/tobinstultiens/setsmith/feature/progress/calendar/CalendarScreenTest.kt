@@ -192,7 +192,7 @@ class CalendarScreenTest {
         // Go to day: the home screen shows that date.
         composeRule.onNodeWithText("Go to day").performClick()
         composeRule.onNodeWithText("Tuesday, December 15, 2026").assertIsDisplayed()
-        composeRule.onNodeWithText("82.5 kg × 6").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("82.5 kg, 6 reps").assertIsDisplayed()
     }
 
     @Test

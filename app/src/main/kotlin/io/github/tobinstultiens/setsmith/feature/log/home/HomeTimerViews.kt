@@ -60,8 +60,8 @@ import java.time.ZoneOffset
 import java.util.Locale
 
 /**
- * What the timer controls do (LOG-10). The row's button starts or stops; its menu enters or corrects the times,
- * resumes, restarts or clears them, and switches the two automatic options. The rest answers the dialogs, the
+ * What the timer controls do (LOG-10). The "Workout time" part of the overflow menu starts or stops, enters or
+ * corrects the times, resumes, restarts or clears them, and switches the two automatic options. The rest answers the dialogs, the
  * questions and the notices.
  */
 data class HomeTimerActions(
@@ -95,16 +95,15 @@ data class HomeTimerEntryActions(
 )
 
 /**
- * The timer row under the day: what the timer of the selected day shows (not started, running with the elapsed time
- * ticking from its stored start, or the finished duration), the Start or Stop button, and the timer's menu. Below it,
- * a running timer of another day and the date change, when there is one.
+ * The notices about the timer under the day bar: a running timer of another day and the date change, when there is
+ * one. The timer itself is the slim line under the day bar (when there is a record) and the "Workout time" part of
+ * the overflow menu.
  */
 @Composable
-internal fun TimerSection(
+internal fun TimerNotices(
     timer: HomeTimerUi,
     actions: HomeTimerActions,
 ) {
-    if (timer.showsRow) TimerRow(timer, actions)
     timer.otherRunning?.takeIf { timer.isToday }?.let { other ->
         TimerNotice(
             text = stringResource(R.string.timer_other_running, transferDate(other.date, locale())),
@@ -123,85 +122,7 @@ internal fun TimerSection(
 }
 
 @Composable
-private fun locale(): Locale = LocalConfiguration.current.locales[0]
-
-@Composable
-private fun TimerRow(
-    timer: HomeTimerUi,
-    actions: HomeTimerActions,
-) {
-    val time = timer.time
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = Spacing.MinTouchTarget)
-                .padding(start = Spacing.Lg)
-                .testTag(TIMER_ROW_TAG),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-    ) {
-        TimerValue(timer, Modifier.weight(1f))
-        when {
-            time?.isRunning == true -> {
-                Button(onClick = actions.onStop, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
-                    Text(stringResource(R.string.timer_stop))
-                }
-            }
-
-            timer.canStart -> {
-                OutlinedButton(onClick = actions.onStart, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
-                    Text(stringResource(R.string.timer_start))
-                }
-            }
-        }
-        TimerMenu(timer, actions)
-    }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-}
-
-/** What the timer of the day shows: not started, the elapsed time while it runs, or the finished duration. */
-@Composable
-private fun TimerValue(
-    timer: HomeTimerUi,
-    modifier: Modifier,
-) {
-    val time = timer.time
-    Column(modifier = modifier) {
-        Text(
-            text = stringResource(R.string.timer_label),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        when {
-            time == null -> {
-                Text(stringResource(R.string.timer_not_started), style = MaterialTheme.typography.bodyLarge)
-            }
-
-            time.isRunning -> {
-                Text(
-                    text = formatTimerDuration(rememberElapsed(time), locale()),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.testTag(TIMER_VALUE_TAG),
-                )
-                TimerDetail(stringResource(R.string.timer_running_since, shownTime(time.start)))
-            }
-
-            else -> {
-                Text(
-                    text = formatTimerDuration(timer.duration ?: Duration.ZERO, locale()),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.testTag(TIMER_VALUE_TAG),
-                )
-                time.end?.let { end ->
-                    TimerDetail(
-                        stringResource(R.string.timer_finished_range, shownTime(time.start), shownTime(end)),
-                    )
-                }
-            }
-        }
-    }
-}
+internal fun locale(): Locale = LocalConfiguration.current.locales[0]
 
 @Composable
 private fun TimerDetail(text: String) {
@@ -212,13 +133,17 @@ private fun TimerDetail(text: String) {
 @Composable
 internal fun shownTime(point: TimePoint): String = formatTimeOfDay(point.localDateTime.toLocalTime())
 
+/**
+ * The items of the "Workout time" part of the overflow menu: Start or Stop, enter or correct the times, resume,
+ * restart, clear, and the two options, which stay open in the menu so they can be seen switched. [close] closes the
+ * menu after an item that does something.
+ */
 @Composable
-private fun TimerMenu(
-    timer: HomeTimerUi,
+internal fun TimerMenuItems(
+    timer: HomeTimerUi?,
     actions: HomeTimerActions,
+    close: () -> Unit,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-
     @Composable
     fun Item(
         label: String,
@@ -226,39 +151,37 @@ private fun TimerMenu(
     ) = DropdownMenuItem(
         text = { Text(label) },
         onClick = {
-            expanded = false
+            close()
             onClick()
         },
     )
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(SetsmithIcons.MoreVert, contentDescription = stringResource(R.string.timer_options))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            val hasTime = timer.time != null
-            Item(
-                stringResource(if (hasTime) R.string.timer_menu_correct else R.string.timer_menu_enter),
-                actions.onEntryOpen,
-            )
-            if (timer.canRestart) {
-                Item(stringResource(R.string.timer_menu_resume), actions.onResume)
-                Item(stringResource(R.string.timer_menu_restart), actions.onRestart)
-            }
-            if (hasTime) Item(stringResource(R.string.timer_menu_clear), actions.onClear)
-            HorizontalDivider()
-            // The two options stay open in the menu, so they can be seen switched.
-            OptionItem(
-                label = stringResource(R.string.timer_menu_auto_start),
-                checked = timer.options.autoStart,
-                onChange = actions.onAutoStartChange,
-            )
-            OptionItem(
-                label = stringResource(R.string.timer_menu_auto_stop),
-                supporting = stringResource(R.string.timer_menu_auto_stop_needs).takeUnless { timer.markSetsComplete },
-                checked = timer.options.autoStop,
-                onChange = actions.onAutoStopChange,
-            )
-        }
+    val time = timer?.time
+    when {
+        time?.isRunning == true -> Item(stringResource(R.string.timer_stop), actions.onStop)
+        timer?.canStart == true -> Item(stringResource(R.string.timer_start), actions.onStart)
+    }
+    Item(
+        stringResource(if (time != null) R.string.timer_menu_correct else R.string.timer_menu_enter),
+        actions.onEntryOpen,
+    )
+    if (timer?.canRestart == true) {
+        Item(stringResource(R.string.timer_menu_resume), actions.onResume)
+        Item(stringResource(R.string.timer_menu_restart), actions.onRestart)
+    }
+    if (time != null) Item(stringResource(R.string.timer_menu_clear), actions.onClear)
+    if (timer != null) {
+        HorizontalDivider()
+        OptionItem(
+            label = stringResource(R.string.timer_menu_auto_start),
+            checked = timer.options.autoStart,
+            onChange = actions.onAutoStartChange,
+        )
+        OptionItem(
+            label = stringResource(R.string.timer_menu_auto_stop),
+            supporting = stringResource(R.string.timer_menu_auto_stop_needs).takeUnless { timer.markSetsComplete },
+            checked = timer.options.autoStop,
+            onChange = actions.onAutoStopChange,
+        )
     }
 }
 
@@ -310,41 +233,4 @@ private fun TimerNotice(
         if (onDismiss != null) TextButton(onClick = onDismiss) { Text(stringResource(R.string.timer_today_dismiss)) }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-}
-
-internal const val TIMER_ROW_TAG = "home_timer_row"
-internal const val TIMER_VALUE_TAG = "home_timer_value"
-
-@PreviewLightDark
-@Composable
-private fun TimerSectionPreview() {
-    val date = LocalDate.of(2026, 12, 2)
-    val start = TimePoint(Instant.parse("2026-12-02T17:05:00Z"), ZoneOffset.ofHours(1))
-    SetsmithTheme {
-        CompositionLocalProvider(
-            LocalClock provides Clock.fixed(Instant.parse("2026-12-02T17:47:07Z"), ZoneOffset.UTC),
-        ) {
-            Column {
-                TimerSection(HomeTimerUi(date = date, today = date), HomeTimerActions())
-                TimerSection(
-                    HomeTimerUi(date = date, today = date, time = WorkoutTime(date, start)),
-                    HomeTimerActions(),
-                )
-                TimerSection(
-                    HomeTimerUi(
-                        date = date.minusDays(1),
-                        today = date,
-                        time =
-                            WorkoutTime(
-                                date.minusDays(1),
-                                start.copy(instant = start.instant.minusSeconds(86_400)),
-                                start.copy(instant = start.instant.minusSeconds(82_000)),
-                            ),
-                        todayIsNow = date,
-                    ),
-                    HomeTimerActions(),
-                )
-            }
-        }
-    }
 }

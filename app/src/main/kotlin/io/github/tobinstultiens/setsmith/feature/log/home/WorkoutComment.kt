@@ -22,39 +22,6 @@ import io.github.tobinstultiens.setsmith.core.ui.component.CommentDialog
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
-/** The comment on the day's workout, in full, above the exercises. Tapping it opens the dialog to change it. */
-@Composable
-internal fun WorkoutCommentRow(
-    text: String,
-    onClick: () -> Unit,
-) {
-    val label = stringResource(R.string.home_workout_comment_edit)
-    Column {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
-                    .heightIn(min = Spacing.MinTouchTarget)
-                    .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
-        ) {
-            Icon(
-                imageVector = SetsmithIcons.CommentFilled,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
 /** The dialog to add, change or delete the comment of the selected day's workout. */
 @Composable
 internal fun WorkoutCommentDialog(

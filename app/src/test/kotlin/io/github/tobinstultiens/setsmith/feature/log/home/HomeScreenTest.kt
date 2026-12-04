@@ -127,18 +127,18 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Today").assertIsDisplayed()
         composeRule.onNodeWithText("Bench Press").assertIsDisplayed()
         composeRule.onNodeWithText("Chest").assertIsDisplayed()
-        composeRule.onNodeWithText("80 kg × 8").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("80 kg, 8 reps").assertIsDisplayed()
         composeRule.onNodeWithText("Start new workout").assertDoesNotExist()
 
         runBlocking { workouts.addSet(WorkoutSet(exerciseId = 1, date = today, weightKg = 82.5, reps = 6)) }
-        composeRule.onNodeWithText("82.5 kg × 6").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("82.5 kg, 6 reps").assertIsDisplayed()
 
         composeRule.onNodeWithText("Bench Press").performClick()
         composeRule.onNodeWithText("Training").assertIsDisplayed()
         composeRule.onNodeWithText("Coming soon.").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Back").performClick()
-        composeRule.onNodeWithText("80 kg × 8").performClick()
+        composeRule.onNodeWithContentDescription("80 kg, 8 reps").performClick()
         composeRule.onNodeWithText("Training").assertIsDisplayed()
     }
 
@@ -190,7 +190,7 @@ class HomeScreenTest {
 
         composeRule.onNodeWithContentDescription("Next day").performClick()
         composeRule.onNodeWithText("Tomorrow").assertIsDisplayed()
-        composeRule.onNodeWithText("90 kg × 5").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("90 kg, 5 reps").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Previous day").performClick()
         composeRule.onNodeWithText("Today").assertIsDisplayed()
@@ -262,7 +262,7 @@ class HomeScreenTest {
 
         composeRule.onNodeWithText("Workout comment").assertDoesNotExist()
         composeRule.onNodeWithText("Short on time\nskipped accessories").assertIsDisplayed()
-        composeRule.onNodeWithText("80 kg × 8").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("80 kg, 8 reps").assertIsDisplayed()
         assertEquals(
             "Short on time\nskipped accessories",
             runBlocking { workouts.observeWorkoutComment(today).first()?.text },

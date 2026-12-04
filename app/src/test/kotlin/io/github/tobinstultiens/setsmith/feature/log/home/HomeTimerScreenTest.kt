@@ -117,15 +117,28 @@ class HomeTimerScreenTest {
 
     private fun timerValue() = composeRule.onNodeWithTag(TIMER_VALUE_TAG)
 
+    /** The timer's part of the overflow menu: "More options", then "Workout time". */
+    private fun openTimerMenu() {
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Workout time").performClick()
+    }
+
+    private fun menuItem(label: String) {
+        openTimerMenu()
+        composeRule.onNodeWithText(label).performClick()
+    }
+
     private fun dialogText(text: String) =
         composeRule.onNode(hasText(text, substring = true) and hasAnyAncestor(isDialog()))
 
     @Test
     fun `start shows the elapsed time ticking from the stored start, and stop the duration`() {
         setContent()
-        composeRule.onNodeWithText("Not started").assertIsDisplayed()
+        // Nothing is shown of a timer that was not started: the slim line is only there when there is a record.
+        composeRule.onNodeWithTag(WORKOUT_LINE_TAG).assertDoesNotExist()
+        composeRule.onNodeWithText("Not started").assertDoesNotExist()
 
-        composeRule.onNodeWithText("Start").performClick()
+        menuItem("Start")
 
         timerValue().assertTextEquals("0:00:00")
         assertEquals(WorkoutTime(today, at("2026-12-02T11:00:00Z")), times.all.single())
@@ -139,11 +152,14 @@ class HomeTimerScreenTest {
         assertEquals("only the display moves: nothing was written", null, times.all.single().end)
 
         clock.advance(Duration.ofMinutes(41))
-        composeRule.onNodeWithText("Stop").performClick()
+        menuItem("Stop")
 
         timerValue().assertTextEquals("0:42:05")
         assertEquals(at("2026-12-02T11:42:05Z"), times.all.single().end)
+        // A finished timer cannot be started again the same day: the menu offers neither Start nor Stop.
+        openTimerMenu()
         composeRule.onNodeWithText("Start").assertDoesNotExist()
+        composeRule.onNodeWithText("Stop").assertDoesNotExist()
     }
 
     @Test
@@ -152,7 +168,7 @@ class HomeTimerScreenTest {
         setContent()
 
         composeRule.onNodeWithText("A timer from Dec 1, 2026 is still running.").assertIsDisplayed()
-        composeRule.onNodeWithText("Start").performClick()
+        menuItem("Start")
         dialogText("Another timer is running").assertIsDisplayed()
 
         composeRule.onNodeWithText("Stop it and start").performClick()
@@ -171,7 +187,7 @@ class HomeTimerScreenTest {
 
         composeRule.onNodeWithText("Yesterday").assertIsDisplayed()
         timerValue().assertTextEquals("17:30:00")
-        composeRule.onNodeWithText("Stop").performClick()
+        menuItem("Stop")
         timerValue().assertTextEquals("17:30:00")
         assertEquals(at("2026-12-02T11:00:00Z"), times.all.single().end)
     }
@@ -180,10 +196,9 @@ class HomeTimerScreenTest {
     fun `times entered by hand for yesterday show the duration past midnight, and are saved`() {
         setContent()
         composeRule.onNodeWithContentDescription("Previous day").performClick()
-        composeRule.onNodeWithText("Not started").assertDoesNotExist()
+        composeRule.onNodeWithTag(WORKOUT_LINE_TAG).assertDoesNotExist()
 
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Workout times…").performClick()
+        menuItem("Enter times…")
         dialogText("Workout times of Dec 1, 2026").assertIsDisplayed()
         dialogText("An end before the start is on the next day.").assertIsDisplayed()
 
@@ -204,25 +219,51 @@ class HomeTimerScreenTest {
     }
 
     @Test
+    fun `tapping the time on the slim line opens the dialog to correct the times`() {
+        times.put(WorkoutTime(today, at("2026-12-02T09:00:00Z"), at("2026-12-02T10:00:00Z")))
+        setContent()
+
+        timerValue().performClick()
+
+        dialogText("Workout times of Dec 2, 2026").assertIsDisplayed()
+        dialogText("Duration: 1:00:00").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the menu offers Start only on today and Enter times on any day, and Resume and Restart for a finished one`() {
+        setContent()
+        openTimerMenu()
+        composeRule.onNodeWithText("Start").assertIsDisplayed()
+        composeRule.onNodeWithText("Enter times…").assertIsDisplayed()
+        composeRule.onNodeWithText("Resume…").assertDoesNotExist()
+
+        times.put(WorkoutTime(today, at("2026-12-02T09:00:00Z"), at("2026-12-02T10:00:00Z")))
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Start").assertDoesNotExist()
+        composeRule.onNodeWithText("Correct times…").assertIsDisplayed()
+        composeRule.onNodeWithText("Resume…").assertIsDisplayed()
+        composeRule.onNodeWithText("Restart…").assertIsDisplayed()
+    }
+
+    @Test
     fun `clear in the timer's menu asks first`() {
         times.put(WorkoutTime(today, at("2026-12-02T09:00:00Z"), at("2026-12-02T10:00:00Z")))
         setContent()
         timerValue().assertTextEquals("1:00:00")
 
-        composeRule.onNodeWithContentDescription("Workout timer options").performClick()
-        composeRule.onNodeWithText("Clear times…").performClick()
+        menuItem("Clear times…")
         dialogText("Clear the workout times?").assertIsDisplayed()
         assertEquals(1, times.all.size)
         composeRule.onNode(hasText("Clear") and hasAnyAncestor(isDialog())).performClick()
 
-        composeRule.onNodeWithText("Not started").assertIsDisplayed()
+        composeRule.onNodeWithTag(WORKOUT_LINE_TAG).assertDoesNotExist()
         assertTrue(times.all.isEmpty())
     }
 
     @Test
     fun `the two options are switched in the timer's menu, auto-stop saying what it needs`() {
         setContent()
-        composeRule.onNodeWithContentDescription("Workout timer options").performClick()
+        openTimerMenu()
         composeRule.onNodeWithText("Works while “Mark sets complete” is on").assertIsDisplayed()
 
         composeRule.onNodeWithText("Stop when all sets of today are ticked").performClick()
@@ -238,8 +279,7 @@ class HomeTimerScreenTest {
     fun `the open dialog and the open time picker survive a recreation`() {
         val restoration = StateRestorationTester(composeRule)
         setContent(restoration)
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Workout times…").performClick()
+        menuItem("Enter times…")
         viewModel.timer.entry.onStartChange(LocalTime.of(10, 15))
         composeRule.onNodeWithText("Choose").performClick()
         composeRule.onNodeWithText("OK").assertIsDisplayed()
@@ -278,7 +318,7 @@ class HomeTimerScreenTest {
     @Test
     fun `both options are off by default`() {
         setContent()
-        composeRule.onNodeWithContentDescription("Workout timer options").performClick()
+        openTimerMenu()
 
         option("Start with the first set of today").assertIsOff()
         option("Stop when all sets of today are ticked").assertIsOff()

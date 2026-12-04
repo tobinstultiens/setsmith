@@ -5,6 +5,8 @@
     <string name="home_day_tomorrow">Tomorrow</string>
     <string name="home_empty_title">No workout logged for this day.</string>
     <string name="home_start_workout">Start new workout</string>
+    <string name="home_workout_line_time">Workout time %1$s</string>
+    <string name="home_workout_time_edit">Change workout time</string>
     <plurals name="home_selection_title">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>

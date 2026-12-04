@@ -39,6 +39,7 @@ import io.github.tobinstultiens.setsmith.core.ui.component.SetColumnsRow
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.recordHistoryLabel
+import io.github.tobinstultiens.setsmith.shared.rememberColumnFormatter
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 import java.time.LocalDate
 

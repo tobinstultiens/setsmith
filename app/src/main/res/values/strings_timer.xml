@@ -1,14 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The workout timer (LOG-10): the home screen's timer row, its dialogs and its notification. -->
+<!-- The workout timer (LOG-10): the home screen's timer in the overflow menu, its dialogs and its notification. -->
 <resources>
-    <!-- The timer row under the day. -->
+    <!-- The timer in the overflow menu and the notices under the day bar. -->
     <string name="timer_label">Workout time</string>
-    <string name="timer_not_started">Not started</string>
-    <string name="timer_running_since">Running since %1$s</string>
-    <string name="timer_finished_range">%1$s – %2$s</string>
     <string name="timer_start">Start</string>
     <string name="timer_stop">Stop</string>
-    <string name="timer_options">Workout timer options</string>
     <string name="timer_other_running">A timer from %1$s is still running.</string>
     <string name="timer_other_running_show">Show</string>
     <string name="timer_today_is_now">Today is now %1$s.</string>
@@ -16,7 +12,6 @@
     <string name="timer_today_dismiss">Dismiss</string>
 
     <!-- The timer row's menu, and the home screen's menu. -->
-    <string name="menu_workout_times">Workout times…</string>
     <string name="timer_menu_enter">Enter times…</string>
     <string name="timer_menu_correct">Correct times…</string>
     <string name="timer_menu_resume">Resume…</string>

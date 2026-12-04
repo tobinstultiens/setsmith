@@ -18,8 +18,15 @@ data class MeasurementEntry(
     val comment: String = "",
 )
 
-/** A measurement with its most recent entry (latest date and time), or null when it has none. */
+/**
+ * A measurement with its most recent entry (latest date and time, then the one added last), or null when it has none.
+ * For its goal (BDY-02) it also carries the entry before the latest ([previousEntry], null with fewer than two
+ * entries) and the first entry ([firstEntry]: earliest date and time, then the one added first; the latest one when
+ * there is only one).
+ */
 data class TrackedMeasurement(
     val measurement: Measurement,
     val latestEntry: MeasurementEntry?,
+    val previousEntry: MeasurementEntry? = null,
+    val firstEntry: MeasurementEntry? = latestEntry,
 )

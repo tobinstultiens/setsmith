@@ -1,8 +1,11 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalEntries
+import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementGoalRules
 import io.github.tobinstultiens.setsmith.core.domain.model.BuiltInMeasurement
 import io.github.tobinstultiens.setsmith.core.domain.model.Measurement
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementEntry
+import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.TrackedMeasurement
 import kotlinx.coroutines.flow.Flow
@@ -29,13 +32,8 @@ class FakeMeasurementRepository(
     override fun observeTrackedMeasurements(): Flow<List<TrackedMeasurement>> =
         combine(observeMeasurements(), entries) { all, allEntries ->
             all.filter { it.isEnabled }.map { measurement ->
-                val latest =
-                    allEntries
-                        .filter { it.measurementId == measurement.id }
-                        .sortedWith(
-                            newestFirst,
-                        ).firstOrNull()
-                TrackedMeasurement(measurement, latest)
+                val goalEntries = GoalEntries.of(allEntries.filter { it.measurementId == measurement.id })
+                TrackedMeasurement(measurement, goalEntries.latest, goalEntries.previous, goalEntries.first)
             }
         }
 
@@ -77,6 +75,20 @@ class FakeMeasurementRepository(
 
     override suspend fun resetMeasurement(id: Long) {
         entries.update { all -> all.filterNot { it.measurementId == id } }
+    }
+
+    /** Writes refused by [setGoal] are not counted. */
+    var goalWrites = 0
+        private set
+
+    override suspend fun setGoal(
+        id: Long,
+        goal: MeasurementGoal,
+    ): Boolean {
+        if (measurements.value.none { it.id == id } || !MeasurementGoalRules.isValid(goal)) return false
+        measurements.update { all -> all.map { if (it.id == id) it.copy(goal = goal) else it } }
+        goalWrites++
+        return true
     }
 
     override fun observeEntries(measurementId: Long): Flow<List<MeasurementEntry>> =

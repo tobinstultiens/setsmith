@@ -72,6 +72,48 @@
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d sets</item>
     </plurals>
+    <string name="routine_exercise_sets_add">Add sets</string>
+    <string name="routine_exercise_sets_description">Predefined sets of %1$s: %2$s</string>
+    <string name="routine_exercise_sets_add_description">Add predefined sets to %1$s</string>
+    <string name="routine_exercise_open">Open %1$s on %2$s</string>
+    <string name="routine_exercise_select">Select</string>
+
+    <!-- Supersets of a routine day (RTN-03). -->
+    <plurals name="routine_day_selection_title">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="routine_day_selection_close">Close selection</string>
+    <string name="routine_day_superset">Superset</string>
+    <string name="routine_day_add_to_superset">Add to superset</string>
+    <string name="routine_day_superset_rule">Superset groups two or more exercises that are in no superset. Select exercises of one superset together with others to add those to it.</string>
+    <string name="routine_superset_remove_note">A removed exercise stays in the day, after the superset. A superset with fewer than two exercises is dissolved.</string>
+    <string name="routine_superset_refused">The day changed meanwhile. Nothing was changed.</string>
+
+    <!-- Logging a routine day (RTN-03). -->
+    <string name="routine_day_log_all">Log all</string>
+    <string name="routine_day_log_warning_title">Already logged</string>
+    <plurals name="routine_day_log_warning_message">
+        <item quantity="one">%2$s already has %1$d of this day\'s exercises. Its new sets are added after the ones there.</item>
+        <item quantity="other">%2$s already has %1$d of this day\'s exercises. Their new sets are added after the ones there.</item>
+    </plurals>
+    <string name="routine_day_log_anyway">Log anyway</string>
+    <string name="routine_log_title">Log to %1$s</string>
+    <string name="routine_log_header">%1$s: untick what you did not do and tap a set to change it.</string>
+    <string name="routine_log_empty">This day has no exercises to log.</string>
+    <string name="routine_log_no_sets">No predefined sets: nothing is logged for this exercise.</string>
+    <string name="routine_log_tick_exercise">Log %1$s</string>
+    <string name="routine_log_tick_set">Log set %1$d</string>
+    <string name="routine_log_missing">A value is missing</string>
+    <string name="routine_log_missing_hint">Fill in the highlighted sets or untick them.</string>
+    <string name="routine_log_failed">The sets could not be logged. Nothing was changed; try again.</string>
+    <plurals name="routine_log_action">
+        <item quantity="one">Log %d set</item>
+        <item quantity="other">Log %d sets</item>
+    </plurals>
+    <string name="routine_log_edit_title">Set %1$d of %2$s</string>
+    <string name="routine_log_edit_done">Done</string>
+    <string name="routine_log_nothing">Nothing was logged: the exercises were deleted meanwhile.</string>
     <string name="predefined_sets_hint">Leave a field empty to fill it in from your last workout when you log the routine.</string>
     <string name="predefined_sets_none">No sets yet. Fill in the fields and tap Add.</string>
     <string name="predefined_set_blank">–</string>

@@ -7,11 +7,9 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseIncrement
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedSetRules
-import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -38,19 +36,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.math.roundToInt
-
-/**
- * The fields of a predefined set as the editor shows them: in the exercise's weight unit and in [distanceUnit]; null
- * is a blank field.
- */
-data class PredefinedSetEntryUi(
-    val weight: Double? = null,
-    val reps: Int? = null,
-    val distance: Double? = null,
-    val distanceUnit: DistanceUnit = DistanceUnit.METRES,
-    val durationSeconds: Long? = null,
-)
 
 /**
  * The predefined sets of one exercise of a routine day (RTN-02): [sets] in their order, the entry fields of the
@@ -154,7 +139,7 @@ class PredefinedSetsViewModel
                     weightUnits = system,
                     weightIncrement = increment,
                     sets = sets,
-                    entry = values.shownIn(system),
+                    entry = SetEntryEdits.shown(values, system),
                     selectedId = selected,
                     confirmingDelete = selection.confirmingDelete && selected != null,
                     isFinished = exercise == null,
@@ -194,53 +179,30 @@ class PredefinedSetsViewModel
         }
 
         /** The weight field changed to [weight] in the unit the screen shows; null when emptied. */
-        fun onWeightChange(weight: Double?) {
-            val system = units.value.first
-            val kilograms = current.weightKg
-            savedState[KEY_WEIGHT_KG] =
-                when {
-                    weight == null -> null
-                    kilograms == null -> UnitConverter.toStoredKilograms(weight, system)
-                    else -> UnitConverter.storedAfterEdit(kilograms, weight, system)
-                }
-        }
+        fun onWeightChange(weight: Double?) = setFields(SetEntryEdits.weight(current, weight, units.value.first))
 
         /** The reps field changed to [reps]; reps are whole numbers. Null when emptied. */
-        fun onRepsChange(reps: Double?) {
-            savedState[KEY_REPS] = reps?.roundToInt()?.coerceAtLeast(0)
-        }
+        fun onRepsChange(reps: Double?) = setFields(SetEntryEdits.reps(current, reps))
 
         /** The distance field changed to [distance] in the distance unit the screen shows; null when emptied. */
-        fun onDistanceChange(distance: Double?) {
-            val unit = current.distanceUnit ?: DistanceUnit.METRES
-            val metres = current.distanceMetres
-            savedState[KEY_DISTANCE_METRES] =
-                when {
-                    distance == null -> null
-                    metres == null -> DistanceConversion.toStoredMetres(distance, unit)
-                    else -> DistanceConversion.storedAfterEdit(metres, distance, unit)
-                }
-        }
+        fun onDistanceChange(distance: Double?) = setFields(SetEntryEdits.distance(current, distance))
 
         /** The distance unit changed to [unit]; the number in the field stays, it now means [unit]. */
-        fun onDistanceUnitChange(unit: DistanceUnit) {
-            val previous = current.distanceUnit ?: DistanceUnit.METRES
-            val shown = current.distanceMetres?.let { DistanceConversion.toDisplay(it, previous) }
-            savedState[KEY_DISTANCE_UNIT] = unit.name
-            savedState[KEY_DISTANCE_METRES] = shown?.let { DistanceConversion.toStoredMetres(it, unit) }
-        }
+        fun onDistanceUnitChange(unit: DistanceUnit) = setFields(SetEntryEdits.distanceUnit(current, unit))
 
         /** The time entry changed to [seconds]; null when all its fields were emptied. */
-        fun onDurationChange(seconds: Long?) {
-            savedState[KEY_DURATION_SECONDS] = seconds?.coerceAtLeast(0)
-        }
+        fun onDurationChange(seconds: Long?) = setFields(SetEntryEdits.duration(current, seconds))
 
         /** Empties every field: a set added now is blank throughout. */
         fun onClear() = setFields(PredefinedSetValues.Blank)
 
-        /** Adds the fields as a new set after the others; the fields keep their values. */
+        /**
+         * Adds the fields as a new set after the others; the fields keep their values. The values are those of the
+         * tap: an edit typed while an earlier change is still being written does not change this set.
+         */
         fun onAdd() {
-            change { type -> predefinedSets.addPredefinedSet(key.routineExerciseId, current.forStorage(type)) }
+            val values = current
+            change { type -> predefinedSets.addPredefinedSet(key.routineExerciseId, values.forStorage(type)) }
         }
 
         /** Loads the set into the fields, or deselects it if it already is selected. */
@@ -254,11 +216,12 @@ class PredefinedSetsViewModel
             savedState[KEY_SELECTED] = id
         }
 
-        /** Stores the fields over the selected set and deselects it. */
+        /** Stores the fields as they are at the tap over the selected set and deselects it. */
         fun onUpdate() {
             val id = savedState.get<Long>(KEY_SELECTED) ?: return
+            val values = current
             savedState[KEY_SELECTED] = null
-            change { type -> predefinedSets.updatePredefinedSet(id, current.forStorage(type)) }
+            change { type -> predefinedSets.updatePredefinedSet(id, values.forStorage(type)) }
         }
 
         fun onDeleteClick() {
@@ -326,15 +289,3 @@ private fun Exercise?.weightUnitSetting() = this?.weightUnit ?: ExerciseWeightUn
 
 /** Only the fields of [type] are stored; a distance always with its unit. */
 private fun PredefinedSetValues.forStorage(type: ExerciseType) = PredefinedSetRules.forType(this, type)
-
-/** The values as the fields show them: the weight in [system], the distance in its own unit. */
-private fun PredefinedSetValues.shownIn(system: UnitSystem): PredefinedSetEntryUi {
-    val unit = distanceUnit ?: DistanceUnit.METRES
-    return PredefinedSetEntryUi(
-        weight = weightKg?.let { UnitConverter.toDisplayWeight(it, system) },
-        reps = reps,
-        distance = distanceMetres?.let { DistanceConversion.toDisplay(it, unit) },
-        distanceUnit = unit,
-        durationSeconds = durationSeconds,
-    )
-}

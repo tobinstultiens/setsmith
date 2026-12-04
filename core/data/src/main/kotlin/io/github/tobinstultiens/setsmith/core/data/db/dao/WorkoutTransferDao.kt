@@ -18,6 +18,8 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetTransfer
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTransfer
 import io.github.tobinstultiens.setsmith.core.domain.model.CopyPick
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogRequest
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogResult
 import io.github.tobinstultiens.setsmith.core.domain.model.Superset
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMovePlan
@@ -28,7 +30,8 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
 /**
- * Copying and moving a day's workout (LOG-08), with its supersets (LOG-11), and "Copy superset". Every write is one
+ * Copying and moving a day's workout (LOG-08), with its supersets (LOG-11), "Copy superset", and logging a routine
+ * day ("Log all", RTN-03, by the same copy rules). Every write is one
  * write transaction: it reads both days, checks them against what the user saw, writes, and rebuilds the record marks
  * of the exercises it added or moved sets of, so a failure anywhere leaves every table as it was. A move takes the
  * workout time (LOG-10) along too; a copy never does. Which rows change is decided by the domain ([WorkoutTransfer],
@@ -213,9 +216,49 @@ internal abstract class WorkoutTransferDao {
                 WorkoutTransfer.copies(sourceDay, picks, day(target), target)
             }
         if (copies.isEmpty()) return WorkoutCopyResult.NothingToCopy
-        val ids = insert(copies.map { it.toEntity() })
+        return WorkoutCopyResult.Copied(source, store(copies, target, incoming, rule))
+    }
+
+    /**
+     * "Log all" of a routine day (RTN-03): adds [RoutineLogRequest.sets] of exercises that still exist to the date
+     * after its exercises ([WorkoutTransfer.logged]) and recreates [RoutineLogRequest.supersets] there like a copy;
+     * nothing when no set is left.
+     */
+    @Transaction
+    open suspend fun logRoutineDay(
+        request: RoutineLogRequest,
+        rule: RecordRule,
+    ): RoutineLogResult {
+        val known =
+            request.sets
+                .map { it.exerciseId }
+                .distinct()
+                .filter { getExerciseType(it) != null }
+                .toSet()
+        val added =
+            WorkoutTransfer.logged(
+                request.sets.filter { it.exerciseId in known },
+                day(request.date),
+                request.date,
+            )
+        if (added.isEmpty()) return RoutineLogResult.NothingToLog
+        return RoutineLogResult.Logged(store(added, request.date, request.supersets, rule))
+    }
+
+    /**
+     * Stores [added] (sets for [target], their order and position decided) and recreates the [incoming] supersets on
+     * [target] for the exercises that got sets ([SupersetTransfer.carried]), keeps every superset of [target]
+     * together, then rebuilds the marks. Returns the stored sets as they are afterwards, in the order of [added].
+     */
+    private suspend fun store(
+        added: List<WorkoutSet>,
+        target: LocalDate,
+        incoming: List<Superset>,
+        rule: RecordRule,
+    ): List<WorkoutSet> {
+        val ids = insert(added.map { it.toEntity() })
         val targetSupersets = supersetsOn(target)
-        for (carried in SupersetTransfer.carried(incoming, copies.map { it.exerciseId }.toSet(), targetSupersets)) {
+        for (carried in SupersetTransfer.carried(incoming, added.map { it.exerciseId }.toSet(), targetSupersets)) {
             val superset = carried.source
             val id =
                 insertSuperset(
@@ -231,9 +274,9 @@ internal abstract class WorkoutTransferDao {
             insertSupersetMembers(carried.exerciseIds.map { SupersetExerciseEntity(id, target, it) })
         }
         keepSupersetsTogether(target)
-        rebuildMarks(copies.map { it.exerciseId }, rule)
+        rebuildMarks(added.map { it.exerciseId }, rule)
         val stored = getByIds(ids).associateBy { it.id }
-        return WorkoutCopyResult.Copied(source, ids.map { stored.getValue(it).toDomain() })
+        return ids.map { stored.getValue(it).toDomain() }
     }
 
     /** Puts every superset of [date] together where its first member is ([SupersetOrder.grouped]). */

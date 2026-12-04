@@ -27,7 +27,8 @@ object SupersetTransfer {
     /**
      * The supersets of [incoming] as they land on a day whose supersets are [targetSupersets], when the exercises
      * [arriving] get sets there (all of a moved day; those with a copied set for a copy). One entry per superset that
-     * keeps at least [SupersetRules.MIN_EXERCISES] members, in the order of [incoming], members in their order.
+     * keeps at least [SupersetRules.MIN_EXERCISES] members, in the order of [incoming], members in their order. An
+     * exercise is carried in the first of [incoming] that keeps it, never in two.
      */
     fun carried(
         incoming: List<Superset>,
@@ -35,9 +36,16 @@ object SupersetTransfer {
         targetSupersets: Collection<Superset>,
     ): List<CarriedSuperset> {
         val taken = targetSupersets.flatMapTo(mutableSetOf()) { it.exerciseIds }
+        // An exercise an earlier incoming superset took is not in a later one either: one superset per exercise and
+        // day. Incoming supersets of one workout day never share one; this keeps any other caller from writing two.
         return incoming.mapNotNull { superset ->
             val members = superset.exerciseIds.filter { it in arriving && it !in taken }
-            if (members.size >= SupersetRules.MIN_EXERCISES) CarriedSuperset(superset, members) else null
+            if (members.size >= SupersetRules.MIN_EXERCISES) {
+                taken += members
+                CarriedSuperset(superset, members)
+            } else {
+                null
+            }
         }
     }
 

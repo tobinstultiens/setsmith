@@ -571,7 +571,8 @@ class RoomWorkoutDayWriterTest {
             // Add from workout puts the exercises into the routine day in the day's order.
             val routines = RoomRoutineRepository(database.routineDao(), dispatcher)
             val routineDay = routines.addDay(routines.addRoutine(Routine(name = "Split")), "A")!!
-            AddWorkoutToRoutineDayUseCase(workouts, exercises, routines)(routineDay, day)
+            val supersets = RoomSupersetRepository(database.supersetDao(), database.workoutTransferDao(), dispatcher)
+            AddWorkoutToRoutineDayUseCase(workouts, exercises, supersets, routines)(routineDay, day)
             assertEquals(expectedExercises, routines.observeDayExercises(routineDay).first().map { it.exerciseId })
         }
 

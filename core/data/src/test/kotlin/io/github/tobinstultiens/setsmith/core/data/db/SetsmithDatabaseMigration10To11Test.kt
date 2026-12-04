@@ -54,13 +54,6 @@ class SetsmithDatabaseMigration10To11Test {
             databaseClass = SetsmithDatabase::class,
         )
 
-    private val version8Triggers =
-        listOf(
-            "superset_dissolves_below_two",
-            "superset_exercise_leaves_with_last_set",
-            "superset_exercise_leaves_with_moved_set",
-        )
-
     private suspend fun migratesAndKeepsEveryRow(helper: MigrationTestHelper) {
         val before =
             helper.createDatabase(10).use { connection ->
@@ -74,7 +67,7 @@ class SetsmithDatabaseMigration10To11Test {
         assertEquals(listOf("1"), before.getValue("superset").map { it[5] })
 
         helper.runMigrationsAndValidate(11, ALL_MIGRATIONS).use { connection ->
-            assertEquals(dataTables, connection.tableNames())
+            assertEquals(version11Tables, connection.tableNames())
             // Every table of version 10 is kept exactly as it was, the routines included.
             version10Tables.forEach { table -> assertEquals(table, before.getValue(table), connection.dump(table)) }
             assertEquals(0, connection.count(PREDEFINED_SET_TABLE))
@@ -127,7 +120,7 @@ class SetsmithDatabaseMigration10To11Test {
             val run = PredefinedSetValues(distanceMetres = 5000.0, distanceUnit = DistanceUnit.KILOMETRES)
             try {
                 assertEquals(fresh.schema(), upgraded.schema())
-                assertEquals(version8Triggers, upgraded.schema().filter { it[0] == "trigger" }.map { it[1] })
+                assertEquals(currentTriggers, upgraded.schema().filter { it[0] == "trigger" }.map { it[1] })
                 // Predefined sets are written to and read from the routines the upgraded file already had.
                 val routines = RoomRoutineRepository(upgraded.routineDao(), Dispatchers.IO)
                 val sets = RoomPredefinedSetRepository(upgraded.routineDao(), Dispatchers.IO)

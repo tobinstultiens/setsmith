@@ -21,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
@@ -29,23 +28,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.calc.Stepping
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
-import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.DragHandle
-import io.github.tobinstultiens.setsmith.core.ui.component.OptionalNumberStepper
-import io.github.tobinstultiens.setsmith.core.ui.component.OptionalTimeEntry
 import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
 import io.github.tobinstultiens.setsmith.core.ui.component.moveActions
 import io.github.tobinstultiens.setsmith.core.ui.component.rememberDragReorderState
 import io.github.tobinstultiens.setsmith.core.ui.component.reorderableItem
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-import io.github.tobinstultiens.setsmith.shared.DistanceUnitChoice
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 
@@ -107,47 +101,7 @@ private fun EntryFields(
         modifier = Modifier.fillMaxWidth().padding(Spacing.Lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.Md),
     ) {
-        // The fields of the exercise's type, in the order weight, reps, distance, time, as on the Track tab.
-        if (type.hasWeight) {
-            val unit =
-                stringResource(
-                    if (state.weightUnits == UnitSystem.METRIC) R.string.unit_kilograms else R.string.unit_pounds,
-                )
-            FieldRow(stringResource(R.string.training_weight_label, unit)) {
-                OptionalNumberStepper(
-                    value = entry.weight,
-                    onValueChange = actions.onWeightChange,
-                    increment = state.weightIncrement,
-                    label = stringResource(R.string.training_weight),
-                )
-            }
-        }
-        if (type.hasReps) {
-            FieldRow(stringResource(R.string.training_reps_label)) {
-                OptionalNumberStepper(
-                    value = entry.reps?.toDouble(),
-                    onValueChange = actions.onRepsChange,
-                    increment = Stepping.REPS_INCREMENT,
-                    label = stringResource(R.string.training_reps),
-                )
-            }
-        }
-        if (type.hasDistance) {
-            FieldRow(stringResource(R.string.training_distance_label)) {
-                OptionalNumberStepper(
-                    value = entry.distance,
-                    onValueChange = actions.onDistanceChange,
-                    increment = Stepping.distanceIncrement(entry.distanceUnit),
-                    label = stringResource(R.string.training_distance),
-                )
-            }
-            DistanceUnitChoice(selected = entry.distanceUnit, onSelect = actions.onDistanceUnitChange)
-        }
-        if (type.hasTime) {
-            FieldRow(stringResource(R.string.training_time_label)) {
-                OptionalTimeEntry(seconds = entry.durationSeconds, onSecondsChange = actions.onDurationChange)
-            }
-        }
+        SetEntryFields(type, entry, state.weightUnits, state.weightIncrement, actions.entry)
         Text(
             text = stringResource(R.string.predefined_sets_hint),
             style = MaterialTheme.typography.bodyMedium,
@@ -218,21 +172,6 @@ private fun SetList(
                     ) { by -> actions.onMove(set.id, by) },
             )
         }
-    }
-}
-
-@Composable
-private fun FieldRow(
-    label: String,
-    field: @Composable () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
-        field()
     }
 }
 

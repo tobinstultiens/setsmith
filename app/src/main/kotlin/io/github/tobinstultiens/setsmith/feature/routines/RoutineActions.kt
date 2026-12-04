@@ -1,6 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.routines
 
-import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.shared.SupersetDialogActions
 
 /** What the routine list can ask for. */
 data class RoutineListActions(
@@ -35,13 +35,27 @@ data class RoutineActions(
     val onDismissDelete: () -> Unit = {},
 )
 
-/** What the routine day screen can ask for. */
+/**
+ * What the routine day screen can ask for. [onExerciseClick] opens the exercise's training screen, [onSetsClick] the
+ * predefined sets of the routine exercise; the selection, superset and "Log all" actions are those of RTN-03.
+ */
 data class RoutineDayActions(
     val onBack: () -> Unit = {},
     val onAddExercise: () -> Unit = {},
     val onAddFromWorkout: () -> Unit = {},
     val onNoticeShown: () -> Unit = {},
-    val onExerciseClick: (Long) -> Unit = {},
+    val onExerciseClick: (DayExerciseRow) -> Unit = {},
+    val onSetsClick: (routineExerciseId: Long) -> Unit = {},
+    val onLongClick: (Long) -> Unit = {},
+    val onToggleSelected: (Long) -> Unit = {},
+    val onCloseSelection: () -> Unit = {},
+    val onSupersetClick: () -> Unit = {},
+    val onSupersetEdit: (supersetId: Long) -> Unit = {},
+    val supersetDialogs: SupersetDialogActions = SupersetDialogActions(),
+    val onSupersetRefusedShown: () -> Unit = {},
+    val onLogAll: () -> Unit = {},
+    val onConfirmLog: () -> Unit = {},
+    val onDismissLogWarning: () -> Unit = {},
     val onReorder: (List<Long>) -> Unit = {},
     val onMove: (id: Long, by: Int) -> Unit = { _, _ -> },
     val onMoveClick: (Long) -> Unit = {},
@@ -60,11 +74,7 @@ data class RoutineDayActions(
 /** What the predefined sets of a routine exercise can ask for (RTN-02). */
 data class PredefinedSetsActions(
     val onBack: () -> Unit = {},
-    val onWeightChange: (Double?) -> Unit = {},
-    val onRepsChange: (Double?) -> Unit = {},
-    val onDistanceChange: (Double?) -> Unit = {},
-    val onDistanceUnitChange: (DistanceUnit) -> Unit = {},
-    val onDurationChange: (Long?) -> Unit = {},
+    val entry: SetEntryActions = SetEntryActions(),
     val onAdd: () -> Unit = {},
     val onClear: () -> Unit = {},
     val onSetClick: (Long) -> Unit = {},

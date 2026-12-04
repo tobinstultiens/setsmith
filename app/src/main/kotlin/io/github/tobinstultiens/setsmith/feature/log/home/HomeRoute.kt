@@ -83,7 +83,7 @@ fun HomeRoute(
         onMenuItemClick = { item ->
             onNavigate(
                 when (item) {
-                    HomeMenuItem.Routines -> RoutinesKey
+                    HomeMenuItem.Routines -> RoutinesKey(state.date.toString())
                     HomeMenuItem.BodyTracker -> BodyTrackerKey
                     HomeMenuItem.Analysis -> AnalysisKey
                     HomeMenuItem.Tools -> ToolsKey

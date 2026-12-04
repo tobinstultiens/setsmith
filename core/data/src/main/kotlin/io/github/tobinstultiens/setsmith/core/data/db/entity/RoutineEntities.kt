@@ -120,3 +120,67 @@ internal data class PredefinedSetEntity(
     @ColumnInfo(name = "duration_s")
     val durationSeconds: Long?,
 )
+
+/**
+ * A superset of a routine day (RTN-03, added in version 12): its name, colour (ARGB) and whether the rest timer
+ * starts only after a full round, as for a workout's superset ([SupersetEntity]). A routine superset has no "jump"
+ * option: logging it makes a workout superset that jumps. Its exercises are [RoutineSupersetExerciseEntity] rows.
+ * Deleting the day (and so its routine) deletes it.
+ */
+@Entity(
+    tableName = "routine_superset",
+    foreignKeys = [
+        ForeignKey(
+            entity = RoutineDayEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["routine_day_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("routine_day_id")],
+)
+internal data class RoutineSupersetEntity(
+    @PrimaryKey(autoGenerate = true)
+    @ColumnInfo(name = "id")
+    val id: Long = 0,
+    @ColumnInfo(name = "routine_day_id")
+    val dayId: Long,
+    @ColumnInfo(name = "name")
+    val name: String,
+    @ColumnInfo(name = "color")
+    val color: Int,
+    @ColumnInfo(name = "rest_after_full_round", defaultValue = "0")
+    val restAfterFullRound: Boolean = false,
+)
+
+/**
+ * One exercise of a routine superset (RTN-03, added in version 12): the routine exercise [routineExerciseId], a member
+ * of at most one superset (the primary key). Dissolving (deleting) the superset and deleting the routine exercise
+ * delete the row (CASCADE). A routine exercise moved to another day leaves its superset, and a superset left with
+ * fewer than two members is removed, by the database's triggers (`Migration11To12`), whatever write caused it.
+ */
+@Entity(
+    tableName = "routine_superset_exercise",
+    foreignKeys = [
+        ForeignKey(
+            entity = RoutineSupersetEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["superset_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = RoutineExerciseEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["routine_exercise_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("superset_id")],
+)
+internal data class RoutineSupersetExerciseEntity(
+    @PrimaryKey
+    @ColumnInfo(name = "routine_exercise_id")
+    val routineExerciseId: Long,
+    @ColumnInfo(name = "superset_id")
+    val supersetId: Long,
+)

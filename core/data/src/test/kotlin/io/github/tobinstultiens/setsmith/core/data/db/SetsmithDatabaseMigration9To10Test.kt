@@ -128,7 +128,7 @@ class SetsmithDatabaseMigration9To10Test {
             val day = LocalDate.parse(date)
             try {
                 assertEquals(fresh.schema(), upgraded.schema())
-                assertEquals(version8Triggers, upgraded.schema().filter { it[0] == "trigger" }.map { it[1] })
+                assertEquals(currentTriggers, upgraded.schema().filter { it[0] == "trigger" }.map { it[1] })
                 // The option is read, written and read back on the upgraded file.
                 val supersets =
                     RoomSupersetRepository(upgraded.supersetDao(), upgraded.workoutTransferDao(), Dispatchers.IO)

@@ -10,6 +10,32 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 // the one before. The SQL is frozen at the version it describes.
 
 /**
+ * What a version 11 installation holds: version 10's data with predefined sets (RTN-02) on the first routine's lower
+ * day: the squat with a fixed and a blank set, the run with a distance in kilometres, the hip opener with a time, and
+ * the copy's squat with one set of its own.
+ */
+internal fun SQLiteConnection.fillLikeAVersion11Installation() {
+    fillLikeAVersion10Installation()
+    val lowerSquat = "(SELECT MIN(id) FROM routine_exercise WHERE routine_day_id = 2)"
+    val lower = "(SELECT id FROM routine_exercise WHERE routine_day_id = 2 AND position ="
+    val sets =
+        listOf(
+            "$lowerSquat, 0, 100.0, 5, NULL, NULL, NULL",
+            "$lowerSquat, 1, NULL, NULL, NULL, NULL, NULL",
+            "$lower 1), 0, NULL, NULL, NULL, NULL, 60",
+            "$lower 2), 0, NULL, NULL, 5000.0, 'km', NULL",
+            "(SELECT MAX(id) FROM routine_exercise), 0, 80.0, 8, NULL, NULL, NULL",
+        )
+    sets.forEach { values ->
+        execSQL(
+            "INSERT INTO predefined_set " +
+                "(routine_exercise_id, position, weight_kg, reps, distance_m, distance_unit, duration_s) " +
+                "VALUES ($values)",
+        )
+    }
+}
+
+/**
  * What a version 10 installation holds: version 9's data with the superset's rest option (TLS-01) on, and routines
  * the way people build them (RTN-01): the first routine gets a second day with a weight-and-reps, a time and a
  * distance exercise, the same exercise twice, the days reordered, and the routine copied.

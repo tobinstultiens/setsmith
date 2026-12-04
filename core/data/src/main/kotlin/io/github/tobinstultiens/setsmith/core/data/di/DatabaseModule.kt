@@ -29,6 +29,7 @@ import io.github.tobinstultiens.setsmith.core.data.repository.RoomHistoryDeletio
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomPredefinedSetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineSupersetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupScheduler
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryRepository
@@ -40,6 +41,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.RecordMarkReposi
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineDayRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRangeRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import javax.inject.Singleton
@@ -72,6 +74,10 @@ internal abstract class DatabaseModule {
     /** The predefined sets of routine exercises (RTN-02) are routine data too: no backup reschedule, as above. */
     @Binds
     abstract fun bindPredefinedSetRepository(repository: RoomPredefinedSetRepository): PredefinedSetRepository
+
+    /** The supersets of routine days (RTN-03) are routine data too: no backup reschedule, as above. */
+    @Binds
+    abstract fun bindRoutineSupersetRepository(repository: RoomRoutineSupersetRepository): RoutineSupersetRepository
 
     /** Marks are derived data, rebuilt after the set change that was already scheduled for backup. */
     @Binds

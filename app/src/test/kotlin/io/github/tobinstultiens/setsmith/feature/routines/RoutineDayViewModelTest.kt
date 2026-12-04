@@ -1,15 +1,19 @@
 package io.github.tobinstultiens.setsmith.feature.routines
 
 import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetSelection
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
+import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddWorkoutToRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineDayUseCase
@@ -27,6 +31,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -66,17 +71,20 @@ class RoutineDayViewModelTest {
     private fun TestScope.viewModel(
         dayId: Long = upper,
         savedState: SavedStateHandle = SavedStateHandle(),
+        date: LocalDate = monday,
     ): RoutineDayViewModel {
         val viewModel =
             RoutineDayViewModel(
-                RoutineDayKey(dayId),
+                RoutineDayKey(dayId, date.toString()),
                 routines,
                 routines,
                 routines,
                 exercises,
                 categories,
                 SaveRoutineDayUseCase(routines),
-                AddWorkoutToRoutineDayUseCase(workouts, exercises, routines),
+                AddWorkoutToRoutineDayUseCase(workouts, exercises, FakeSupersetRepository(workouts), routines),
+                workouts,
+                routines,
                 savedState,
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
@@ -305,5 +313,159 @@ class RoutineDayViewModelTest {
                 viewModel.uiState.value.exercises
                     .map { it.exerciseId to it.setCount },
             )
+        }
+
+    private fun RoutineDayViewModel.withExercises(vararg ids: Long): List<Long> {
+        ids.forEach { onExercisePicked(it) }
+        return uiState.value.exercises.map { it.id }
+    }
+
+    @Test
+    fun `a long press starts selection, a tap toggles, and superset follows the rule`() =
+        runTest {
+            val viewModel = viewModel()
+            val (a, b, c) = viewModel.withExercises(bench.id, row.id, fly.id)
+
+            viewModel.onLongClick(a)
+            assertEquals(DaySelectionUi(1, SupersetSelection.None), viewModel.uiState.value.selection)
+            viewModel.onToggleSelected(b)
+            assertEquals(DaySelectionUi(2, SupersetSelection.Create), viewModel.uiState.value.selection)
+            assertEquals(
+                listOf(true, true, false),
+                viewModel.uiState.value.exercises
+                    .map { it.isSelected },
+            )
+
+            viewModel.onToggleSelected(a)
+            viewModel.onToggleSelected(b)
+            assertNull("nothing selected ends selection mode", viewModel.uiState.value.selection)
+            viewModel.onLongClick(c)
+            viewModel.onCloseSelection()
+            assertNull(viewModel.uiState.value.selection)
+        }
+
+    @Test
+    fun `grouping two exercises names the superset, ends selection, and the rows show it`() =
+        runTest {
+            val viewModel = viewModel()
+            val (a, b, c) = viewModel.withExercises(bench.id, row.id, fly.id)
+            viewModel.onLongClick(a)
+            viewModel.onToggleSelected(c)
+
+            viewModel.onSupersetClick()
+            val dialog = viewModel.uiState.value.supersets.create!!
+            assertEquals(emptyList<String>(), dialog.usedNames)
+            viewModel.supersets.creation.onColorChange(CategoryRules.palette[3])
+            viewModel.supersets.creation.onConfirm("Push pair")
+
+            val state = viewModel.uiState.value
+            assertNull(state.supersets.create)
+            assertNull("grouping ends selection mode", state.selection)
+            assertEquals("the members are put next to each other", listOf(a, c, b), state.exercises.map { it.id })
+            val label = state.exercises.first().superset!!
+            assertEquals("Push pair", label.name)
+            assertEquals(CategoryRules.palette[3], label.color)
+            assertEquals(listOf(a, c), label.exerciseIds)
+            assertNull(state.exercises.last().superset)
+
+            // A member and another exercise selected together: "Add to superset".
+            viewModel.onLongClick(a)
+            viewModel.onToggleSelected(b)
+            assertTrue(
+                viewModel.uiState.value.selection!!
+                    .supersetAction is SupersetSelection.AddTo,
+            )
+            viewModel.onSupersetClick()
+            assertEquals(
+                listOf(a, c, b),
+                routines
+                    .observeDaySupersets(upper)
+                    .first()
+                    .single()
+                    .routineExerciseIds,
+            )
+            assertNull(viewModel.uiState.value.selection)
+        }
+
+    @Test
+    fun `the editor saves name, colour and rest option, and removing down to one member dissolves the superset`() =
+        runTest {
+            val viewModel = viewModel()
+            val (a, b) = viewModel.withExercises(bench.id, row.id)
+            routines.createRoutineSuperset(upper, listOf(a, b), SupersetSettings("Pair", CategoryRules.palette[0]))
+            val id =
+                routines
+                    .observeDaySupersets(upper)
+                    .first()
+                    .single()
+                    .id
+
+            viewModel.supersets.editor.onOpen(id)
+            val editor = viewModel.uiState.value.supersets.editor!!
+            assertEquals(listOf("Bench Press", "Barbell Row"), editor.members.map { it.name })
+            viewModel.supersets.editor.onNameChange("Heavy pair")
+            viewModel.supersets.editor.onRestAfterRoundChange(true)
+            viewModel.supersets.editor.onSave(
+                viewModel.uiState.value.supersets.editor!!
+                    .settings,
+            )
+            val saved = routines.observeDaySupersets(upper).first().single()
+            assertEquals("Heavy pair", saved.name)
+            assertTrue(saved.restAfterFullRound)
+
+            viewModel.supersets.editor.onOpen(id)
+            viewModel.supersets.editor.onRemove(b)
+
+            assertEquals(emptyList<Any>(), routines.observeDaySupersets(upper).first())
+            assertNull("the editor closes with the superset", viewModel.uiState.value.supersets.editor)
+            assertEquals(
+                "both exercises stay",
+                listOf(a, b),
+                viewModel.uiState.value.exercises
+                    .map { it.id },
+            )
+        }
+
+    @Test
+    fun `the selection and an open superset dialog survive the process being killed`() =
+        runTest {
+            val savedState = SavedStateHandle()
+            val viewModel = viewModel(savedState = savedState)
+            val (a, b) = viewModel.withExercises(bench.id, row.id)
+            viewModel.onLongClick(a)
+            viewModel.onToggleSelected(b)
+            viewModel.onSupersetClick()
+            viewModel.supersets.creation.onNameChange("Pull")
+
+            val restored = viewModel(savedState = copyOf(savedState)).uiState.value
+
+            assertEquals(2, restored.selection?.count)
+            assertEquals("Pull", restored.supersets.create?.name)
+        }
+
+    @Test
+    fun `log all opens the review at once on a day without the exercises, and asks first on one that has some`() =
+        runTest {
+            val empty = viewModel(date = monday.plusDays(1))
+            empty.withExercises(bench.id, fly.id)
+            empty.onLogAllClick()
+            assertTrue(empty.uiState.value.openLog)
+            assertNull(empty.uiState.value.logWarning)
+            empty.onLogOpened()
+            assertFalse(empty.uiState.value.openLog)
+
+            // Monday has Barbell Row and Bench Press logged: one of the day's two exercises.
+            val logged = viewModel(date = monday)
+            assertEquals(monday, logged.uiState.value.date)
+            logged.onLogAllClick()
+            assertEquals(1, logged.uiState.value.logWarning)
+            assertFalse(logged.uiState.value.openLog)
+            logged.onDismissLogWarning()
+            assertNull(logged.uiState.value.logWarning)
+
+            logged.onLogAllClick()
+            logged.onConfirmLog()
+            assertNull(logged.uiState.value.logWarning)
+            assertTrue(logged.uiState.value.openLog)
         }
 }

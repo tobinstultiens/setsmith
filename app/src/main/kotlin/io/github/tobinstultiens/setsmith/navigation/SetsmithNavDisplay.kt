@@ -166,8 +166,15 @@ fun SetsmithNavDisplay(
             )
         },
     routines: RoutineViewModels = HiltRoutineViewModels,
-    records: @Composable (key: RecordsKey, onGoToDay: (String) -> Unit, onBack: () -> Unit) -> Unit =
-        { key, onGoToDay, onBack -> RecordsRoute(key = key, onGoToDay = onGoToDay, onBack = onBack) },
+    records: @Composable (
+        key: RecordsKey,
+        onGoToDay: (String) -> Unit,
+        onNavigate: (NavKey) -> Unit,
+        onBack: () -> Unit,
+    ) -> Unit =
+        { key, onGoToDay, onNavigate, onBack ->
+            RecordsRoute(key = key, onGoToDay = onGoToDay, onNavigate = onNavigate, onBack = onBack)
+        },
     oneRepMaxCalculator: @Composable (key: OneRepMaxCalculatorKey, onBack: () -> Unit) -> Unit =
         { key, onBack -> OneRepMaxCalculatorRoute(key = key, onBack = onBack) },
     setCalculator: @Composable (key: SetCalculatorKey, onBack: () -> Unit) -> Unit =
@@ -231,7 +238,7 @@ fun SetsmithNavDisplay(
                     entry<ExerciseOverviewKey> { key -> exerciseOverview(key, back, navigate, goToDay) }
                     entry<TrainingKey> { key -> training(key, back, trainingNavigation(key, navigate, replaceTop)) }
                     entry<CopyWorkoutKey> { key -> copyWorkout(key, back) }
-                    progressEntries(records, statistics, goToDay, back)
+                    progressEntries(records, statistics, goToDay, navigate, back)
                     calculatorEntries(oneRepMaxCalculator, setCalculator, back)
                     plateEntries(plateCalculator, plates, navigate, back)
                     entry<AddExerciseKey> { key -> picker(key, replaceTop, back, navigate) }
@@ -293,12 +300,13 @@ private fun EntryProviderScope<NavKey>.exercisePickEntry(
 
 /** The records (PRG-02) and the statistics (PRG-04) of one exercise. */
 private fun EntryProviderScope<NavKey>.progressEntries(
-    records: @Composable (RecordsKey, (String) -> Unit, () -> Unit) -> Unit,
+    records: @Composable (RecordsKey, (String) -> Unit, (NavKey) -> Unit, () -> Unit) -> Unit,
     statistics: @Composable (StatisticsKey, (String) -> Unit, () -> Unit) -> Unit,
     onGoToDay: (String) -> Unit,
+    onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
 ) {
-    entry<RecordsKey> { key -> records(key, onGoToDay, onBack) }
+    entry<RecordsKey> { key -> records(key, onGoToDay, onNavigate, onBack) }
     entry<StatisticsKey> { key -> statistics(key, onGoToDay, onBack) }
 }
 

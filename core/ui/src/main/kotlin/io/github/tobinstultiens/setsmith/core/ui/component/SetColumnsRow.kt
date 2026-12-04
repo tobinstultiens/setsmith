@@ -2,7 +2,6 @@ package io.github.tobinstultiens.setsmith.core.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -107,10 +106,10 @@ fun SetColumnsRow(
                         .heightIn(min = Spacing.DenseRow)
                         .then(merged)
                         .then(contentModifier),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
             ) {
                 MarkSlot(Spacing.DenseRow) { if (comment != null) PlainMark(SetsmithIcons.CommentFilled) }
-                ValueColumns(Modifier.weight(1f), values)
+                ValueColumns(Modifier.weight(1f), values, Spacing.DenseRow)
                 MarkSlot(Spacing.DenseRow) { if (isPersonalRecord) PlainMark(SetsmithIcons.Trophy) }
             }
         } else {
@@ -125,7 +124,7 @@ fun SetColumnsRow(
                 }
             Row(
                 modifier = background.height(IntrinsicSize.Min).heightIn(min = Spacing.MinTouchTarget),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
             ) {
                 CommentSlot(comment != null, onCommentClick)
                 ValueColumns(
@@ -135,6 +134,7 @@ fun SetColumnsRow(
                         .then(merged)
                         .then(contentModifier),
                     values,
+                    Spacing.MinTouchTarget,
                 )
                 RecordSlot(isPersonalRecord, onRecordClick, recordClickLabel ?: recordDescription)
                 if (onCompletedChange != null) CompletedCheckbox(number, isCompleted, onCompletedChange)
@@ -176,19 +176,24 @@ private fun RecordSlot(
     }
 }
 
-/** The values (and under them the comment text) between the two end slots. */
+/**
+ * The values (and under them the comment text) between the two end slots. The slots sit at the top of the row, and the
+ * line of values is [lineHeight] high (the height of a slot), so the marker, the values and the record mark are on
+ * one line also when a comment text makes the row taller; the comment text goes under that line.
+ */
 @Composable
 private fun ValueColumns(
     modifier: Modifier,
     values: RowValues,
+    lineHeight: Dp,
 ) {
     val number = values.number
     val comment = values.commentText
     val texts = values.texts
     val widths = values.widths
     val isError = values.isError
-    Column(modifier = modifier.fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier = modifier.fillMaxHeight()) {
+        Row(modifier = Modifier.heightIn(min = lineHeight), verticalAlignment = Alignment.CenterVertically) {
             if (number != null) {
                 Text(
                     text = number.toString(),

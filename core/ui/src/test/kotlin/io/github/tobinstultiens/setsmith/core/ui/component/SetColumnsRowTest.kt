@@ -252,6 +252,49 @@ class SetColumnsRowTest {
     }
 
     @Test
+    fun `with a comment text the marker, the number, the values and the record mark stay on the value line`() {
+        content {
+            Column {
+                Row(
+                    comment = "Felt heavy, and a long comment that needs more than one line to be read in full here",
+                    showComment = true,
+                    isPersonalRecord = true,
+                    onCommentClick = {},
+                    onRecordClick = {},
+                    modifier = Modifier.testTag("touch"),
+                )
+                Row(
+                    comment = "Felt heavy",
+                    showComment = true,
+                    height = SetColumnsHeight.Dense,
+                    isPersonalRecord = true,
+                    modifier = Modifier.testTag("dense"),
+                )
+            }
+        }
+
+        fun centre(node: SemanticsNodeInteraction) =
+            node.getUnclippedBoundsInRoot().let { (it.top + it.bottom).value / 2 }
+
+        val values = composeRule.onNode(hasText("62.5") and hasAnyAncestor(hasTestTag("touch")), useUnmergedTree = true)
+        val comment = composeRule.onNode(hasText("Felt heavy,", substring = true), useUnmergedTree = true)
+        val row = composeRule.onNodeWithTag("touch").getUnclippedBoundsInRoot()
+        assertTrue("the comment text makes the row taller than 48 dp", row.height > 60.dp)
+        assertTrue(values.getUnclippedBoundsInRoot().bottom <= comment.getUnclippedBoundsInRoot().top)
+        assertEquals(24f, centre(values), 1f)
+        assertEquals(24f, centre(composeRule.onNodeWithContentDescription("Edit comment")), 1f)
+        assertEquals(24f, centre(composeRule.onNodeWithContentDescription("Record history for 8 reps")), 1f)
+
+        val dense = composeRule.onNode(hasText("62.5") and hasAnyAncestor(hasTestTag("dense")), useUnmergedTree = true)
+        val denseTop =
+            composeRule
+                .onNodeWithTag("dense")
+                .getUnclippedBoundsInRoot()
+                .top.value
+        assertEquals(denseTop + 16f, centre(dense), 1f)
+    }
+
+    @Test
     fun `a long press calls onLongClick and the trailing slot and the content modifier are applied`() {
         var longClicks = 0
         content {

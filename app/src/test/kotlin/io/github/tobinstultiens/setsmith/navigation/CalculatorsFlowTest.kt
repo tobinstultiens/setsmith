@@ -173,7 +173,7 @@ class CalculatorsFlowTest {
             .let { composeRule.onNodeWithText(text) }
 
     private fun openFromMenu(entry: String) {
-        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithContentDescription("Calculators").performClick()
         composeRule.onNodeWithText(entry).performClick()
     }
 
@@ -243,10 +243,9 @@ class CalculatorsFlowTest {
         composeRule.onNodeWithText("Open plank").performClick()
 
         composeRule.onNodeWithText("Plank").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Statistics").assertIsDisplayed()
-        composeRule.onNodeWithText("Records").assertDoesNotExist()
-        composeRule.onNodeWithText("1RM calculator").assertDoesNotExist()
-        composeRule.onNodeWithText("Set calculator").assertDoesNotExist()
+        // No overflow menu at all; the trophy opens the statistics, as there are no records.
+        composeRule.onNodeWithContentDescription("Calculators").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Statistics").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Records").assertDoesNotExist()
     }
 }

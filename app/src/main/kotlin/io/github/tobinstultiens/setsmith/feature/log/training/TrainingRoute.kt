@@ -79,7 +79,7 @@ fun TrainingRoute(
         onCommentDismiss = viewModel::onCommentDismiss,
         onRecordNoticeShown = viewModel::onRecordNoticeShown,
         onRecordHistoryClick = recordHistory::onOpen,
-        onRecordsClick = { onNavigate(RecordsKey(key.exerciseId)) },
+        onRecordsClick = { onNavigate(RecordsKey(key.exerciseId, key.date)) },
         onOneRepMaxClick = { onNavigate(OneRepMaxCalculatorKey(key.exerciseId, key.date, state.selectedSetId)) },
         onSetCalculatorClick = { onNavigate(SetCalculatorKey(key.exerciseId, key.date)) },
         // The weight in the Track tab's field, in the exercise's unit, is the calculator's target.

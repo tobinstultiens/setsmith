@@ -86,7 +86,7 @@ class GoalsScreenTest {
                             onBack = onBack,
                             viewModel =
                                 viewModel {
-                                    GoalsViewModel(createSavedStateHandle(), goals, exercises, settings, clock)
+                                    GoalsViewModel(null, createSavedStateHandle(), goals, exercises, settings, clock)
                                 },
                         )
                     },

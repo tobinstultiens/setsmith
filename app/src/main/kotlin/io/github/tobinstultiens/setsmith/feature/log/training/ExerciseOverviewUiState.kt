@@ -39,13 +39,12 @@ data class ExerciseOverviewUiState(
 }
 
 /**
- * The callbacks of the exercise overview. [onRecordsClick] and [onStatisticsClick] open those screens of the exercise;
+ * The callbacks of the exercise overview. [onProgressClick] opens the exercise's progress screen;
  * [notes] drive the notes action and its panel.
  */
 data class ExerciseOverviewActions(
     val onBackClick: () -> Unit = {},
     val onTabChange: (OverviewTab) -> Unit = {},
-    val onRecordsClick: () -> Unit = {},
-    val onStatisticsClick: () -> Unit = {},
+    val onProgressClick: () -> Unit = {},
     val notes: TrainingNotesActions = TrainingNotesActions(),
 )

@@ -100,11 +100,10 @@ class ExerciseTopBarTest {
                     onCommentDelete = {},
                     onCommentDismiss = {},
                     historyTab = {},
-                    onRecordsClick = { calls += "records" },
+                    onProgressClick = { calls += "progress" },
                     onOneRepMaxClick = { calls += "1rm" },
                     onSetCalculatorClick = { calls += "sets" },
                     onPlateCalculatorClick = { calls += "plates" },
-                    onStatisticsClick = { calls += "statistics" },
                     notes = TrainingNotesActions(onOpen = { calls += "notes" }),
                     restTimer = RestTimerActions(onOpen = { calls += "timer" }),
                 )
@@ -123,8 +122,7 @@ class ExerciseTopBarTest {
                     actions =
                         ExerciseOverviewActions(
                             onBackClick = { calls += "back" },
-                            onRecordsClick = { calls += "records" },
-                            onStatisticsClick = { calls += "statistics" },
+                            onProgressClick = { calls += "progress" },
                             notes = TrainingNotesActions(onOpen = { calls += "notes" }),
                         ),
                     historyTab = {},
@@ -230,13 +228,13 @@ class ExerciseTopBarTest {
     }
 
     @Test
-    fun `the trophy opens the records of a weight and reps exercise, the notes button the notes`() {
+    fun `the trophy opens the progress screen of a weight and reps exercise, the notes button the notes`() {
         showTraining(state())
 
         described("Records").performClick()
         described("Notes").performClick()
         described("Back").performClick()
-        assertEquals(listOf("records", "notes", "back"), calls)
+        assertEquals(listOf("progress", "notes", "back"), calls)
     }
 
     @Test
@@ -286,7 +284,7 @@ class ExerciseTopBarTest {
         described("Calculators").assertDoesNotExist()
         described("Records").assertDoesNotExist()
         described("Statistics").performClick()
-        assertEquals(listOf("statistics"), calls)
+        assertEquals(listOf("progress"), calls)
     }
 
     @Test
@@ -370,7 +368,7 @@ class ExerciseTopBarTest {
 
         described("Records").performClick()
         described("Notes (this exercise has notes)").performClick()
-        assertEquals(listOf("records", "notes"), calls)
+        assertEquals(listOf("progress", "notes"), calls)
     }
 
     @Test
@@ -385,7 +383,7 @@ class ExerciseTopBarTest {
 
         described("Records").assertDoesNotExist()
         described("Statistics").performClick()
-        assertEquals(listOf("statistics"), calls)
+        assertEquals(listOf("progress"), calls)
     }
 
     @Test

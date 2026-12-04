@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="training_menu_statistics">Statistics</string>
-  <string name="statistics_title">Statistics: %1$s</string>
+  <string name="statistics_period_selector">Period: %1$s</string>
   <string name="statistics_period_workout">This workout</string>
   <string name="statistics_period_week">Week</string>
   <string name="statistics_period_month">Month</string>

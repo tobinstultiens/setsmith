@@ -13,15 +13,19 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeGoalRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
@@ -35,8 +39,6 @@ import io.github.tobinstultiens.setsmith.feature.log.training.HistoryViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
-import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsRoute
-import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsViewModel
 import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -62,6 +64,10 @@ class RecordsFlowTest {
     private val workouts = FakeWorkoutRepository()
     private val exercises = FakeExerciseRepository(listOf(bench), sharedWorkouts = workouts)
     private val trainingKey = TrainingKey(bench.id, "2026-12-02")
+    private val categories =
+        FakeCategoryRepository(listOf(Category(id = 1, name = "Chest", color = 0xFFE53935.toInt())))
+    private val goals = FakeGoalRepository(exercises)
+    private val clock = fixedClock("2026-12-02T12:00:00Z")
 
     private fun saveSetUseCase() = SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())
 
@@ -92,7 +98,7 @@ class RecordsFlowTest {
             copySets = CopySetsUseCase(saveSetUseCase()),
         )
 
-    private fun setContent(recordsState: SavedStateHandle = SavedStateHandle()) {
+    private fun setContent(recordsState: Map<String, Any?> = emptyMap()) {
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(
@@ -111,14 +117,17 @@ class RecordsFlowTest {
                             },
                         )
                     },
-                    records = { key, onGoToDay, onNavigate, onBack ->
-                        RecordsRoute(
-                            key = key,
-                            onGoToDay = onGoToDay,
-                            recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
-                            onBack = onBack,
-                            onNavigate = onNavigate,
-                            viewModel = remember { RecordsViewModel(key, recordsState, settings, exercises) },
+                    progress = { key, onGoToDay, onBack ->
+                        ProgressUnderTest(
+                            key,
+                            onGoToDay,
+                            onBack,
+                            settings,
+                            exercises,
+                            categories,
+                            goals,
+                            clock,
+                            recordsInitial = recordsState,
                         )
                     },
                 )
@@ -156,7 +165,8 @@ class RecordsFlowTest {
 
         composeRule.onNodeWithContentDescription("Records").performClick()
 
-        composeRule.onNodeWithText("Records: Bench Press").assertIsDisplayed()
+        composeRule.onNodeWithText("Bench Press").assertIsDisplayed()
+        composeRule.onNodeWithText("Chest").assertIsDisplayed()
         composeRule.onNodeWithText("5 reps").assertIsDisplayed()
         composeRule.onNodeWithText("6 reps").assertIsDisplayed()
         // Only the 5 rep record is faded: the same weight was lifted at more reps.
@@ -175,7 +185,8 @@ class RecordsFlowTest {
         composeRule.onNodeWithText("72.25 kg").assertIsDisplayed()
         composeRule.onNodeWithText("69.69 kg").assertIsDisplayed()
 
-        // The dates that limit both views are chosen in a date picker dialog.
+        // The dates that limit both views are chosen in a date picker dialog, opened from the bar's calendar action.
+        composeRule.onNodeWithContentDescription("Date range: all time").performClick()
         composeRule.onNodeWithText("From").performClick()
         composeRule.onNodeWithText("OK").assertIsDisplayed()
         composeRule.onNodeWithText("Cancel").performClick()
@@ -184,7 +195,7 @@ class RecordsFlowTest {
 
     @Test
     fun `a date range that holds no sets shows the empty message and clearing it shows the records again`() {
-        val range = SavedStateHandle(mapOf("recordsStart" to "2027-01-01"))
+        val range = mapOf("recordsStart" to "2027-01-01")
         runBlocking {
             workouts.addSet(
                 WorkoutSet(
@@ -200,8 +211,11 @@ class RecordsFlowTest {
         composeRule.onNodeWithContentDescription("Records").performClick()
 
         composeRule.onNodeWithText("No records yet. Log a set with weight and reps to start.").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Date range: from Jan 1, 2027").performClick()
         composeRule.onNodeWithText("Clear dates").performClick()
+        composeRule.onNodeWithText("Done").performClick()
         composeRule.onNodeWithText("3 reps").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Date range: all time").assertIsDisplayed()
     }
 
     @Test

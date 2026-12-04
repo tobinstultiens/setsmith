@@ -14,7 +14,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepo
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
-import io.github.tobinstultiens.setsmith.navigation.StatisticsKey
+import io.github.tobinstultiens.setsmith.navigation.ProgressKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
@@ -57,7 +57,7 @@ class StatisticsViewModelTest {
         repository: FakeExerciseRepository = exercises,
     ): StatisticsViewModel {
         val viewModel =
-            StatisticsViewModel(StatisticsKey(exerciseId, day.toString()), savedState, settings, repository, clock)
+            StatisticsViewModel(ProgressKey(exerciseId, day.toString()), savedState, settings, repository, clock)
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
     }
@@ -70,7 +70,6 @@ class StatisticsViewModelTest {
             val state = viewModel().state()
 
             assertFalse(state.isLoading)
-            assertEquals("Bench press", state.exerciseName)
             assertEquals(StatisticsPeriodKind.ALL_TIME, state.period)
             assertEquals(DateSpan.Unbounded, state.span)
             assertEquals(FixtureStatistics.allTime.getValue(1).sets, state.statistics!!.sets)
@@ -101,7 +100,7 @@ class StatisticsViewModelTest {
         runTest {
             val viewModel =
                 StatisticsViewModel(
-                    StatisticsKey(FixtureDataset.benchPress.id, null),
+                    ProgressKey(FixtureDataset.benchPress.id, null),
                     SavedStateHandle(),
                     settings,
                     exercises,
@@ -125,7 +124,7 @@ class StatisticsViewModelTest {
             val saved = SavedStateHandle(mapOf("statisticsPeriod" to StatisticsPeriodKind.WORKOUT.name))
             val viewModel =
                 StatisticsViewModel(
-                    StatisticsKey(FixtureDataset.benchPress.id, null),
+                    ProgressKey(FixtureDataset.benchPress.id, null),
                     saved,
                     settings,
                     exercises,
@@ -381,7 +380,6 @@ class StatisticsViewModelTest {
             val state = viewModel(exerciseId = 99, repository = repository).state()
 
             assertFalse(state.isLoading)
-            assertEquals("Curl", state.exerciseName)
             assertNull(state.statistics)
         }
 

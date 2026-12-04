@@ -7,7 +7,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import java.time.LocalDate
 
 /**
- * What the records screen shows for one weight-and-reps exercise.
+ * What the records tab shows for one weight-and-reps exercise.
  *
  * @property unitSystem the unit system whose weight unit the exercise's weights are shown in (its own weight unit
  *   resolved against the app's).
@@ -18,7 +18,6 @@ import java.time.LocalDate
  */
 data class RecordsUiState(
     val isLoading: Boolean = true,
-    val exerciseName: String = "",
     val unitSystem: UnitSystem = UnitSystem.Default,
     val start: LocalDate? = null,
     val end: LocalDate? = null,

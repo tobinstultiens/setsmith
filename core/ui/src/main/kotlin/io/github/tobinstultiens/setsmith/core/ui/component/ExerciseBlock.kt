@@ -42,8 +42,10 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * sets); [onLongClick] adds a press and hold (offered as [onLongClickLabel]), and [trailingDescription] is what
  * TalkBack reads with [trailingText] ("2 of 3 sets done" for "2/3");
  * [isSelected] (the selection mode of the home screen) tints it with `primaryContainer` and says "selected". With
- * [supersetColor] a 4 dp bar in that colour runs along the start edge of the block, drawn inside its rounded shape (clipped to it, taking no room, so the block has the same outline and the same start edge for the dot and the name as one without), the sign that the exercise is in
- * a superset; colour is not the only sign, the superset's name is written above its first block by the caller.
+ * [supersetColor] a 4 dp bar in that colour runs along the start edge of the block, drawn inside its rounded shape
+ * (clipped to it, taking no room, so the block has the same outline and the same start edge for the dot and the name
+ * as one without), the sign that the exercise is in a superset; colour is not the only sign, the superset's name is
+ * written above its first block by the caller.
  */
 @Composable
 fun ExerciseBlock(

@@ -3,6 +3,9 @@ package io.github.tobinstultiens.setsmith.feature.progress.goals
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
@@ -24,27 +27,33 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.LocalDate
-import javax.inject.Inject
 
 /**
- * Drives the goals screen (PRG-07): the goals with their current values and progress, and adding, changing, deleting
- * and reordering them. The current values, units, progress and states come from the domain ([GoalsState]); this
+ * Drives the goals screen (PRG-07) and the goals tab of an exercise's progress screen (UI-07), which is the same with
+ * an [exerciseId]: only that exercise's goals are listed, and a new goal is for it. The goals with their current
+ * values and progress, and adding, changing, deleting and reordering them. The current values, units, progress and states come from the domain ([GoalsState]); this
  * class keeps what the user is doing.
  *
  * The open form (every field of it), the open panel and the open delete confirmation are kept in [SavedStateHandle],
  * so they survive rotation and the app being killed. The form's target is kept in the stored unit (kilograms,
  * metres, reps, seconds), so it keeps its meaning when the unit system changes while the form is open.
  */
-@HiltViewModel
+@HiltViewModel(assistedFactory = GoalsViewModel.Factory::class)
 class GoalsViewModel
-    @Inject
+    @AssistedInject
     constructor(
+        @Assisted private val exerciseId: Long?,
         private val savedState: SavedStateHandle,
         private val goals: GoalRepository,
         private val exercises: ExerciseRepository,
         private val settings: SettingsRepository,
         clock: Clock,
     ) : ViewModel() {
+        @AssistedFactory
+        interface Factory {
+            fun create(exerciseId: Long?): GoalsViewModel
+        }
+
         // One write at a time, so two quick taps on Save store one goal, and reorders do not interleave.
         private val writing = Mutex()
 
@@ -62,11 +71,17 @@ class GoalsViewModel
                     ::Pair,
                 ),
             ) { data, fields, (panel, deleting) ->
-                val rows = GoalsState.rows(data, LocalDate.now(clock))
+                val shown =
+                    if (exerciseId == null) {
+                        data
+                    } else {
+                        data.copy(goals = data.goals.filter { it.exerciseId == exerciseId })
+                    }
+                val rows = GoalsState.rows(shown, LocalDate.now(clock))
                 GoalsUiState(
                     isLoading = false,
                     rows = rows,
-                    form = fields?.let { GoalsState.form(it, data) },
+                    form = fields?.let { GoalsState.form(it, data).copy(exerciseFixed = exerciseId != null) },
                     panel = rows.firstOrNull { it.id == panel },
                     deleting = rows.firstOrNull { it.id == deleting },
                 )
@@ -91,6 +106,14 @@ class GoalsViewModel
                 savedState[KEY_DISTANCE_UNIT] = unit.name
                 savedState[KEY_REFUSED] = false
             }
+        }
+
+        /**
+         * The add button of the exercise's own goals tab: the form of a new goal opens with the tab's exercise
+         * already chosen. Without such an exercise (the global list) it does nothing: the exercise is picked first.
+         */
+        fun onAddClick() {
+            exerciseId?.let(::onExercisePicked)
         }
 
         /** Opens the form of the goal [id] with its values. */

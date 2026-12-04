@@ -35,9 +35,8 @@ import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.analysis.AnalysisRoute
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
+import io.github.tobinstultiens.setsmith.feature.progress.exercise.ProgressRoute
 import io.github.tobinstultiens.setsmith.feature.progress.goals.GoalsRoute
-import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsRoute
-import io.github.tobinstultiens.setsmith.feature.progress.statistics.StatisticsRoute
 import io.github.tobinstultiens.setsmith.feature.routines.HiltRoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.RoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.routineEntries
@@ -72,8 +71,9 @@ import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
  * record history panel.
  * [backup] is the content of the backup and restore screen; its "Export to CSV" row opens the export screen.
  * [categories] supplies the ViewModels of category management.
- * [records] is the content of the records screen of one weight-and-reps exercise (PRG-02); its record history's
- * "Go to day" is its `onGoToDay`, and so is the statistics screen's.
+ * [progress] is the content of the progress screen of one exercise (UI-07): its records (PRG-02), statistics (PRG-04)
+ * and goals (PRG-07) as tabs; "Go to day" of the record history, of a statistic's set and of a goal's set is its
+ * `onGoToDay`.
  * Opening a [HomeKey] with a date through any `onNavigate` is "Go to day" as well (the training screen's record history
  * and graph use it): the back stack is replaced by the home screen on that date, as for every `onGoToDay`.
  * [export] is the content of the CSV export screen.
@@ -84,7 +84,6 @@ import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
  * [oneRepMaxCalculator] and [setCalculator] are the content of the two calculators of one exercise (TLS-02).
  * [plateCalculator] is the content of the plate calculator (TLS-03), opened from the training screen or from the Tools
  * screen of the home menu; it opens the plate list, whose content is [plates] (also opened from Settings).
- * [statistics] is the content of the statistics screen of one exercise (PRG-04).
  * [deleteHistory] is the content of the screen that deletes workout history in bulk (DAT-04); it opens the calendar
  * and the exercise picker in pick mode and the backup screen.
  * [copyWorkout] is the content of the screen that copies sets of another day to the selected one (LOG-08).
@@ -94,7 +93,7 @@ import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
  * [openDay] asks to open the home screen on a day (the workout timer notification's tap opens today, LOG-10); each
  * request number is applied once, also across recreation.
  * Tests replace [home], [picker], [exerciseOverview], [training], [bodyTracker], [backup], [categories], [export], [exercises],
- * [calendar], [settings], [exercisePicker], [routines], [records], [oneRepMaxCalculator], [setCalculator], [statistics],
+ * [calendar], [settings], [exercisePicker], [routines], [progress], [oneRepMaxCalculator], [setCalculator],
  * [deleteHistory], [copyWorkout], [analysis], [goals], [plateCalculator] and [plates] to run the shell without Hilt.
  */
 @Composable
@@ -166,15 +165,8 @@ fun SetsmithNavDisplay(
             )
         },
     routines: RoutineViewModels = HiltRoutineViewModels,
-    records: @Composable (
-        key: RecordsKey,
-        onGoToDay: (String) -> Unit,
-        onNavigate: (NavKey) -> Unit,
-        onBack: () -> Unit,
-    ) -> Unit =
-        { key, onGoToDay, onNavigate, onBack ->
-            RecordsRoute(key = key, onGoToDay = onGoToDay, onNavigate = onNavigate, onBack = onBack)
-        },
+    progress: @Composable (key: ProgressKey, onGoToDay: (String) -> Unit, onBack: () -> Unit) -> Unit =
+        { key, onGoToDay, onBack -> ProgressRoute(key = key, onGoToDay = onGoToDay, onBack = onBack) },
     oneRepMaxCalculator: @Composable (key: OneRepMaxCalculatorKey, onBack: () -> Unit) -> Unit =
         { key, onBack -> OneRepMaxCalculatorRoute(key = key, onBack = onBack) },
     setCalculator: @Composable (key: SetCalculatorKey, onBack: () -> Unit) -> Unit =
@@ -183,8 +175,6 @@ fun SetsmithNavDisplay(
         { key, onBack, onNavigate -> PlateCalculatorRoute(key = key, onBack = onBack, onNavigate = onNavigate) },
     plates: @Composable (key: PlatesKey, onBack: () -> Unit) -> Unit =
         { key, onBack -> PlatesRoute(key = key, onBack = onBack) },
-    statistics: @Composable (key: StatisticsKey, onGoToDay: (String) -> Unit, onBack: () -> Unit) -> Unit =
-        { key, onGoToDay, onBack -> StatisticsRoute(key = key, onGoToDay = onGoToDay, onBack = onBack) },
     deleteHistory: @Composable (onNavigate: (NavKey) -> Unit, onBack: () -> Unit) -> Unit =
         { onNavigate, onBack -> DeleteHistoryRoute(onNavigate = onNavigate, onBack = onBack) },
     copyWorkout: @Composable (key: CopyWorkoutKey, onBack: () -> Unit) -> Unit =
@@ -238,7 +228,7 @@ fun SetsmithNavDisplay(
                     entry<ExerciseOverviewKey> { key -> exerciseOverview(key, back, navigate, goToDay) }
                     entry<TrainingKey> { key -> training(key, back, trainingNavigation(key, navigate, replaceTop)) }
                     entry<CopyWorkoutKey> { key -> copyWorkout(key, back) }
-                    progressEntries(records, statistics, goToDay, navigate, back)
+                    entry<ProgressKey> { key -> progress(key, goToDay, back) }
                     calculatorEntries(oneRepMaxCalculator, setCalculator, back)
                     plateEntries(plateCalculator, plates, navigate, back)
                     entry<AddExerciseKey> { key -> picker(key, replaceTop, back, navigate) }
@@ -296,18 +286,6 @@ private fun EntryProviderScope<NavKey>.exercisePickEntry(
         }
         content(key, onPicked, onBack, onNavigate)
     }
-}
-
-/** The records (PRG-02) and the statistics (PRG-04) of one exercise. */
-private fun EntryProviderScope<NavKey>.progressEntries(
-    records: @Composable (RecordsKey, (String) -> Unit, (NavKey) -> Unit, () -> Unit) -> Unit,
-    statistics: @Composable (StatisticsKey, (String) -> Unit, () -> Unit) -> Unit,
-    onGoToDay: (String) -> Unit,
-    onNavigate: (NavKey) -> Unit,
-    onBack: () -> Unit,
-) {
-    entry<RecordsKey> { key -> records(key, onGoToDay, onNavigate, onBack) }
-    entry<StatisticsKey> { key -> statistics(key, onGoToDay, onBack) }
 }
 
 /** The two calculators of one exercise (TLS-02). */

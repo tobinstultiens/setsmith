@@ -233,7 +233,12 @@ class CalendarViewModelTest {
             log(run, today)
             workouts.saveWorkoutComment(WorkoutComment(today, "Short on time"))
             val viewModel = viewModel()
-            assertNull(viewModel.uiState.value.panel)
+            viewModel.onDayClick(LocalDate.of(2026, 12, 1))
+            assertEquals(
+                LocalDate.of(2026, 12, 1),
+                viewModel.uiState.value.panel!!
+                    .date,
+            )
 
             viewModel.onDayClick(today)
 

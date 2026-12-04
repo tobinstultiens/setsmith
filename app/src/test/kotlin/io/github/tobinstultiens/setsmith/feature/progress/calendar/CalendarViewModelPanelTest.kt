@@ -34,9 +34,10 @@ import org.junit.Test
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneOffset
 
-/** What the day panel of the calendar (UI-11) shows besides the sets: categories, duration and the top set. */
+/** The day panel of the calendar (UI-11): categories, duration, the top set, and which day is selected on opening. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalendarViewModelPanelTest {
     private val today = LocalDate.of(2026, 12, 2)
@@ -58,10 +59,10 @@ class CalendarViewModelPanelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel(): CalendarViewModel {
+    private fun TestScope.viewModel(key: CalendarKey = CalendarKey()): CalendarViewModel {
         val viewModel =
             CalendarViewModel(
-                CalendarKey(),
+                key,
                 SavedStateHandle(),
                 CurrentDate(clock),
                 settings,
@@ -131,5 +132,60 @@ class CalendarViewModelPanelTest {
                 viewModel.uiState.value.panel!!
                     .duration,
             )
+        }
+
+    @Test
+    fun `the calendar opens with today selected and its panel, with a workout today`() =
+        runTest {
+            log(bench, today)
+
+            val state = viewModel().uiState.value
+
+            assertEquals(today, state.selectedDate)
+            assertEquals(listOf("Bench Press"), state.panel!!.exercises.map { it.name })
+        }
+
+    @Test
+    fun `the calendar opens with today selected and a panel for the empty day, without a workout today`() =
+        runTest {
+            log(bench, LocalDate.of(2026, 12, 1))
+
+            val state = viewModel().uiState.value
+
+            assertEquals(today, state.selectedDate)
+            assertEquals(today, state.panel!!.date)
+            assertEquals(emptyList<CalendarExerciseUi>(), state.panel!!.exercises)
+        }
+
+    @Test
+    fun `the calendar opens with the day of its key selected, and the month change keeps the selection`() =
+        runTest {
+            val day = LocalDate.of(2026, 11, 20)
+            log(bench, day)
+            val viewModel = viewModel(CalendarKey(date = day.toString()))
+
+            assertEquals(day, viewModel.uiState.value.selectedDate)
+            assertEquals(YearMonth.of(2026, 11), viewModel.uiState.value.month)
+
+            viewModel.onNextMonth()
+            assertEquals(YearMonth.of(2026, 12), viewModel.uiState.value.month)
+            assertEquals(day, viewModel.uiState.value.selectedDate)
+
+            viewModel.onDayClick(LocalDate.of(2026, 12, 9))
+            viewModel.onPreviousMonth()
+            assertEquals(LocalDate.of(2026, 12, 9), viewModel.uiState.value.selectedDate)
+
+            viewModel.onTodayClick()
+            assertEquals(today, viewModel.uiState.value.selectedDate)
+            assertEquals(YearMonth.of(2026, 12), viewModel.uiState.value.month)
+        }
+
+    @Test
+    fun `the date picker opens with no selection and no panel`() =
+        runTest {
+            val state = viewModel(CalendarKey(pickRequest = "copy-workout")).uiState.value
+
+            assertNull(state.selectedDate)
+            assertNull(state.panel)
         }
 }

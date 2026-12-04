@@ -100,28 +100,28 @@ class CalendarWorkoutStepViewModelTest {
     }
 
     @Test
-    fun `without a selected day it starts from today when its month is shown`() =
+    fun `opened without a day it starts from today, which is selected`() =
         runTest {
             logHistory()
 
             val state = viewModel().uiState.value
 
-            assertNull(state.selectedDate)
+            assertEquals(date(2026, 12, 2), state.selectedDate)
             assertEquals(date(2026, 12, 1), state.previousWorkout)
             assertEquals(date(2026, 12, 10), state.nextWorkout)
         }
 
     @Test
-    fun `without a selected day it starts at the edge of another month, so the first step lands in it`() =
+    fun `changing the month does not change the selected day, so stepping still starts from it`() =
         runTest {
             logHistory()
             val viewModel = viewModel()
 
             viewModel.onMonthChange(YearMonth.of(2026, 11))
 
-            // Back from the end of November: the last workout of November. Forward from the end of October: the first.
-            assertEquals(date(2026, 11, 30), viewModel.uiState.value.previousWorkout)
-            assertEquals(date(2026, 11, 3), viewModel.uiState.value.nextWorkout)
+            assertEquals(date(2026, 12, 2), viewModel.uiState.value.selectedDate)
+            assertEquals(date(2026, 12, 1), viewModel.uiState.value.previousWorkout)
+            assertEquals(date(2026, 12, 10), viewModel.uiState.value.nextWorkout)
         }
 
     @Test

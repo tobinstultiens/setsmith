@@ -298,6 +298,33 @@ class CalendarLayoutTest {
     }
 
     @Test
+    fun `the calendar opens with today selected and its panel, with a workout today`() {
+        log(bench, day(12, 2))
+        show()
+
+        composeRule
+            .onNodeWithTag(
+                "calendar-day-2026-12-02",
+            ).assertContentDescriptionContains("selected", substring = true)
+        composeRule.onNodeWithText("Wednesday, December 2").assertIsDisplayed()
+        composeRule.onNodeWithText("1 set · top 60 kg × 5").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the calendar opens with today selected and the panel of an empty day, without a workout today`() {
+        log(bench, day(12, 1))
+        show()
+
+        composeRule
+            .onNodeWithTag(
+                "calendar-day-2026-12-02",
+            ).assertContentDescriptionContains("selected", substring = true)
+        composeRule.onNodeWithText("Wednesday, December 2").assertIsDisplayed()
+        composeRule.onNodeWithText("No workout").assertIsDisplayed()
+        composeRule.onNodeWithText("Open day").assertIsDisplayed()
+    }
+
+    @Test
     fun `tapping an exercise line opens its overview`() {
         log(bench, day(12, 1))
         log(squat, day(12, 1))

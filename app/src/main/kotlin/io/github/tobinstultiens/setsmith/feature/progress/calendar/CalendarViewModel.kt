@@ -95,7 +95,9 @@ class CalendarViewModel
         }
 
         private val isPicker = key.isPicker
-        private val startDate: LocalDate? = key.date?.let { parseDate(it) }
+
+        // The calendar to browse opens with the day of its key selected, else today, so its panel is there at once.
+        private val startDate: LocalDate? = key.date?.let { parseDate(it) } ?: currentDate().takeUnless { isPicker }
 
         private val monthState =
             savedState.getStateFlow(

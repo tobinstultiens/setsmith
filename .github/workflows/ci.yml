@@ -34,9 +34,10 @@ jobs:
 
       # Caches Gradle dependencies and build state. Pull request runs also write
       # the cache so that a PR's second run is warm even before main has one.
+      # A release (tag) run, which calls this workflow, only reads it.
       - uses: gradle/actions/setup-gradle@v6
         with:
-          cache-read-only: false
+          cache-read-only: ${{ startsWith(github.ref, 'refs/tags/') }}
 
       # --continue runs every check even if an earlier one fails, so the reports are complete.
       # assembleRelease builds the release variant with R8 and resource shrinking, unsigned (no key here), so a

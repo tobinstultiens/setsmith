@@ -31,6 +31,8 @@ data class StatisticPanel(
  *
  * @property weightSystem the unit system whose weight unit the exercise's weights are shown in (its own weight unit
  *   resolved against the app's).
+ * @property periods the periods offered, in order; without a workout day (`StatisticsKey.date` null) "this workout" is
+ *   not one of them.
  * @property period the chosen period; [span] holds the dates it covers.
  * @property start the first and [end] the last date of the custom range, which only counts with [period] custom.
  * @property statistics the statistics of the period, or null when it holds no set (the screen shows an empty state).
@@ -41,6 +43,7 @@ data class StatisticsUiState(
     val exerciseName: String = "",
     val exerciseType: ExerciseType = ExerciseType.WEIGHT_AND_REPS,
     val weightSystem: UnitSystem = UnitSystem.Default,
+    val periods: List<StatisticsPeriodKind> = StatisticsPeriodKind.entries,
     val period: StatisticsPeriodKind = StatisticsPeriodKind.ALL_TIME,
     val span: DateSpan = DateSpan.Unbounded,
     val start: LocalDate? = null,

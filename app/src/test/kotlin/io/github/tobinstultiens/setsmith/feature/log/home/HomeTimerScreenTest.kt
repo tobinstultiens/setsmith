@@ -105,7 +105,7 @@ class HomeTimerScreenTest {
                     SetsmithNavDisplay(
                         home = { _, onNavigate -> HomeRoute(onNavigate = onNavigate, viewModel = viewModel) },
                         training = { _, onBack, _ -> PlaceholderScreen("Training", onBack) },
-                        calendar = { _, _, _, onBack -> PlaceholderScreen("Calendar", onBack) },
+                        calendar = { _, _, _, _, onBack -> PlaceholderScreen("Calendar", onBack) },
                     )
                 }
             }

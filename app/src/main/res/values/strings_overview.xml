@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Exercise overview: one exercise's history, graph, records and statistics outside a workout. -->
+    <string name="picker_view_history">View history</string>
+    <string name="calendar_panel_open_exercise">View history of %1$s</string>
+</resources>

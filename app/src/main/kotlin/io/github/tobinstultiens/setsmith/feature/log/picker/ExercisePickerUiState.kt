@@ -62,9 +62,12 @@ data class PickerExerciseUi(
     val usage: ExerciseUsage? = null,
 )
 
-/** The callbacks of an exercise row: choose it (the row), its star, and "Edit exercise" in its menu. */
+/**
+ * The callbacks of an exercise row: choose it (the row), its star, and "Edit exercise" and "View history" in its menu.
+ */
 internal data class PickerRowActions(
     val onExerciseClick: (Long) -> Unit,
     val onEditExerciseClick: (Long) -> Unit,
     val onFavouriteChange: (Long, Boolean) -> Unit,
+    val onViewHistoryClick: (Long) -> Unit,
 )

@@ -50,7 +50,12 @@ class StatisticsViewModel
         }
 
         private val exerciseId = key.exerciseId
-        private val day: LocalDate = parseDate(key.date) ?: LocalDate.now(clock)
+        private val workoutDay: LocalDate? = parseDate(key.date)
+        private val day: LocalDate = workoutDay ?: LocalDate.now(clock)
+
+        // Without a workout day there is no "this workout" period.
+        private val periods =
+            StatisticsPeriodKind.entries.filter { it != StatisticsPeriodKind.WORKOUT || workoutDay != null }
 
         // Null until the sets are read.
         private val loaded = MutableStateFlow<List<WorkoutSet>?>(null)
@@ -70,7 +75,7 @@ class StatisticsViewModel
                 combine(settings.unitSystem, settings.weekStart, ::Pair),
             ) { (sets, allExercises), choice, (appSystem, weekStart) ->
                 val exercise = allExercises.firstOrNull { it.id == exerciseId }
-                val kind = StatisticsPeriodKind.entries.firstOrNull { it.name == choice.period } ?: DEFAULT_PERIOD
+                val kind = periods.firstOrNull { it.name == choice.period } ?: DEFAULT_PERIOD
                 val from = parseDate(choice.start)
                 val to = parseDate(choice.end)
                 val span = StatisticsPeriods.span(kind, day, weekStart, DateSpan(from, to))
@@ -87,6 +92,7 @@ class StatisticsViewModel
                     exerciseType = type ?: ExerciseType.WEIGHT_AND_REPS,
                     weightSystem =
                         WeightUnitRules.resolve(exercise?.weightUnit ?: ExerciseWeightUnit.APP_DEFAULT, appSystem),
+                    periods = periods,
                     period = kind,
                     span = span,
                     start = from,

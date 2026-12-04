@@ -79,7 +79,9 @@ internal fun NotesAction(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun NotesPanelSheet(
-    state: TrainingUiState,
+    notes: String,
+    link: String,
+    canOpenLink: Boolean,
     panel: NotesPanelUi,
     actions: TrainingNotesActions,
 ) {
@@ -97,11 +99,27 @@ internal fun NotesPanelSheet(
                 if (panel.isEditing) {
                     NotesEditor(panel, actions)
                 } else {
-                    NotesReader(state.exerciseNotes, state.exerciseLink, state.canOpenExerciseLink, actions)
+                    NotesReader(notes, link, canOpenLink, actions)
                 }
             }
         }
     }
+}
+
+/** The notes panel of the training screen: the exercise's notes and link from [state]. */
+@Composable
+internal fun TrainingNotesSheet(
+    state: TrainingUiState,
+    panel: NotesPanelUi,
+    actions: TrainingNotesActions,
+) {
+    NotesPanelSheet(
+        notes = state.exerciseNotes,
+        link = state.exerciseLink,
+        canOpenLink = state.canOpenExerciseLink,
+        panel = panel,
+        actions = actions,
+    )
 }
 
 @Composable
@@ -214,12 +232,9 @@ private fun LinkError.message(): Int =
 private fun NotesPanelPreview() {
     SetsmithTheme {
         NotesPanelSheet(
-            state =
-                TrainingUiState(
-                    exerciseNotes = "Elbows tucked\nPause on the chest",
-                    exerciseLink = "https://example.com",
-                    canOpenExerciseLink = true,
-                ),
+            notes = "Elbows tucked\nPause on the chest",
+            link = "https://example.com",
+            canOpenLink = true,
             panel = NotesPanelUi(),
             actions = TrainingNotesActions(),
         )
@@ -231,7 +246,9 @@ private fun NotesPanelPreview() {
 private fun NotesPanelLinkCannotOpenPreview() {
     SetsmithTheme {
         NotesPanelSheet(
-            state = TrainingUiState(exerciseLink = "file:///sdcard/video.mp4", canOpenExerciseLink = false),
+            notes = "",
+            link = "file:///sdcard/video.mp4",
+            canOpenLink = false,
             panel = NotesPanelUi(),
             actions = TrainingNotesActions(),
         )

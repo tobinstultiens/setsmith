@@ -48,14 +48,15 @@ fun TotalsPanel(
 
 /**
  * The details of one set, shown under its row: the values the type records, then volume, or speed and pace, where
- * they apply, with the actions to edit the set and to close the details.
+ * they apply, with the actions to edit the set and to close the details. Without [onEditClick] (the read-only
+ * exercise overview) the set can only be looked at.
  */
 @Composable
 fun DetailsPanel(
     details: HistoryDetails,
     type: ExerciseType,
     formatter: HistoryFormatter,
-    onEditClick: () -> Unit,
+    onEditClick: (() -> Unit)?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -89,8 +90,10 @@ fun DetailsPanel(
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
                 Text(stringResource(R.string.history_close))
             }
-            TextButton(onClick = onEditClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
-                Text(stringResource(R.string.history_edit))
+            if (onEditClick != null) {
+                TextButton(onClick = onEditClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
+                    Text(stringResource(R.string.history_edit))
+                }
             }
         }
     }

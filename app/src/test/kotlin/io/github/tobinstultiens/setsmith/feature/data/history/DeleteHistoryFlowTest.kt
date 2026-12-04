@@ -161,7 +161,15 @@ class DeleteHistoryFlowTest {
                     },
                     deleteHistory = { onNavigate, onBack -> TestDeleteHistory(onNavigate, onBack) },
                     exercisePicker = { _, onPicked, onBack, onNavigate -> TestPicker(onPicked, onBack, onNavigate) },
-                    calendar = { key, onGoToDay, onPicked, onBack -> TestCalendar(key, onGoToDay, onPicked, onBack) },
+                    calendar = {
+                        key,
+                        onGoToDay,
+                        onPicked,
+                        _,
+                        onBack,
+                        ->
+                        TestCalendar(key, onGoToDay, onPicked, onBack)
+                    },
                 )
             }
         }
@@ -216,6 +224,7 @@ class DeleteHistoryFlowTest {
         key,
         onGoToDay,
         onPicked,
+        {},
         onBack,
         viewModel(key = key.toString()) {
             CalendarViewModel(

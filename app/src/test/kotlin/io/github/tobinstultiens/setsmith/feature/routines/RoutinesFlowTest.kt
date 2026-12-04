@@ -202,11 +202,12 @@ class RoutinesFlowTest {
                                 },
                         )
                     },
-                    calendar = { key, onGoToDay, onPicked, onBack ->
+                    calendar = { key, onGoToDay, onPicked, _, onBack ->
                         CalendarRoute(
                             key,
                             onGoToDay,
                             onPicked,
+                            {},
                             onBack,
                             viewModel { calendarViewModel(key, createSavedStateHandle()) },
                         )

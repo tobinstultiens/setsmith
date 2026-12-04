@@ -182,7 +182,15 @@ class SupersetFlowTest {
                             },
                         )
                     },
-                    calendar = { key, onGoToDay, onPicked, onBack -> TestCalendar(key, onGoToDay, onPicked, onBack) },
+                    calendar = {
+                        key,
+                        onGoToDay,
+                        onPicked,
+                        _,
+                        onBack,
+                        ->
+                        TestCalendar(key, onGoToDay, onPicked, onBack)
+                    },
                     copyWorkout = { key, onBack -> TestCopy(key, onBack) },
                 )
             }
@@ -199,6 +207,7 @@ class SupersetFlowTest {
         key,
         onGoToDay,
         onPicked,
+        {},
         onBack,
         viewModel(key = key.toString()) {
             CalendarViewModel(

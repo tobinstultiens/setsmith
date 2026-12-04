@@ -30,6 +30,7 @@ import io.github.tobinstultiens.setsmith.feature.exercises.exerciseEntries
 import io.github.tobinstultiens.setsmith.feature.log.copy.CopyWorkoutRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
+import io.github.tobinstultiens.setsmith.feature.log.training.ExerciseOverviewRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.analysis.AnalysisRoute
@@ -56,6 +57,9 @@ import io.github.tobinstultiens.setsmith.feature.tools.ToolsScreen
  * in [DatePickResults] and goes back; otherwise its `onGoToDay` replaces the back stack with the home screen on that
  * date.
  * [settings] is the content of the settings screen.
+ * [exerciseOverview] is the content of the exercise overview (History, Graph, records, statistics, notes of one
+ * exercise outside a workout), opened from the exercise picker's menu and from the calendar's day panel (its
+ * `onOpenExercise`); its `onGoToDay` opens the home screen on a day of the history. It adds nothing to any day.
  * [picker] is the content of the exercise picker; its `onChoose` replaces the picker on the back stack with the
  * chosen key, so back from the training screen returns to the screen the picker was opened from, and its
  * `onNavigate` opens a key on top of the picker (category management, the exercise editor), so back returns to the
@@ -84,7 +88,7 @@ import io.github.tobinstultiens.setsmith.feature.tools.ToolsScreen
  * exercise picker in pick mode and opens a day on the home screen through its `onGoToDay`.
  * [openDay] asks to open the home screen on a day (the workout timer notification's tap opens today, LOG-10); each
  * request number is applied once, also across recreation.
- * Tests replace [home], [picker], [training], [bodyTracker], [backup], [categories], [export], [exercises],
+ * Tests replace [home], [picker], [exerciseOverview], [training], [bodyTracker], [backup], [categories], [export], [exercises],
  * [calendar], [settings], [exercisePicker], [routines], [records], [oneRepMaxCalculator], [setCalculator], [statistics],
  * [deleteHistory], [copyWorkout], [analysis], [goals], [plateCalculator] and [plates] to run the shell without Hilt.
  */
@@ -117,10 +121,26 @@ fun SetsmithNavDisplay(
         key: CalendarKey,
         onGoToDay: (String) -> Unit,
         onPicked: (String) -> Unit,
+        onOpenExercise: (Long) -> Unit,
         onBack: () -> Unit,
     ) -> Unit =
-        { key, onGoToDay, onPicked, onBack ->
-            CalendarRoute(key = key, onGoToDay = onGoToDay, onDatePicked = onPicked, onBack = onBack)
+        { key, onGoToDay, onPicked, onOpenExercise, onBack ->
+            CalendarRoute(
+                key = key,
+                onGoToDay = onGoToDay,
+                onDatePicked = onPicked,
+                onOpenExercise = onOpenExercise,
+                onBack = onBack,
+            )
+        },
+    exerciseOverview: @Composable (
+        key: ExerciseOverviewKey,
+        onBack: () -> Unit,
+        onNavigate: (NavKey) -> Unit,
+        onGoToDay: (String) -> Unit,
+    ) -> Unit =
+        { key, onBack, onNavigate, onGoToDay ->
+            ExerciseOverviewRoute(key = key, onBack = onBack, onNavigate = onNavigate, onGoToDay = onGoToDay)
         },
     settings: @Composable (onNavigate: (NavKey) -> Unit, onBack: () -> Unit) -> Unit =
         { onNavigate, onBack -> SettingsRoute(onNavigate = onNavigate, onBack = onBack) },
@@ -196,9 +216,11 @@ fun SetsmithNavDisplay(
                                 key.pickRequest?.let { pickResults.post(it, date) }
                                 back()
                             },
+                            { exerciseId -> navigate(ExerciseOverviewKey(exerciseId)) },
                             back,
                         )
                     }
+                    entry<ExerciseOverviewKey> { key -> exerciseOverview(key, back, navigate, goToDay) }
                     entry<TrainingKey> { key -> training(key, back, trainingNavigation(key, navigate, replaceTop)) }
                     entry<CopyWorkoutKey> { key -> copyWorkout(key, back) }
                     progressEntries(records, statistics, back)

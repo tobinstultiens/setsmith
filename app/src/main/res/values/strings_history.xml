@@ -28,6 +28,8 @@
     <string name="history_detail_pace">Pace: %1$s</string>
     <string name="history_detail_no_speed">Speed and pace need a distance and a time above zero.</string>
     <string name="history_edit">Edit set</string>
+    <string name="history_go_to_day">Go to day</string>
+    <string name="history_go_to_day_description">Go to day %1$s on the home screen</string>
     <string name="history_close">Close</string>
 
     <string name="history_speed_kmh">%1$s km/h</string>

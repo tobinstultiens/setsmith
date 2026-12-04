@@ -43,7 +43,7 @@ sealed interface HistoryExit {
 /**
  * What the History tab shows. [days] are the loaded pages, newest first; more are loaded while [endReached] is
  * false. [selectedSetIds] are only meaningful while [isSelecting]. [copyDate] is the day the training screen is
- * open on, where selected sets are copied to. [showRecords] is whether the trophy is shown on record sets (the
+ * open on, where selected sets are copied to; null in the exercise overview, which is read-only ([isReadOnly]). [showRecords] is whether the trophy is shown on record sets (the
  * setting "Track personal records").
  */
 data class HistoryUiState(
@@ -57,9 +57,12 @@ data class HistoryUiState(
     val selectedSetIds: Set<Long> = emptySet(),
     val totals: HistoryTotals? = null,
     val details: HistoryDetails? = null,
-    val copyDate: LocalDate = LocalDate.MIN,
+    val copyDate: LocalDate? = null,
     val exit: HistoryExit? = null,
     val showRecords: Boolean = true,
 ) {
     val isEmpty: Boolean get() = !isLoading && days.isEmpty()
+
+    /** Whether sets can only be looked at: no selecting, copying or editing (the exercise overview). */
+    val isReadOnly: Boolean get() = copyDate == null
 }

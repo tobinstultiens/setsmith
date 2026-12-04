@@ -3,10 +3,6 @@
     <!-- The routine list. -->
     <string name="routines_add">New routine</string>
     <string name="routines_empty">No routines yet. Create one to plan the days you train and the exercises of each day.</string>
-    <plurals name="routine_day_count">
-        <item quantity="one">%d day</item>
-        <item quantity="other">%d days</item>
-    </plurals>
 
     <!-- Creating and editing a routine. -->
     <string name="routine_new_title">New routine</string>
@@ -19,8 +15,22 @@
     <string name="routine_cancel">Cancel</string>
 
     <!-- One routine. -->
-    <string name="routine_edit">Edit</string>
-    <string name="routine_copy">Copy</string>
+    <string name="routine_edit">Edit routine</string>
+    <string name="routine_edit_done">Done editing</string>
+    <string name="routine_edit_hint">Editing. Press and hold a day or an exercise to move it.</string>
+    <string name="routine_edit_name_notes">Edit name and notes</string>
+    <string name="routine_switch_label">%1$s, switch routine</string>
+    <string name="routine_menu_copy">Copy routine</string>
+    <string name="routine_menu_delete">Delete routine</string>
+    <string name="routine_menu_new">New routine</string>
+    <string name="routine_log_hint">Log all adds a day to the workout of the selected day after a review. Tap one exercise to log only that one.</string>
+    <string name="routine_selection_title">%1$d selected</string>
+    <string name="routine_no_days_edit">No days yet. Tap Add day for days such as \"Push\" and \"Pull\" or \"Day A\" and \"Day B\".</string>
+    <string name="routine_day_no_exercises_short">No exercises yet.</string>
+    <string name="routine_day_options">Options for %1$s</string>
+    <string name="routine_exercise_no_sets">No sets yet</string>
+    <string name="routine_exercise_sets_open">Predefined sets</string>
+    <string name="routine_exercise_superset">Superset</string>
     <string name="routine_delete">Delete</string>
     <string name="routine_copy_name">%1$s (copy)</string>
     <string name="routine_copy_name_numbered">%1$s (copy %2$d)</string>
@@ -37,7 +47,7 @@
         <item quantity="one">%d exercise</item>
         <item quantity="other">%d exercises</item>
     </plurals>
-    <string name="routine_no_days">No days yet. Add the days of the routine, such as \"Push\" and \"Pull\" or \"Day A\" and \"Day B\".</string>
+    <string name="routine_no_days">No days yet. Tap the pencil, then Add day.</string>
     <string name="routine_add_day">Add day</string>
     <string name="routine_day_name">Day name</string>
     <string name="routine_day_name_empty">Enter a name.</string>
@@ -49,8 +59,7 @@
     <string name="routine_day_move_down">Move %1$s down</string>
 
     <!-- One day of a routine. -->
-    <string name="routine_day_no_exercises">No exercises yet. Add them from the exercise list, or all exercises of a logged workout with \"Add from workout\".</string>
-    <string name="routine_day_add_exercise">Add exercise</string>
+        <string name="routine_day_add_exercise">Add exercise</string>
     <string name="routine_day_add_from_workout">Add from workout</string>
     <string name="routine_day_rename">Rename day</string>
     <string name="routine_day_delete">Delete day</string>
@@ -72,17 +81,8 @@
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d sets</item>
     </plurals>
-    <string name="routine_exercise_sets_add">Add sets</string>
-    <string name="routine_exercise_sets_description">Predefined sets of %1$s: %2$s</string>
-    <string name="routine_exercise_sets_add_description">Add predefined sets to %1$s</string>
-    <string name="routine_exercise_open">Open %1$s on %2$s</string>
-    <string name="routine_exercise_select">Select</string>
 
     <!-- Supersets of a routine day (RTN-03). -->
-    <plurals name="routine_day_selection_title">
-        <item quantity="one">%1$d selected</item>
-        <item quantity="other">%1$d selected</item>
-    </plurals>
     <string name="routine_day_selection_close">Close selection</string>
     <string name="routine_day_superset">Superset</string>
     <string name="routine_day_add_to_superset">Add to superset</string>

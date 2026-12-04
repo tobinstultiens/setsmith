@@ -61,6 +61,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
 import io.github.tobinstultiens.setsmith.feature.log.training.GraphViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
+import io.github.tobinstultiens.setsmith.feature.log.training.openExerciseList
 import io.github.tobinstultiens.setsmith.feature.log.training.restTimerTools
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarViewModel
@@ -339,7 +340,7 @@ class SupersetFlowTest {
 
         // The sheet: the same block with its own handle.
         composeRule.onNodeWithText("Bench Press").performClick()
-        composeRule.onNodeWithText("Exercises").performClick()
+        composeRule.openExerciseList()
         header("Superset 1", 2).assertIsDisplayed()
         composeRule.onNodeWithTag(supersetDragHandleTag(stored.id), useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag(supersetBarTag(row.id)).assertIsDisplayed()
@@ -404,7 +405,7 @@ class SupersetFlowTest {
         assertGraphOf(bench)
 
         // So does a switch from the "Exercises" sheet.
-        composeRule.onNodeWithText("Exercises").performClick()
+        composeRule.openExerciseList()
         composeRule.onNode(hasText("Row") and hasClickAction()).performClick()
         assertTraining(row)
         assertGraphOf(row)

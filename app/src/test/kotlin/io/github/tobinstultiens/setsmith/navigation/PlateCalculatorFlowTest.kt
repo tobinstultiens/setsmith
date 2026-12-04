@@ -167,7 +167,7 @@ class PlateCalculatorFlowTest {
     private fun barOf(id: Long) = runBlocking { exercises.getExercise(id)!!.barWeightKg }
 
     private fun openFromMenu(entry: String) {
-        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithContentDescription("Calculators").performClick()
         composeRule.onNodeWithText(entry).performClick()
     }
 
@@ -294,8 +294,7 @@ class PlateCalculatorFlowTest {
         setContent()
         composeRule.onNodeWithText("Open plank").performClick()
 
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Statistics").assertIsDisplayed()
-        composeRule.onNodeWithText("Plate calculator").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Calculators").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Statistics").assertIsDisplayed()
     }
 }

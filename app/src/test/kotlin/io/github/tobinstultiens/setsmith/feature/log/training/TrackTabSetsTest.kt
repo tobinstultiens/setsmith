@@ -75,6 +75,14 @@ class TrackTabSetsTest {
     }
 
     @Test
+    fun `a thin divider of 1 dp ends every set row`() {
+        show()
+
+        val tops = (1..4).map { row(it).getBoundsInRoot().top }
+        for ((above, below) in tops.zipWithNext()) assertEquals(49f, (below - above).value, 0.1f)
+    }
+
+    @Test
     fun `a set row has a number, values in columns and the hint says how to reorder`() {
         show()
 

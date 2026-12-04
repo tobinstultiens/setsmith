@@ -57,7 +57,7 @@ fun ExerciseOverviewRoute(
             ExerciseOverviewActions(
                 onBackClick = onBack,
                 onTabChange = viewModel::onTabChange,
-                onRecordsClick = { onNavigate(RecordsKey(key.exerciseId)) },
+                onRecordsClick = { onNavigate(RecordsKey(key.exerciseId, state.latestDay?.toString())) },
                 onStatisticsClick = { onNavigate(StatisticsKey(key.exerciseId, state.latestDay?.toString())) },
                 notes =
                     TrainingNotesActions(

@@ -224,12 +224,13 @@ class ExerciseOverviewFlowTest {
                     exerciseOverview = { key, onBack, onNavigate, onGoToDay ->
                         Overview(key, onBack, onNavigate, onGoToDay)
                     },
-                    records = { key, onGoToDay, onBack ->
+                    records = { key, onGoToDay, onNavigate, onBack ->
                         RecordsRoute(
                             key = key,
                             onGoToDay = onGoToDay,
                             recordHistoryViewModel = { remember { recordHistoryViewModel(key.exerciseId) } },
                             onBack = onBack,
+                            onNavigate = onNavigate,
                             viewModel = remember { RecordsViewModel(key, SavedStateHandle(), settings, exercises) },
                         )
                     },
@@ -295,17 +296,16 @@ class ExerciseOverviewFlowTest {
         composeRule.onNodeWithText("Metric").assertIsDisplayed()
         composeRule.onNodeWithText("Max weight").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Records").performClick()
+        // The trophy opens the records; their menu leads to the statistics, which keep the latest day.
+        composeRule.onNodeWithContentDescription("Records").performClick()
         composeRule.onNodeWithText("Records: Bench Press").assertIsDisplayed()
-        back()
-
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Statistics").performClick()
         composeRule.onNodeWithText("Statistics: Bench Press").assertIsDisplayed()
         // The latest day is 15 December, so "this workout" is that day and is offered.
         composeRule.onNodeWithText("This workout").performScrollTo().performClick()
         composeRule.onNodeWithText("Dec 15, 2026").assertIsDisplayed()
+        back()
         back()
 
         composeRule.onNodeWithContentDescription("Notes (this exercise has notes)").performClick()
@@ -367,9 +367,10 @@ class ExerciseOverviewFlowTest {
         setContent()
         openOverviewFromPicker("Cardio", "Run")
 
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Records").assertDoesNotExist()
-        composeRule.onNodeWithText("Statistics").assertIsDisplayed()
+        // No records for this type: the trophy opens the statistics, and there is no menu.
+        composeRule.onNodeWithContentDescription("More options").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Records").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Statistics").assertIsDisplayed()
     }
 
     @Test
@@ -378,6 +379,7 @@ class ExerciseOverviewFlowTest {
         openOverviewFromPicker("Chest", "Cable Fly")
 
         composeRule.onNodeWithText("No history yet").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Records").performClick()
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Statistics").performClick()
         composeRule.onNodeWithText("Statistics: Cable Fly").assertIsDisplayed()

@@ -1,67 +1,58 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
-import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.model.RestTimerState
 import io.github.tobinstultiens.setsmith.core.domain.model.RestTimerView
+import io.github.tobinstultiens.setsmith.core.ui.component.TopBarAction
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.formatRestRemaining
 import io.github.tobinstultiens.setsmith.shared.rememberRestTimerView
 
 /**
- * The rest timer's action in the top bar (TLS-01): an hourglass while the timer is idle; the time left while it runs or
- * is paused, read out with what it is ("Rest timer, 1:05 left"). The time left ticks from the stored end.
+ * The rest timer's action in the top bar (TLS-01, UI-03): an hourglass while the timer is idle; the time left, in the
+ * same slot, while it runs or is paused, read out with what it is ("Rest timer, 1:05 left"). The time left ticks from
+ * the stored end.
  */
 @Composable
-internal fun RestTimerAction(
+internal fun restTimerBarAction(
     timer: RestTimerState,
     onClick: () -> Unit,
-) {
+): TopBarAction {
     val locale = LocalConfiguration.current.locales[0]
-    when (val view = rememberRestTimerView(timer)) {
+    return when (val view = rememberRestTimerView(timer)) {
         RestTimerView.Idle -> {
-            IconButton(onClick = onClick) {
-                Icon(SetsmithIcons.Hourglass, contentDescription = stringResource(R.string.rest_timer_action))
-            }
+            TopBarAction(SetsmithIcons.Hourglass, stringResource(R.string.rest_timer_action), onClick = onClick)
         }
 
         is RestTimerView.Running -> {
-            RemainingButton(formatRestRemaining(view.remaining, locale), R.string.rest_timer_action_running, onClick)
+            remainingAction(formatRestRemaining(view.remaining, locale), true, onClick)
         }
 
         is RestTimerView.Paused -> {
-            RemainingButton(formatRestRemaining(view.remaining, locale), R.string.rest_timer_action_paused, onClick)
+            remainingAction(formatRestRemaining(view.remaining, locale), false, onClick)
         }
     }
 }
 
 @Composable
-private fun RemainingButton(
+private fun remainingAction(
     remaining: String,
-    @StringRes description: Int,
+    isRunning: Boolean,
     onClick: () -> Unit,
-) {
-    val spoken = stringResource(description, remaining)
-    TextButton(
+): TopBarAction {
+    val description = if (isRunning) R.string.rest_timer_action_running else R.string.rest_timer_action_paused
+    return TopBarAction(
+        SetsmithIcons.Hourglass,
+        stringResource(description, remaining),
+        text = remaining,
         onClick = onClick,
-        modifier = Modifier.heightIn(min = Spacing.MinTouchTarget).semantics { contentDescription = spoken },
-    ) {
-        Text(remaining, style = MaterialTheme.typography.titleMedium)
-    }
+    )
 }
 
 /** Why the notification permission is wanted, before the system asks (once, Android 13 and later). */

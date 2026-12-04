@@ -23,7 +23,8 @@
     <string name="training_time_label">Time</string>
     <string name="training_error_empty">Enter at least one value above zero to save this set.</string>
     <string name="training_error_negative">Values cannot be below zero.</string>
-    <string name="training_exercises_action">Exercises</string>
+    <string name="training_title_show_exercises">show today\'s exercises</string>
+    <string name="training_calculators">Calculators</string>
     <string name="training_exercises_title">Exercises of the day</string>
     <string name="training_next_exercise_title">Next exercise?</string>
     <string name="training_next_exercise_message">All sets of this exercise are done. Go to %1$s, which still has sets to do?</string>

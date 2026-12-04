@@ -29,11 +29,18 @@ class MeasurementGoalProgressTest {
         system: UnitSystem = METRIC,
     ) = MeasurementGoalProgress.arrow(goal, GoalEntries.of(entries), weight, system)
 
+    /** The remaining difference to [goal]; [start] is the goal's start value (null: none, the first entry counts). */
     private fun remaining(
         goal: Double,
         entries: List<MeasurementEntry>,
         system: UnitSystem = METRIC,
-    ) = MeasurementGoalProgress.remaining(MeasurementGoal.SpecificValue(goal), GoalEntries.of(entries), weight, system)
+        start: Double? = null,
+    ) = MeasurementGoalProgress.remaining(
+        MeasurementGoal.SpecificValue(goal, start),
+        GoalEntries.of(entries),
+        weight,
+        system,
+    )
 
     @Test
     fun `goal entries are the first, the one before the latest and the latest, by date and time then id`() {
@@ -129,13 +136,54 @@ class MeasurementGoalProgressTest {
         assertEquals(GoalRemaining.ToGo(1.0, UP), remaining(80.0, daily(76.0, 81.0, 79.0)))
         // Started above 75, went below it, came back above.
         assertEquals(GoalRemaining.ToGo(1.5, DOWN), remaining(75.0, daily(80.0, 74.0, 76.5)))
+        // The same with a start value below the goal and an older first entry above it.
+        assertEquals(GoalRemaining.ToGo(1.0, UP), remaining(80.0, daily(85.0, 76.0, 81.0, 79.0), start = 76.0))
     }
 
     @Test
-    fun `a first entry equal to the goal counts as reached`() {
+    fun `the start value, not the first entry ever, decides the side`() {
+        // 85 kg years ago, 75 kg when the goal of 80 kg was set to build back up: 5 kg to go up, not reached.
+        val history = daily(85.0, 82.0, 75.0)
+        assertEquals(GoalRemaining.ToGo(5.0, UP), remaining(80.0, history, start = 75.0))
+        assertEquals(GoalRemaining.ToGo(2.0, UP), remaining(80.0, daily(85.0, 82.0, 75.0, 78.0), start = 75.0))
+        assertEquals(GoalRemaining.Reached, remaining(80.0, daily(85.0, 82.0, 75.0, 80.5), start = 75.0))
+        // The same entries judged from the first one (no start value) would have called it reached.
+        assertEquals(GoalRemaining.Reached, remaining(80.0, history))
+    }
+
+    @Test
+    fun `a start at the goal is reached only while the latest value is at the goal`() {
+        assertEquals(GoalRemaining.Reached, remaining(80.0, daily(80.0), start = 80.0))
+        assertEquals(GoalRemaining.ToGo(2.0, DOWN), remaining(80.0, daily(80.0, 82.0), start = 80.0))
+        assertEquals(GoalRemaining.ToGo(2.0, UP), remaining(80.0, daily(80.0, 78.0), start = 80.0))
+        assertEquals(GoalRemaining.Reached, remaining(80.0, daily(80.0, 82.0, 80.0), start = 80.0))
+        // Equal as shown: 80.004 kg is 80.00 kg.
+        assertEquals(GoalRemaining.Reached, remaining(80.0, daily(80.004), start = 80.004))
+    }
+
+    @Test
+    fun `without a start value the first entry, logged after the goal was set, decides the side`() {
+        assertEquals(GoalRemaining.ToGo(1.0, UP), remaining(80.0, daily(76.0, 79.0)))
+        assertEquals(GoalRemaining.Reached, remaining(80.0, daily(76.0, 80.0)))
+        assertEquals(GoalRemaining.ToGo(1.0, DOWN), remaining(75.0, daily(80.0, 76.0)))
+        assertEquals(GoalRemaining.Reached, remaining(75.0, daily(80.0, 75.0)))
+        // A first entry at the goal is a start at the goal.
         assertEquals(GoalRemaining.Reached, remaining(80.0, daily(80.0)))
-        assertEquals(GoalRemaining.Reached, remaining(80.0, daily(80.0, 82.0)))
-        assertEquals(GoalRemaining.Reached, remaining(80.0, daily(80.0, 78.0)))
+        assertEquals(GoalRemaining.ToGo(2.0, DOWN), remaining(80.0, daily(80.0, 82.0)))
+    }
+
+    @Test
+    fun `saving the goal again after crossing it takes the new side`() {
+        val entries = daily(76.0, 81.0, 83.0)
+        // Saved at 76 kg: 80 kg was approached from below and is reached.
+        assertEquals(GoalRemaining.Reached, remaining(80.0, entries, start = 76.0))
+        // Saved again at 83 kg: now approached from above, 3 kg to go down.
+        assertEquals(GoalRemaining.ToGo(3.0, DOWN), remaining(80.0, entries, start = 83.0))
+    }
+
+    @Test
+    fun `a start value without entries shows nothing`() {
+        assertNull(remaining(80.0, emptyList(), start = 75.0))
     }
 
     @Test

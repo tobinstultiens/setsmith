@@ -8,6 +8,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalEntries
 import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementGoalRules
+import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoalKind
 import io.github.tobinstultiens.setsmith.core.domain.repository.MeasurementRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
@@ -78,7 +79,8 @@ class MeasurementHistoryViewModel
         /**
          * Stores the goal chosen in the goal dialog (BDY-02): [kind] and, for a specific value, [shownValue] in the shown
          * unit. The domain rule converts and checks it ([MeasurementGoalRules.goalFrom]): a value it refuses stores
-         * nothing, and an unchanged goal is not written again.
+         * nothing. A specific value is always written, also unchanged, so it starts again from the latest entry (the
+         * repository records that start value); an unchanged direction or "no goal" is not written again.
          */
         fun setGoal(
             kind: MeasurementGoalKind,
@@ -91,7 +93,8 @@ class MeasurementHistoryViewModel
                     measurement?.let {
                         MeasurementGoalRules.goalFrom(kind, shownValue, it.unit, system, it.goal)
                     }
-                if (measurement != null && goal != null && goal != measurement.goal) {
+                val changed = goal is MeasurementGoal.SpecificValue || goal != measurement?.goal
+                if (measurement != null && goal != null && changed) {
                     repository.setGoal(measurementId, goal)
                 }
             }

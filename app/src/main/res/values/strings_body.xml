@@ -46,7 +46,8 @@
     <string name="body_goal_value_error">Enter a value above zero.</string>
     <string name="body_goal_to_go_up">%1$s to go up</string>
     <string name="body_goal_to_go_down">%1$s to go down</string>
-    <string name="body_goal_reached">goal reached</string>
+    <string name="body_goal_reached">Goal reached</string>
+    <string name="body_goal_reached_inline">goal reached</string>
     <string name="body_goal_line_label">Goal %1$s</string>
     <string name="body_goal_with_remaining">%1$s, %2$s</string>
     <string name="body_arrow_up_towards">up, towards your goal</string>

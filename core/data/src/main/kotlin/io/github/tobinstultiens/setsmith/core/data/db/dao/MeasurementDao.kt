@@ -104,8 +104,18 @@ internal abstract class MeasurementDao {
         enabled: Boolean,
     )
 
-    /** Sets the goal of one measurement (BDY-02); returns the number of rows changed, 0 when there is no such one. */
-    @Query("UPDATE measurement SET goal_kind = :kind, goal_value = :value WHERE id = :id")
+    /**
+     * Sets the goal of one measurement (BDY-02); returns the number of rows changed, 0 when there is no such one. With
+     * a [value] (a specific value) the start value becomes the value of the measurement's latest entry (latest date and
+     * time, then the one added last, as everywhere), or NULL without entries; without one it is cleared. One
+     * statement, so the latest entry is read and the goal written atomically: an entry saved at the same time is
+     * either before both or after both.
+     */
+    @Query(
+        "UPDATE measurement SET goal_kind = :kind, goal_value = :value, goal_start = CASE WHEN :value IS NULL " +
+            "THEN NULL ELSE (SELECT e.value FROM measurement_entry e WHERE e.measurement_id = :id " +
+            "ORDER BY e.date_time DESC, e.id DESC LIMIT 1) END WHERE id = :id",
+    )
     abstract suspend fun setGoal(
         id: Long,
         kind: String,

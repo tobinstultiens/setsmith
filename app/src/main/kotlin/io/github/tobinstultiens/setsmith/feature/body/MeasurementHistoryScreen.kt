@@ -87,7 +87,7 @@ fun MeasurementHistoryScreen(
                 MeasurementGoalDialog(
                     measurementName = state.name,
                     current = state.goal,
-                    suggestedValue = state.entries.firstOrNull()?.value ?: 0.0,
+                    suggestedValue = state.entries.firstOrNull()?.value,
                     unit = unit,
                     onSave = { kind, value ->
                         editGoal = false

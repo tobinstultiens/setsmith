@@ -141,7 +141,8 @@ class BackupRoundTripTest {
 
     /**
      * The restored app reads the goals of the measurements back (BDY-02): body weight decreases, the custom measurement
-     * keeps its specific value to the last digit, body fat's cleared goal stays cleared and the rest never had one.
+     * keeps its specific value to the last digit with the start value it was saved with, neck's specific value keeps
+     * having no start value, body fat's cleared goal stays cleared and the rest never had one.
      */
     private suspend fun assertMeasurementGoalsCameBack(restored: TestApp) {
         val measurements =
@@ -154,7 +155,8 @@ class BackupRoundTripTest {
         assertEquals(
             mapOf(
                 "Body Weight" to MeasurementGoal.Decrease,
-                "Biceps (flexed)" to MeasurementGoal.SpecificValue(BACKUP_BICEPS_GOAL_CM),
+                "Biceps (flexed)" to MeasurementGoal.SpecificValue(BACKUP_BICEPS_GOAL_CM, BACKUP_BICEPS_GOAL_START_CM),
+                "Neck" to MeasurementGoal.SpecificValue(BACKUP_NECK_GOAL_CM, start = null),
             ),
             goals,
         )

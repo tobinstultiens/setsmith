@@ -86,7 +86,19 @@ class FakeMeasurementRepository(
         goal: MeasurementGoal,
     ): Boolean {
         if (measurements.value.none { it.id == id } || !MeasurementGoalRules.isValid(goal)) return false
-        measurements.update { all -> all.map { if (it.id == id) it.copy(goal = goal) else it } }
+        // The start value is recorded here, as the real repository does: the latest entry at the moment of saving.
+        val stored =
+            when (goal) {
+                is MeasurementGoal.SpecificValue -> {
+                    val latest = entries.value.filter { it.measurementId == id }.minWithOrNull(newestFirst)
+                    goal.copy(start = latest?.value)
+                }
+
+                else -> {
+                    goal
+                }
+            }
+        measurements.update { all -> all.map { if (it.id == id) it.copy(goal = stored) else it } }
         goalWrites++
         return true
     }

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 15,
-    "identityHash": "8081bc96e0f7adf642a41d8092dc9171",
+    "identityHash": "3c631d2c41c2e62cd1fc0cde7ba6959e",
     "entities": [
       {
         "tableName": "category",
@@ -340,7 +340,7 @@
       },
       {
         "tableName": "measurement",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `unit` TEXT NOT NULL, `custom_unit` TEXT NOT NULL DEFAULT '', `built_in` TEXT, `is_enabled` INTEGER NOT NULL DEFAULT 1, `position` INTEGER NOT NULL, `goal_kind` TEXT NOT NULL DEFAULT 'none', `goal_value` REAL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `unit` TEXT NOT NULL, `custom_unit` TEXT NOT NULL DEFAULT '', `built_in` TEXT, `is_enabled` INTEGER NOT NULL DEFAULT 1, `position` INTEGER NOT NULL, `goal_kind` TEXT NOT NULL DEFAULT 'none', `goal_value` REAL, `goal_start` REAL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -395,6 +395,11 @@
           {
             "fieldPath": "goalValue",
             "columnName": "goal_value",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "goalStart",
+            "columnName": "goal_start",
             "affinity": "REAL"
           }
         ],
@@ -1191,7 +1196,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8081bc96e0f7adf642a41d8092dc9171')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3c631d2c41c2e62cd1fc0cde7ba6959e')"
     ]
   }
 }

@@ -446,19 +446,21 @@ All comparisons below are of values **as shown** (in the shown unit, at the show
 
 **Arrow** (`MeasurementGoalProgress.arrow`), for increase and decrease goals only: the **latest entry** (latest date and time, then the last added) compared with the **entry just before it** in the same order. Up or down is the actual change; it is **green** (theme `successColor`) when the change goes the goal's way (up for increase, down for decrease) and **red** (`error`) when it goes against it. There is **no arrow** with a single entry, or when the two are equal as shown. TalkBack reads it as, for example, "up, towards your goal" or "down, away from your goal". It is shown on the latest entry of the measurement's history and next to the latest value in the body tracker list.
 
-**Remaining difference** (`MeasurementGoalProgress.remaining`), for a specific value only, shown next to the latest value (history, tracker list) and on the graph screen: whether the goal is reached depends on the side the **first entry** (earliest date and time, then the first added) started on:
+**Start value.** A specific value remembers where the user stood when it was saved: the value of the measurement's **latest entry at that moment** (latest date and time, then the last added), or none when the measurement had no entry yet (`MeasurementGoal.SpecificValue.start`). The repository records it in the same statement that writes the goal, so an entry saved at the same moment is either before both or after both. **Every save of a specific value records a fresh start**, also when the value is unchanged (saving the goal again after crossing it starts from the new side); choosing none, increase or decrease clears it. Entries logged, changed or deleted later do not change it.
 
-| First entry | Reached when |
-|---|---|
-| below the goal | latest ≥ goal |
-| above the goal | latest ≤ goal |
-| equal to the goal | always |
+**Remaining difference** (`MeasurementGoalProgress.remaining`), for a specific value only, shown next to the latest value (history, tracker list) and on the graph screen. With **S** the start value or, when the goal has none, the **first entry** (earliest date and time, then the first added; it was then logged after the goal was set), **G** the goal and **L** the latest entry, all compared as shown:
 
-Otherwise the text is the difference between the goal and the latest value in the direction still needed, "1.5 kg to go down" or "2 cm to go up"; when reached it is "goal reached". A measurement that passes the goal and comes back is judged on the latest entry only: started above 80 kg, went to 79.5 (reached) and back to 80.4 is "0.4 kg to go down" again. Without entries there is no text.
+| S | Reached while | Otherwise |
+|---|---|---|
+| below G | L ≥ G | G − L to go up |
+| above G | L ≤ G | L − G to go down |
+| equal to G | L = G | the distance to G, in the direction back towards it |
+
+The text is "1.5 kg to go down" or "2 cm to go up", and "Goal reached" when reached ("80 kg, goal reached" on the graph screen). It is judged on the latest entry only, so a value that passed the goal and came back has that distance to go again: saved at 76 kg with a goal of 80 kg, at 81 kg it is reached, back at 79 kg it is "1 kg to go up". The first entry ever logged plays no part once there is a start value: 85 kg two years ago, 75 kg today and a goal of 80 kg saved today is "5 kg to go up", not reached. Without entries there is no text.
 
 **Goal line.** A specific value is drawn on the graph as a dashed horizontal line (`LineChartSpec.referenceY`) labelled "Goal 80 kg" at its right end; the y axis always reaches it, also when every point is far from it. The chart's TalkBack description names it ("Graph of Body Weight, with the goal line at 80 kg").
 
-**Storage.** Schema version 15 adds two columns to `measurement`: `goal_kind` (`none`, `increase`, `decrease` or `value`; `none` for every existing measurement) and `goal_value` (the stored value of a specific value, otherwise null). A code the app does not know, or a specific value without a valid value, reads as no goal (`MeasurementStorageCodes.goal`). The goal is part of the backup; a backup from before version 15 restores with no goals. The CSV export is unchanged (entries only). Body tracker writes (entries, goals, the list of measurements) schedule the automatic backup like every other write.
+**Storage.** Schema version 15 adds three columns to `measurement`: `goal_kind` (`none`, `increase`, `decrease` or `value`; `none` for every existing measurement), `goal_value` (the stored value of a specific value, otherwise null) and `goal_start` (its start value in the stored unit, null without one). A code the app does not know, or a specific value without a valid value, reads as no goal, and a start value that is not a valid entry value reads as none (`MeasurementStorageCodes.goal`). The goal is part of the backup; a backup from before version 15 restores with no goals. The CSV export is unchanged (entries only). Body tracker writes (entries, goals, the list of measurements) schedule the automatic backup like every other write.
 
 Tested in `MeasurementSeriesTest`, `MeasurementGoalRulesTest` and `MeasurementGoalProgressTest`.
 

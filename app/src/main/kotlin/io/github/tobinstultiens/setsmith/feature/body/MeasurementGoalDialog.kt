@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -31,7 +30,7 @@ import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementGoalRules
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoalKind
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
-import io.github.tobinstultiens.setsmith.core.ui.component.NumberStepper
+import io.github.tobinstultiens.setsmith.core.ui.component.OptionalNumberStepper
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
@@ -40,21 +39,26 @@ private const val VALUE_INCREMENT = 0.1
 
 /**
  * Chooses the goal of a measurement (BDY-02): none, increase, decrease or a specific value typed in the measurement's
- * shown [unit]. It opens on [current]; a new specific value starts at [suggestedValue] (the latest entry). "Save" is
- * enabled once the domain rule accepts the value. The draft survives rotation and the app being killed.
+ * shown [unit]. It opens on [current]; a new specific value starts at [suggestedValue] (the latest entry), or empty
+ * when there is none. What the domain rule refuses is not saved, and its error shows only once the user has typed in
+ * the field or tried to save, not as soon as "Specific value" is picked. The draft survives rotation and the app being
+ * killed.
  */
 @Composable
 internal fun MeasurementGoalDialog(
     measurementName: String,
     current: GoalSummary,
-    suggestedValue: Double,
+    suggestedValue: Double?,
     unit: ShownUnit,
     onSave: (kind: MeasurementGoalKind, value: Double) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var kind by rememberSaveable { mutableStateOf(current.kind) }
-    var value by rememberSaveable { mutableDoubleStateOf(current.value ?: suggestedValue) }
-    val valid = kind != MeasurementGoalKind.SPECIFIC_VALUE || MeasurementGoalRules.isValidShownValue(value)
+    var value by rememberSaveable { mutableStateOf(current.value ?: suggestedValue) }
+    var showError by rememberSaveable { mutableStateOf(false) }
+    val shown = value
+    val valid =
+        kind != MeasurementGoalKind.SPECIFIC_VALUE || (shown != null && MeasurementGoalRules.isValidShownValue(shown))
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.body_goal_dialog_title, measurementName)) },
@@ -69,15 +73,18 @@ internal fun MeasurementGoalDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
                     ) {
-                        NumberStepper(
+                        OptionalNumberStepper(
                             value = value,
-                            onValueChange = { value = it },
+                            onValueChange = {
+                                value = it
+                                showError = true
+                            },
                             increment = VALUE_INCREMENT,
                             label = stringResource(R.string.body_goal_value),
                         )
                         Text(text = unitLabel(unit), style = MaterialTheme.typography.bodyLarge)
                     }
-                    if (!valid) {
+                    if (!valid && showError) {
                         Text(
                             text = stringResource(R.string.body_goal_value_error),
                             style = MaterialTheme.typography.bodyMedium,
@@ -88,7 +95,11 @@ internal fun MeasurementGoalDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(kind, value) }, enabled = valid) { Text(stringResource(R.string.body_save)) }
+            TextButton(
+                onClick = {
+                    if (valid) onSave(kind, shown ?: 0.0) else showError = true
+                },
+            ) { Text(stringResource(R.string.body_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.body_cancel)) } },
     )

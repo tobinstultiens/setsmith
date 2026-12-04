@@ -124,9 +124,8 @@ private fun GoalLine(
     unit: ShownUnit,
 ) {
     val goal = goalText(state.goal, unit)
-    val text =
-        state.status.remaining?.let { stringResource(R.string.body_goal_with_remaining, goal, remainingText(it, unit)) }
-            ?: goal
+    val remaining = state.status.remaining?.let { remainingText(it, unit, inline = true) }
+    val text = remaining?.let { stringResource(R.string.body_goal_with_remaining, goal, it) } ?: goal
     Row(
         modifier =
             Modifier

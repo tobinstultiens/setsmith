@@ -89,9 +89,12 @@ object MeasurementGoalProgress {
     /**
      * How far the latest entry is from a specific-value [goal]; null for any other goal or without entries.
      *
-     * Reached depends on the side the **first** entry started on: below the goal, reached means latest ≥ goal; above
-     * the goal, latest ≤ goal; a first entry equal to the goal counts as reached. Otherwise the remaining difference is
-     * the goal minus the latest value, as shown, in the direction it still has to go.
+     * The side the goal is approached from is its start value S ([MeasurementGoal.SpecificValue.start], the latest
+     * entry when the goal was saved) or, when it has none (there was no entry then), the first entry, which was then
+     * logged after the goal was set. S below the goal: reached while latest ≥ goal. S above: reached while latest ≤
+     * goal. S at the goal: reached only while latest = goal. Otherwise the remaining difference is the distance from
+     * the latest value to the goal, as shown, in the direction towards the goal; a value that passed the goal and came
+     * back has that distance to go again.
      */
     fun remaining(
         goal: MeasurementGoal,
@@ -99,14 +102,14 @@ object MeasurementGoalProgress {
         unit: MeasurementUnit,
         system: UnitSystem,
     ): GoalRemaining? {
-        val first = entries.first
+        val start = (goal as? MeasurementGoal.SpecificValue)?.let { it.start ?: entries.first?.value }
         val latest = entries.latest
-        return if (goal !is MeasurementGoal.SpecificValue || first == null || latest == null) {
+        return if (goal !is MeasurementGoal.SpecificValue || start == null || latest == null) {
             null
         } else {
             remaining(
                 target = shown(goal.value, unit, system),
-                start = shown(first.value, unit, system),
+                start = shown(start, unit, system),
                 now = shown(latest.value, unit, system),
             )
         }
@@ -122,7 +125,7 @@ object MeasurementGoalProgress {
             when {
                 side < 0 -> now >= target
                 side > 0 -> now <= target
-                else -> true
+                else -> now.compareTo(target) == 0
             }
         return if (reached) {
             GoalRemaining.Reached

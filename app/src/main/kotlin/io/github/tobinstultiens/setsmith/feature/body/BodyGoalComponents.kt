@@ -54,15 +54,19 @@ internal fun GoalArrowIcon(
     )
 }
 
-/** "2.3 kg to go down" or "Goal reached". */
+/**
+ * "2.3 kg to go down" or "Goal reached"; [inline] gives "goal reached" for the middle of a sentence ("80 kg, goal
+ * reached").
+ */
 @Composable
 internal fun remainingText(
     remaining: GoalRemaining,
     unit: ShownUnit,
+    inline: Boolean = false,
 ): String =
     when (remaining) {
         GoalRemaining.Reached -> {
-            stringResource(R.string.body_goal_reached)
+            stringResource(if (inline) R.string.body_goal_reached_inline else R.string.body_goal_reached)
         }
 
         is GoalRemaining.ToGo -> {

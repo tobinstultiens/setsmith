@@ -45,7 +45,10 @@ interface MeasurementRepository {
 
     /**
      * Sets the goal of the measurement [id] (BDY-02), replacing the one it had; [MeasurementGoal.None] clears it. A
-     * specific value is in the stored unit. Returns false, and stores nothing, when there is no such measurement or
+     * specific value is in the stored unit; its start value is not taken from [goal] but recorded here, in the same
+     * transaction as the write: the value of the measurement's latest entry (latest date and time, then the last
+     * added), or null without entries. Every save of a specific value records a fresh one, also when the value is
+     * unchanged; the other kinds store none. Returns false, and stores nothing, when there is no such measurement or
      * the goal is not valid (`MeasurementGoalRules.isValid`).
      */
     suspend fun setGoal(

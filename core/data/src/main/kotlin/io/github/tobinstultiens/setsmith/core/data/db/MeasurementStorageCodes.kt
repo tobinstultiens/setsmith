@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.data.db
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementGoalRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementRules
 import io.github.tobinstultiens.setsmith.core.domain.model.BuiltInMeasurement
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoalKind
@@ -55,12 +56,14 @@ internal object MeasurementStorageCodes {
         }
 
     /**
-     * The goal stored as [code] and [value]. A code this version does not know (a backup of a later version) and a
-     * specific value without a valid number read as no goal instead of failing the whole list.
+     * The goal stored as [code], [value] and [start]. A code this version does not know (a backup of a later version)
+     * and a specific value without a valid number read as no goal instead of failing the whole list; a start value
+     * that is not a valid entry value reads as none (the first entry then decides the side).
      */
     fun goal(
         code: String,
         value: Double?,
+        start: Double?,
     ): MeasurementGoal =
         when (MeasurementGoalKind.entries.firstOrNull { of(it) == code }) {
             MeasurementGoalKind.INCREASE -> {
@@ -72,7 +75,9 @@ internal object MeasurementStorageCodes {
             }
 
             MeasurementGoalKind.SPECIFIC_VALUE -> {
-                value?.let(MeasurementGoal::SpecificValue)?.takeIf(MeasurementGoalRules::isValid)
+                value
+                    ?.let { MeasurementGoal.SpecificValue(it, start?.takeIf(MeasurementRules::isValidEntryValue)) }
+                    ?.takeIf(MeasurementGoalRules::isValid)
                     ?: MeasurementGoal.None
             }
 

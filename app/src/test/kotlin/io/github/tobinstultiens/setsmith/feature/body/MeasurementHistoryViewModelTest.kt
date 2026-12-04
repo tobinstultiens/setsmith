@@ -145,6 +145,34 @@ class MeasurementHistoryViewModelTest {
         }
 
     @Test
+    fun `a specific value saved again after crossing it starts from where the user stands now`() =
+        runTest {
+            add(1, morning.minusDays(2), 76.0)
+            val viewModel = viewModel(1)
+            viewModel.setGoal(MeasurementGoalKind.SPECIFIC_VALUE, 80.0)
+            add(1, morning, 83.0)
+            assertEquals(GoalRemaining.Reached, viewModel.uiState.value.status.remaining)
+
+            // The same value saved again is written again, with the latest entry (83 kg) as its start.
+            viewModel.setGoal(MeasurementGoalKind.SPECIFIC_VALUE, 80.0)
+
+            assertEquals(2, repository.goalWrites)
+            assertEquals(GoalRemaining.ToGo(3.0, ValueDirection.DOWN), viewModel.uiState.value.status.remaining)
+        }
+
+    @Test
+    fun `a goal set after the value crossed it shows what is left, not reached`() =
+        runTest {
+            add(1, morning.minusYears(2), 85.0)
+            add(1, morning, 75.0)
+            val viewModel = viewModel(1)
+
+            viewModel.setGoal(MeasurementGoalKind.SPECIFIC_VALUE, 80.0)
+
+            assertEquals(GoalRemaining.ToGo(5.0, ValueDirection.UP), viewModel.uiState.value.status.remaining)
+        }
+
+    @Test
     fun `an invalid value or an unchanged goal stores nothing, and no goal clears it`() =
         runTest {
             val viewModel = viewModel(1)

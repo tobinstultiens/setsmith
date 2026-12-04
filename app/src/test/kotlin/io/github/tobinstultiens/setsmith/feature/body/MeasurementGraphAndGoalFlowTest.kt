@@ -3,7 +3,6 @@ package io.github.tobinstultiens.setsmith.feature.body
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
@@ -124,15 +123,22 @@ class MeasurementGraphAndGoalFlowTest {
 
         composeRule.onNodeWithText("No goal").performClick()
         composeRule.onNodeWithText("Specific value").performClick()
+        // It starts at the latest entry, without an error.
+        composeRule.onNodeWithText("81.5").assertIsDisplayed()
+        composeRule.onNodeWithText("Enter a value above zero.").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Goal value").performTextReplacement("0")
         composeRule.onNodeWithText("Enter a value above zero.").assertIsDisplayed()
-        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+        // Save refuses it and the dialog stays.
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText("Goal of Body Weight").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Goal value").performTextReplacement("80")
+        composeRule.onNodeWithText("Enter a value above zero.").assertDoesNotExist()
         composeRule.onNodeWithText("Save").performClick()
 
         composeRule.onNodeWithText("80 kg").assertIsDisplayed()
         composeRule.onNodeWithText("1.5 kg to go down").assertIsDisplayed()
-        assertEquals(MeasurementGoal.SpecificValue(80.0), goalOfBodyWeight())
+        // Saved from 81.5 kg, the latest entry then.
+        assertEquals(MeasurementGoal.SpecificValue(80.0, start = 81.5), goalOfBodyWeight())
 
         composeRule.onNodeWithText("Graph").performClick()
         composeRule
@@ -145,6 +151,45 @@ class MeasurementGraphAndGoalFlowTest {
 
         add(today, 79.8)
         composeRule.onNodeWithTag(BODY_GRAPH_GOAL_TAG).assert(hasText("80 kg, goal reached"))
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Goal reached").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a goal set after crossing it shows what is left to go back`() {
+        // 85 kg long ago, 75 kg today: a goal of 80 kg to build back up.
+        add(today.minusYears(2), 85.0)
+        add(today, 75.0)
+        openBodyWeight()
+
+        composeRule.onNodeWithText("No goal").performClick()
+        composeRule.onNodeWithText("Specific value").performClick()
+        composeRule.onNodeWithContentDescription("Goal value").performTextReplacement("80")
+        composeRule.onNodeWithText("Save").performClick()
+
+        composeRule.onNodeWithText("5 kg to go up").assertIsDisplayed()
+        composeRule.onNodeWithText("Goal reached").assertDoesNotExist()
+        add(today, 80.5)
+        composeRule.onNodeWithText("Goal reached").assertIsDisplayed()
+    }
+
+    @Test
+    fun `without entries the goal value starts empty and its error waits for the user`() {
+        openBodyWeight()
+
+        composeRule.onNodeWithText("No goal").performClick()
+        composeRule.onNodeWithText("Specific value").performClick()
+        composeRule.onNodeWithContentDescription("Goal value").assert(hasText(""))
+        composeRule.onNodeWithText("Enter a value above zero.").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText("Enter a value above zero.").assertIsDisplayed()
+        assertEquals(MeasurementGoal.None, goalOfBodyWeight())
+
+        composeRule.onNodeWithContentDescription("Goal value").performTextReplacement("78")
+        composeRule.onNodeWithText("Save").performClick()
+        // No entry yet, so no start value: the first entry logged will decide the side.
+        assertEquals(MeasurementGoal.SpecificValue(78.0, start = null), goalOfBodyWeight())
     }
 
     private fun goalOfBodyWeight() =

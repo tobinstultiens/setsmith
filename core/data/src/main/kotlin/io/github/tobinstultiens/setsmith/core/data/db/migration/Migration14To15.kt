@@ -7,7 +7,8 @@ import androidx.sqlite.execSQL
 /**
  * Version 15 adds the goal of a body tracker measurement (BDY-02): the columns `goal_kind` of `measurement` (the code
  * of the goal's kind, `none`, `increase`, `decrease` or `value`; `none` by default) and `goal_value` (a specific value
- * in the stored unit, like an entry's value; NULL otherwise).
+ * in the stored unit, like an entry's value; NULL otherwise) and `goal_start` (for a specific value, the latest entry's
+ * value when the goal was saved, NULL without entries or for any other kind).
  *
  * The migration only adds: no existing row or value changes, every measurement reads as "no goal", the triggers of
  * versions 8 and 12 stay as they are, and SQLite's `application_id` (the record mark stamp) is not touched.
@@ -22,6 +23,7 @@ internal object Migration14To15 : Migration(startVersion = 14, endVersion = 15) 
         listOf(
             "ALTER TABLE `measurement` ADD COLUMN `goal_kind` TEXT NOT NULL DEFAULT 'none'",
             "ALTER TABLE `measurement` ADD COLUMN `goal_value` REAL",
+            "ALTER TABLE `measurement` ADD COLUMN `goal_start` REAL",
         )
 
     override suspend fun migrate(connection: SQLiteConnection) {

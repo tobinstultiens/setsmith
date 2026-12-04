@@ -26,8 +26,9 @@ import org.junit.runner.RunWith
  * The goals of body tracker measurements (BDY-02) on the real repository: on the bundled SQLite driver the app ships
  * ([BundledDriverMeasurementGoalStorageTest]) and on the framework driver of the in-memory test database
  * ([InMemoryMeasurementGoalStorageTest]). A new database's measurements have no goal; a goal is set, changed and
- * cleared on one measurement only, with exactly the columns the kind needs; a goal that is not valid or a measurement
- * that does not exist stores nothing; entries and the order of the measurements are left alone.
+ * cleared on one measurement only, with exactly the columns the kind needs; a specific value records the latest entry
+ * at the moment it is saved as its start value, afresh on every save; a goal that is not valid or a measurement that
+ * does not exist stores nothing; entries and the order of the measurements are left alone.
  */
 abstract class MeasurementGoalStorageTest {
     internal lateinit var database: SetsmithDatabase
@@ -61,24 +62,35 @@ abstract class MeasurementGoalStorageTest {
             .single { it.builtIn == builtIn }
             .id
 
-    /** The stored goal columns of every measurement, by id, as text. */
+    /** The stored goal columns of every measurement (id, kind, value, start), by id, as text. */
     private suspend fun goalColumns(): List<List<String>> =
         database.useReaderConnection { connection ->
-            connection.usePrepared("SELECT id, goal_kind, goal_value FROM measurement ORDER BY id") { statement ->
+            connection.usePrepared(
+                "SELECT id, goal_kind, goal_value, goal_start FROM measurement ORDER BY id",
+            ) { statement ->
                 buildList {
                     while (statement.step()) {
                         val value = if (statement.isNull(2)) "null" else statement.getDouble(2).toString()
-                        add(listOf(statement.getLong(0).toString(), statement.getText(1), value))
+                        val start = if (statement.isNull(3)) "null" else statement.getDouble(3).toString()
+                        add(listOf(statement.getLong(0).toString(), statement.getText(1), value, start))
                     }
                 }
             }
         }
 
+    private suspend fun entry(
+        measurementId: Long,
+        minutes: Long,
+        value: Double,
+    ) = repository.saveEntry(
+        MeasurementEntry(measurementId = measurementId, dateTime = morning.plusMinutes(minutes), value = value),
+    )
+
     @Test
     fun aNewDatabaseHasNoGoals() =
         runBlocking {
             assertTrue(goals().values.all { it == MeasurementGoal.None })
-            assertEquals(setOf(listOf("none", "null")), goalColumns().map { it.drop(1) }.toSet())
+            assertEquals(setOf(listOf("none", "null", "null")), goalColumns().map { it.drop(1) }.toSet())
         }
 
     @Test
@@ -93,20 +105,77 @@ abstract class MeasurementGoalStorageTest {
             assertTrue(repository.setGoal(weight, MeasurementGoal.Decrease))
             assertEquals(MeasurementGoal.Decrease, goals().getValue("Body Weight"))
 
-            // A specific value in pounds' kilograms is stored to the last digit.
+            // A specific value in pounds' kilograms is stored to the last digit; without entries it has no start.
             assertTrue(repository.setGoal(weight, MeasurementGoal.SpecificValue(74.84274105)))
             assertEquals(MeasurementGoal.SpecificValue(74.84274105), goals().getValue("Body Weight"))
-            assertEquals(listOf(weight.toString(), "value", "74.84274105"), goalColumns().single { it[0] == "$weight" })
+            assertEquals(
+                listOf(weight.toString(), "value", "74.84274105", "null"),
+                goalColumns().single { it[0] == "$weight" },
+            )
 
-            // Back to a direction: the value goes with the kind.
+            // Back to a direction: the value and the start go with the kind.
+            entry(weight, 0, 80.0)
+            assertTrue(repository.setGoal(weight, MeasurementGoal.SpecificValue(75.0)))
             assertTrue(repository.setGoal(weight, MeasurementGoal.Increase))
-            assertEquals(listOf(weight.toString(), "increase", "null"), goalColumns().single { it[0] == "$weight" })
+            assertEquals(
+                listOf(weight.toString(), "increase", "null", "null"),
+                goalColumns().single { it[0] == "$weight" },
+            )
 
             assertTrue(repository.setGoal(fat, MeasurementGoal.SpecificValue(15.0)))
             assertTrue(repository.setGoal(weight, MeasurementGoal.None))
             assertEquals(MeasurementGoal.None, goals().getValue("Body Weight"))
             assertEquals(MeasurementGoal.SpecificValue(15.0), goals().getValue("Body Fat"))
-            assertEquals(listOf(weight.toString(), "none", "null"), goalColumns().single { it[0] == "$weight" })
+            assertEquals(
+                listOf(weight.toString(), "none", "null", "null"),
+                goalColumns().single { it[0] == "$weight" },
+            )
+        }
+
+    @Test
+    fun aSpecificValueStartsFromTheLatestEntryWhenSavedAndAgainOnEverySave() =
+        runBlocking {
+            val weight = id(BuiltInMeasurement.BODY_WEIGHT)
+            entry(weight, 0, 85.0)
+            // Two entries at the same time: the one added last is the latest.
+            entry(weight, 60, 76.0)
+            entry(weight, 60, 75.0)
+            // An older entry added later is not the latest.
+            entry(weight, -60, 90.0)
+            // What the caller passes as start is ignored.
+            assertTrue(repository.setGoal(weight, MeasurementGoal.SpecificValue(80.0, start = 1.0)))
+            assertEquals(MeasurementGoal.SpecificValue(80.0, start = 75.0), goals().getValue("Body Weight"))
+
+            // Entries logged afterwards do not move the start.
+            entry(weight, 120, 81.0)
+            assertEquals(MeasurementGoal.SpecificValue(80.0, start = 75.0), goals().getValue("Body Weight"))
+
+            // Saving the same value again starts from where the user stands now.
+            assertTrue(repository.setGoal(weight, MeasurementGoal.SpecificValue(80.0)))
+            assertEquals(MeasurementGoal.SpecificValue(80.0, start = 81.0), goals().getValue("Body Weight"))
+            assertEquals(
+                listOf(weight.toString(), "value", "80.0", "81.0"),
+                goalColumns().single { it[0] == "$weight" },
+            )
+            // Another measurement's entries play no part.
+            val fat = id(BuiltInMeasurement.BODY_FAT)
+            assertTrue(repository.setGoal(fat, MeasurementGoal.SpecificValue(15.0)))
+            assertEquals(MeasurementGoal.SpecificValue(15.0, start = null), goals().getValue("Body Fat"))
+        }
+
+    @Test
+    fun aGoalSavedWhileEntriesAreSavedStartsFromAnEntryThatWasLatestAtThatMoment() =
+        runBlocking {
+            val weight = id(BuiltInMeasurement.BODY_WEIGHT)
+            entry(weight, 0, 80.0)
+            val values = (1..20).map { 80.0 + it }
+            val writes =
+                values.mapIndexed { index, value -> async(Dispatchers.IO) { entry(weight, index + 1L, value) } } +
+                    async(Dispatchers.IO) { repository.setGoal(weight, MeasurementGoal.SpecificValue(70.0)) }
+            writes.awaitAll()
+            val start = (goals().getValue("Body Weight") as MeasurementGoal.SpecificValue).start
+            // The start is a value some entry had, never a mix or a missing one.
+            assertTrue("start $start", start in listOf(80.0) + values)
         }
 
     @Test
@@ -139,15 +208,15 @@ abstract class MeasurementGoalStorageTest {
                 before.map { it.copy(goal = MeasurementGoal.None) },
                 after.map { it.copy(goal = MeasurementGoal.None) },
             )
-            assertEquals(MeasurementGoal.SpecificValue(40.64), after.single { it.id == arm.id }.goal)
+            assertEquals(MeasurementGoal.SpecificValue(40.64, start = 38.1), after.single { it.id == arm.id }.goal)
             assertEquals(entries, repository.observeEntries(arm.id).first())
             // Switching the measurement off and back on and moving it keep its goal.
             repository.setMeasurementEnabled(arm.id, false)
             repository.reorderMeasurements(after.map { it.id }.reversed())
             repository.setMeasurementEnabled(arm.id, true)
-            assertEquals(MeasurementGoal.SpecificValue(40.64), goals().getValue("Flexed arm"))
+            assertEquals(MeasurementGoal.SpecificValue(40.64, start = 38.1), goals().getValue("Flexed arm"))
             assertEquals(
-                MeasurementGoal.SpecificValue(40.64),
+                MeasurementGoal.SpecificValue(40.64, start = 38.1),
                 repository
                     .observeTrackedMeasurements()
                     .first()

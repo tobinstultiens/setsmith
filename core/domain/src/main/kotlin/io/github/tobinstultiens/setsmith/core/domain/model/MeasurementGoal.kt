@@ -33,9 +33,15 @@ sealed interface MeasurementGoal {
     /**
      * The value should reach [value], which is in the stored unit like [MeasurementEntry.value]: kilograms for
      * weights, centimetres for lengths, as entered otherwise.
+     *
+     * [start] is where the user stood when the goal was saved: the value of the measurement's latest entry at that
+     * moment (stored unit), or null when it had no entry yet. The repository records it each time the goal is saved
+     * (`MeasurementRepository.setGoal`), so what a caller passes in it is ignored there. It decides from which side
+     * the goal is approached (`MeasurementGoalProgress.remaining`).
      */
     data class SpecificValue(
         val value: Double,
+        val start: Double? = null,
     ) : MeasurementGoal {
         override val kind = MeasurementGoalKind.SPECIFIC_VALUE
     }

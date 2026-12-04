@@ -40,4 +40,10 @@ internal data class MeasurementEntity(
     /** The value of a specific-value goal in the stored unit, like an entry's value; NULL for every other kind. */
     @ColumnInfo(name = "goal_value")
     val goalValue: Double? = null,
+    /**
+     * Where the user stood when a specific-value goal was saved: the latest entry's value then (stored unit), NULL
+     * when there was no entry or for every other kind.
+     */
+    @ColumnInfo(name = "goal_start")
+    val goalStart: Double? = null,
 )

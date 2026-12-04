@@ -23,7 +23,7 @@ import org.junit.runner.RunWith
 /**
  * The migration from schema version 14 to 15 (BDY-02): the goal columns of `measurement`. It only adds: every table of
  * a populated version 14 installation (body tracker entries, plates, goals, routines, supersets) keeps every row and
- * value, `measurement` gains only the two columns and every measurement reads as "no goal", the triggers of versions 8
+ * value, `measurement` gains only the three columns and every measurement reads as "no goal", the triggers of versions 8
  * and 12 are still there and still work, and the record stamp in the file header stays; on the framework driver and on
  * the bundled driver the app ships. A new installation ends with exactly the same schema.
  */
@@ -67,11 +67,14 @@ class SetsmithDatabaseMigration14To15Test {
             (version14Tables - "measurement").forEach { table ->
                 assertEquals(table, before.getValue(table), connection.dump(table))
             }
-            // `measurement` keeps every row and value and gains two columns: no goal, no value.
+            // `measurement` keeps every row and value and gains three columns: no goal, no value, no start value.
             val measurements = connection.dump("measurement")
-            assertEquals(before.getValue("measurement"), measurements.map { it.dropLast(2) })
-            assertEquals(setOf(listOf("none", "null")), measurements.map { it.takeLast(2) }.toSet())
-            assertEquals(listOf("goal_kind", "goal_value"), connection.columnNames("measurement").takeLast(2))
+            assertEquals(before.getValue("measurement"), measurements.map { it.dropLast(3) })
+            assertEquals(setOf(listOf("none", "null", "null")), measurements.map { it.takeLast(3) }.toSet())
+            assertEquals(
+                listOf("goal_kind", "goal_value", "goal_start"),
+                connection.columnNames("measurement").takeLast(3),
+            )
             assertEquals(currentTriggers, connection.triggerNames())
             // The record stamp in the file header is untouched.
             assertEquals(RECORD_MARKS_STAMP.toLong(), connection.firstLong("PRAGMA application_id"))
@@ -138,11 +141,12 @@ class SetsmithDatabaseMigration14To15Test {
                 assertEquals(pulse.latestEntry, pulse.firstEntry)
                 assertNull(pulse.previousEntry)
 
-                // The upgraded file takes goals on the measurements it already had.
+                // The upgraded file takes goals on the measurements it already had; a specific value starts from the
+                // latest entry the migrated rows hold (waist: 86.36 cm on 20 January).
                 assertTrue(measurements.setGoal(1, MeasurementGoal.Decrease))
                 assertTrue(measurements.setGoal(4, MeasurementGoal.SpecificValue(81.28)))
                 assertEquals(
-                    listOf(MeasurementGoal.Decrease, MeasurementGoal.SpecificValue(81.28)),
+                    listOf(MeasurementGoal.Decrease, MeasurementGoal.SpecificValue(81.28, start = 86.36)),
                     measurements
                         .observeMeasurements()
                         .first()

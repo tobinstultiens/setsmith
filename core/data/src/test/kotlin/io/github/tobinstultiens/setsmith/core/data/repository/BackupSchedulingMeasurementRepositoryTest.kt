@@ -42,9 +42,11 @@ class BackupSchedulingMeasurementRepositoryTest {
 
             measurements.setGoal(1, MeasurementGoal.Increase)
             measurements.setGoal(1, MeasurementGoal.SpecificValue(75.0))
+            // Saving the same value again records a fresh start value, a change to back up too.
+            measurements.setGoal(1, MeasurementGoal.SpecificValue(75.0))
             measurements.setGoal(1, MeasurementGoal.None)
-            assertEquals(3, scheduler.scheduled)
-            assertEquals(3, fake.goalWrites)
+            assertEquals(4, scheduler.scheduled)
+            assertEquals(4, fake.goalWrites)
         }
 
     @Test

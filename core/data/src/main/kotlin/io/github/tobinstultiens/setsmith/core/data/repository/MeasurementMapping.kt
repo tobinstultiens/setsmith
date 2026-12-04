@@ -17,7 +17,7 @@ internal fun MeasurementEntity.toDomain() =
         builtIn = builtIn?.let(MeasurementStorageCodes::builtInMeasurement),
         isEnabled = isEnabled,
         position = position,
-        goal = MeasurementStorageCodes.goal(goalKind, goalValue),
+        goal = MeasurementStorageCodes.goal(goalKind, goalValue, goalStart),
     )
 
 internal fun MeasurementEntryEntity.toDomain() =

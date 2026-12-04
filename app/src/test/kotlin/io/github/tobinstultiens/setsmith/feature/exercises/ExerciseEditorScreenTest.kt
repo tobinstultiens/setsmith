@@ -10,12 +10,14 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -212,9 +214,9 @@ class ExerciseEditorScreenTest {
         composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
         assertEquals(ExerciseType.REPS_AND_DISTANCE, stored("Walking Lunge")?.type)
 
-        // Edit from the row's menu: the row itself still chooses the exercise.
+        // Edit from the row's menu (press and hold): the row itself still chooses the exercise.
         composeRule.onNodeWithText("Legs").performClick()
-        composeRule.onNodeWithContentDescription("More options for Barbell Squat").performClick()
+        composeRule.onNodeWithText("Barbell Squat").performTouchInput { longClick() }
         composeRule.onNodeWithText("Edit exercise").performClick()
         field("Name").assertTextEquals("Name", "Barbell Squat")
 
@@ -222,19 +224,19 @@ class ExerciseEditorScreenTest {
         changeToRepsAndCheckTheQuestion()
         composeRule.onNodeWithText("Change type").performClick()
         // Back on the picker's list of the category.
-        composeRule.onNodeWithContentDescription("More options for Barbell Squat").assertIsDisplayed()
+        composeRule.onNodeWithText("Barbell Squat").assertIsDisplayed()
         assertEquals(ExerciseType.REPS, stored("Barbell Squat")?.type)
         assertEquals(emptyList<Goal>(), goals.all)
         assertEquals(listOf(5), runBlocking { exercises.getLoggedSets(squat.id) }.map { it.reps })
 
         // Delete states how many logged sets go and asks.
-        composeRule.onNodeWithContentDescription("More options for Barbell Squat").performClick()
+        composeRule.onNodeWithText("Barbell Squat").performTouchInput { longClick() }
         composeRule.onNodeWithText("Edit exercise").performClick()
         composeRule.onNodeWithText("Delete").performClick()
         composeRule.onNodeWithText("Delete Barbell Squat?").assertIsDisplayed()
         composeRule.onNodeWithText("1 logged set will be deleted with it", substring = true).assertIsDisplayed()
         composeRule.onAllNodesWithText("Delete").filterToOne(hasAnyAncestor(isDialog())).performClick()
-        composeRule.onNodeWithContentDescription("More options for Goblet Squat").assertIsDisplayed()
+        composeRule.onNodeWithText("Goblet Squat").assertIsDisplayed()
         composeRule.onNodeWithText("Barbell Squat").assertDoesNotExist()
         assertNull(stored("Barbell Squat"))
         assertEquals(emptyList<WorkoutSet>(), runBlocking { exercises.getLoggedSets(squat.id) })

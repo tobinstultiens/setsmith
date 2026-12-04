@@ -22,14 +22,14 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTotals
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
-/** The totals of a workout, shown under its date. Only the totals the exercise type has are listed. */
+/** The totals of a workout, one per line. Only the totals the exercise type has are listed. */
 @Composable
-fun TotalsPanel(
+fun TotalsLines(
     totals: WorkoutTotals,
     formatter: HistoryFormatter,
     modifier: Modifier = Modifier,
 ) {
-    Panel(modifier) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
         totals.volumeKg?.let { Line(stringResource(R.string.history_totals_volume, formatter.weight(it))) }
         totals.bestOneRepMaxKg?.let {
             Line(stringResource(R.string.history_totals_best_one_rep_max, formatter.weight(it)))

@@ -45,13 +45,17 @@ fun HistoryRoute(
     }
     HistoryTab(
         state = state,
-        onDateClick = viewModel::onDateClick,
-        onSetClick = viewModel::onSetClick,
-        onDetailsDismiss = viewModel::onDetailsDismiss,
-        onEditClick = viewModel::onEditClick,
-        onSelectToggle = viewModel::onSelectToggle,
-        onCopyClick = viewModel::onCopyClick,
-        onLoadMore = viewModel::onLoadMore,
-        onRecordClick = onRecordClick,
+        actions =
+            HistoryActions(
+                onDateClick = viewModel::onDateClick,
+                onSetClick = viewModel::onSetClick,
+                onSetLongClick = viewModel::onSetLongClick,
+                onSelectionCancel = viewModel::onSelectionCancel,
+                onDetailsDismiss = viewModel::onDetailsDismiss,
+                onEditClick = viewModel::onEditClick,
+                onCopyClick = viewModel::onCopyClick,
+                onLoadMore = viewModel::onLoadMore,
+                onRecordClick = onRecordClick,
+            ),
     )
 }

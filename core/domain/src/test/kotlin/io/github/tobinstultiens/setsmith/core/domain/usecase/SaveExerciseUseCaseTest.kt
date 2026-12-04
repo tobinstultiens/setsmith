@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.usecase
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseNameError
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitChangeMode
@@ -8,9 +9,11 @@ import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Goal
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeGoalRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WeightRewrite
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -40,7 +43,8 @@ class SaveExerciseUseCaseTest {
                     set(4, squat.id, weightKg = 140.0, reps = 3),
                 ),
         )
-    private val save = SaveExerciseUseCase(exercises, categories, settings)
+    private val goals = FakeGoalRepository(exercises)
+    private val save = SaveExerciseUseCase(exercises, categories, settings, goals)
 
     private fun set(
         id: Long,
@@ -176,6 +180,29 @@ class SaveExerciseUseCaseTest {
             )
             assertEquals(ExerciseType.WEIGHT_AND_REPS, exercises.getExercise(bench.id)?.type)
             assertEquals(4, exercises.getLoggedSets(bench.id).size)
+        }
+
+    @Test
+    fun `a type change that deletes goals asks first, counts them and deletes only those`() =
+        runTest {
+            exercises.setLoggedSets(squat.id, emptyList())
+            val heavy = goals.addGoal(Goal(exerciseId = squat.id, type = GoalType.MAX_WEIGHT, target = 150.0))!!
+            val reps = goals.addGoal(Goal(exerciseId = squat.id, type = GoalType.WORKOUT_REPS, target = 50.0))!!
+            val benchGoal = goals.addGoal(Goal(exerciseId = bench.id, type = GoalType.MAX_WEIGHT, target = 120.0))!!
+            val draft = squat.draft(type = ExerciseType.REPS)
+
+            val impact = TypeChangeImpact(ExerciseType.WEIGHT_AND_REPS, ExerciseType.REPS, 0, 0, 0, deletedGoals = 1)
+            assertEquals(SaveExerciseResult.ConfirmTypeChange(impact, countsChanged = false), save(squat.id, draft))
+            assertEquals(listOf(heavy, reps, benchGoal), goals.all.map { it.id })
+
+            assertEquals(SaveExerciseResult.Saved(squat.id), save(squat.id, draft, confirmedTypeChange = impact))
+            assertEquals(listOf(reps, benchGoal), goals.all.map { it.id })
+            // The goal left applies to the new type, so changing back and forth again asks nothing.
+            assertEquals(
+                SaveExerciseResult.Saved(squat.id),
+                save(squat.id, squat.draft(type = ExerciseType.REPS_AND_TIME)),
+            )
+            assertEquals(listOf(reps, benchGoal), goals.all.map { it.id })
         }
 
     @Test

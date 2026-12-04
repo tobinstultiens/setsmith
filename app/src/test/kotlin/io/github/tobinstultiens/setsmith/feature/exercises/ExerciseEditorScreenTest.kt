@@ -19,13 +19,16 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Goal
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeGoalRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
@@ -85,6 +88,10 @@ class ExerciseEditorScreenTest {
                 ),
         )
     private val settings = FakeSettingsRepository(initialCategoryOrder = CategoryOrder.MANUAL)
+
+    // A goal (PRG-07) the change to reps deletes.
+    private val goals =
+        FakeGoalRepository(exercises, listOf(Goal(id = 1, exerciseId = 1, type = GoalType.MAX_WEIGHT, target = 150.0)))
     private val orderedCategories = ObserveCategoriesInOrderUseCase(categories, settings)
 
     private val fakeViewModels =
@@ -97,7 +104,7 @@ class ExerciseEditorScreenTest {
                         exercises,
                         orderedCategories,
                         settings,
-                        SaveExerciseUseCase(exercises, categories, settings),
+                        SaveExerciseUseCase(exercises, categories, settings, goals),
                         createSavedStateHandle(),
                     )
                 }
@@ -152,6 +159,24 @@ class ExerciseEditorScreenTest {
     private fun stored(name: String): Exercise? =
         runBlocking { exercises.observeExercises().first().firstOrNull { it.name == name } }
 
+    /** Changes the squat to reps and saves: the question lists the field, sets, comments and goals that go. */
+    private fun changeToRepsAndCheckTheQuestion() {
+        choose("Weight and reps", "Reps")
+        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+        composeRule.onNode(isDialog()).assertIsDisplayed()
+        composeRule.onNodeWithText("Change the type to Reps?").assertIsDisplayed()
+        composeRule
+            .onNodeWithText("Weight will be removed from 2 logged sets.", substring = true)
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithText("1 set will have no value left and will be deleted.", substring = true)
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("1 set comment will be deleted with them.", substring = true).assertIsDisplayed()
+        composeRule
+            .onNodeWithText("1 goal of this exercise does not fit the new type and will be deleted.", substring = true)
+            .assertIsDisplayed()
+    }
+
     @Test
     fun `create with save and new, refuse a taken name, edit, change the type and delete after confirming`() {
         openPicker()
@@ -194,21 +219,12 @@ class ExerciseEditorScreenTest {
         field("Name").assertTextEquals("Name", "Barbell Squat")
 
         // Changing the type lists what goes, with the counts, and asks.
-        choose("Weight and reps", "Reps")
-        composeRule.onNodeWithText("Save").performScrollTo().performClick()
-        composeRule.onNode(isDialog()).assertIsDisplayed()
-        composeRule.onNodeWithText("Change the type to Reps?").assertIsDisplayed()
-        composeRule
-            .onNodeWithText("Weight will be removed from 2 logged sets.", substring = true)
-            .assertIsDisplayed()
-        composeRule
-            .onNodeWithText("1 set will have no value left and will be deleted.", substring = true)
-            .assertIsDisplayed()
-        composeRule.onNodeWithText("1 set comment will be deleted with them.", substring = true).assertIsDisplayed()
+        changeToRepsAndCheckTheQuestion()
         composeRule.onNodeWithText("Change type").performClick()
         // Back on the picker's list of the category.
         composeRule.onNodeWithContentDescription("More options for Barbell Squat").assertIsDisplayed()
         assertEquals(ExerciseType.REPS, stored("Barbell Squat")?.type)
+        assertEquals(emptyList<Goal>(), goals.all)
         assertEquals(listOf(5), runBlocking { exercises.getLoggedSets(squat.id) }.map { it.reps })
 
         // Delete states how many logged sets go and asks.

@@ -12,6 +12,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseUpdate
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeGoalRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveExerciseUseCase.Companion.NEW_EXERCISE
@@ -44,7 +45,7 @@ class SaveExerciseExtrasTest {
             initial = listOf(bench),
             initialSets = listOf(WorkoutSet(id = 1, exerciseId = 1, date = day, weightKg = 100.0, reps = 5)),
         )
-    private val save = SaveExerciseUseCase(exercises, categories, settings)
+    private val save = SaveExerciseUseCase(exercises, categories, settings, FakeGoalRepository(exercises))
 
     /** The draft the editor makes of [exercise] when nothing is changed. */
     private fun draftOf(exercise: Exercise) =

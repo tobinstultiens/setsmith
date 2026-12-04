@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Exercise goals (PRG-07). -->
+  <string name="destination_goals">Goals</string>
+  <string name="goals_title">Goals</string>
+  <string name="goals_add">Add goal</string>
+  <string name="goals_empty">No goals yet. Add one to follow how close you are to a target on an exercise.</string>
+
+  <string name="goal_type_estimated_1rm">Estimated 1RM</string>
+  <string name="goal_type_max_weight">Max weight</string>
+  <string name="goal_type_max_set_volume">Max set volume</string>
+  <string name="goal_type_workout_volume">Workout volume</string>
+  <string name="goal_type_workout_reps">Workout reps</string>
+  <string name="goal_type_max_workout_distance">Max workout distance</string>
+  <string name="goal_type_max_workout_time">Max workout time</string>
+
+  <string name="goal_state_not_started">Not started</string>
+  <string name="goal_state_in_progress">In progress</string>
+  <string name="goal_state_reached">Reached</string>
+  <string name="goal_state_ended">Ended</string>
+
+  <string name="goal_no_value">–</string>
+  <string name="goal_current_to_target">%1$s → %2$s</string>
+  <string name="goal_percent">%1$d%%</string>
+  <string name="goal_summary">%1$s · %2$s · %3$s</string>
+  <string name="goal_progress_description">%1$d percent of the target</string>
+  <string name="goal_more">More options for the %1$s goal of %2$s</string>
+  <string name="goal_change">Change</string>
+  <string name="goal_delete">Delete</string>
+  <string name="goal_move_up">Move the %1$s goal of %2$s up</string>
+  <string name="goal_move_down">Move the %1$s goal of %2$s down</string>
+
+  <string name="goal_delete_title">Delete this goal?</string>
+  <string name="goal_delete_message">The %1$s goal of %2$s will be deleted. Your workouts are not changed.</string>
+  <string name="goal_delete_confirm">Delete</string>
+
+  <string name="goal_form_new_title">New goal</string>
+  <string name="goal_form_change_title">Change goal</string>
+  <string name="goal_form_exercise">Exercise</string>
+  <string name="goal_form_choose_exercise">Choose an exercise</string>
+  <string name="goal_form_type">Goal type</string>
+  <string name="goal_form_target">Target (%1$s)</string>
+  <string name="goal_form_target_time">Target time</string>
+  <string name="goal_form_dates">Dates (optional)</string>
+  <string name="goal_form_start">Start</string>
+  <string name="goal_form_end">End</string>
+  <string name="goal_form_no_start">From the beginning</string>
+  <string name="goal_form_no_end">No end</string>
+  <string name="goal_form_clear">Clear</string>
+  <string name="goal_form_clear_start">Clear the start date</string>
+  <string name="goal_form_clear_end">Clear the end date</string>
+  <string name="goal_form_date_ok">OK</string>
+  <string name="goal_form_save">Save</string>
+  <string name="goal_form_error_target">Enter a target above zero.</string>
+  <string name="goal_form_error_dates">The end cannot be before the start.</string>
+  <string name="goal_form_refused">The goal was not saved: its exercise was deleted or changed type. Check the exercise and type.</string>
+
+  <string name="goal_panel_title">%1$s: %2$s</string>
+  <string name="goal_panel_set">The best set, on %1$s:</string>
+  <string name="goal_panel_day">The best workout, on %1$s:</string>
+  <string name="goal_panel_total">Total: %1$s</string>
+  <string name="goal_panel_none">No sets of this exercise in the goal\'s dates yet, so there is no current value.</string>
+  <string name="goal_panel_dates">Dates: %1$s</string>
+  <string name="goal_panel_dates_range">%1$s to %2$s</string>
+  <string name="goal_panel_dates_from">from %1$s on</string>
+  <string name="goal_panel_dates_until">up to %1$s</string>
+  <string name="goal_panel_dates_all">all</string>
+  <string name="goal_panel_go_to_day">Go to day</string>
+  <string name="goal_panel_close">Close</string>
+
+  <!-- Added to the exercise editor's type change warning. -->
+  <plurals name="goals_deleted_by_type_change">
+    <item quantity="one">%d goal of this exercise does not fit the new type and will be deleted.</item>
+    <item quantity="other">%d goals of this exercise do not fit the new type and will be deleted.</item>
+  </plurals>
+</resources>

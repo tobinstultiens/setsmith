@@ -20,6 +20,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseNameTake
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseUpdate
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseUpdateResult
+import io.github.tobinstultiens.setsmith.core.domain.repository.GoalRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WeightRewrite
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -117,8 +118,9 @@ sealed interface SaveExerciseResult {
  * - The name follows [ExerciseRules]: trimmed, not empty, not another exercise's name ignoring case. The
  *   repository checks it again in the transaction that writes, so a name taken at the same moment is reported as
  *   [ExerciseNameError.TAKEN] rather than stored twice.
- * - A type change that removes values from logged sets ([TypeChangeImpact.needsConfirmation]) is only made with
- *   [confirmedTypeChange] equal to what it does now; otherwise the result asks to confirm the current numbers.
+ * - A type change that removes values from logged sets or deletes goals of the exercise whose type no longer applies
+ *   ([TypeChangeImpact.needsConfirmation]) is only made with [confirmedTypeChange] equal to what it does now;
+ *   otherwise the result asks to confirm the current numbers.
  * - A weight unit change that shows logged weights in another unit ([WeightUnitRules.resolve] differs, and the
  *   exercise keeps sets with a weight) is only made with a [WeightUnitDecision] for exactly that change; otherwise
  *   the result asks for one. A change between "app default" and the unit it resolves to asks nothing.
@@ -135,6 +137,7 @@ class SaveExerciseUseCase
         private val exercises: ExerciseRepository,
         private val categories: CategoryRepository,
         private val settings: SettingsRepository,
+        private val goals: GoalRepository,
     ) {
         suspend operator fun invoke(
             exerciseId: Long,
@@ -208,7 +211,17 @@ class SaveExerciseUseCase
             val stored = exercises.getExercise(exerciseId) ?: return Plan.Ask(SaveExerciseResult.NotFound)
             val history = exercises.getLoggedSets(exerciseId)
             val typeChange =
-                if (draft.type == stored.type) null else TypeChangeRules.impact(stored.type, draft.type, history)
+                if (draft.type == stored.type) {
+                    null
+                } else {
+                    val goalTypes =
+                        goals
+                            .observeGoals()
+                            .first()
+                            .filter { it.exerciseId == exerciseId }
+                            .map { it.type }
+                    TypeChangeRules.impact(stored.type, draft.type, history, goalTypes)
+                }
             val appSystem = settings.unitSystem.first()
             val from = WeightUnitRules.resolve(stored.weightUnit, appSystem)
             val to = WeightUnitRules.resolve(draft.weightUnit, appSystem)

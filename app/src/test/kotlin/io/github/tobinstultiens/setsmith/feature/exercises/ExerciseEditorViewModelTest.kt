@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.feature.exercises
 
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseNameError
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitChangeMode
@@ -10,9 +11,11 @@ import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseContents
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Goal
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeGoalRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -60,6 +63,8 @@ class ExerciseEditorViewModelTest {
                 ),
         )
 
+    private val goals = FakeGoalRepository(exercises)
+
     private fun set(
         id: Long,
         weightKg: Double,
@@ -92,7 +97,7 @@ class ExerciseEditorViewModelTest {
                 exercises = exercises,
                 orderedCategories = ordered,
                 settings = settings,
-                saveExercise = SaveExerciseUseCase(exercises, categories, settings),
+                saveExercise = SaveExerciseUseCase(exercises, categories, settings, goals),
                 savedState = savedState,
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
@@ -241,6 +246,44 @@ class ExerciseEditorViewModelTest {
             assertTrue(viewModel.uiState.value.isFinished)
             assertEquals(ExerciseType.REPS, exercises.getExercise(bench.id)?.type)
             assertEquals(listOf("easy", ""), exercises.getLoggedSets(bench.id).map { it.comment })
+        }
+
+    @Test
+    fun `a type change counts the goals it deletes, also after the app is restored, and deletes them`() =
+        runTest {
+            val heavy = goals.addGoal(Goal(exerciseId = bench.id, type = GoalType.MAX_WEIGHT, target = 120.0))!!
+            val reps = goals.addGoal(Goal(exerciseId = bench.id, type = GoalType.WORKOUT_REPS, target = 40.0))!!
+            val savedState = SavedStateHandle()
+            val viewModel = editBench(savedState)
+            viewModel.onTypeChange(ExerciseType.REPS)
+            viewModel.save()
+
+            val impact = TypeChangeImpact(ExerciseType.WEIGHT_AND_REPS, ExerciseType.REPS, 2, 1, 1, deletedGoals = 1)
+            assertEquals(PendingTypeChange(impact, countsChanged = false), viewModel.uiState.value.typeChange)
+            val restored = editBench(savedState.copied())
+            assertEquals(PendingTypeChange(impact, countsChanged = false), restored.uiState.value.typeChange)
+            assertEquals(listOf(heavy, reps), goals.all.map { it.id })
+
+            restored.confirmTypeChange()
+
+            assertTrue(restored.uiState.value.isFinished)
+            assertEquals(listOf(reps), goals.all.map { it.id })
+        }
+
+    @Test
+    fun `a type change confirmation saved before goals existed is read as deleting no goals`() =
+        runTest {
+            val savedState = SavedStateHandle()
+            val viewModel = editBench(savedState)
+            viewModel.onTypeChange(ExerciseType.REPS)
+            viewModel.save()
+            // What an older version of the app kept: three counts.
+            savedState["typeChange"] = intArrayOf(2, 1, 1)
+
+            val restored = editBench(savedState.copied())
+
+            val impact = TypeChangeImpact(ExerciseType.WEIGHT_AND_REPS, ExerciseType.REPS, 2, 1, 1)
+            assertEquals(PendingTypeChange(impact, countsChanged = false), restored.uiState.value.typeChange)
         }
 
     @Test

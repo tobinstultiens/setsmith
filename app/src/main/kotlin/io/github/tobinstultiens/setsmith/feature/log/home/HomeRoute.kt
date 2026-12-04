@@ -26,6 +26,7 @@ import io.github.tobinstultiens.setsmith.navigation.AnalysisKey
 import io.github.tobinstultiens.setsmith.navigation.BodyTrackerKey
 import io.github.tobinstultiens.setsmith.navigation.CalendarKey
 import io.github.tobinstultiens.setsmith.navigation.CopyWorkoutKey
+import io.github.tobinstultiens.setsmith.navigation.GoalsKey
 import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import io.github.tobinstultiens.setsmith.navigation.LocalDatePickResults
 import io.github.tobinstultiens.setsmith.navigation.LocalExercisePickResults
@@ -86,6 +87,7 @@ fun HomeRoute(
                     HomeMenuItem.Routines -> RoutinesKey(state.date.toString())
                     HomeMenuItem.BodyTracker -> BodyTrackerKey
                     HomeMenuItem.Analysis -> AnalysisKey
+                    HomeMenuItem.Goals -> GoalsKey
                     HomeMenuItem.Tools -> ToolsKey
                     HomeMenuItem.Settings -> SettingsKey
                 },

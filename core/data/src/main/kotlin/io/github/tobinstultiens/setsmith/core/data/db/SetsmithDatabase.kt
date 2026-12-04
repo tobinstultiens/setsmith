@@ -8,6 +8,7 @@ import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.execSQL
 import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.GoalDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementEntryDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.RoutineDao
@@ -18,6 +19,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutTimeDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutTransferDao
 import io.github.tobinstultiens.setsmith.core.data.db.entity.CategoryEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.GoalEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntryEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.PredefinedSetEntity
@@ -52,6 +54,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.SeedCallback
         PredefinedSetEntity::class,
         RoutineSupersetEntity::class,
         RoutineSupersetExerciseEntity::class,
+        GoalEntity::class,
     ],
     version = SetsmithDatabase.VERSION,
     exportSchema = true,
@@ -82,8 +85,14 @@ internal abstract class SetsmithDatabase : RoomDatabase() {
     /** The workout time of each day (LOG-10). */
     abstract fun workoutTimeDao(): WorkoutTimeDao
 
+    /**
+     * Exercise goals (PRG-07). A property, which Room accepts like a getter, so the class stays below detekt's
+     * function count without a suppression.
+     */
+    abstract val goalDao: GoalDao
+
     companion object {
-        const val VERSION = 12
+        const val VERSION = 13
         const val FILE_NAME = "setsmith.db"
     }
 }

@@ -130,6 +130,34 @@ class TypeChangeRulesTest(
             SetField.DISTANCE -> distanceMetres > 0.0
             SetField.TIME -> durationSeconds > 0
         }
+
+    /**
+     * Goals (PRG-07): a goal of every type on the exercise; those the new type cannot have are deleted and counted,
+     * and deleting one asks for confirmation even when no set loses anything. Worked out from the type's flags.
+     */
+    @Test
+    fun `goals the new type cannot have are counted and need confirmation`() {
+        val allowedAfter =
+            buildSet {
+                if (to.hasWeight) add(GoalType.MAX_WEIGHT)
+                if (to.hasWeight && to.hasReps) {
+                    addAll(listOf(GoalType.ESTIMATED_ONE_REP_MAX, GoalType.MAX_SET_VOLUME, GoalType.WORKOUT_VOLUME))
+                }
+                if (to.hasReps) add(GoalType.WORKOUT_REPS)
+                if (to.hasDistance) add(GoalType.MAX_WORKOUT_DISTANCE)
+                if (to.hasTime) add(GoalType.MAX_WORKOUT_TIME)
+            }
+        val goals = GoalType.forType(from)
+        val impact = TypeChangeRules.impact(from, to, history = emptyList(), goalTypes = goals)
+        val deleted = goals.count { it !in allowedAfter }
+        assertEquals(deleted, impact.deletedGoals)
+        assertEquals(deleted > 0, impact.needsConfirmation)
+        goals.forEach { assertEquals(it.name, it !in allowedAfter, TypeChangeRules.isGoalDeleted(it, to)) }
+        // Without goals nothing about goals is asked.
+        assertEquals(0, TypeChangeRules.impact(from, to, emptyList()).deletedGoals)
+        // A max weight goal survives every change between two types that record a weight.
+        if (from.hasWeight && to.hasWeight) assertFalse(TypeChangeRules.isGoalDeleted(GoalType.MAX_WEIGHT, to))
+    }
 }
 
 private fun SetValues.asSet(comment: String = "") =

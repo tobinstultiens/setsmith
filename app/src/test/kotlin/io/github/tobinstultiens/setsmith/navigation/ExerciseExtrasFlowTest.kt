@@ -31,6 +31,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeGoalRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
@@ -123,7 +124,7 @@ class ExerciseExtrasFlowTest {
                 exercises = exercises,
                 orderedCategories = ObserveCategoriesInOrderUseCase(categories, settings),
                 settings = settings,
-                saveExercise = SaveExerciseUseCase(exercises, categories, settings),
+                saveExercise = SaveExerciseUseCase(exercises, categories, settings, FakeGoalRepository(exercises)),
                 savedState = SavedStateHandle(),
             )
         val key = TrainingKey(exercise.id, "2026-12-02")

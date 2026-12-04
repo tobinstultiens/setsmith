@@ -10,6 +10,7 @@ enum class HomeMenuItem(
     Routines(R.string.destination_routines),
     BodyTracker(R.string.destination_body_tracker),
     Analysis(R.string.destination_analysis),
+    Goals(R.string.destination_goals),
     Tools(R.string.destination_tools),
     Settings(R.string.destination_settings),
 }

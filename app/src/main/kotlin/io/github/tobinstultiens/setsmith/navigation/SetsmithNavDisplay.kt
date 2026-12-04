@@ -36,6 +36,7 @@ import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.analysis.AnalysisRoute
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
+import io.github.tobinstultiens.setsmith.feature.progress.goals.GoalsRoute
 import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsRoute
 import io.github.tobinstultiens.setsmith.feature.progress.statistics.StatisticsRoute
 import io.github.tobinstultiens.setsmith.feature.routines.HiltRoutineViewModels
@@ -76,11 +77,13 @@ import io.github.tobinstultiens.setsmith.feature.tools.SetCalculatorRoute
  * and the exercise picker in pick mode and the backup screen.
  * [copyWorkout] is the content of the screen that copies sets of another day to the selected one (LOG-08).
  * [analysis] is the content of the analysis screen (PRG-06), opened from the menu of the home screen.
+ * [goals] is the content of the exercise goals (PRG-07), opened from the menu of the home screen; it opens the
+ * exercise picker in pick mode and opens a day on the home screen through its `onGoToDay`.
  * [openDay] asks to open the home screen on a day (the workout timer notification's tap opens today, LOG-10); each
  * request number is applied once, also across recreation.
  * Tests replace [home], [picker], [training], [bodyTracker], [backup], [categories], [export], [exercises],
  * [calendar], [settings], [exercisePicker], [routines], [records], [oneRepMaxCalculator], [setCalculator], [statistics],
- * [deleteHistory], [copyWorkout] and [analysis] to run the shell without Hilt.
+ * [deleteHistory], [copyWorkout], [analysis] and [goals] to run the shell without Hilt.
  */
 @Composable
 fun SetsmithNavDisplay(
@@ -146,6 +149,10 @@ fun SetsmithNavDisplay(
     copyWorkout: @Composable (key: CopyWorkoutKey, onBack: () -> Unit) -> Unit =
         { key, onBack -> CopyWorkoutRoute(key = key, onBack = onBack) },
     analysis: @Composable (onBack: () -> Unit) -> Unit = { AnalysisRoute(onBack = it) },
+    goals: @Composable (onNavigate: (NavKey) -> Unit, onGoToDay: (String) -> Unit, onBack: () -> Unit) -> Unit =
+        { onNavigate, onGoToDay, onBack ->
+            GoalsRoute(onNavigate = onNavigate, onGoToDay = onGoToDay, onBack = onBack)
+        },
     openDay: DayRequest? = null,
 ) {
     val backStack = rememberNavBackStack(HomeKey())
@@ -196,6 +203,7 @@ fun SetsmithNavDisplay(
                     routineEntries(onNavigate = navigate, onBack = back, onGoToDay = goToDay, viewModels = routines)
                     bodyTrackerEntries(onNavigate = navigate, onBack = back, viewModels = bodyTracker)
                     entry<AnalysisKey> { analysis(back) }
+                    entry<GoalsKey> { goals(navigate, goToDay, back) }
                     entry<ToolsKey> { PlaceholderScreen(stringResource(R.string.destination_tools), back) }
                     entry<SettingsKey> { settings(navigate, back) }
                     dataEntries(backup, export, deleteHistory, navigate, back)

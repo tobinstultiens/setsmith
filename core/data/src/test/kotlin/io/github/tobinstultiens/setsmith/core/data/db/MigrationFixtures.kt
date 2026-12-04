@@ -3,11 +3,31 @@ package io.github.tobinstultiens.setsmith.core.data.db
 import androidx.room3.useReaderConnection
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import io.github.tobinstultiens.setsmith.core.data.db.migration.Migration11To12
 import io.github.tobinstultiens.setsmith.core.data.db.migration.Migration7To8
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 
 // What installations of earlier schema versions hold, for the migration tests: each version's data builds on
 // the one before. The SQL is frozen at the version it describes.
+
+/**
+ * What a version 12 installation holds: version 11's data, the triggers version 12 created (the exported schema the
+ * test helper creates the file from has none), and a superset (RTN-03) of the first two exercises of the first
+ * routine's lower day, named "Legs", with the rest after the full round.
+ */
+internal fun SQLiteConnection.fillLikeAVersion12Installation() {
+    fillLikeAVersion11Installation()
+    Migration11To12.triggers.forEach { execSQL(it) }
+    execSQL(
+        "INSERT INTO routine_superset (routine_day_id, name, color, rest_after_full_round) " +
+            "VALUES (2, 'Legs', -1739917, 1)",
+    )
+    execSQL(
+        "INSERT INTO routine_superset_exercise (routine_exercise_id, superset_id) " +
+            "SELECT id, (SELECT MAX(id) FROM routine_superset) FROM routine_exercise WHERE routine_day_id = 2 " +
+            "ORDER BY position, id LIMIT 2",
+    )
+}
 
 /**
  * What a version 11 installation holds: version 10's data with predefined sets (RTN-02) on the first routine's lower

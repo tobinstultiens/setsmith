@@ -13,6 +13,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.marksAreCurrent
 import io.github.tobinstultiens.setsmith.core.data.db.recordRule
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterMeasurements
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomGoalRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomPredefinedSetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineSupersetRepository
@@ -22,8 +23,12 @@ import io.github.tobinstultiens.setsmith.core.domain.backup.BackupManifest
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalValues
 import io.github.tobinstultiens.setsmith.core.domain.model.BuiltInMeasurement
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.Goal
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineSuperset
@@ -81,6 +86,9 @@ class RestoreMigrationTest {
 
     /** The schema version that added the supersets of routine days (RTN-03). */
     private val routineSupersetVersion = 12
+
+    /** The schema version that added exercise goals (PRG-07). */
+    private val goalVersion = 13
 
     /** The workout time every backup from [workoutTimeVersion] on holds: finished, past midnight. */
     private val finished =
@@ -434,6 +442,74 @@ class RestoreMigrationTest {
                     "VALUES (9, 3), (10, 3)",
             )
         }
+    }
+
+    /**
+     * A backup with goals (PRG-07), from the version that added them, comes back with them in their order, with their
+     * open and set dates, and their current values computed from the restored sets; a goal type this version does not
+     * know is left out of the list instead of failing it. A backup from the version before has no goals. The goals
+     * still belong to their exercise: deleting it deletes them through the foreign key.
+     */
+    @Test
+    fun `a backup with goals keeps them in order and they still go with their exercise`() =
+        runBlocking {
+            for (version in goalVersion - 1..SetsmithDatabase.VERSION) {
+                restoresGoals(version)
+            }
+        }
+
+    private suspend fun restoresGoals(version: Int) {
+        val withGoals = version >= goalVersion
+        val backup =
+            backupAtVersion(version) { connection ->
+                if (withGoals) {
+                    connection.execSQL(
+                        "INSERT INTO goal (id, exercise_id, goal_type, target, start_date, end_date, position) " +
+                            "VALUES (4, 7, 'MAX_WEIGHT', 102.0583, '2026-01-01', NULL, 1), " +
+                            "(3, 7, 'WORKOUT_REPS', 30.0, NULL, '2026-12-31', 0), " +
+                            "(5, 7, 'A_LATER_TYPE', 1.0, NULL, NULL, 2)",
+                    )
+                }
+            }
+        wipeAppData()
+        val app = TestApp()
+        assertTrue(app.backups.prepareRestore(backup.absolutePath) is RestorePreparation.Ready)
+        assertTrue(app.backups.commitRestore())
+        app.stop()
+
+        val restored = TestApp()
+        assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
+        val goals = RoomGoalRepository(restored.database.goalDao, Dispatchers.IO)
+        val reps = Goal(3, 7, GoalType.WORKOUT_REPS, 30.0, end = LocalDate.of(2026, 12, 31), position = 0)
+        val weight = Goal(4, 7, GoalType.MAX_WEIGHT, 102.0583, start = LocalDate.of(2026, 1, 1), position = 1)
+        assertEquals(
+            "version $version",
+            if (withGoals) listOf(reps, weight) else emptyList(),
+            goals.observeGoals().first(),
+        )
+        if (withGoals) {
+            val sets = goals.observeGoalSets().first()
+            // 80 x 8 and 85 x 6 on one day: 85 kg is the heaviest, 14 the day's reps.
+            assertEquals(85.0, GoalValues.current(weight, ExerciseType.WEIGHT_AND_REPS, sets, 15)?.value)
+            assertEquals(14.0, GoalValues.current(reps, ExerciseType.WEIGHT_AND_REPS, sets, 15)?.value)
+            assertEquals(
+                3,
+                restored.database
+                    .goalDao
+                    .getAll()
+                    .size,
+            )
+        }
+        restored.database.exerciseDao().deleteById(7)
+        assertEquals(
+            "version $version",
+            0,
+            restored.database
+                .goalDao
+                .getAll()
+                .size,
+        )
+        restored.stop()
     }
 
     @Test

@@ -263,6 +263,42 @@ abstract class RoutineSupersetStorageTest {
                 routines.observeDayExercises(dayB).first().map { it.exerciseId },
             )
         }
+
+    @Test
+    fun addFromWorkoutTwiceGivesTwoSupersetsOfTheSameExercisesAndACopyKeepsBoth() =
+        runBlocking {
+            // The same logged day with its superset added twice: each time new routine exercises and a new superset.
+            val day = routines.addDay(routine, "Twice")!!
+            val planned = lifts.take(2).map { PlannedExercise(it.id, listOf(PredefinedSetValues(50.0, 10))) }
+            val plannedSupersets = listOf(PlannedSuperset(pair, listOf(0, 1)))
+            assertTrue(routines.addPlannedExercisesToDay(day, planned, plannedSupersets))
+            assertTrue(routines.addPlannedExercisesToDay(day, planned, plannedSupersets))
+
+            val entries = order(day)
+            assertEquals(
+                listOf(lifts[0].id, lifts[1].id, lifts[0].id, lifts[1].id),
+                routines.observeDayExercises(day).first().map { it.exerciseId },
+            )
+            assertEquals(
+                listOf(entries.take(2), entries.drop(2)),
+                daySupersets(day).map { it.routineExerciseIds },
+            )
+
+            // Copying the routine copies both, each with its own copied entries.
+            val copy = routines.copyRoutine(routine, "Split (copy)")!!
+            val copiedDay =
+                routines
+                    .observeDays(copy)
+                    .first()
+                    .first { it.day.name == "Twice" }
+                    .day.id
+            val copied = order(copiedDay)
+            assertEquals(
+                listOf(copied.take(2), copied.drop(2)),
+                daySupersets(copiedDay).map { it.routineExerciseIds },
+            )
+            assertEquals(emptyList<String>(), database.pragmaRows("PRAGMA foreign_key_check"))
+        }
 }
 
 /** [RoutineSupersetStorageTest] on a database file opened with the bundled SQLite driver, as the app opens it. */

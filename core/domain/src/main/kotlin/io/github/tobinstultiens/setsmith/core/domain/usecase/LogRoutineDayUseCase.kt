@@ -53,7 +53,13 @@ class LogRoutineDayUseCase
 
                 else -> {
                     val logged = RoutineLogRules.loggedExercises(present)
-                    val carried = RoutineSupersetRules.forLog(supersets, logged, date)
+                    val carried =
+                        RoutineSupersetRules.forLog(
+                            supersets,
+                            logged,
+                            review.map { it.routineExerciseId },
+                            date,
+                        )
                     transfers.logRoutineDay(RoutineLogRequest(date, sets, carried), rule)
                 }
             }

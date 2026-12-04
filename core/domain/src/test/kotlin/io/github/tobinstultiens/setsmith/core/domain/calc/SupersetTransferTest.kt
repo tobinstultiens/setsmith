@@ -50,6 +50,16 @@ class SupersetTransferTest {
     }
 
     @Test
+    fun `an exercise in two incoming supersets is carried in the first only`() {
+        // Not from one workout day, where an exercise is in one superset at most, but no caller can write it twice.
+        val incoming = listOf(superset(1, 1, 2), superset(2, 1, 2), superset(3, 2, 3, 4))
+        assertEquals(
+            listOf(CarriedSuperset(incoming[0], listOf(1L, 2L)), CarriedSuperset(incoming[2], listOf(3L, 4L))),
+            SupersetTransfer.carried(incoming, setOf(1L, 2L, 3L, 4L), emptyList()),
+        )
+    }
+
+    @Test
     fun `a same name on the target day is allowed`() {
         val incoming = listOf(superset(1, 1, 2))
         val onTarget = listOf(superset(9, 3, 4, date = target))

@@ -193,6 +193,38 @@ abstract class RoutineLogStorageTest {
         }
 
     @Test
+    fun twoSupersetsOfTheSameExercisesLogAsOneSupersetWithTheSetsOfBothEntries() =
+        runBlocking {
+            // Bench, row, bench, row with supersets {1, 2} and {3, 4}: "Add from workout" twice from a day with the
+            // superset bench + row. The second superset would put bench and row in a second superset of the day.
+            val empty = day.plusDays(3)
+            val twice =
+                listOf(
+                    exercise(1, bench.id, PredefinedSetValues(100.0, 5)),
+                    exercise(2, row.id, PredefinedSetValues(70.0, 10)),
+                    exercise(3, bench.id, PredefinedSetValues(80.0, 8), PredefinedSetValues(70.0, 10)),
+                    exercise(4, row.id, PredefinedSetValues(60.0, 12)),
+                )
+            val first = RoutineSuperset(1, 1, "Push pull", red, listOf(1, 2), restAfterFullRound = true)
+            val second = RoutineSuperset(2, 1, "Push pull", CategoryRules.palette[4], listOf(3, 4))
+
+            assertTrue(log(empty, twice, listOf(first, second)) is RoutineLogResult.Logged)
+
+            val sets = workouts.observeSetsOn(empty).first().sortedBy { it.order }
+            assertEquals(
+                listOf(100.0, 80.0, 70.0),
+                sets.filter { it.exerciseId == bench.id }.map { it.weightKg },
+            )
+            assertEquals(listOf(1, 2, 3), sets.filter { it.exerciseId == bench.id }.map { it.order })
+            assertEquals(listOf(70.0, 60.0), sets.filter { it.exerciseId == row.id }.map { it.weightKg })
+            assertEquals(listOf(bench.id, row.id), WorkoutOrder.exerciseIds(sets))
+            val superset = supersetsOn(empty).single()
+            assertEquals(listOf(bench.id, row.id), superset.exerciseIds)
+            assertEquals(red, superset.color)
+            assertTrue(superset.restAfterFullRound)
+        }
+
+    @Test
     fun loggingStartsNoWorkoutTime() =
         runBlocking {
             log(day, review, emptyList())

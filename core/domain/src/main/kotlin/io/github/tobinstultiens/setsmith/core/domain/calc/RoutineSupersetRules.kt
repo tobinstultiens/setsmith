@@ -56,20 +56,36 @@ object RoutineSupersetRules {
 
     /**
      * The supersets "Log all" recreates on [date] from the routine day's [supersets], when the routine exercises in
-     * [logged] (routine exercise id to its exercise id) get at least one set: each superset as a workout superset with
-     * its name, colour and rest option and the jump option of a new one (on), whose exercises are those of its
-     * members that get sets, each once, in the day's order. One with fewer than [SupersetRules.MIN_EXERCISES]
-     * exercises left is not recreated. Where they land is [SupersetTransfer.carried]'s rule: a new superset beside any
-     * the workout already has, never merged into one.
+     * [logged] (routine exercise id to its exercise id) get at least one set; [dayOrder] is the day's routine exercise
+     * ids in order. Each superset becomes a workout superset with its name, colour and rest option and the jump option
+     * of a new one (on), whose exercises are those of its members that get sets, each once, in the day's order.
+     *
+     * An exercise is in at most one superset of a workout day, but the same exercise may be in two supersets of a
+     * routine day (through two of its routine exercises). The first superset in the day's order (by its first member)
+     * gets such an exercise; a later one keeps only the exercises no earlier one took. A superset with fewer than
+     * [SupersetRules.MIN_EXERCISES] exercises left is not recreated, and then takes none. The result is in the day's
+     * order. Where they land is [SupersetTransfer.carried]'s rule: a new superset beside any the workout already has,
+     * never merged into one.
      */
     fun forLog(
         supersets: List<RoutineSuperset>,
         logged: Map<Long, Long>,
+        dayOrder: List<Long>,
         date: LocalDate,
-    ): List<Superset> =
-        supersets.mapNotNull { superset ->
-            val exerciseIds = superset.routineExerciseIds.mapNotNull { logged[it] }.distinct()
-            if (exerciseIds.size >= SupersetRules.MIN_EXERCISES) {
+    ): List<Superset> {
+        val position = dayOrder.withIndex().associate { (index, id) -> id to index }
+        val taken = mutableSetOf<Long>()
+        return supersets
+            .sortedBy { superset -> superset.routineExerciseIds.minOfOrNull { position[it] ?: Int.MAX_VALUE } }
+            .mapNotNull { superset ->
+                val exerciseIds =
+                    superset.routineExerciseIds
+                        .sortedBy { position[it] ?: Int.MAX_VALUE }
+                        .mapNotNull { logged[it] }
+                        .distinct()
+                        .filterNot { it in taken }
+                if (exerciseIds.size < SupersetRules.MIN_EXERCISES) return@mapNotNull null
+                taken += exerciseIds
                 Superset(
                     id = superset.id,
                     date = date,
@@ -78,8 +94,6 @@ object RoutineSupersetRules {
                     exerciseIds = exerciseIds,
                     restAfterFullRound = superset.restAfterFullRound,
                 )
-            } else {
-                null
             }
-        }
+    }
 }

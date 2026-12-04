@@ -274,6 +274,78 @@ class LogRoutineDayViewModelTest {
         }
 
     @Test
+    fun `a log the storage refuses keeps the review with its ticks and edits and says so until it is tried again`() =
+        runTest {
+            val savedState = SavedStateHandle()
+            val viewModel = viewModel(savedState)
+            viewModel.onSetTickChange(0, 1, false)
+            viewModel.onSetClick(1, 0)
+            viewModel.onWeightChange(45.0)
+            viewModel.onRepsChange(10.0)
+            viewModel.onEditorDone()
+            transfers.beforeWrite = { error("disk full") }
+
+            viewModel.onSave()
+
+            val failed = viewModel.uiState.value
+            assertTrue(failed.saveFailed)
+            assertFalse(failed.isLogged)
+            assertFalse(failed.isSaving)
+            assertTrue("the review can be logged again", failed.canSave)
+            assertEquals(listOf(true, false), failed.exercises[0].sets.map { it.isTicked })
+            val edited = failed.exercises[1].sets[0].values
+            assertEquals(UnitConverter.toStoredKilograms(45.0, UnitSystem.IMPERIAL), edited.weightKg!!, 1e-9)
+            assertEquals(10, edited.reps)
+            assertEquals("nothing was written", 1, workouts.allSets.size)
+            val restored = viewModel(copyOf(savedState)).uiState.value
+            assertTrue("the message survives the process being killed", restored.saveFailed)
+
+            // A change takes the message away; the next log goes through.
+            viewModel.onSetTickChange(0, 1, true)
+            assertFalse(viewModel.uiState.value.saveFailed)
+            transfers.beforeWrite = {}
+            viewModel.onSave()
+            assertTrue(viewModel.uiState.value.isLogged)
+            assertFalse(viewModel.uiState.value.saveFailed)
+        }
+
+    @Test
+    fun `a day with the same exercises twice in two supersets shows both and logs one superset`() =
+        runTest {
+            // "Add from workout" twice from a day with bench press and row in a superset.
+            val twice = routines.addDay(routines.addRoutine(Routine(name = "Twice")), "Twice")!!
+            routines.addExercisesToDay(twice, listOf(bench.id, row.id, bench.id, row.id))
+            val ids = routines.observeDayExercises(twice).first().map { it.id }
+            ids.forEach { routines.addPredefinedSet(it, PredefinedSetValues(weightKg = 50.0, reps = 5)) }
+            routines.createRoutineSuperset(twice, ids.take(2), SupersetSettings("First", PURPLE))
+            routines.createRoutineSuperset(twice, ids.drop(2), SupersetSettings("Second", PURPLE))
+            val viewModel =
+                LogRoutineDayViewModel(
+                    LogRoutineDayKey(twice, tuesday.toString()),
+                    routines,
+                    routines,
+                    exercises,
+                    settings,
+                    ResolveRoutineDayUseCase(routines, routines, exercises, FakeExerciseHistoryRepository(workouts)),
+                    LogRoutineDayUseCase(transfers, exercises),
+                    SavedStateHandle(),
+                )
+            viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
+
+            val state = viewModel.uiState.value
+            assertEquals(listOf(0, 1, 2, 3), state.exercises.map { it.index })
+            assertEquals(listOf("First", "First", "Second", "Second"), state.exercises.map { it.superset?.name })
+
+            viewModel.onSave()
+
+            assertTrue(viewModel.uiState.value.isLogged)
+            assertFalse(viewModel.uiState.value.saveFailed)
+            assertEquals(listOf(listOf(bench.id, row.id)), workouts.supersetsOn(tuesday).map { it.exerciseIds })
+            // The day's own bench press set and the four logged ones.
+            assertEquals(5, workouts.allSets.count { it.date == tuesday && it.exerciseId in setOf(bench.id, row.id) })
+        }
+
+    @Test
     fun `when nothing can be logged the screen says so once`() =
         runTest {
             val viewModel = viewModel()

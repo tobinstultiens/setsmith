@@ -134,9 +134,15 @@ private fun LogBar(
 ) {
     Surface(tonalElevation = Spacing.Xs) {
         Column(modifier = Modifier.fillMaxWidth().padding(Spacing.Lg)) {
-            if (state.hasMissing) {
+            val problem =
+                when {
+                    state.saveFailed -> R.string.routine_log_failed
+                    state.hasMissing -> R.string.routine_log_missing_hint
+                    else -> null
+                }
+            if (problem != null) {
                 Text(
-                    text = stringResource(R.string.routine_log_missing_hint),
+                    text = stringResource(problem),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(bottom = Spacing.Sm),

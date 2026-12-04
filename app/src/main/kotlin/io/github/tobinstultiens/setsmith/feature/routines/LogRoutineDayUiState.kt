@@ -14,7 +14,8 @@ import java.time.LocalDate
  * logged to [date]. [tickedCount] sets are ticked; [hasMissing] is true while a ticked set lacks a value, which
  * blocks saving ([canSave]). [editor] is set while a set's values are being changed. [isLogged] turns true once the
  * sets were logged, until the screen has gone home and calls `onLoggedShown`. [nothingLogged] is set when nothing
- * could be logged (the exercises were deleted meanwhile), until the screen has said so.
+ * could be logged (the exercises were deleted meanwhile), until the screen has said so. [saveFailed] is true after a
+ * log the storage refused, which changed nothing, until the review is changed or logged again.
  */
 data class LogRoutineDayUiState(
     val isLoading: Boolean = true,
@@ -28,6 +29,7 @@ data class LogRoutineDayUiState(
     val editor: LogSetEditorUi? = null,
     val isLogged: Boolean = false,
     val nothingLogged: Boolean = false,
+    val saveFailed: Boolean = false,
 )
 
 /**

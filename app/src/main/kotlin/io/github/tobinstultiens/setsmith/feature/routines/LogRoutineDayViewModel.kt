@@ -26,6 +26,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.usecase.LogRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ResolveRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.navigation.LogRoutineDayKey
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,6 +93,7 @@ class LogRoutineDayViewModel
             val logged: Boolean,
             val nothingLogged: Boolean,
             val busy: Boolean,
+            val failed: Boolean,
         )
 
         private val flags: Flow<Flags> =
@@ -100,10 +102,17 @@ class LogRoutineDayViewModel
                 savedState.getStateFlow<String?>(KEY_EDITOR_VALUES, null),
                 savedState.getStateFlow(KEY_LOGGED, false),
                 savedState.getStateFlow(KEY_NOTHING_LOGGED, false),
-                // Saving, or done: a review that was logged is not logged again.
-                combine(saving, savedState.getStateFlow(KEY_DONE, false)) { saving, done -> saving || done },
-                ::Flags,
-            )
+                combine(saving, savedState.getStateFlow(KEY_DONE, false), savedState.getStateFlow(KEY_FAILED, false)) {
+                    saving,
+                    done,
+                    failed,
+                    ->
+                    // Saving, or done: a review that was logged is not logged again.
+                    (saving || done) to failed
+                },
+            ) { editor, editorValues, logged, nothingLogged, (busy, failed) ->
+                Flags(editor, editorValues, logged, nothingLogged, busy, failed)
+            }
 
         private val review: StateFlow<String?> = savedState.getStateFlow(KEY_REVIEW, null)
 
@@ -138,6 +147,7 @@ class LogRoutineDayViewModel
                     editor = editorUi(flags, shown, units, byId),
                     isLogged = flags.logged,
                     nothingLogged = flags.nothingLogged,
+                    saveFailed = flags.failed,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LogRoutineDayUiState(date = date))
 
@@ -217,6 +227,7 @@ class LogRoutineDayViewModel
         private fun change(block: (List<LogReviewExercise>) -> List<LogReviewExercise>) {
             val text = savedState.get<String>(KEY_REVIEW) ?: return
             if (saving.value || savedState.get<Boolean>(KEY_DONE) == true) return
+            savedState[KEY_FAILED] = false
             savedState[KEY_REVIEW] = LogReviewCodec.encode(block(LogReviewCodec.decode(text)))
         }
 
@@ -274,13 +285,17 @@ class LogRoutineDayViewModel
             savedState[KEY_EDITOR_VALUES] = null
         }
 
-        /** "Log": adds the ticked sets to the day in one write; nothing while a ticked set lacks a value. */
+        /**
+         * "Log": adds the ticked sets to the day in one write; nothing while a ticked set lacks a value. A write that
+         * fails changes nothing (one transaction): the review stays open as it was and says so ([KEY_FAILED]).
+         */
         fun onSave() {
             if (job?.isActive == true || savedState.get<Boolean>(KEY_DONE) == true) return
             val review = current
             job =
                 viewModelScope.launch {
                     saving.value = true
+                    savedState[KEY_FAILED] = false
                     try {
                         when (logDay(date, review, supersets.first())) {
                             is RoutineLogResult.Logged -> {
@@ -297,6 +312,11 @@ class LogRoutineDayViewModel
                                 Unit
                             }
                         }
+                    } catch (cancellation: CancellationException) {
+                        throw cancellation
+                    } catch (_: RuntimeException) {
+                        // The storage refused the write (a broken constraint, a full disk): nothing was written.
+                        savedState[KEY_FAILED] = true
                     } finally {
                         saving.value = false
                     }
@@ -334,5 +354,6 @@ class LogRoutineDayViewModel
             const val KEY_LOGGED = "logged"
             const val KEY_DONE = "done"
             const val KEY_NOTHING_LOGGED = "nothingLogged"
+            const val KEY_FAILED = "failed"
         }
     }

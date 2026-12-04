@@ -106,6 +106,7 @@
     <string name="routine_log_tick_set">Log set %1$d</string>
     <string name="routine_log_missing">A value is missing</string>
     <string name="routine_log_missing_hint">Fill in the highlighted sets or untick them.</string>
+    <string name="routine_log_failed">The sets could not be logged. Nothing was changed; try again.</string>
     <plurals name="routine_log_action">
         <item quantity="one">Log %d set</item>
         <item quantity="other">Log %d sets</item>

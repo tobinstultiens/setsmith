@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The navigation drawer of the home screen (UI-02) and durations written in words. -->
+<resources>
+    <string name="drawer_open">Open navigation</string>
+    <!-- What TalkBack announces when the drawer opens. -->
+    <string name="drawer_title">Navigation</string>
+    <string name="drawer_item_workout_log">Workout log</string>
+    <string name="drawer_item_calendar">Calendar</string>
+    <string name="drawer_item_routines">Routines</string>
+    <string name="drawer_item_exercises">Exercises</string>
+    <string name="drawer_item_body_tracker">Body tracker</string>
+    <string name="drawer_item_analysis">Analysis</string>
+    <string name="drawer_item_goals">Goals</string>
+    <string name="drawer_item_plate_calculator">Plate calculator</string>
+    <string name="drawer_item_backup">Backup and export</string>
+    <string name="drawer_item_settings">Settings</string>
+
+    <!-- A finished workout's length: 52 min, 1 h 05 min. -->
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours_minutes">%1$d h %2$02d min</string>
+</resources>

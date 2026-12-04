@@ -28,6 +28,7 @@ import io.github.tobinstultiens.setsmith.navigation.MeasurementEntryKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementGraphKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementHistoryKey
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import io.github.tobinstultiens.setsmith.navigation.openFromDrawer
 import java.time.Clock
 
 /**
@@ -97,7 +98,6 @@ fun ComposeContentTestRule.openBodyTrackerFromHomeMenu(
             )
         }
     }
-    onNodeWithContentDescription("More options").performClick()
-    onNodeWithText("Body tracker").performClick()
+    openFromDrawer("Body tracker")
     onNodeWithText("Body tracker").assertIsDisplayed()
 }

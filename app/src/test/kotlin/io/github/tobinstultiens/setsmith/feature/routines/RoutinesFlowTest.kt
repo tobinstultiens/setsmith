@@ -65,6 +65,7 @@ import io.github.tobinstultiens.setsmith.navigation.RoutineDayKey
 import io.github.tobinstultiens.setsmith.navigation.RoutineExerciseKey
 import io.github.tobinstultiens.setsmith.navigation.RoutineKey
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import io.github.tobinstultiens.setsmith.navigation.openFromDrawer
 import io.github.tobinstultiens.setsmith.shared.supersetHeaderTag
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -238,8 +239,7 @@ class RoutinesFlowTest {
     )
 
     private fun openRoutines() {
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Routines").performClick()
+        composeRule.openFromDrawer("Routines")
     }
 
     private fun dialogButton(text: String) = composeRule.onNode(hasText(text) and hasAnyAncestor(isDialog()))

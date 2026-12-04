@@ -45,6 +45,7 @@ import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import io.github.tobinstultiens.setsmith.navigation.openFromDrawer
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -110,8 +111,7 @@ class BackupScreenTest {
     }
 
     private fun openBackupScreen() {
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.openFromDrawer("Settings")
         composeRule.onNodeWithText("Backup and restore").performScrollTo().performClick()
         composeRule.onNodeWithText("Back up to file").assertIsDisplayed()
     }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -144,14 +145,36 @@ private fun DayHeader(
         if (place.isEditing) {
             DayMenu(day, actions.days)
         } else {
-            FilledTonalButton(
+            LogAllButton(
                 onClick = { actions.days.onLogAll(day.id) },
                 enabled = day.exercises.isNotEmpty(),
-                modifier = Modifier.heightIn(min = Spacing.MinTouchTarget).testTag(logAllTag(day.id)),
-            ) {
-                Text(stringResource(R.string.routine_day_log_all))
-            }
+                modifier = Modifier.testTag(logAllTag(day.id)),
+            )
         }
+    }
+}
+
+/**
+ * The tonal "Log all" of a day's header, 48 dp high: the theme's `primaryContainer` with `primary` text (Material's
+ * default tonal colours come from the secondary slots, which the theme does not define, so they would be lavender).
+ */
+@Composable
+internal fun LogAllButton(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        colors =
+            ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.primary,
+            ),
+        modifier = modifier.heightIn(min = Spacing.MinTouchTarget),
+    ) {
+        Text(stringResource(R.string.routine_day_log_all))
     }
 }
 

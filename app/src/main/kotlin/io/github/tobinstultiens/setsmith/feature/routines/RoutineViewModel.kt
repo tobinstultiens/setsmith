@@ -24,6 +24,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineExerciseR
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddWorkoutResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddWorkoutToRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyRoutineResult
@@ -52,7 +53,7 @@ import java.time.LocalDate
 
 /**
  * The routine screen (RTN-01): one routine with every day and its exercises, and everything that changes them. The
- * routine shown is the one chosen in the switcher, else the one shown last ([LastRoutine]), else the first.
+ * routine shown is the one chosen in the switcher, else the one shown last (stored in the settings), else the first.
  * Every change is stored at once; changes to the lists run one at a time. Edit mode, the chosen routine, the open
  * dialogs and the selection are kept in the [SavedStateHandle], so they survive rotation and the app being killed.
  * The dialogs are held by [RoutineDialogState], the superset dialogs by [RoutineDaySupersets].
@@ -75,7 +76,7 @@ class RoutineViewModel
         private val addWorkout: AddWorkoutToRoutineDayUseCase,
         private val workouts: WorkoutRepository,
         routineSupersets: RoutineSupersetRepository,
-        private val lastRoutine: LastRoutine,
+        private val settings: SettingsRepository,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
         private val date: LocalDate = LocalDate.parse(key.date)
@@ -99,11 +100,15 @@ class RoutineViewModel
 
         private val routineList = routines.observeRoutines()
 
-        /** The routine shown: the chosen one, else the one shown last, else the first; null when there is none. */
+        /** The routine shown: the chosen one, else the one shown last (stored, so also after a restart; one deleted since is skipped), else the first; null when there is none. */
         private val shownId: Flow<Long?> =
-            combine(routineList, savedState.getStateFlow<Long?>(KEY_ROUTINE, null)) { all, chosen ->
+            combine(
+                routineList,
+                savedState.getStateFlow<Long?>(KEY_ROUTINE, null),
+                settings.lastRoutineId,
+            ) { all, chosen, last ->
                 val ids = all.map { it.routine.id }
-                listOf(chosen, lastRoutine.id).firstOrNull { it != null && it in ids } ?: ids.firstOrNull()
+                listOf(chosen, last).firstOrNull { it != null && it in ids } ?: ids.firstOrNull()
             }.distinctUntilChanged()
 
         private val dialogState =
@@ -189,7 +194,7 @@ class RoutineViewModel
 
         init {
             // The entry opens the routine shown last again.
-            viewModelScope.launch { shownId.collect { if (it != null) lastRoutine.id = it } }
+            viewModelScope.launch { shownId.collect { if (it != null) settings.setLastRoutineId(it) } }
         }
 
         private fun blocks(

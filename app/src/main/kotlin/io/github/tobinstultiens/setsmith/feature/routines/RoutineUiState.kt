@@ -118,15 +118,3 @@ data class RoutineUiState(
     /** The days an exercise of the day [dayId] can be moved to. */
     fun otherDays(dayId: Long): List<DayBlock> = days.filter { it.id != dayId }
 }
-
-/**
- * The routine the screen opens on: the one shown last, kept while the app runs (the routines' entry opens it again).
- * Nothing is stored for it, so after the app was closed the first routine is shown.
- */
-@javax.inject.Singleton
-class LastRoutine
-    @javax.inject.Inject
-    constructor() {
-        @Volatile
-        var id: Long? = null
-    }

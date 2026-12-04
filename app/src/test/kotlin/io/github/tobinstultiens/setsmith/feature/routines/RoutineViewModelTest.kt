@@ -16,6 +16,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddWorkoutToRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyRoutineUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineDayUseCase
@@ -64,7 +65,7 @@ class RoutineViewModelTest {
     private val upperLower = runBlocking { routines.addRoutine(Routine(name = "Upper Lower", notes = "Four days")) }
     private val upper = runBlocking { routines.addDay(upperLower, "Upper")!! }
     private val lower = runBlocking { routines.addDay(upperLower, "Lower")!! }
-    private val last = LastRoutine()
+    private val last = FakeSettingsRepository()
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -75,7 +76,7 @@ class RoutineViewModelTest {
     private fun TestScope.viewModel(
         savedState: SavedStateHandle = SavedStateHandle(),
         date: LocalDate = monday,
-        lastRoutine: LastRoutine = last,
+        settings: FakeSettingsRepository = last,
     ): RoutineViewModel {
         val viewModel =
             RoutineViewModel(
@@ -92,7 +93,7 @@ class RoutineViewModelTest {
                 AddWorkoutToRoutineDayUseCase(workouts, exercises, FakeSupersetRepository(workouts), routines),
                 workouts,
                 routines,
-                lastRoutine,
+                settings,
                 savedState,
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
@@ -178,7 +179,29 @@ class RoutineViewModelTest {
             assertEquals("Zed", viewModel().uiState.value.name)
             // A routine that is gone is not opened: the first is shown.
             routines.deleteRoutine(push, routines.getRoutineContents(push)!!)
-            assertEquals("Upper Lower", viewModel(lastRoutine = last).uiState.value.name)
+            assertEquals("Upper Lower", viewModel(settings = last).uiState.value.name)
+        }
+
+    @Test
+    fun `the routine shown last is stored and opened again after a restart`() =
+        runTest {
+            val zed = routines.addRoutine(Routine(name = "Zed"))
+            routines.addDay(zed, "Day A")
+            val settings = FakeSettingsRepository()
+            viewModel(settings = settings).onSelectRoutine(zed)
+            assertEquals(zed, settings.lastRoutineId.first())
+
+            // A new process: no saved state, only the stored setting.
+            assertEquals("Zed", viewModel(settings = settings).uiState.value.name)
+        }
+
+    @Test
+    fun `a stored last routine that no longer exists falls back to the first routine`() =
+        runTest {
+            val settings = FakeSettingsRepository()
+            settings.setLastRoutineId(9999)
+
+            assertEquals("Upper Lower", viewModel(settings = settings).uiState.value.name)
         }
 
     @Test
@@ -200,7 +223,7 @@ class RoutineViewModelTest {
                     AddWorkoutToRoutineDayUseCase(workouts, exercises, FakeSupersetRepository(workouts), empty),
                     workouts,
                     empty,
-                    LastRoutine(),
+                    FakeSettingsRepository(),
                     SavedStateHandle(),
                 )
             viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
@@ -616,7 +639,7 @@ class RoutineViewModelTest {
             first.onDeleteClick()
             first.onMoveClick(a)
 
-            val restored = viewModel(copyOf(savedState), lastRoutine = LastRoutine()).uiState.value
+            val restored = viewModel(copyOf(savedState), settings = FakeSettingsRepository()).uiState.value
 
             assertEquals("Push", restored.name)
             assertEquals(2, restored.selection?.count)

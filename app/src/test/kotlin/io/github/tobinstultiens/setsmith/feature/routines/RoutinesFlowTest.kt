@@ -102,8 +102,6 @@ class RoutinesFlowTest {
     private val exercisesById = listOf(bench, squat).associateBy { it.id }
     private val transfers = FakeWorkoutTransferRepository(workouts) { id -> exercisesById[id]?.type }
 
-    private val lastRoutine = LastRoutine()
-
     private val fakeViewModels =
         object : RoutineViewModels {
             @Composable
@@ -123,7 +121,7 @@ class RoutinesFlowTest {
                         AddWorkoutToRoutineDayUseCase(workouts, exercises, FakeSupersetRepository(workouts), routines),
                         workouts,
                         routines,
-                        lastRoutine,
+                        settings,
                         createSavedStateHandle(),
                     )
                 }

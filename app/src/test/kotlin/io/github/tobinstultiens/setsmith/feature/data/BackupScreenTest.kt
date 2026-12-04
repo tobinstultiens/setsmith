@@ -40,6 +40,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
 import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
+import io.github.tobinstultiens.setsmith.feature.settings.SettingsFixture
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
@@ -91,7 +92,7 @@ class BackupScreenTest {
                 scheduler,
                 ChooseBackupFolderUseCase(automatic, folders),
             )
-        val settingsViewModel = SettingsViewModel(FakeSettingsRepository(), FakeWorkoutRepository().rebuildRecords())
+        val settingsViewModel = SettingsFixture().viewModel()
         composeRule.setContent {
             SetsmithTheme {
                 SetsmithNavDisplay(
@@ -111,7 +112,7 @@ class BackupScreenTest {
     private fun openBackupScreen() {
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithText("Backup and restore").performClick()
+        composeRule.onNodeWithText("Backup and restore").performScrollTo().performClick()
         composeRule.onNodeWithText("Back up to file").assertIsDisplayed()
     }
 

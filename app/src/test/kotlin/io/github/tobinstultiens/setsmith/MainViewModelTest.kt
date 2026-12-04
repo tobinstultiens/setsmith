@@ -50,6 +50,19 @@ class MainViewModelTest {
         }
 
     @Test
+    fun `a changed theme choice reaches the state the activity draws with, without a restart`() =
+        runTest {
+            val viewModel = viewModel()
+            assertEquals(MainUiState.Ready(ThemeMode.DARK), viewModel.uiState.value)
+
+            settings.setThemeMode(ThemeMode.LIGHT)
+            assertEquals(MainUiState.Ready(ThemeMode.LIGHT), viewModel.uiState.value)
+
+            settings.setThemeMode(ThemeMode.SYSTEM)
+            assertEquals(MainUiState.Ready(ThemeMode.SYSTEM), viewModel.uiState.value)
+        }
+
+    @Test
     fun `the start rebuilds the marks of sets logged before the feature, once`() =
         runTest {
             runBlocking {

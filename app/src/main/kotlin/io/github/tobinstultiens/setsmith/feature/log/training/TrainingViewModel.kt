@@ -165,7 +165,12 @@ class TrainingViewModel
         val uiState: StateFlow<TrainingUiState> =
             combine(
                 combine(exercises.observeExercises(), workouts.observeSetsOn(date, exerciseId), ::Pair),
-                combine(unitSystem, unitSystem.flatMapLatest { settings.weightIncrement(it) }, ::Pair),
+                combine(
+                    unitSystem,
+                    unitSystem.flatMapLatest { settings.weightIncrement(it) },
+                    settings.keepScreenOn,
+                    ::Triple,
+                ),
                 combine(
                     settings.markSetsComplete,
                     workouts.observeSetsOn(date),
@@ -187,7 +192,7 @@ class TrainingViewModel
                 ),
             ) {
                 (allExercises, sets),
-                (units, appIncrement),
+                (units, appIncrement, keepScreenOn),
                 completion,
                 (entry, selection),
                 panels,
@@ -205,6 +210,7 @@ class TrainingViewModel
                     entry,
                     selection,
                 ).copy(
+                    keepScreenOn = keepScreenOn,
                     showRecords = trackRecords,
                     recordNotice = notice && trackRecords,
                     isReorderingSets = reorder && sets.size > 1,

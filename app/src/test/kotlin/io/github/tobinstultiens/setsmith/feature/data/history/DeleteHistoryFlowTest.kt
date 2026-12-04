@@ -52,6 +52,7 @@ import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarViewModel
+import io.github.tobinstultiens.setsmith.feature.settings.SettingsFixture
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
 import io.github.tobinstultiens.setsmith.navigation.CalendarKey
@@ -145,7 +146,13 @@ class DeleteHistoryFlowTest {
                         SettingsRoute(
                             onNavigate = onNavigate,
                             onBack = onBack,
-                            viewModel = viewModel { SettingsViewModel(settings, workouts.rebuildRecords()) },
+                            viewModel =
+                                viewModel {
+                                    SettingsFixture(
+                                        settings = settings,
+                                        workouts = workouts,
+                                    ).viewModel()
+                                },
                         )
                     },
                     backup = {
@@ -369,7 +376,7 @@ class DeleteHistoryFlowTest {
         assertTrue(workouts.allSets.isEmpty())
         assertTrue(workouts.allComments.isEmpty())
 
-        text("Backup and restore").performClick()
+        text("Backup and restore").performScrollTo().performClick()
         composeRule.onNodeWithText("Backup screen").assertIsDisplayed()
         assertTrue(backupOpened)
     }

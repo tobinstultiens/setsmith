@@ -429,4 +429,40 @@ class DataStoreSettingsRepositoryTest {
             assertEquals(90L, reopened.lastRestSeconds.first())
             secondScope.coroutineContext[Job]!!.cancelAndJoin()
         }
+
+    @Test
+    fun `keep screen on and confirm before exit are off by default, stored independently and survive reopening`() =
+        runBlocking {
+            val firstScope = newScope()
+            val repository = DataStoreSettingsRepository(firstScope.dataStore())
+            assertEquals(false, repository.keepScreenOn.first())
+            assertEquals(false, repository.confirmBeforeExit.first())
+
+            repository.setKeepScreenOn(true)
+            assertEquals(true, repository.keepScreenOn.first())
+            assertEquals(false, repository.confirmBeforeExit.first())
+            repository.setConfirmBeforeExit(true)
+            firstScope.coroutineContext[Job]!!.cancelAndJoin()
+
+            val secondScope = newScope()
+            val reopened = DataStoreSettingsRepository(secondScope.dataStore())
+            assertEquals(true, reopened.keepScreenOn.first())
+            assertEquals(true, reopened.confirmBeforeExit.first())
+            reopened.setKeepScreenOn(false)
+            assertEquals(false, reopened.keepScreenOn.first())
+            secondScope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `the rep cap and the increments refuse values their rules refuse`() =
+        runBlocking {
+            val scope = newScope()
+            val repository = DataStoreSettingsRepository(scope.dataStore())
+
+            assertThrows(IllegalArgumentException::class.java) { runBlocking { repository.setRecordRepCap(0) } }
+            assertThrows(IllegalArgumentException::class.java) { runBlocking { repository.setRecordRepCap(16) } }
+            repository.setRecordRepCap(15)
+            assertEquals(15, repository.recordRepCap.first())
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
 }

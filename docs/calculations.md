@@ -98,7 +98,7 @@ An exercise type records one or two of weight, reps, distance and time. A field 
 
 ## Stepping a value with plus and minus
 
-`Stepping.step(current, delta)` adds `delta` (negative to subtract) in decimal arithmetic, rounds to 2 decimals and never returns less than zero, so repeated steps of 0.1 or 2.5 do not pick up floating point error. The weight steps by the weight increment (default 2.5 kg in metric, 5 lb in imperial, `WeightIncrement`, stored per unit system in the settings), or by the exercise's own increment when it has one (see above); reps step by 1 (`Stepping.REPS_INCREMENT`). Distance steps by 10 for metres and feet and by 0.5 for kilometres and miles (`Stepping.distanceIncrement`).
+`Stepping.step(current, delta)` adds `delta` (negative to subtract) in decimal arithmetic, rounds to 2 decimals and never returns less than zero, so repeated steps of 0.1 or 2.5 do not pick up floating point error. The weight steps by the weight increment (default 2.5 kg in metric, 5 lb in imperial, `WeightIncrement`, stored per unit system in the settings), or by the exercise's own increment when it has one (see above); reps step by 1 (`Stepping.REPS_INCREMENT`). Distance steps by 10 for metres and feet and by 0.5 for kilometres and miles (`Stepping.distanceIncrement`). The app's increment is set in Settings, General (SET-01), for the unit system chosen at that moment, as typed in that unit (`WeightIncrement.isValid`: above zero, at most 1000); each unit system keeps its own number, so switching between metric and imperial shows the other one and never converts or rewrites anything. Switching units changes no stored value of the database: weights stay kilograms and distances metres.
 
 ## Which sets may be saved
 

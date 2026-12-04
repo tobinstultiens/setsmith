@@ -32,7 +32,6 @@
     <string name="workout_exercise_move_up">Move %1$s up</string>
     <string name="workout_exercise_move_down">Move %1$s down</string>
 
-    <string name="menu_theme">Theme: %1$s</string>
     <string name="theme_system">Follow system</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>

@@ -249,6 +249,8 @@ internal class TestApp(
             RestTimerOptions(autoStart = true, vibrate = false, beep = true, beepVolumePercent = 40),
         )
         settings.setLastRestSeconds(135)
+        settings.setKeepScreenOn(true)
+        settings.setConfirmBeforeExit(true)
         settings.setWeightIncrement(UnitSystem.METRIC, 1.25)
         settings.setWeightIncrement(UnitSystem.IMPERIAL, 3.0)
         settings.setHomeDisplayOptions(

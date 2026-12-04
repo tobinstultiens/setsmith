@@ -14,6 +14,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.recordRule
 import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterMeasurements
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomGoalRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomPlateRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomPredefinedSetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineSupersetRepository
@@ -22,6 +23,7 @@ import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTimeRep
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupManifest
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
+import io.github.tobinstultiens.setsmith.core.domain.calc.DefaultPlates
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalValues
@@ -29,17 +31,20 @@ import io.github.tobinstultiens.setsmith.core.domain.model.BuiltInMeasurement
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.Goal
+import io.github.tobinstultiens.setsmith.core.domain.model.Plate
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineSuperset
 import io.github.tobinstultiens.setsmith.core.domain.model.Superset
 import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -89,6 +94,9 @@ class RestoreMigrationTest {
 
     /** The schema version that added exercise goals (PRG-07). */
     private val goalVersion = 13
+
+    /** The schema version that added plates and an exercise's bar weight (TLS-03). */
+    private val plateVersion = 14
 
     /** The workout time every backup from [workoutTimeVersion] on holds: finished, past midnight. */
     private val finished =
@@ -509,6 +517,66 @@ class RestoreMigrationTest {
                 .getAll()
                 .size,
         )
+        restored.stop()
+    }
+
+    /**
+     * Plates (TLS-03, version 14). A backup from before version 14 gets the default plates of both units from the
+     * migration, exactly once, and every exercise reads as "default bar". A backup at version 14 keeps its own plates
+     * and bar weights and gets no second set of defaults; a plate of a unit this version does not know is left out of
+     * the list instead of failing it.
+     */
+    @Test
+    fun `a backup from before plates gets the default plates once, a later one keeps its own`() =
+        runBlocking {
+            for (version in plateVersion - 1..SetsmithDatabase.VERSION) {
+                restoresPlates(version)
+            }
+        }
+
+    private suspend fun restoresPlates(version: Int) {
+        val withPlates = version >= plateVersion
+        val backup =
+            backupAtVersion(version) { connection ->
+                if (withPlates) {
+                    connection.execSQL(
+                        "INSERT INTO plate (id, weight, unit, color, quantity, is_enabled, position, is_default) " +
+                            "VALUES (1, 20.0, 'kg', -14776091, 4, 1, 0, 1), (2, 7.5, 'kg', -1754827, 2, 0, 1, 0), " +
+                            "(3, 6.35, 'st', -1754827, 2, 1, 0, 0)",
+                    )
+                    connection.execSQL("UPDATE exercise SET bar_weight_kg = 15.0 WHERE id = 7")
+                }
+            }
+        wipeAppData()
+        val app = TestApp()
+        assertTrue(app.backups.prepareRestore(backup.absolutePath) is RestorePreparation.Ready)
+        assertTrue(app.backups.commitRestore())
+        app.stop()
+
+        val restored = TestApp()
+        assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
+        val plates = RoomPlateRepository(restored.database.plateDao, Dispatchers.IO).observePlates().first()
+        val bench = restored.database.exerciseDao().getById(7)!!
+        if (withPlates) {
+            assertEquals(
+                "version $version",
+                listOf(
+                    Plate(1, 20.0, UnitSystem.METRIC, -14776091, 4, isEnabled = true, position = 0, isDefault = true),
+                    Plate(2, 7.5, UnitSystem.METRIC, -1754827, 2, isEnabled = false, position = 1, isDefault = false),
+                ),
+                plates,
+            )
+            assertEquals(
+                3,
+                restored.database.plateDao
+                    .getAll()
+                    .size,
+            )
+            assertEquals(15.0, bench.barWeightKg!!, 0.0)
+        } else {
+            assertEquals("version $version", DefaultPlates.all, plates.map { it.copy(id = 0) })
+            assertNull(bench.barWeightKg)
+        }
         restored.stop()
     }
 

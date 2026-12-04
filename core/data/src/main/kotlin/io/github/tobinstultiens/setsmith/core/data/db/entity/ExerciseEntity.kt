@@ -53,4 +53,10 @@ internal data class ExerciseEntity(
     /** Starred in the picker (added in version 7). */
     @ColumnInfo(name = "is_favourite", defaultValue = "0")
     val isFavourite: Boolean = false,
+    /**
+     * The exercise's own bar weight for the plate calculator in kilograms; null means the default bar of its unit
+     * (added in version 14). Written only by `ExerciseDao.setBarWeight`.
+     */
+    @ColumnInfo(name = "bar_weight_kg")
+    val barWeightKg: Double? = null,
 )

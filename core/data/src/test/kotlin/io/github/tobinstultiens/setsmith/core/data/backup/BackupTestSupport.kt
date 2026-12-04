@@ -8,6 +8,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.applySetsmithConfiguration
 import io.github.tobinstultiens.setsmith.core.data.db.category
 import io.github.tobinstultiens.setsmith.core.data.db.context
+import io.github.tobinstultiens.setsmith.core.data.db.dao.toDomainOrNull
 import io.github.tobinstultiens.setsmith.core.data.db.day
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutCommentEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entry
@@ -20,10 +21,12 @@ import io.github.tobinstultiens.setsmith.core.data.db.set
 import io.github.tobinstultiens.setsmith.core.data.repository.toEntity
 import io.github.tobinstultiens.setsmith.core.data.settings.DataStoreSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.DefaultPlates
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Goal
+import io.github.tobinstultiens.setsmith.core.domain.model.Plate
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetWriteResult
@@ -225,7 +228,24 @@ internal class TestApp(
         populateBody()
         populateRoutines(stretch)
         populateGoals(stretch)
+        populatePlates(stretch)
         populateSettings()
+    }
+
+    /**
+     * The plate calculator (TLS-03, schema version 14): a custom kilogram plate, a default plate with another colour,
+     * quantity and switched off, a custom pound plate deleted again, the pound plates restored, and an exercise's own
+     * bar weight.
+     */
+    private suspend fun populatePlates(stretch: Long) {
+        val plates = database.plateDao
+        checkNotNull(plates.insertIfValid(backupCustomPlate))
+        val twenty = plates.getAll().single { it.unit == "kg" && it.weight == 20.0 }.toDomainOrNull()!!
+        check(plates.updateIfValid(twenty.copy(color = backupCustomPlate.color, quantity = 3, isEnabled = false)))
+        val pound = checkNotNull(plates.insertIfValid(backupCustomPlate.copy(unit = UnitSystem.IMPERIAL)))
+        check(plates.deleteCustom(pound))
+        plates.restoreDefaults(UnitSystem.IMPERIAL)
+        check(database.exerciseDao().setBarWeight(stretch, 15.0) == 1)
     }
 
     /** A value other than the default for every setting. */
@@ -261,6 +281,8 @@ internal class TestApp(
         settings.setConfirmBeforeExit(true)
         settings.setWeightIncrement(UnitSystem.METRIC, 1.25)
         settings.setWeightIncrement(UnitSystem.IMPERIAL, 3.0)
+        settings.setDefaultBarWeight(UnitSystem.METRIC, 15.0)
+        settings.setDefaultBarWeight(UnitSystem.IMPERIAL, 35.0)
         settings.setHomeDisplayOptions(
             HomeDisplayOptions(
                 maxSets = 3,
@@ -449,6 +471,10 @@ internal val predefinedLift = PredefinedSetValues(weightKg = 102.0583)
 /** The max weight goal of the populated database: 225 lb from its first day for sixty days. */
 internal val backupWeightGoal =
     Goal(exerciseId = 0, type = GoalType.MAX_WEIGHT, target = 102.0583, start = day, end = day.plusDays(60))
+
+/** The custom kilogram plate of the populated database: 7.5 kg, two of them, in the colour of the 10 kg plate. */
+internal val backupCustomPlate =
+    Plate(weight = 7.5, unit = UnitSystem.METRIC, color = DefaultPlates.kilograms[4].color, quantity = 2)
 
 /** The workout reps goal of the populated database, without dates. */
 internal val backupRepsGoal = Goal(exerciseId = 0, type = GoalType.WORKOUT_REPS, target = 40.0)

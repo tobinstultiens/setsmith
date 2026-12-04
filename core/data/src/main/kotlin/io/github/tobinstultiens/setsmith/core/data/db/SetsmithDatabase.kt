@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.GoalDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.MeasurementEntryDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.PlateDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.RoutineDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.SupersetDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
@@ -22,6 +23,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.GoalEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.MeasurementEntryEntity
+import io.github.tobinstultiens.setsmith.core.data.db.entity.PlateEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.PredefinedSetEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineDayEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineEntity
@@ -55,6 +57,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.SeedCallback
         RoutineSupersetEntity::class,
         RoutineSupersetExerciseEntity::class,
         GoalEntity::class,
+        PlateEntity::class,
     ],
     version = SetsmithDatabase.VERSION,
     exportSchema = true,
@@ -91,8 +94,11 @@ internal abstract class SetsmithDatabase : RoomDatabase() {
      */
     abstract val goalDao: GoalDao
 
+    /** The plates of the plate calculator (TLS-03); a property like [goalDao], for the same reason. */
+    abstract val plateDao: PlateDao
+
     companion object {
-        const val VERSION = 13
+        const val VERSION = 14
         const val FILE_NAME = "setsmith.db"
     }
 }

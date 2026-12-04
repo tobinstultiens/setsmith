@@ -114,8 +114,14 @@ internal val version12Tables = (version11Tables + routineSupersetTables).sorted(
 /** The exercise goals, added in version 13 (PRG-07). */
 internal const val GOAL_TABLE = "goal"
 
+/** The tables that hold the user's data at version 13. */
+internal val version13Tables = (version12Tables + GOAL_TABLE).sorted()
+
+/** The plates of the plate calculator, added in version 14 (TLS-03). */
+internal const val PLATE_TABLE = "plate"
+
 /** The tables that hold the user's data, every one but Room's own. */
-internal val dataTables = (version12Tables + GOAL_TABLE).sorted()
+internal val dataTables = (version13Tables + PLATE_TABLE).sorted()
 
 /** The triggers of version 8 (workout supersets, LOG-11). */
 internal val version8Triggers =

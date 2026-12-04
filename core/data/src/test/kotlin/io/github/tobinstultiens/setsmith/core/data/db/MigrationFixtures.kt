@@ -11,6 +11,22 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 // the one before. The SQL is frozen at the version it describes.
 
 /**
+ * What a version 13 installation holds: version 12's data and two exercise goals (PRG-07), a max weight goal of the
+ * squat with a start date and a workout reps goal of the row without dates, put in the other order by hand.
+ */
+internal fun SQLiteConnection.fillLikeAVersion13Installation() {
+    fillLikeAVersion12Installation()
+    execSQL(
+        "INSERT INTO goal (exercise_id, goal_type, target, start_date, end_date, position) " +
+            "SELECT id, 'MAX_WEIGHT', 140.0, '2026-01-01', NULL, 1 FROM exercise WHERE name = 'Barbell Squat'",
+    )
+    execSQL(
+        "INSERT INTO goal (exercise_id, goal_type, target, start_date, end_date, position) " +
+            "SELECT id, 'WORKOUT_REPS', 50.0, NULL, NULL, 0 FROM exercise WHERE name = 'Barbell Row'",
+    )
+}
+
+/**
  * What a version 12 installation holds: version 11's data, the triggers version 12 created (the exported schema the
  * test helper creates the file from has none), and a superset (RTN-03) of the first two exercises of the first
  * routine's lower day, named "Legs", with the rest after the full round.

@@ -3,7 +3,9 @@ package io.github.tobinstultiens.setsmith.core.data.db.seed
 import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteConnection
 import io.github.tobinstultiens.setsmith.core.data.db.MeasurementStorageCodes
+import io.github.tobinstultiens.setsmith.core.data.db.PlateUnitCodes
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
+import io.github.tobinstultiens.setsmith.core.domain.calc.DefaultPlates
 import io.github.tobinstultiens.setsmith.core.domain.model.BuiltInMeasurement
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.DISTANCE_AND_TIME
@@ -237,12 +239,50 @@ internal object StarterMeasurements {
 }
 
 /**
- * Stores [StarterData] and [StarterMeasurements] when Room creates the database; see both for why
+ * The default plates of the plate calculator (TLS-03), both units, from [DefaultPlates].
+ *
+ * Like the built-in measurements they reach every database exactly once: a new installation gets them from
+ * [SeedCallback] when Room creates the database at the current version, and a database created before version 14
+ * gets them from `Migration13To14`, which creates the table. "Restore defaults" puts one unit's set back from the same
+ * [DefaultPlates]. `SetsmithDatabaseMigration13To14Test` checks that the seed and the migration give the same rows.
+ */
+internal object StarterPlates {
+    /** The parameter of the colour, the first of the whole numbers. */
+    private const val FIRST_NUMBER = 3
+
+    private fun Boolean.toInt() = if (this) 1 else 0
+
+    /** Inserts [DefaultPlates.all] through [connection], kilograms first, each unit heaviest first. */
+    fun insertInto(connection: SQLiteConnection) {
+        val insert =
+            connection.prepare(
+                "INSERT INTO plate (weight, unit, color, quantity, is_enabled, position, is_default) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            )
+        try {
+            DefaultPlates.all.forEach { plate ->
+                insert.reset()
+                insert.bindDouble(1, plate.weight)
+                insert.bindText(2, PlateUnitCodes.of(plate.unit))
+                // Colour, quantity, on, position and default: whole numbers from the third parameter on.
+                listOf(plate.color, plate.quantity, plate.isEnabled.toInt(), plate.position, plate.isDefault.toInt())
+                    .forEachIndexed { index, value -> insert.bindLong(FIRST_NUMBER + index, value.toLong()) }
+                insert.step()
+            }
+        } finally {
+            insert.close()
+        }
+    }
+}
+
+/**
+ * Stores [StarterData], [StarterMeasurements] and [StarterPlates] when Room creates the database; see each for why
  * this runs exactly once.
  */
 internal class SeedCallback : RoomDatabase.Callback() {
     override suspend fun onCreate(connection: SQLiteConnection) {
         StarterData.insertInto(connection)
         StarterMeasurements.insertInto(connection)
+        StarterPlates.insertInto(connection)
     }
 }

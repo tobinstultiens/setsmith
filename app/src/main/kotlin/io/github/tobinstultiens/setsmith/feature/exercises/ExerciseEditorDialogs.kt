@@ -79,13 +79,14 @@ internal fun TypeChangeConfirmation(
     val fieldText =
         when (fields.size) {
             2 -> stringResource(R.string.exercise_field_list_two, fields[0], fields[1])
-            else -> fields.first()
+            else -> fields.firstOrNull().orEmpty()
         }.replaceFirstChar { it.titlecase(locale) }
     val affected = pluralStringResource(R.plurals.exercise_logged_sets, impact.affectedSets, impact.affectedSets)
     val parts =
         buildList {
             if (change.countsChanged) add(stringResource(R.string.exercise_counts_changed))
-            add(stringResource(R.string.exercise_type_change_removed, fieldText, affected))
+            // A change that only deletes goals touches no logged set.
+            if (impact.affectedSets > 0) add(stringResource(R.string.exercise_type_change_removed, fieldText, affected))
             if (impact.deletedSets > 0) {
                 val deleted = pluralStringResource(R.plurals.exercise_sets, impact.deletedSets, impact.deletedSets)
                 add(
@@ -106,6 +107,15 @@ internal fun TypeChangeConfirmation(
                     stringResource(
                         R.string.exercise_type_change_comments,
                         comments.replaceFirstChar { it.titlecase(locale) },
+                    ),
+                )
+            }
+            if (impact.deletedGoals > 0) {
+                add(
+                    pluralStringResource(
+                        R.plurals.goals_deleted_by_type_change,
+                        impact.deletedGoals,
+                        impact.deletedGoals,
                     ),
                 )
             }
@@ -208,7 +218,7 @@ private fun TypeChangeConfirmationPreview() {
     SetsmithTheme {
         TypeChangeConfirmation(
             PendingTypeChange(
-                TypeChangeImpact(ExerciseType.WEIGHT_AND_REPS, ExerciseType.REPS, 12, 2, 1),
+                TypeChangeImpact(ExerciseType.WEIGHT_AND_REPS, ExerciseType.REPS, 12, 2, 1, deletedGoals = 2),
                 countsChanged = false,
             ),
             previewActions,

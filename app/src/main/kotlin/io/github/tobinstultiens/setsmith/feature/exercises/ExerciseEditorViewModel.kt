@@ -579,7 +579,8 @@ class ExerciseEditorViewModel
         ) {
             savedState[KEY_TYPE_CHANGE_CHANGED] = countsChanged
             savedState[KEY_TYPE_CHANGE_TYPES] = "${impact.from.name}$SEPARATOR${impact.to.name}"
-            savedState[KEY_TYPE_CHANGE] = intArrayOf(impact.affectedSets, impact.deletedSets, impact.deletedComments)
+            savedState[KEY_TYPE_CHANGE] =
+                intArrayOf(impact.affectedSets, impact.deletedSets, impact.deletedComments, impact.deletedGoals)
         }
 
         private fun clearTypeChange() {
@@ -653,15 +654,27 @@ class ExerciseEditorViewModel
         }
     }
 
-/** The impact stored as its counts and its two types (`FROM|TO`), or null when none is stored. */
+/**
+ * The impact stored as its counts and its two types (`FROM|TO`), or null when none is stored. The goal count (PRG-07)
+ * is the fourth; state saved by a version without it has three, read as no goals.
+ */
 private fun impactOf(
     counts: IntArray?,
     types: String?,
 ): TypeChangeImpact? {
     if (counts == null || types == null) return null
     val (from, to) = types.split("|").map(ExerciseType::valueOf)
-    return TypeChangeImpact(from, to, affectedSets = counts[0], deletedSets = counts[1], deletedComments = counts[2])
+    return TypeChangeImpact(
+        from,
+        to,
+        affectedSets = counts[0],
+        deletedSets = counts[1],
+        deletedComments = counts[2],
+        deletedGoals = counts.getOrElse(GOAL_COUNT) { 0 },
+    )
 }
+
+private const val GOAL_COUNT = 3
 
 /** The weight-unit question stored as its two units (`FROM|TO`), or null when none is open. */
 private fun unitChangeOf(units: String?): PendingUnitChange? =

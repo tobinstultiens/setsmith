@@ -1,6 +1,8 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,7 +46,8 @@ internal fun SetsHint() {
  * set number, values, record mark, and the checkbox while "Mark sets complete" is on. Tapping the row selects the set;
  * pressing and holding it drags it to another place (LOG-07; no mode, no handle), and TalkBack offers "Move set N up"
  * and "Move set N down" on the row. The comment marker, the trophy of a record set of a weight-and-reps exercise
- * (which calls [onRecordClick] with the set's rep count) and the checkbox are buttons of their own.
+ * (which calls [onRecordClick] with the set's rep count) and the checkbox are buttons of their own. A thin divider
+ * ends the row, as in the Track mock-up; it moves with the row while it is dragged.
  */
 @Composable
 internal fun TrackSetRow(
@@ -64,31 +67,33 @@ internal fun TrackSetRow(
     val moveDown = stringResource(R.string.training_set_move_down, numbered.number)
     // The trophy opens the record history of the set's rep count; only weight and reps exercises have one.
     val hasHistory = state.exerciseType == ExerciseType.WEIGHT_AND_REPS
-    SetColumnsRow(
-        texts = columns.formatter.format(SetColumns.of(numbered.set, columns.type)),
-        widths = columns.widths,
-        modifier = Modifier.reorderableItem(drag, id),
-        number = numbered.number,
-        comment = numbered.set.comment.ifEmpty { null },
-        showComment = true,
-        isPersonalRecord = state.showRecords && numbered.set.isPersonalRecord,
-        isSelected = id == state.selectedSetId,
-        onClick = { onSetClick(id) },
-        onCommentClick = { onCommentClick(id) },
-        onRecordClick = if (hasHistory) ({ onRecordClick(numbered.set.reps) }) else null,
-        recordClickLabel = recordHistoryLabel(numbered.set.reps),
-        isCompleted = numbered.set.isCompleted,
-        onCompletedChange =
-            if (state.markSetsComplete) {
-                { checked -> onSetCompletedChange(id, checked) }
-            } else {
-                null
-            },
-        contentModifier =
-            Modifier
-                .dragAfterLongPress(drag, id)
-                .moveActions(moveUp, moveDown, place.first, place.second) { by -> onSetMove(id, by) },
-    )
+    Column(modifier = Modifier.reorderableItem(drag, id)) {
+        SetColumnsRow(
+            texts = columns.formatter.format(SetColumns.of(numbered.set, columns.type)),
+            widths = columns.widths,
+            number = numbered.number,
+            comment = numbered.set.comment.ifEmpty { null },
+            showComment = true,
+            isPersonalRecord = state.showRecords && numbered.set.isPersonalRecord,
+            isSelected = id == state.selectedSetId,
+            onClick = { onSetClick(id) },
+            onCommentClick = { onCommentClick(id) },
+            onRecordClick = if (hasHistory) ({ onRecordClick(numbered.set.reps) }) else null,
+            recordClickLabel = recordHistoryLabel(numbered.set.reps),
+            isCompleted = numbered.set.isCompleted,
+            onCompletedChange =
+                if (state.markSetsComplete) {
+                    { checked -> onSetCompletedChange(id, checked) }
+                } else {
+                    null
+                },
+            contentModifier =
+                Modifier
+                    .dragAfterLongPress(drag, id)
+                    .moveActions(moveUp, moveDown, place.first, place.second) { by -> onSetMove(id, by) },
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
 }
 
 /** What every set row of the Track tab's list shares: the exercise type, its column widths and the formatter. */

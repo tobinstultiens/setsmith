@@ -273,8 +273,16 @@ private fun DayTopBar(
             title = stringResource(R.string.app_name),
             actions =
                 listOf(
-                    TopBarAction(SetsmithIcons.Calendar, stringResource(R.string.action_calendar), onCalendarClick),
-                    TopBarAction(SetsmithIcons.Add, stringResource(R.string.action_add_exercise), onAddExerciseClick),
+                    TopBarAction(
+                        SetsmithIcons.Calendar,
+                        stringResource(R.string.action_calendar),
+                        onClick = onCalendarClick,
+                    ),
+                    TopBarAction(
+                        SetsmithIcons.Add,
+                        stringResource(R.string.action_add_exercise),
+                        onClick = onAddExerciseClick,
+                    ),
                 ),
             overflow = {
                 OverflowMenu(

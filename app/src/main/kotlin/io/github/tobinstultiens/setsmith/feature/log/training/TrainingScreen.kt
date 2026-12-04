@@ -29,6 +29,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -44,11 +45,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
@@ -261,22 +264,19 @@ private fun TrainingContent(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val weightAndReps = state.exerciseType == ExerciseType.WEIGHT_AND_REPS
     RecordNotice(state.recordNotice, state.recordNoticeExerciseName, snackbarHostState, onRecordNoticeShown)
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TrainingTopBar(
-                title = state.exerciseName,
+                state = state,
                 onBackClick = onBackClick,
                 onExercisesClick = onExercisesClick,
-                onRecordsClick = onRecordsClick.takeIf { weightAndReps },
-                onOneRepMaxClick = onOneRepMaxClick.takeIf { weightAndReps },
-                onSetCalculatorClick = onSetCalculatorClick.takeIf { weightAndReps },
-                onPlateCalculatorClick = onPlateCalculatorClick.takeIf { state.exerciseType?.hasWeight == true },
+                onRecordsClick = onRecordsClick,
                 onStatisticsClick = onStatisticsClick,
-                notesAction = { NotesAction(state.hasNotesOrLink, onNotesClick) },
-                restTimerAction = { RestTimerAction(state.restTimer.timer, onRestTimerClick) },
+                calculators = CalculatorActions(onOneRepMaxClick, onSetCalculatorClick, onPlateCalculatorClick),
+                onNotesClick = onNotesClick,
+                onRestTimerClick = onRestTimerClick,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -318,41 +318,43 @@ private fun TrainingContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TrainingTopBar(
-    title: String,
+    state: TrainingUiState,
     onBackClick: () -> Unit,
     onExercisesClick: () -> Unit,
-    onRecordsClick: (() -> Unit)?,
-    onOneRepMaxClick: (() -> Unit)?,
-    onSetCalculatorClick: (() -> Unit)?,
-    onPlateCalculatorClick: (() -> Unit)?,
+    onRecordsClick: () -> Unit,
     onStatisticsClick: () -> Unit,
-    notesAction: @Composable () -> Unit = {},
-    restTimerAction: @Composable () -> Unit = {},
+    calculators: CalculatorActions,
+    onNotesClick: () -> Unit,
+    onRestTimerClick: () -> Unit,
 ) {
-    TopAppBar(
-        title = { Text(title) },
-        actions = {
-            restTimerAction()
-            notesAction()
-            TextButton(onClick = onExercisesClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
-                Text(stringResource(R.string.training_exercises_action))
-            }
-            RecordsMenu(
-                onRecordsClick,
-                onOneRepMaxClick,
-                onSetCalculatorClick,
-                onPlateCalculatorClick,
-                onStatisticsClick,
-            )
-        },
-        navigationIcon = {
-            IconButton(onClick = onBackClick) {
-                Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
-            }
-        },
+    // The calculators that apply to the type: 1RM and sets for weight and reps, the plates for any weight.
+    val weightAndReps = state.exerciseType == ExerciseType.WEIGHT_AND_REPS
+    val applicable =
+        CalculatorActions(
+            onOneRepMaxClick = calculators.onOneRepMaxClick.takeIf { weightAndReps },
+            onSetCalculatorClick = calculators.onSetCalculatorClick.takeIf { weightAndReps },
+            onPlateCalculatorClick =
+                calculators.onPlateCalculatorClick.takeIf {
+                    state.exerciseType?.hasWeight == true
+                },
+        )
+    ExerciseTopBar(
+        title = state.exerciseName,
+        onBackClick = onBackClick,
+        notes = notesBarAction(state.hasNotesOrLink, onNotesClick),
+        progress =
+            if (state.isLoading) {
+                null
+            } else if (state.exerciseType == ExerciseType.WEIGHT_AND_REPS) {
+                ProgressAction(hasRecords = true, onClick = onRecordsClick)
+            } else {
+                ProgressAction(hasRecords = false, onClick = onStatisticsClick)
+            },
+        onTitleClick = onExercisesClick,
+        restTimer = restTimerBarAction(state.restTimer.timer, onRestTimerClick),
+        calculators = applicable,
     )
 }
 
@@ -371,7 +373,17 @@ internal fun ExerciseTabs(
     selectedTab: Int,
     onTabClick: (Int) -> Unit,
 ) {
-    PrimaryTabRow(selectedTabIndex = selectedTab) {
+    // The indicator is as wide as its tab, a line under the whole tab as in the mock-up.
+    PrimaryTabRow(
+        selectedTabIndex = selectedTab,
+        indicator = {
+            TabRowDefaults.PrimaryIndicator(
+                modifier = Modifier.tabIndicatorOffset(selectedTab, matchContentSize = false),
+                width = Dp.Unspecified,
+                shape = RectangleShape,
+            )
+        },
+    ) {
         titles.forEachIndexed { index, title ->
             Tab(
                 selected = selectedTab == index,

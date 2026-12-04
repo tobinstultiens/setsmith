@@ -36,7 +36,7 @@
 
     <string name="training_notes_show">Notes</string>
     <string name="training_notes_show_filled">Notes (this exercise has notes)</string>
-    <string name="training_notes_title">Notes</string>
+    <string name="training_notes_title_for">Notes: %1$s</string>
     <string name="training_notes_none">No notes or link yet.</string>
     <string name="training_notes_edit">Edit</string>
     <string name="training_notes_save">Save notes</string>

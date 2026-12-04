@@ -173,7 +173,7 @@ class CompleteSetsFlowTest {
         composeRule.onNodeWithContentDescription("1, 50 kg, 5 reps").assertIsNotSelected()
 
         // The exercise list shows the progress of both exercises and marks the current one.
-        composeRule.onNodeWithText("Exercises").performClick()
+        composeRule.openExerciseList()
         composeRule.onNodeWithText("Exercises of the day").assertIsDisplayed()
         composeRule.onNodeWithText("1/3").assertIsDisplayed()
         composeRule.onNodeWithText("0/3").assertIsDisplayed()
@@ -261,7 +261,7 @@ class CompleteSetsFlowTest {
         tick(1)
         composeRule.onNodeWithContentDescription("Mark set 1 complete").assertIsOff()
 
-        composeRule.onNodeWithText("Exercises").performClick()
+        composeRule.openExerciseList()
         composeRule.onNodeWithText("Squat").performClick()
 
         composeRule.onNodeWithContentDescription("1, 100 kg, 5 reps").assertIsDisplayed()
@@ -309,7 +309,7 @@ class CompleteSetsFlowTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Exercises").performClick()
+        composeRule.openExerciseList()
         composeRule.onNodeWithText("Exercises of the day").assertIsDisplayed()
         restoration.emulateSavedInstanceStateRestore()
         composeRule.onNodeWithText("Exercises of the day").assertIsDisplayed()

@@ -239,4 +239,62 @@ class SegmentedChoiceAndTopBarTest {
             }
         assertTrue(failure.isFailure)
     }
+
+    @Test
+    fun `a subtitle sits under the title inside the 56 dp bar, even with a long title at 130 percent font size`() {
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                SetsmithTheme {
+                    Box(Modifier.width(320.dp)) {
+                        OneLineTopBar(
+                            title = veryLongTitle,
+                            modifier = Modifier.testTag("bar"),
+                            navigationIcon = { IconButton(onClick = {}) { Icon(SetsmithIcons.ArrowBack, "Back") } },
+                            actions = listOf(TopBarAction(SetsmithIcons.Calendar, "Date range") {}),
+                            subtitle = { androidx.compose.material3.Text("Chest", modifier = Modifier.testTag("sub")) },
+                            windowInsets = WindowInsets(0),
+                        )
+                    }
+                }
+            }
+        }
+
+        val bar = composeRule.onNodeWithTag("bar").getUnclippedBoundsInRoot()
+        val title = composeRule.onNodeWithText(veryLongTitle).getUnclippedBoundsInRoot()
+        val subtitle = composeRule.onNodeWithTag("sub").getUnclippedBoundsInRoot()
+        assertEquals(56.dp, bar.height)
+        assertTrue(title.bottom <= subtitle.top)
+        assertTrue(subtitle.bottom <= bar.bottom)
+        assertTrue(composeRule.onNodeWithText(veryLongTitle).textLayout().isLineEllipsized(0))
+    }
+
+    @Test
+    fun `sibling tabs are at least 48 dp high, and tapping one selects it`() {
+        var selected by mutableStateOf(0)
+        composeRule.setContent {
+            SetsmithTheme {
+                Box(Modifier.width(360.dp)) {
+                    SiblingTabs(listOf("Records", "Statistics", "Goals"), selected, { selected = it })
+                }
+            }
+        }
+
+        val bounds =
+            listOf(
+                "Records",
+                "Statistics",
+                "Goals",
+            ).map { composeRule.onNode(hasText(it)).getUnclippedBoundsInRoot() }
+        assertTrue(bounds.all { it.height >= 48.dp })
+        composeRule
+            .onNode(
+                hasText("Statistics") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
+            ).performClick()
+        assertEquals(1, selected)
+        composeRule
+            .onNode(
+                hasText("Statistics") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
+            ).assertIsSelected()
+    }
 }

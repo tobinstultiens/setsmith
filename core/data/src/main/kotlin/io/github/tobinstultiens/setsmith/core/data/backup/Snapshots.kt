@@ -1,11 +1,11 @@
 package io.github.tobinstultiens.setsmith.core.data.backup
 
-import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.room3.useWriterConnection
 import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
+import io.github.tobinstultiens.setsmith.core.data.log.DataLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -83,7 +83,7 @@ internal inline fun <T> guarded(
     } catch (cancellation: CancellationException) {
         throw cancellation
     } catch (failure: Exception) {
-        Log.w(BACKUP_LOG_TAG, "Backup step '$step' failed", failure)
+        DataLog.warn(BACKUP_LOG_TAG, "Backup step '$step' failed", failure)
         null
     }
 

@@ -1,0 +1,6 @@
+# Release builds have no logging of their own (REL-01). DataLog is this module's only logcat writer; R8 removes every
+# call to it in the app's release build, and with the call the message and tag it would have logged. Scoped to
+# DataLog, so the logging of libraries (WorkManager, Room, ...) is left as their authors ship it.
+-assumenosideeffects class io.github.tobinstultiens.setsmith.core.data.log.DataLog {
+    public void warn(java.lang.String, java.lang.String, java.lang.Throwable);
+}

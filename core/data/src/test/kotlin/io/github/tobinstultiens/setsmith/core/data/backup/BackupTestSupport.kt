@@ -295,7 +295,8 @@ internal class TestApp(
 
     /**
      * The body tracker (schema version 2): a custom measurement, entries on it and on a built-in one, an edited and
-     * a deleted entry, a built-in switched on and the order changed.
+     * a deleted entry, a built-in switched on and the order changed. Goals (schema version 15, BDY-02): body weight
+     * decreases, the custom measurement has a specific value, body fat had a goal that was cleared again.
      */
     private suspend fun populateBody() {
         val measurements = database.measurementDao()
@@ -311,6 +312,11 @@ internal class TestApp(
         entries.deleteById(2)
         val neck = measurements.observeAll().first().single { it.builtIn == "NECK" }
         measurements.setEnabled(neck.id, true)
+        val bodyFat = measurements.observeAll().first().single { it.builtIn == "BODY_FAT" }
+        check(measurements.setGoal(bodyWeight.id, "decrease", null) == 1)
+        check(measurements.setGoal(biceps, "value", BACKUP_BICEPS_GOAL_CM) == 1)
+        check(measurements.setGoal(bodyFat.id, "increase", null) == 1)
+        check(measurements.setGoal(bodyFat.id, "none", null) == 1)
         measurements.reorder(
             measurements
                 .observeAll()
@@ -475,6 +481,9 @@ internal val backupWeightGoal =
 /** The custom kilogram plate of the populated database: 7.5 kg, two of them, in the colour of the 10 kg plate. */
 internal val backupCustomPlate =
     Plate(weight = 7.5, unit = UnitSystem.METRIC, color = DefaultPlates.kilograms[4].color, quantity = 2)
+
+/** The goal of the custom measurement of the populated database: 15 inches, stored in centimetres to the last digit. */
+internal const val BACKUP_BICEPS_GOAL_CM = 38.1000001
 
 /** The workout reps goal of the populated database, without dates. */
 internal val backupRepsGoal = Goal(exerciseId = 0, type = GoalType.WORKOUT_REPS, target = 40.0)

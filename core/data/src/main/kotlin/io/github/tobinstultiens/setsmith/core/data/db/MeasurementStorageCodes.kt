@@ -1,6 +1,9 @@
 package io.github.tobinstultiens.setsmith.core.data.db
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementGoalRules
 import io.github.tobinstultiens.setsmith.core.domain.model.BuiltInMeasurement
+import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
+import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoalKind
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 
 /**
@@ -34,6 +37,48 @@ internal object MeasurementStorageCodes {
             BuiltInMeasurement.HIPS -> "HIPS"
             BuiltInMeasurement.THIGH -> "THIGH"
             BuiltInMeasurement.CALF -> "CALF"
+        }
+
+    /** The goal kind code of a measurement without a goal, the column's default (BDY-02, schema version 15). */
+    const val NO_GOAL = "none"
+
+    /**
+     * The code of a goal's kind. Changing one needs a migration; `Migration14To15` writes [NO_GOAL] literally as the
+     * column's default.
+     */
+    fun of(kind: MeasurementGoalKind): String =
+        when (kind) {
+            MeasurementGoalKind.NONE -> NO_GOAL
+            MeasurementGoalKind.INCREASE -> "increase"
+            MeasurementGoalKind.DECREASE -> "decrease"
+            MeasurementGoalKind.SPECIFIC_VALUE -> "value"
+        }
+
+    /**
+     * The goal stored as [code] and [value]. A code this version does not know (a backup of a later version) and a
+     * specific value without a valid number read as no goal instead of failing the whole list.
+     */
+    fun goal(
+        code: String,
+        value: Double?,
+    ): MeasurementGoal =
+        when (MeasurementGoalKind.entries.firstOrNull { of(it) == code }) {
+            MeasurementGoalKind.INCREASE -> {
+                MeasurementGoal.Increase
+            }
+
+            MeasurementGoalKind.DECREASE -> {
+                MeasurementGoal.Decrease
+            }
+
+            MeasurementGoalKind.SPECIFIC_VALUE -> {
+                value?.let(MeasurementGoal::SpecificValue)?.takeIf(MeasurementGoalRules::isValid)
+                    ?: MeasurementGoal.None
+            }
+
+            MeasurementGoalKind.NONE, null -> {
+                MeasurementGoal.None
+            }
         }
 
     fun measurementUnit(code: String): MeasurementUnit = MeasurementUnit.entries.decode(code, ::of)

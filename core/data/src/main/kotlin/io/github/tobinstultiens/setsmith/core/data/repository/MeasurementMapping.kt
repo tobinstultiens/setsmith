@@ -17,6 +17,7 @@ internal fun MeasurementEntity.toDomain() =
         builtIn = builtIn?.let(MeasurementStorageCodes::builtInMeasurement),
         isEnabled = isEnabled,
         position = position,
+        goal = MeasurementStorageCodes.goal(goalKind, goalValue),
     )
 
 internal fun MeasurementEntryEntity.toDomain() =
@@ -31,4 +32,5 @@ internal fun MeasurementEntry.toEntity() =
         comment = comment,
     )
 
-internal fun MeasurementWithLatestEntry.toDomain() = TrackedMeasurement(measurement.toDomain(), latest?.toDomain())
+internal fun MeasurementWithLatestEntry.toDomain() =
+    TrackedMeasurement(measurement.toDomain(), latest?.toDomain(), previous?.toDomain(), first?.toDomain())

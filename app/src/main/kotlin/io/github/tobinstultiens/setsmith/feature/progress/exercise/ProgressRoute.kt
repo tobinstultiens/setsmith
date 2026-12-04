@@ -15,6 +15,7 @@ import io.github.tobinstultiens.setsmith.feature.progress.goals.GoalsTab
 import io.github.tobinstultiens.setsmith.feature.progress.goals.GoalsViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.goals.goalsActions
 import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsTab
+import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsUiState
 import io.github.tobinstultiens.setsmith.feature.progress.records.RecordsViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.records.rangeSummary
 import io.github.tobinstultiens.setsmith.feature.progress.statistics.StatisticsTab
@@ -61,56 +62,26 @@ fun ProgressRoute(
     val goals = if (ProgressTab.GOALS in state.tabs) goalsViewModel() else null
     val recordHistory = recordHistoryViewModel()
     val recordHistoryState by recordHistory.uiState.collectAsStateWithLifecycle()
-    val barAction =
-        when (state.selected) {
-            ProgressTab.RECORDS -> {
-                recordsState?.let {
-                    val range = rangeSummary(it.start, it.end)
-                    TopBarAction(
-                        SetsmithIcons.Calendar,
-                        stringResource(R.string.records_range_action, range),
-                    ) { rangeOpen = true }
-                }
-            }
-
-            ProgressTab.STATISTICS -> {
-                null
-            }
-
-            ProgressTab.GOALS -> {
-                goals?.let {
-                    TopBarAction(SetsmithIcons.Add, stringResource(R.string.goals_add)) { it.onAddClick() }
-                }
-            }
-        }
     ProgressScreen(
         state = state,
         onBackClick = onBack,
         onTabClick = viewModel::onTabSelected,
-        barAction = barAction,
+        barAction =
+            when (state.selected) {
+                ProgressTab.RECORDS -> recordsState?.let { rangeAction(it) { rangeOpen = true } }
+                ProgressTab.STATISTICS -> null
+                ProgressTab.GOALS -> goals?.let { addGoalAction(it) }
+            },
     ) { tab ->
-        when (tab) {
-            ProgressTab.RECORDS -> {
-                if (records != null && recordsState != null) {
-                    RecordsTab(
-                        state = recordsState,
-                        rangeOpen = rangeOpen,
-                        onRangeDismiss = { rangeOpen = false },
-                        onStartChange = records::onStartChange,
-                        onEndChange = records::onEndChange,
-                        onRecordClick = { reps -> recordHistory.onOpen(reps, recordsState.start, recordsState.end) },
-                    )
-                }
-            }
-
-            ProgressTab.STATISTICS -> {
-                if (statistics != null) StatisticsTabRoute(statistics, onGoToDay)
-            }
-
-            ProgressTab.GOALS -> {
-                if (goals != null) GoalsTabRoute(goals, onGoToDay)
-            }
-        }
+        ProgressTabContent(
+            tab = tab,
+            tabs = ProgressViewModels(records, statistics, goals),
+            recordsState = recordsState,
+            rangeOpen = rangeOpen,
+            onRangeDismiss = { rangeOpen = false },
+            onRecordClick = { reps -> recordHistory.onOpen(reps, recordsState?.start, recordsState?.end) },
+            onGoToDay = onGoToDay,
+        )
     }
     RecordHistorySheet(
         state = recordHistoryState,
@@ -118,6 +89,21 @@ fun ProgressRoute(
         onDismiss = recordHistory::onDismiss,
     )
 }
+
+/** The calendar action of the records tab: its name says the range at a glance, as "Date range: all time". */
+@Composable
+private fun rangeAction(
+    state: RecordsUiState,
+    onClick: () -> Unit,
+) = TopBarAction(
+    SetsmithIcons.Calendar,
+    stringResource(R.string.records_range_action, rangeSummary(state.start, state.end)),
+    onClick = onClick,
+)
+
+@Composable
+private fun addGoalAction(viewModel: GoalsViewModel) =
+    TopBarAction(SetsmithIcons.Add, stringResource(R.string.goals_add), onClick = viewModel::onAddClick)
 
 @Composable
 private fun StatisticsTabRoute(
@@ -154,4 +140,45 @@ private fun GoalsTabRoute(
                 onGoToDay = onGoToDay,
             ),
     )
+}
+
+/** The ViewModels of the tabs the exercise's type has; null for one it does not have. */
+private data class ProgressViewModels(
+    val records: RecordsViewModel?,
+    val statistics: StatisticsViewModel?,
+    val goals: GoalsViewModel?,
+)
+
+@Composable
+private fun ProgressTabContent(
+    tab: ProgressTab,
+    tabs: ProgressViewModels,
+    recordsState: RecordsUiState?,
+    rangeOpen: Boolean,
+    onRangeDismiss: () -> Unit,
+    onRecordClick: (reps: Int) -> Unit,
+    onGoToDay: (String) -> Unit,
+) {
+    when (tab) {
+        ProgressTab.RECORDS -> {
+            if (tabs.records != null && recordsState != null) {
+                RecordsTab(
+                    state = recordsState,
+                    rangeOpen = rangeOpen,
+                    onRangeDismiss = onRangeDismiss,
+                    onStartChange = tabs.records::onStartChange,
+                    onEndChange = tabs.records::onEndChange,
+                    onRecordClick = onRecordClick,
+                )
+            }
+        }
+
+        ProgressTab.STATISTICS -> {
+            if (tabs.statistics != null) StatisticsTabRoute(tabs.statistics, onGoToDay)
+        }
+
+        ProgressTab.GOALS -> {
+            if (tabs.goals != null) GoalsTabRoute(tabs.goals, onGoToDay)
+        }
+    }
 }

@@ -22,7 +22,7 @@ Allowed dependencies:
 
 - `:core:domain` is a plain Kotlin (JVM) Gradle module. It cannot import `android.*`, Room or Compose because they are not on its classpath.
 - Everything in `:core:data` is `internal` except its Hilt modules. Code in `:app` therefore cannot use an entity or a DAO even though the module is on its classpath.
-- Features are packages inside `:app`. If build times or the number of people grow, a feature package can be moved into its own module without redesign.
+- Features are packages inside `:app`. A feature may have sub-packages that belong together: `feature/progress` holds `exercise` (the progress screen of one exercise), `records`, `statistics` and `goals` (its three tabs), `analysis` and `calendar`. The `exercise` host composes the tab content of `records`, `statistics` and `goals` directly, since they are one feature; the other sub-packages do not import each other. If build times or the number of people grow, a feature package can be moved into its own module without redesign.
 
 ## Layers and what belongs where
 

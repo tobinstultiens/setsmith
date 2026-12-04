@@ -2,9 +2,11 @@ package io.github.tobinstultiens.setsmith.feature.log.home
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -358,6 +360,8 @@ class HomeBlocksScreenTest {
         setContent(state(previous = today.minusDays(2)))
 
         composeRule.onNodeWithText("No workout logged for this day.").assertIsDisplayed()
+        val message = composeRule.onNodeWithText("No workout logged for this day.").getUnclippedBoundsInRoot()
+        assertEquals("the message is centred", 180f, (message.left + message.right).value / 2, 1f)
         val root = composeRule.onNodeWithTag(EMPTY_DAY_TAG).getUnclippedBoundsInRoot()
         val middle = root.top + root.height / 2
         for (label in listOf("Start new workout", "Copy previous workout")) {
@@ -404,6 +408,26 @@ class HomeBlocksScreenTest {
 
         assertEquals(listOf(2L, 1L), toggled)
         assertTrue(opened.isEmpty())
+    }
+
+    @Test
+    fun `the selected tint covers the whole block, not only its header`() {
+        setContent(state(listOf(bench(isSelected = true), pullUps()), selection = HomeSelectionUi(listOf(1))))
+
+        val density = composeRule.density.density
+
+        fun pixel(
+            name: String,
+            yDp: Float,
+        ) = composeRule
+            .onNodeWithText(name)
+            .captureToImage()
+            .toPixelMap()[(6 * density).toInt(), (yDp * density).toInt()]
+        // 6 dp from the start edge, in the header (20 dp down) and in the first and second set rows.
+        val header = pixel("Barbell Bench Press", 20f)
+        assertEquals(header, pixel("Barbell Bench Press", 43f + 16f))
+        assertEquals(header, pixel("Barbell Bench Press", 43f + 48f))
+        assertTrue("an unselected block is another colour", header != pixel("Pull-up", 43f + 16f))
     }
 
     private fun threeExercisesOfFourSets(): HomeUiState {

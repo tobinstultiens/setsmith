@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,7 +34,7 @@ internal fun EmptyDay(
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(vertical = Spacing.Lg).testTag(EMPTY_DAY_TAG)) {
         Box(
-            modifier = Modifier.weight(1f).padding(horizontal = Spacing.Lg, vertical = Spacing.Lg),
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Lg),
             contentAlignment = Alignment.BottomCenter,
         ) {
             Text(

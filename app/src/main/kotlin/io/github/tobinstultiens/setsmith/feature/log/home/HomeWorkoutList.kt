@@ -139,6 +139,8 @@ private fun HomeExerciseBlock(
                 height = SetColumnsHeight.Dense,
                 comment = numbered.set.comment.takeIf { it.isNotEmpty() },
                 isPersonalRecord = numbered.set.isPersonalRecord,
+                // The rows paint their own background, so the selected tint of the block has to reach them.
+                isSelected = exercise.isSelected,
             )
         }
     }

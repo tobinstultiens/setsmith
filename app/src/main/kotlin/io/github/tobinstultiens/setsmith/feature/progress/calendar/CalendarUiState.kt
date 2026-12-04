@@ -3,11 +3,13 @@ package io.github.tobinstultiens.setsmith.feature.progress.calendar
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryMatch
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.shared.SupersetLabel
+import java.time.Duration
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -57,7 +59,8 @@ data class DayDotsUi(
 
 /**
  * One exercise of a day; [weightUnit] is the unit system its weight is shown in. [superset] is the superset (LOG-11)
- * it belongs to that day; only the day panel fills it, the list view shows no supersets.
+ * it belongs to that day; only the day panel fills it, the list view shows no supersets. [topSet] is the set the
+ * panel's one-line summary names ([io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords.topSet]).
  */
 data class CalendarExerciseUi(
     val exerciseId: Long,
@@ -66,6 +69,7 @@ data class CalendarExerciseUi(
     val weightUnit: UnitSystem,
     val sets: List<NumberedSet>,
     val superset: SupersetLabel? = null,
+    val topSet: WorkoutSet? = null,
 )
 
 /** A workout in the list view. */
@@ -75,11 +79,16 @@ data class CalendarEntryUi(
     val exercises: List<CalendarExerciseUi>,
 )
 
-/** The panel of the tapped day. [comment] is the workout comment, which can exist without any sets. */
+/**
+ * The panel of the selected day. [comment] is the workout comment, which can exist without any sets; [categoryNames]
+ * are the categories of the day's exercises and [duration] the length of its finished workout timer, if it has one.
+ */
 data class DayPanelUi(
     val date: LocalDate,
     val exercises: List<CalendarExerciseUi>,
     val comment: String?,
+    val categoryNames: List<String> = emptyList(),
+    val duration: Duration? = null,
 )
 
 data class FilterCategoryUi(

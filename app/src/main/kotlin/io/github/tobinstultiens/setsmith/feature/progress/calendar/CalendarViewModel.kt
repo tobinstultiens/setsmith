@@ -12,10 +12,12 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.CalendarWorkoutSteps
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryMatch
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayDirection
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutDay
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutDays
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTimeRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.Superset
@@ -23,6 +25,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseReposito
 import io.github.tobinstultiens.setsmith.core.domain.repository.SupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRangeRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
@@ -51,6 +54,7 @@ import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.DateTimeException
+import java.time.Duration
 import java.time.LocalDate
 import java.time.Month
 import java.time.Year
@@ -83,6 +87,7 @@ class CalendarViewModel
         private val exercises: ExerciseRepository,
         private val categories: ObserveCategoriesInOrderUseCase,
         private val supersets: SupersetRepository,
+        private val times: WorkoutTimeRepository,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -187,11 +192,11 @@ class CalendarViewModel
                 } else {
                     combine(
                         workouts.observeSetsOn(date),
-                        workouts.observeWorkoutComment(date),
+                        combine(workouts.observeWorkoutComment(date), times.observeWorkoutTime(date), ::Pair),
                         exercises.observeExercises(),
                         categories(),
                         supersets.observeSupersetsOn(date),
-                    ) { sets, comment, allExercises, ordered, daySupersets ->
+                    ) { sets, (comment, time), allExercises, ordered, daySupersets ->
                         PanelData(
                             date = date,
                             day =
@@ -202,6 +207,7 @@ class CalendarViewModel
                                         ordered.categories,
                                     ).firstOrNull(),
                             comment = comment?.text,
+                            duration = time?.let(WorkoutTimeRules::duration),
                             supersets = daySupersets,
                         )
                     }
@@ -355,7 +361,17 @@ class CalendarViewModel
                     ?.let { exercisesUi(it, unit) }
                     .orEmpty()
                     .map { it.copy(superset = labels[it.exerciseId]) }
-            return DayPanelUi(data.date, exercises, data.comment)
+            return DayPanelUi(
+                date = data.date,
+                exercises = exercises,
+                comment = data.comment,
+                categoryNames =
+                    data.day
+                        ?.categories
+                        ?.map { it.name }
+                        .orEmpty(),
+                duration = data.duration,
+            )
         }
 
         private fun exercisesUi(
@@ -368,6 +384,7 @@ class CalendarViewModel
                 type = entry.exercise.type,
                 weightUnit = weightUnitSystem(entry.exercise, unit),
                 sets = entry.sets.mapIndexed { index, set -> NumberedSet(index + 1, set) },
+                topSet = PersonalRecords.topSet(entry.exercise.type, entry.sets),
             )
         }
 
@@ -398,11 +415,6 @@ class CalendarViewModel
         /** The route has handed the picked date on. */
         fun onPickHandled() {
             pickedDate.value = null
-        }
-
-        /** Closes the panel and removes the mark from the day. */
-        fun onPanelDismiss() {
-            savedState[SELECTED] = ""
         }
 
         /** Moves to the nearest earlier workout that passes the filter, if there is one. */
@@ -560,6 +572,7 @@ class CalendarViewModel
             val date: LocalDate,
             val day: WorkoutDay?,
             val comment: String?,
+            val duration: Duration?,
             val supersets: List<Superset>,
         )
 

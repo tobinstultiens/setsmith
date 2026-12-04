@@ -29,6 +29,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHist
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
@@ -154,6 +155,7 @@ class ExerciseOverviewFlowTest {
                     exercises,
                     ObserveCategoriesInOrderUseCase(categories, settings),
                     FakeSupersetRepository(workouts),
+                    FakeWorkoutTimeRepository(workouts),
                 )
             },
         )

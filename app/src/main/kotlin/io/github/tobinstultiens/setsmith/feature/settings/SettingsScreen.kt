@@ -80,7 +80,6 @@ fun SettingsScreen(
             HomeSection(state.home, state.share, actions)
             WorkoutSection(state.workout, actions)
             RestTimerSection(state.restTimer, actions)
-            CalendarSection(state.calendar, actions)
             ExercisesSection(state.exercises, actions)
             DataSection(actions)
         }

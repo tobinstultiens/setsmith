@@ -74,12 +74,6 @@
   <string name="settings_rest_beep_volume_disabled">Needs \"Beep\"</string>
 
   <!-- Calendar -->
-  <string name="settings_calendar_header">Calendar</string>
-  <string name="settings_calendar_one_dot">One dot per workout day</string>
-  <string name="settings_calendar_one_dot_summary">Instead of one dot for every trained category</string>
-  <string name="settings_calendar_list_dots">List: show category dots</string>
-  <string name="settings_calendar_list_names">List: show category names</string>
-  <string name="settings_calendar_list_sets">List: show exercises and sets</string>
 
   <!-- Exercises -->
   <string name="settings_exercises_header">Exercises</string>

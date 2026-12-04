@@ -3,7 +3,6 @@ package io.github.tobinstultiens.setsmith.feature.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
@@ -46,36 +45,6 @@ internal fun RestTimerSection(
             ),
         enabled = options.beep,
         disabledReason = stringResource(R.string.settings_rest_beep_volume_disabled),
-    )
-}
-
-/** The section "Calendar" (PRG-05): what the month grid and the list show. */
-@Composable
-internal fun CalendarSection(
-    options: CalendarDisplayOptions,
-    actions: SettingsActions,
-) {
-    SectionHeader(stringResource(R.string.settings_calendar_header))
-    SwitchRow(
-        title = stringResource(R.string.settings_calendar_one_dot),
-        summary = stringResource(R.string.settings_calendar_one_dot_summary),
-        checked = options.oneDot,
-        onCheckedChange = actions.onCalendarOneDotChange,
-    )
-    SwitchRow(
-        title = stringResource(R.string.settings_calendar_list_dots),
-        checked = options.listShowDots,
-        onCheckedChange = actions.onCalendarListDotsChange,
-    )
-    SwitchRow(
-        title = stringResource(R.string.settings_calendar_list_names),
-        checked = options.listShowCategoryNames,
-        onCheckedChange = actions.onCalendarListCategoryNamesChange,
-    )
-    SwitchRow(
-        title = stringResource(R.string.settings_calendar_list_sets),
-        checked = options.listShowSets,
-        onCheckedChange = actions.onCalendarListSetsChange,
     )
 }
 

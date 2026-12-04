@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Routine</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;color:#1B1F1F}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:#1B1F1F;text-decoration:none}a:hover{color:#00695C}
+.ib{width:44px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;color:#1B1F1F}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.blk{margin:0 12px 12px;background:#fff;border-radius:12px;padding-bottom:6px}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 16px;border-bottom:1px solid #D0D7D7;margin-bottom:2px}
+.log{height:44px;padding:0 18px;border-radius:22px;background:#D5EBE7;color:#00695C;font-size:14px;font-weight:500}
+.ex{display:grid;grid-template-columns:22px 1fr auto;align-items:center;height:44px;padding:0 16px;font-size:16px}
+.dot{width:10px;height:10px;border-radius:5px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F1F4F4; display: flex; flex-direction: column; overflow: hidden">
+  <header style="height: 56px; background: #fff; display: flex; align-items: center; padding: 0 2px; flex: none">
+    <a class="ib" href="Main.dc.html" aria-label="Back"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+    <button aria-label="Upper Lower, switch routine" style="flex: 1; min-width: 0; height: 48px; display: flex; align-items: center; gap: 2px; text-align: left">
+      <h1 style="margin: 0; font-size: 19px; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">Upper Lower</h1>
+      <svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="color: #475252"><path d="M7 10l5 5 5-5"/></svg>
+    </button>
+    <button class="ib" aria-label="Edit routine"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1z"/></svg></button>
+    <button class="ib" aria-label="More: copy, delete, new routine"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg></button>
+  </header>
+  <p style="margin: 0; padding: 8px 16px 12px; background: #fff; border-bottom: 1px solid #D0D7D7; font-size: 13px; color: #475252">Four days a week</p>
+  <div style="height: 12px; flex: none"></div>
+  <section class="blk">
+    <div class="hd"><h2 style="margin: 0; font-size: 17px; font-weight: 500">Upper</h2><button class="log">Log all</button></div>
+    <sc-for list="{{ upper }}" as="e" hint-placeholder-count="4">
+      <a class="ex" href="Track.dc.html"><span class="dot" style="background: {{ e.c }}"></span><span>{{ e.name }}</span><span style="font-size: 13px; color: #475252">{{ e.sets }}</span></a>
+    </sc-for>
+  </section>
+  <section class="blk">
+    <div class="hd"><h2 style="margin: 0; font-size: 17px; font-weight: 500">Lower</h2><button class="log">Log all</button></div>
+    <sc-for list="{{ lower }}" as="e" hint-placeholder-count="4">
+      <a class="ex" href="Track.dc.html"><span class="dot" style="background: {{ e.c }}"></span><span>{{ e.name }}</span><span style="font-size: 13px; color: #475252">{{ e.sets }}</span></a>
+    </sc-for>
+  </section>
+  <p style="margin: 2px 28px 0; font-size: 12px; line-height: 17px; color: #475252">Log all adds a day to today's workout after a review. Tap one exercise to log only that one.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      upper: [
+        { name: 'Barbell Bench Press', sets: '3 sets', c: '#E53935' },
+        { name: 'Barbell Row', sets: '3 sets', c: '#1E88E5' },
+        { name: 'Overhead Press', sets: '3 sets', c: '#FB8C00' },
+        { name: 'Triceps Pushdown', sets: '2 sets', c: '#00ACC1' }
+      ],
+      lower: [
+        { name: 'Barbell Squat', sets: '4 sets', c: '#6D4C41' },
+        { name: 'Romanian Deadlift', sets: '3 sets', c: '#6D4C41' },
+        { name: 'Leg Press', sets: '3 sets', c: '#6D4C41' },
+        { name: 'Hanging Leg Raise', sets: 'No sets yet', c: '#F9A825' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

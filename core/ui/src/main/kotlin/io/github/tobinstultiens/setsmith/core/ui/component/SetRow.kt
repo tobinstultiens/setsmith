@@ -138,7 +138,7 @@ fun SetRow(
 }
 
 /** The background of a row: a tint of the error colour for an error, the light accent when selected. */
-private fun ColorScheme.rowColor(
+internal fun ColorScheme.rowColor(
     isError: Boolean,
     isSelected: Boolean,
 ): Color =

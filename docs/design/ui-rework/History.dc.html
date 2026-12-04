@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Training: History</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;color:#1B1F1F}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:#475252;text-decoration:none}a:hover{color:#00695C}
+.ib{width:44px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;color:#1B1F1F}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tab{flex:1;height:44px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;box-sizing:border-box}
+.day{display:flex;justify-content:space-between;align-items:flex-end;width:calc(100% - 32px);margin:0 16px;padding:16px 0 6px;border-bottom:1px solid #D0D7D7;text-align:left}
+.dt{margin:0;font-size:13px;font-weight:500;color:#00695C}
+.tot{font-size:12px;color:#475252}
+.row{display:grid;grid-template-columns:44px 24px 1fr 30px 44px 40px 40px;align-items:center;width:100%;height:44px;padding:0 4px;box-sizing:border-box;font-size:16px;text-align:left}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.un{font-size:12px;color:#475252;padding-left:4px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #fff; display: flex; flex-direction: column; overflow: hidden">
+  <header style="height: 56px; display: flex; align-items: center; padding: 0 2px; flex: none">
+    <a class="ib" href="Main.dc.html" aria-label="Back to the workout"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+    <button aria-label="Barbell Bench Press, show today's exercises" style="flex: 1; min-width: 0; height: 48px; display: flex; align-items: center; gap: 2px; text-align: left">
+      <h1 style="margin: 0; font-size: 17px; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">Barbell Bench Press</h1>
+      <svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="color: #475252"><path d="M7 10l5 5 5-5"/></svg>
+    </button>
+    <button class="ib" aria-label="Rest timer"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2 2M10 3h4"/></svg></button>
+    <a class="ib" href="Progress.dc.html" aria-label="Records, statistics and goals"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/></svg></a>
+    <button class="ib" aria-label="Exercise notes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+    <button class="ib" aria-label="Calculators"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg></button>
+  </header>
+  <nav aria-label="Views" style="display: flex; border-bottom: 1px solid #D0D7D7; flex: none">
+    <a class="tab" href="Track.dc.html">Track</a>
+    <a class="tab" href="#history" aria-current="page" style="color: #00695C; border-bottom: 3px solid #00695C">History</a>
+    <a class="tab" href="Graph.dc.html">Graph</a>
+  </nav>
+  <button class="day"><h2 class="dt">Friday, December 4</h2><span class="tot">4 sets · 1,817.5 kg</span></button>
+  <sc-for list="{{ d1 }}" as="s" hint-placeholder-count="4">
+    <button class="row">
+      <span style="display: flex; justify-content: center; color: #00695C"><sc-if value="{{ s.note }}" hint-placeholder-val="{{ false }}"><svg class="ic" role="img" aria-label="Has a comment" viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4V5z"/></svg></sc-if></span>
+      <span style="color: #475252; font-size: 14px">{{ s.n }}</span>
+      <span class="num">{{ s.w }}</span><span class="un">kg</span><span class="num">{{ s.r }}</span><span class="un">reps</span>
+      <span style="display: flex; justify-content: center; color: #00695C"><sc-if value="{{ s.pr }}" hint-placeholder-val="{{ true }}"><svg class="ic" role="img" aria-label="Personal record" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/></svg></sc-if></span>
+    </button>
+  </sc-for>
+  <p style="margin: 0 16px 0 72px; font-size: 12px; color: #475252">Set 4: Paused rep, felt heavy</p>
+  <button class="day"><h2 class="dt">Thursday, December 3</h2><span class="tot">3 sets · 1,315 kg</span></button>
+  <sc-for list="{{ d2 }}" as="s" hint-placeholder-count="3">
+    <button class="row">
+      <span></span>
+      <span style="color: #475252; font-size: 14px">{{ s.n }}</span>
+      <span class="num">{{ s.w }}</span><span class="un">kg</span><span class="num">{{ s.r }}</span><span class="un">reps</span>
+      <span></span>
+    </button>
+  </sc-for>
+  <button class="day"><h2 class="dt">Tuesday, December 1</h2><span class="tot">2 sets · 900 kg</span></button>
+  <sc-for list="{{ d3 }}" as="s" hint-placeholder-count="2">
+    <button class="row">
+      <span></span>
+      <span style="color: #475252; font-size: 14px">{{ s.n }}</span>
+      <span class="num">{{ s.w }}</span><span class="un">kg</span><span class="num">{{ s.r }}</span><span class="un">reps</span>
+      <span></span>
+    </button>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      d1: [{ n: 1, w: '60.0', r: 8 }, { n: 2, w: '62.5', r: 8, pr: true }, { n: 3, w: '65.0', r: 6, pr: true }, { n: 4, w: '67.5', r: 5, pr: true, note: true }],
+      d2: [{ n: 1, w: '57.5', r: 8 }, { n: 2, w: '60.0', r: 8 }, { n: 3, w: '62.5', r: 6 }],
+      d3: [{ n: 1, w: '55.0', r: 8 }, { n: 2, w: '57.5', r: 8 }]
+    };
+  }
+}
+</script>
+</body>
+</html>

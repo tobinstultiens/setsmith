@@ -3,12 +3,14 @@ package io.github.tobinstultiens.setsmith.core.ui.icon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 /*
- * The few icons the app uses, as simple filled shapes on a 24 x 24 grid (drawn for this app).
- * They are drawn here so the app does not need the extended Material icon library.
+ * The few icons the app uses, as simple filled shapes on a 24 x 24 grid. Most are drawn for this app; the ones made
+ * with `materialIcon` are paths of the Material icon set. They are all here so the app does not need the extended
+ * Material icon library.
  */
 private fun icon(
     name: String,
@@ -17,6 +19,16 @@ private fun icon(
     ImageVector
         .Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
         .path(fill = SolidColor(Color.Black), pathBuilder = pathBuilder)
+        .build()
+
+/** An icon from the Material icon set, given as its SVG path data on the 24 x 24 grid (Apache License 2.0). */
+private fun materialIcon(
+    name: String,
+    pathData: String,
+): ImageVector =
+    ImageVector
+        .Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .addPath(pathData = PathParser().parsePathString(pathData).toNodes(), fill = SolidColor(Color.Black))
         .build()
 
 object SetsmithIcons {
@@ -276,6 +288,55 @@ object SetsmithIcons {
             horizontalLineTo(5f)
             close()
         }
+
+    /** Three horizontal bars: the menu icon that opens the navigation drawer. */
+    val Menu: ImageVector =
+        materialIcon("Menu", "M3,18h18v-2L3,16v2zM3,13h18v-2L3,11v2zM3,6v2h18L21,6L3,6z")
+
+    /** A bulleted list: show as a list. */
+    val List: ImageVector =
+        materialIcon(
+            "List",
+            "M4,10.5c-0.83,0 -1.5,0.67 -1.5,1.5s0.67,1.5 1.5,1.5 1.5,-0.67 1.5,-1.5 -0.67,-1.5 -1.5,-1.5zM4,4.5" +
+                "c-0.83,0 -1.5,0.67 -1.5,1.5S3.17,7.5 4,7.5 5.5,6.83 5.5,6 4.83,4.5 4,4.5zM4,16.5c-0.83,0 -1.5,0.68 " +
+                "-1.5,1.5s0.68,1.5 1.5,1.5 1.5,-0.68 1.5,-1.5 -0.67,-1.5 -1.5,-1.5zM7,19h14v-2L7,17v2zM7,13h14v-2L7," +
+                "11v2zM7,5v2h14L21,5L7,5z",
+        )
+
+    /** Three bars getting shorter: filter. */
+    val Filter: ImageVector =
+        materialIcon("Filter", "M10,18h4v-2h-4v2zM3,6v2h18L21,6L3,6zM6,13h12v-2L6,11v2z")
+
+    /** Three sliders: display options. */
+    val Tune: ImageVector =
+        materialIcon(
+            "Tune",
+            "M3,17v2h6v-2L3,17zM3,5v2h10L13,5L3,5zM13,21v-2h8v-2h-8v-2h-2v6h2zM7,9v2L3,11v2h4v2h2L9,9L7,9zM21,13v-2" +
+                "L11,11v2h10zM15,9h2L17,7h4L21,5h-4L17,3h-2v6z",
+        )
+
+    /** A pencil: edit. */
+    val Edit: ImageVector =
+        materialIcon(
+            "Edit",
+            "M3,17.25V21h3.75L17.81,9.94l-3.75,-3.75L3,17.25zM20.71,7.04c0.39,-0.39 0.39,-1.02 0,-1.41l-2.34,-2.34" +
+                "c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83 3.75,3.75 1.83,-1.83z",
+        )
+
+    /** A small triangle pointing down: the caret of a title that opens a list. */
+    val ArrowDropDown: ImageVector = materialIcon("ArrowDropDown", "M7,10l5,5 5,-5z")
+
+    /** A check mark: the chosen segment of a segmented choice. */
+    val Check: ImageVector = materialIcon("Check", "M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z")
+
+    /** A stopwatch: the rest timer. */
+    val Timer: ImageVector =
+        materialIcon(
+            "Timer",
+            "M15,1L9,1v2h6L15,1zM11,14h2L13,8h-2v6zM19.03,7.39l1.42,-1.42c-0.43,-0.51 -0.9,-0.99 -1.41,-1.41l-1.42," +
+                "1.42C16.07,4.74 14.12,4 12,4c-4.97,0 -9,4.03 -9,9s4.02,9 9,9 9,-4.03 9,-9c0,-2.12 -0.74,-4.07 " +
+                "-1.97,-5.61zM12,20c-3.87,0 -7,-3.13 -7,-7s3.13,-7 7,-7 7,3.13 7,7 -3.13,7 -7,7z",
+        )
 
     /** A filled five-pointed star: a favourite exercise. */
     val Star: ImageVector = icon("Star") { star(starPoints) }

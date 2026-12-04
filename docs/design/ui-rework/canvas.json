@@ -1,0 +1,32 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-12-04T15:45:00Z"},
+  "title": "Setsmith UI layout rework",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "title": "1 Home: today's workout"},
+    "Navigation.dc.html": {"x": 470, "y": 0, "w": 390, "h": 844, "title": "2 Home: navigation drawer"},
+    "Track.dc.html": {"x": 940, "y": 0, "w": 390, "h": 844, "title": "3 Training: Track", "is_interactive": true},
+    "History.dc.html": {"x": 1410, "y": 0, "w": 390, "h": 844, "title": "4 Training: History"},
+    "Graph.dc.html": {"x": 1880, "y": 0, "w": 390, "h": 844, "title": "5 Training: Graph"},
+    "Progress.dc.html": {"x": 0, "y": 1500, "w": 390, "h": 844, "title": "6 Exercise progress: Records"},
+    "Routine.dc.html": {"x": 470, "y": 1500, "w": 390, "h": 844, "title": "7 Routine"},
+    "Body.dc.html": {"x": 940, "y": 1500, "w": 390, "h": 844, "title": "8 Body tracker"},
+    "Calendar.dc.html": {"x": 1410, "y": 1500, "w": 390, "h": 844, "title": "9 Calendar"}
+  },
+  "order": ["Main.dc.html", "Navigation.dc.html", "Track.dc.html", "History.dc.html", "Graph.dc.html", "Progress.dc.html", "Routine.dc.html", "Body.dc.html", "Calendar.dc.html"],
+  "notes": {
+    "title": {"x": 0, "y": -300, "text": "Setsmith layout rework: proposed screens", "kind": "title1", "maxW": 2270},
+    "n1": {"x": 0, "y": 884, "w": 390, "fill": "teal", "text": "1 Home\n• Each exercise is one block; sets in two right-aligned columns, no set numbers.\n• Rows are 32 dp, about 40% more sets per screen.\n• Category is a dot beside the name, not its own line.\n• Workout time and comment share one slim line, shown only when they exist.\n• Menu icon at the top left opens the app areas; the ⋮ menu keeps only actions on this workout."},
+    "n2": {"x": 470, "y": 884, "w": 390, "fill": "teal", "text": "2 Navigation\n• The 13-item menu is split: app areas in a drawer, workout actions in ⋮.\n• ⋮ on Home becomes: Comment, Workout time, Copy workout, Copy previous, Move, Share.\n• Decision for you: drawer (shown) or keep everything in ⋮ like the reference app."},
+    "n3": {"x": 940, "y": 884, "w": 390, "fill": "teal", "text": "3 Track (press Play: tap a set to select it)\n• One-line title; tapping it lists the day's exercises.\n• Top bar: rest timer, records, notes, ⋮ (calculators).\n• Labels above, large centred steppers.\n• Save and Clear are two equal full-width buttons; Update and Delete when a set is selected.\n• Set list in columns: comment, number, weight, reps, record."},
+    "n4": {"x": 1410, "y": 884, "w": 390, "fill": "teal", "text": "4 History\n• Same columns as Track and Home.\n• Full weekday dates as group headers.\n• No permanent 'Select sets' row: long-press a set to select, tap a date for the day's totals and actions."},
+    "n5": {"x": 1880, "y": 884, "w": 390, "fill": "teal", "text": "5 Graph\n• Metric is one dropdown instead of a scrolling chip row.\n• Points, trend line, zero baseline and share move into ⋮.\n• Range is one equal-width row.\n• The chart gets the freed space; the selected point sits under it with previous and next."},
+    "n6": {"x": 0, "y": 2384, "w": 390, "fill": "teal", "text": "6 Exercise progress\n• Records, Statistics and Goals become tabs of one screen, opened by the trophy in the training top bar.\n• Goals are per exercise here (today: one global list).\n• Actual / Estimated is a two-part switch; each row shows rep max, weight and date."},
+    "n7": {"x": 470, "y": 2384, "w": 390, "fill": "teal", "text": "7 Routine\n• One screen shows every day with its exercises and a Log all button.\n• One level less than today (routine, then day, then exercises).\n• The title switches between routines; the pencil opens edit mode."},
+    "n8": {"x": 940, "y": 2384, "w": 390, "fill": "teal", "text": "8 Body tracker\n• Track, History and Graph are tabs, as on the training screen.\n• Each measurement shows its value, how long ago, and the change with an arrow.\n• Tap a row to add an entry."},
+    "n9": {"x": 1410, "y": 2384, "w": 390, "fill": "teal", "text": "9 Calendar\n• Four header rows become one: view switch and filter are icons in the top bar.\n• The selected day opens a bottom panel; tapping the panel or 'Open day' goes to the day.\n• Previous and next workout are arrows in the panel header."}
+  },
+  "designSystems": []
+}

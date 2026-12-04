@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home: today's workout</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;color:#1B1F1F}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.ib{width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:24px;flex:none}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.blk{margin:0 12px 12px;background:#fff;border-radius:12px;padding-bottom:8px}
+.hd{display:flex;align-items:center;gap:8px;padding:11px 16px 9px;border-bottom:1px solid #D0D7D7;margin-bottom:4px}
+.nm{margin:0;font-size:16px;font-weight:500;color:#00695C}
+.dot{width:10px;height:10px;border-radius:5px;flex:none}
+.row{display:grid;grid-template-columns:32px 1fr 30px 48px 40px 32px;align-items:center;height:32px;padding:0 12px;font-size:16px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.un{font-size:12px;color:#475252;padding-left:4px}
+.sm{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F1F4F4; display: flex; flex-direction: column; overflow: hidden">
+  <header style="height: 56px; background: #fff; display: flex; align-items: center; padding: 0 4px; flex: none">
+    <button class="ib" aria-label="Open navigation"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <h1 style="margin: 0 0 0 4px; flex: 1; font-size: 20px; font-weight: 500">Setsmith</h1>
+    <button class="ib" aria-label="Calendar"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></button>
+    <button class="ib" aria-label="Add exercise"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ib" aria-label="Workout actions"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg></button>
+  </header>
+  <div style="height: 44px; background: #fff; display: flex; align-items: center; border-bottom: 1px solid #D0D7D7; flex: none">
+    <button class="ib" aria-label="Previous day" style="color: #00695C"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button style="flex: 1; height: 44px; font-size: 16px; font-weight: 500; color: #00695C">Today</button>
+    <button class="ib" aria-label="Next day" style="color: #00695C"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <button style="display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; font-size: 14px; color: #475252; text-align: left; flex: none">
+    <svg class="sm" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2 2M10 3h4"/></svg>
+    <span style="font-weight: 500; color: #1B1F1F">52 min</span>
+    <svg class="sm" aria-hidden="true" viewBox="0 0 24 24" style="margin-left: 10px"><path d="M5 5h14v10H9l-4 4V5z"/></svg>
+    <span style="flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">Good session, slept well</span>
+  </button>
+  <section class="blk">
+    <div class="hd"><span class="dot" style="background: #E53935"></span><h2 class="nm">Barbell Bench Press</h2></div>
+    <sc-for list="{{ bench }}" as="s" hint-placeholder-count="4">
+      <div class="row">
+        <span style="color: #00695C; display: flex"><sc-if value="{{ s.note }}" hint-placeholder-val="{{ false }}"><svg class="sm" role="img" aria-label="Has a comment" viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4V5z"/></svg></sc-if></span>
+        <span class="num">{{ s.w }}</span><span class="un">kg</span><span class="num">{{ s.r }}</span><span class="un">reps</span>
+        <span style="color: #00695C; display: flex; justify-content: flex-end"><sc-if value="{{ s.pr }}" hint-placeholder-val="{{ true }}"><svg class="sm" role="img" aria-label="Personal record" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/></svg></sc-if></span>
+      </div>
+    </sc-for>
+  </section>
+  <section class="blk">
+    <div class="hd"><span class="dot" style="background: #1E88E5"></span><h2 class="nm">Barbell Row</h2></div>
+    <sc-for list="{{ rowSets }}" as="s" hint-placeholder-count="4">
+      <div class="row">
+        <span></span>
+        <span class="num">{{ s.w }}</span><span class="un">kg</span><span class="num">{{ s.r }}</span><span class="un">reps</span>
+        <span style="color: #00695C; display: flex; justify-content: flex-end"><sc-if value="{{ s.pr }}" hint-placeholder-val="{{ true }}"><svg class="sm" role="img" aria-label="Personal record" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/></svg></sc-if></span>
+      </div>
+    </sc-for>
+  </section>
+  <section class="blk">
+    <div class="hd"><span class="dot" style="background: #6D4C41"></span><h2 class="nm">Barbell Squat</h2></div>
+    <sc-for list="{{ squat }}" as="s" hint-placeholder-count="4">
+      <div class="row">
+        <span></span>
+        <span class="num">{{ s.w }}</span><span class="un">kg</span><span class="num">{{ s.r }}</span><span class="un">reps</span>
+        <span></span>
+      </div>
+    </sc-for>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      bench: [{ w: '60.0', r: 8 }, { w: '62.5', r: 8, pr: true }, { w: '65.0', r: 6, pr: true }, { w: '67.5', r: 5, pr: true, note: true }],
+      rowSets: [{ w: '50.0', r: 10, pr: true }, { w: '55.0', r: 8 }, { w: '57.5', r: 8, pr: true }, { w: '60.0', r: 6, pr: true }],
+      squat: [{ w: '80.0', r: 8 }, { w: '90.0', r: 6 }, { w: '95.0', r: 5 }, { w: '100.0', r: 3 }]
+    };
+  }
+}
+</script>
+</body>
+</html>

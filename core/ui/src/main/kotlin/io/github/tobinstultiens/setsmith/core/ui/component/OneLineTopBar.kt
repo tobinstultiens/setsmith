@@ -1,0 +1,136 @@
+package io.github.tobinstultiens.setsmith.core.ui.component
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
+import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
+import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+
+/**
+ * The top bar of every screen: always 56 dp high (plus the status bar, see [windowInsets]), with the [title] on one
+ * line and an ellipsis where it does not fit, whatever its length, the font size or the number of icons.
+ *
+ * From the start: the [navigationIcon] slot (a 48 dp button such as back or the menu that opens the drawer), the
+ * title, at most [TOP_BAR_MAX_ACTIONS] icon [actions] and the [overflow] slot (the caller's more button with its
+ * menu). No text buttons: an action that has no icon belongs in the overflow menu. With [onTitleClick] the title is a
+ * button with a caret after it (a title that opens a list, such as the day's exercises or the routines); TalkBack
+ * reads it as [titleClickLabel], for example "Bench Press, show today's exercises".
+ */
+@Composable
+fun OneLineTopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    navigationIcon: (@Composable () -> Unit)? = null,
+    onTitleClick: (() -> Unit)? = null,
+    titleClickLabel: String? = null,
+    actions: List<TopBarAction> = emptyList(),
+    overflow: (@Composable () -> Unit)? = null,
+    windowInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
+) {
+    require(actions.size <= TOP_BAR_MAX_ACTIONS) { "A top bar has at most $TOP_BAR_MAX_ACTIONS icon actions" }
+    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
+        Row(
+            modifier = Modifier.windowInsetsPadding(windowInsets).height(Spacing.TopBarHeight),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (navigationIcon != null) navigationIcon() else Box(Modifier.padding(start = Spacing.Lg))
+            Title(title, onTitleClick, titleClickLabel, Modifier.weight(1f))
+            for (action in actions) {
+                IconButton(onClick = action.onClick) { Icon(action.icon, contentDescription = action.description) }
+            }
+            overflow?.invoke()
+        }
+    }
+}
+
+@Composable
+private fun Title(
+    title: String,
+    onClick: (() -> Unit)?,
+    clickLabel: String?,
+    modifier: Modifier,
+) {
+    val text: @Composable RowScope.() -> Unit = {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+    }
+    if (onClick == null) {
+        Row(modifier = modifier.semantics { heading() }, verticalAlignment = Alignment.CenterVertically) { text() }
+    } else {
+        Row(
+            modifier =
+                modifier
+                    .heightIn(min = Spacing.MinTouchTarget)
+                    .clickable(role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
+                    .semantics { heading() },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            text()
+            Icon(
+                imageVector = SetsmithIcons.ArrowDropDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun OneLineTopBarPreview() {
+    SetsmithTheme {
+        Surface {
+            Column {
+                OneLineTopBar(
+                    title = "Setsmith",
+                    navigationIcon = { IconButton(onClick = {}) { Icon(SetsmithIcons.Menu, "Open navigation") } },
+                    actions = listOf(TopBarAction(SetsmithIcons.Calendar, "Calendar") {}),
+                    overflow = { IconButton(onClick = {}) { Icon(SetsmithIcons.MoreVert, "More") } },
+                )
+                OneLineTopBar(
+                    title = "Barbell Bench Press with a very long name that does not fit",
+                    navigationIcon = { IconButton(onClick = {}) { Icon(SetsmithIcons.ArrowBack, "Back") } },
+                    onTitleClick = {},
+                    actions =
+                        listOf(
+                            TopBarAction(SetsmithIcons.Timer, "Rest timer") {},
+                            TopBarAction(SetsmithIcons.Trophy, "Records") {},
+                            TopBarAction(SetsmithIcons.Notes, "Notes") {},
+                        ),
+                    overflow = { IconButton(onClick = {}) { Icon(SetsmithIcons.MoreVert, "Calculators") } },
+                )
+            }
+        }
+    }
+}

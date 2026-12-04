@@ -4,12 +4,60 @@ How the app looks. The feel is simple, flat and dense, like a paper training log
 
 ## Rules
 
-- **Flat lists.** Rows sit on the background, separated by a thin divider (`outlineVariant`). No cards, no shadows, no elevation, no tonal surfaces that change colour with elevation.
+- **Blocks where a screen lists several exercises or days, plain rows elsewhere.** Where a screen lists several exercises of a day, or several days of a routine, each is one rounded block (12 dp corners, the `surface` colour) on a page background of `surfaceVariant`, with a thin rule under its heading. Everywhere else rows sit on the background, separated by a thin divider (`outlineVariant`). Never a shadow, an elevation or a tonal surface that changes colour with elevation: a block is told apart from the page by its colour alone. See the exercise block under [Layout rules](#layout-rules).
 - **One accent colour.** Teal marks what is interactive or important (section headers, the active field underline, personal records, selected rows). Everything else is neutral. The only other colours are the exercise category colours (chosen by the user), the plate colours of the plate calculator (from the same palette, chosen per plate), the error colour and the success colour of a body measurement's goal arrow and of the change of an entry.
-- **No decorative imagery.** No illustrations, photos, gradients or background patterns. Icons only where a word would not fit, and only the few in `SetsmithIcons` (add, remove, more, calendar, chevrons, back, the trophy of a personal record, the drag handle of rows that can be reordered, the star of a favourite exercise, outline or filled, the notes sheet of the training screen, outline or filled when the exercise has notes or a link, and the hourglass of the training screen's rest timer, which shows the time left instead while the timer runs or is paused).
+- **No decorative imagery.** No illustrations, photos, gradients or background patterns. Icons only where a word would not fit, and only the few in `SetsmithIcons` (add, remove, more, calendar, chevrons, back, menu, list, filter, tune (display options), edit, the caret of a title that opens a list, the check of the chosen segment, the stopwatch, the trophy of a personal record, the drag handle of rows that can be reordered, the star of a favourite exercise, outline or filled, the notes sheet of the training screen, outline or filled when the exercise has notes or a link, and the hourglass of the training screen's rest timer, which shows the time left instead while the timer runs or is paused).
 - **No animation beyond platform defaults.** Do not add custom transitions or animated values. Navigation, menus and dialogs animate the way Material 3 and Navigation 3 do by default.
 - **Fixed colours.** No dynamic (wallpaper) colours: the app looks the same on every device.
 - **Dense, but touchable.** Rows are compact; everything that can be tapped is at least 48 dp in both directions.
+
+## Layout rules
+
+The layout rework (issue 103, approved by the owner on 4 December 2026) fixes where things go. The rules below apply to every screen; the nine example screens in [`design/ui-rework/`](design/ui-rework/README.md) are the target for placement (sizes in them are in dp, colours and type come from the theme). Nothing is taken from another app but the placement.
+
+| Rule | Definition |
+|---|---|
+| **Set columns** | A logged set is shown in fixed columns, never as running text: comment marker, set number (where sets can be edited), value 1 right-aligned with its unit in small type, value 2 right-aligned with its unit, record mark. The same columns on Home, Track, History, the calendar panel and the routine review, for every exercise type. |
+| **Exercise block** | On screens that list several exercises of a day, each exercise is one visually separate block: name with its category dot on one line, a rule, then its sets. The block is the tap target; rows inside it are 32 dp. |
+| **Dense row, touch row** | A row that is not tappable on its own is 32 dp. A row that is tappable is 48 dp. No other row heights for sets. |
+| **Top bar budget** | One line of title (an ellipsis when too long), at most three icons plus the overflow menu. No text buttons in a top bar. The bar is always 56 dp high. |
+| **Sibling tabs** | Views of the same subject are tabs of one screen, in the same place everywhere: Track, History, Graph (exercise); Records, Statistics, Goals (exercise progress); Track, History, Graph (body tracker). |
+| **Primary action row** | The main action of an entry screen is a full-width row of at most two equal buttons directly under the inputs (Save and Clear; Update and Delete). Editors that are a form save from the top bar. The same on every screen. |
+| **Stepper** | A number input is always: label above, then minus, a large centred value, plus, on one centred row. |
+| **Options menu** | A display option that is changed rarely (graph points, trend line, start at zero, calendar dots) is a checkable item in the screen's menu, not a switch on the page, and exists in one place only. |
+| **One tap to open** | Tapping something that represents a day, an exercise or a record opens it. No preview that needs a second tap, unless the preview is the purpose (calendar day panel) and the open action is its largest control. |
+| **Areas versus actions** | Going to another part of the app (areas) and doing something to the current workout (actions) never share a menu. |
+
+### The owner's decisions
+
+Asked the five open decisions of the rework, the owner answered (comment on issue 103, 4 December 2026), in their own words:
+
+> 1. I agree with the drawer, 2. Yes do the rounded blocks which is closer to the reference, 3. Yes follow the reference for it, 4. If this means it looks like the screens you proposed then yes. 5. Yes do that instead of wrapping, wrapping never looks nice.
+
+and about the nine example screens:
+
+> Also the screens you show me in the artifacts is exactly what I'm looking for in the UI.
+
+So all five proposals stand: (1) a navigation drawer for the areas of the app, opened from a menu icon at the top left of Home; (2) rounded exercise blocks on a tinted background, which is why the old "no cards" rule is replaced; (3) press and hold to reorder sets, instead of a "Reorder" header row; (4) Records, Statistics and Goals as one screen with three tabs, as on example screen 6; (5) one-line titles with an ellipsis, never wrapped onto two or three lines.
+
+### Set columns for the ten exercise types
+
+The numbers and which value goes in which column are `SetColumns` in `:core:domain` (tested for all ten types); the text, with its unit, is `SetColumnFormatter` in `:core:ui`, built from the same pieces (`SetValueFormat`) as the running text of today's `SetFormatter`, which stays until the screens have moved. A type with two values lists them in the order weight, reps, distance, time. A type with one value puts it in the second column and leaves the first empty, so a single value sits where the second value of the other types sits.
+
+| Exercise type | Value 1 | Value 2 |
+|---|---|---|
+| `WEIGHT_AND_REPS` | weight, `82.5 kg` | reps, `8 reps` |
+| `DISTANCE_AND_TIME` | distance, `5 km` | time, `25:00` |
+| `WEIGHT_AND_DISTANCE` | weight | distance |
+| `WEIGHT_AND_TIME` | weight | time |
+| `REPS_AND_DISTANCE` | reps | distance |
+| `REPS_AND_TIME` | reps | time |
+| `WEIGHT` | empty | weight |
+| `REPS` | empty | reps |
+| `DISTANCE` | empty | distance |
+| `TIME` | empty | time |
+
+Units: weight in the exercise's unit (kg or lb, two decimals at most), reps always with "reps", a distance in the unit it was entered in (m, km, mi, ft), a time without a unit as `25:00` or `1:05:30`. A blank field of a routine's predefined set is a dash. The column widths are minimum widths in `sp` (`SetColumnWidths.of(kinds)`), one per list so the rows line up, sized for 1000.25 kg, 100 reps and 99:59:59; a wider value pushes the row wider instead of being cut off or wrapped. At large font sizes the units (small type already) stop growing at 1.3 times their size, which is what lets 1000.0 kg × 100 reps, a set number and two 48 dp controls fit a 320 dp row at font scale 2.0.
 
 ## Theme
 
@@ -63,6 +111,7 @@ The platform font, sizes in sp so they follow the user's font-size setting.
 
 | Style | Size / line | Weight | Used for |
 |---|---|---|---|
+| `headlineSmall` | 28 / 36 | Medium | the value of the large stepper |
 | `titleLarge` | 20 / 26 | Medium | top bar title |
 | `titleMedium` | 16 / 22 | Medium | stepper value, dialog title |
 | `titleSmall` | 14 / 20 | Medium | |
@@ -75,7 +124,7 @@ The platform font, sizes in sp so they follow the user's font-size setting.
 
 ### Spacing
 
-`Spacing`: `Xs` 4 dp, `Sm` 8 dp, `Md` 12 dp, `Lg` 16 dp (screen edge padding), `Xl` 24 dp, and `MinTouchTarget` 48 dp. Use these constants, not literal dp values.
+`Spacing`: `Xs` 4 dp, `Sm` 8 dp, `Md` 12 dp, `Lg` 16 dp (screen edge padding), `Xl` 24 dp, `MinTouchTarget` 48 dp, `DenseRow` 32 dp (a row that cannot be tapped on its own), `BlockCorner` 12 dp (an exercise block) and `TopBarHeight` 56 dp. Use these constants, not literal dp values.
 
 ## Components
 
@@ -87,6 +136,12 @@ Every component has `@PreviewLightDark` previews in its file, so Android Studio 
 | `TimeEntry` | A duration as three digit fields, hours, minutes and seconds, each announced by its name. Minutes and seconds above 59 are carried over as they are typed (rules in `TimeEntryLogic` and `Durations`). No plus and minus. With `showHours = false` (short durations such as a rest time) only minutes, up to 99, and seconds are shown, and only seconds carry over; the entry stops at 99:59, so a carry past it (99 minutes and 60 seconds) shows and reports 99:59 rather than a three-digit minute. |
 | `OptionalNumberStepper`, `OptionalTimeEntry` | `NumberStepper` and `TimeEntry` for a value that may be left blank (a routine's predefined set): a null value shows empty fields and emptying them reports null; a typed zero stays zero. Plus and minus step a blank number from zero; a time entry with one field typed counts the others as zero. |
 | `SetRow` | One logged set: number, summary, optional comment (up to three lines), a "PR" mark, selected state. Takes plain text and flags; the caller formats weights and reps. With `onCommentClick` it ends in a comment icon, a separate 48 dp tap target that does not select the row: an outline when the set has no comment, filled and in the accent colour when it has one. With `onCompletedChange` (LOG-09, Track tab only) it also has a checkbox before the comment icon, a separate 48 dp tap target that does not select the row, named "Mark set N complete" for TalkBack. With `onRecordClick` (issue 96) the trophy of a record set is its own 48 dp tap target after the text, named `recordClickLabel` ("Record history for 5 reps") for TalkBack, that does not select the row; without it the trophy is a plain mark. `onLongClick` (with `onLongClickLabel` for TalkBack) adds a long press to the row, as the home screen's selection mode uses. `trailing` puts a control after the others (the Track tab's drag handle while reordering), and `contentModifier` adds semantics such as `moveActions` to the item TalkBack reads, not to the whole row. `isError` (RTN-03, a set of a routine review that misses a value) tints the row with `error` at 12 % over `surface` and draws the comment, which says what is missing, in `error`. |
+| `SetColumnsRow` | One logged set in columns (the layout rule above), in two heights. `SetColumnsHeight.Dense` is 32 dp and not tappable: the comment marker and the record mark are plain icons, the row is read as one item. `Touch` is at least 48 dp and has everything `SetRow` has: `onClick` (the row; `isSelected` tints it), `onLongClick` with `onLongClickLabel`, `isError` (error tint, and the comment, which says what is missing, drawn in `error`), the comment text under the values with `showComment` (up to three lines), `onCommentClick` (the marker at the start becomes a 48 dp button, an outline, or filled and in the accent colour when the set has a comment), `onRecordClick` with `recordClickLabel` (the record mark becomes a 48 dp button), `onCompletedChange` (a checkbox after the record mark, "Mark set N complete") and `trailing` (the drag handle). The controls do not call `onClick`. TalkBack reads the row as one item, "4, 62.5 kg, 8 reps, Felt heavy, Personal record"; `contentModifier` adds semantics such as `moveActions` to that item. It takes `SetColumnTexts` (from `SetColumnFormatter`) and one `SetColumnWidths` per list. `SetRow` stays until its screens have moved. |
+| `ExerciseBlock` | One exercise of a day (or one day of a routine) as a rounded 12 dp block of `surface` without a shadow, for a `surfaceVariant` page: the category dot and the name on one line (an ellipsis when too long), optionally `trailingText` at the end (the mark-complete count "2/3"), a rule, then the content (dense `SetColumnsRow`s). With `onClick` the whole block is the tap target, read as one button; `isSelected` tints it; `supersetColor` draws a 4 dp bar along the start edge. |
+| `LargeNumberStepper`, `LargeOptionalNumberStepper`, `LargeTimeEntry`, `LargeOptionalTimeEntry` | The stepper of the layout rule: the label above with a thin line, then minus (64 x 48 dp), a large value (`headlineSmall`, 132 dp or wider, an accent underline) and plus on one centred row. Typed and stepped exactly as `NumberStepper` (the same `NumberStepperLogic` and state), including the optional form (empty is null). The time forms put the hours, minutes and seconds fields of `TimeEntry` in the same place, without plus and minus. |
+| `PrimaryActionRow` | One or two equal full-width buttons, 48 dp or higher: `PrimaryActionStyle.Filled` (the accent colour), `Tonal` (neutral, `outlineVariant`) and `Destructive` (`error`). Save and Clear; Update and Delete. |
+| `SegmentedChoice` | Two to six equal segments in one pill, one selected (accent container and a check mark, so colour is not the only sign), each at least 48 dp high. TalkBack reads each as a radio button with its state, the row as a group named `groupDescription`. For a graph's range and for Actual or Estimated. |
+| `OneLineTopBar` | The top bar of every screen, always 56 dp high (plus the status bar): a `navigationIcon` slot, the title on one line with an ellipsis, optionally a title action (`onTitleClick`: a caret after the title makes it a button, read as `titleClickLabel`), at most three icon `actions` (`TopBarAction`, each with a content description) and an `overflow` slot for the caller's more button and menu. |
 | `CategoryMarker` | A 12 dp dot in a category colour, always next to the category name. |
 | `ProgressCount` (in `:app` `shared`) | Completed and total sets of an exercise ("2/3", read as "2 of 3 sets done") in `labelLarge`, at the end of an exercise header on the home screen and in the exercise list of the training screen, only while "Mark sets complete" is on. |
 | `RecordHistorySheet` (in `:app` `shared`) | The record history of one rep count (issue 96): a bottom sheet titled "Record history: 5 reps" listing the sets that were records, newest first, each as weight and date with a "Go to day" button (48 dp, named with the date) that opens the home screen on that day, and Close. Opened by the trophy of a set and by a row of the records screen's actual view. |
@@ -128,5 +183,5 @@ Chart colours: the line is `primary`, the axis `outline`, the grid `outlineVaria
 
 - Touch targets are at least 48 dp (`Spacing.MinTouchTarget`). Material icon buttons are drawn 40 dp and extend their touch area to 48 dp; the home screen test checks the touch bounds.
 - Rows that can be dragged into another order also offer "Move up" and "Move down" as TalkBack actions, since dragging needs a finger; the drag handle itself is not announced. Holding a dragged row near the top or bottom edge scrolls the list, so a row can be moved anywhere in a list longer than the screen.
-- Every icon button has a content description; text fields are named by their label. Rows that combine several texts (`SetRow`) are read out as one item. Decorative shapes (`CategoryMarker`) are not announced.
+- Every icon button has a content description; text fields are named by their label. Rows that combine several texts (`SetRow`, `SetColumnsRow`) are read out as one item. Decorative shapes (`CategoryMarker`) are not announced.
 - Text and the accent colour meet the contrast ratios above in both themes.

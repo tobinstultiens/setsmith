@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Training: Graph</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;color:#1B1F1F}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:#475252;text-decoration:none}a:hover{color:#00695C}
+.ib{width:44px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;color:#1B1F1F}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tab{flex:1;height:44px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;box-sizing:border-box}
+.rg{flex:1;height:44px;font-size:14px;font-weight:500;color:#475252;border-right:1px solid #D0D7D7}
+.ax{font-size:11px;fill:#475252;font-family:Roboto,system-ui,sans-serif}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #fff; display: flex; flex-direction: column; overflow: hidden">
+  <header style="height: 56px; display: flex; align-items: center; padding: 0 2px; flex: none">
+    <a class="ib" href="Main.dc.html" aria-label="Back to the workout"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+    <button aria-label="Barbell Bench Press, show today's exercises" style="flex: 1; min-width: 0; height: 48px; display: flex; align-items: center; gap: 2px; text-align: left">
+      <h1 style="margin: 0; font-size: 17px; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">Barbell Bench Press</h1>
+      <svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="color: #475252"><path d="M7 10l5 5 5-5"/></svg>
+    </button>
+    <button class="ib" aria-label="Rest timer"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2 2M10 3h4"/></svg></button>
+    <a class="ib" href="Progress.dc.html" aria-label="Records, statistics and goals"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/></svg></a>
+    <button class="ib" aria-label="Exercise notes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+    <button class="ib" aria-label="Calculators"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg></button>
+  </header>
+  <nav aria-label="Views" style="display: flex; border-bottom: 1px solid #D0D7D7; flex: none">
+    <a class="tab" href="Track.dc.html">Track</a>
+    <a class="tab" href="History.dc.html">History</a>
+    <a class="tab" href="#graph" aria-current="page" style="color: #00695C; border-bottom: 3px solid #00695C">Graph</a>
+  </nav>
+  <div style="display: flex; align-items: center; gap: 4px; padding: 12px 4px 10px 16px">
+    <button aria-label="Graph: Estimated 1RM, change" style="flex: 1; height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 14px; background: #F1F4F4; border-radius: 12px; border-bottom: 2px solid #00695C; box-sizing: border-box; text-align: left">
+      <span><span style="display: block; font-size: 11px; color: #475252">Graph</span><span style="display: block; font-size: 15px; font-weight: 500">Estimated 1RM</span></span>
+      <svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="color: #475252"><path d="M7 10l5 5 5-5"/></svg>
+    </button>
+    <button class="ib" aria-label="Graph options: points, trend line, start at zero, share"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </div>
+  <div role="group" aria-label="Range" style="display: flex; margin: 0 16px; border: 1px solid #D0D7D7; border-radius: 22px; overflow: hidden">
+    <button class="rg">1m</button>
+    <button class="rg">3m</button>
+    <button class="rg">6m</button>
+    <button class="rg">1y</button>
+    <button class="rg" aria-pressed="true" style="background: #D5EBE7; color: #00695C">All</button>
+    <button class="rg" aria-label="Custom range" style="border-right: 0; display: flex; align-items: center; justify-content: center"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="width: 20px; height: 20px"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></button>
+  </div>
+  <svg role="img" aria-label="Estimated 1RM in kg, rising from 72.3 on December 1 to 77.6 on December 4" viewBox="0 0 358 400" style="width: 358px; height: 400px; margin: 14px 16px 0; flex: none">
+    <path d="M36 59H346M36 145H346M36 231H346M36 317H346" stroke="#D0D7D7" stroke-width="1"/>
+    <path d="M36 360H346" stroke="#6F7979" stroke-width="1"/>
+    <path d="M56 304L248 214L340 76V360H56Z" fill="#D5EBE7" opacity="0.6"/>
+    <path d="M56 304L248 214L340 76" fill="none" stroke="#00695C" stroke-width="2"/>
+    <circle cx="56" cy="304" r="3.5" fill="#00695C"/><circle cx="248" cy="214" r="3.5" fill="#00695C"/>
+    <circle cx="340" cy="76" r="7" fill="#fff" stroke="#00695C" stroke-width="2"/><circle cx="340" cy="76" r="3.5" fill="#00695C"/>
+    <text class="ax" x="28" y="63" text-anchor="end">78</text><text class="ax" x="28" y="149" text-anchor="end">76</text><text class="ax" x="28" y="235" text-anchor="end">74</text><text class="ax" x="28" y="321" text-anchor="end">72</text>
+    <text class="ax" x="56" y="380" text-anchor="middle">Dec 1</text><text class="ax" x="152" y="380" text-anchor="middle">Dec 2</text><text class="ax" x="248" y="380" text-anchor="middle">Dec 3</text><text class="ax" x="336" y="380" text-anchor="middle">Dec 4</text>
+    <text class="ax" x="4" y="14">kg</text>
+  </svg>
+  <div style="display: flex; align-items: center; margin: 6px 4px 0; border-top: 1px solid #D0D7D7; padding-top: 6px">
+    <button class="ib" aria-label="Previous point" style="color: #00695C"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <a href="Main.dc.html" aria-label="77.6 kg from 67.5 kg times 5 on Friday, December 4. Open that day" style="flex: 1; text-align: center; padding: 4px 0; color: #1B1F1F">
+      <span style="display: block; font-size: 17px; font-weight: 500">77.6 kg <span style="font-size: 13px; font-weight: 400; color: #475252">(67.5 kg × 5)</span></span>
+      <span style="display: block; font-size: 13px; color: #00695C; margin-top: 2px">Friday, December 4 · Open day</span>
+    </a>
+    <button class="ib" aria-label="Next point, none" disabled style="color: #8A9494"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

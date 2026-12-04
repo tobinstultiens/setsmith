@@ -76,16 +76,24 @@ fun OptionalNumberStepper(
     Stepper(value, onValueChange, increment, label, blankAllowed = true, modifier)
 }
 
-/** The stepper behind both: with [blankAllowed] an empty field is null, otherwise zero. */
+/** The text state, input rules and stepping of a number stepper, shared by [NumberStepper] and `LargeNumberStepper`. */
+internal class StepperParts(
+    val state: TextFieldState,
+    val sanitizer: InputTransformation,
+    val stepBy: (Double) -> Unit,
+)
+
+/**
+ * The state behind a number stepper: reports what the user typed or stepped to as a number (null for an empty field
+ * with [blankAllowed], otherwise zero) and follows changes of [value] made from outside, keeping half-typed text
+ * such as "2." or "" while the value matches.
+ */
 @Composable
-private fun Stepper(
+internal fun rememberStepperParts(
     value: Double?,
     onValueChange: (Double?) -> Unit,
-    increment: Double,
-    label: String,
     blankAllowed: Boolean,
-    modifier: Modifier,
-) {
+): StepperParts {
     val locale = currentLocale()
 
     fun read(text: String): Double? = NumberStepperLogic.parse(text, locale) ?: if (blankAllowed) null else 0.0
@@ -113,21 +121,33 @@ private fun Stepper(
             .collect { if (it != currentValue) currentOnValueChange(it) }
     }
 
-    fun stepBy(delta: Double) {
+    return StepperParts(state, sanitizer) { delta ->
         val current = NumberStepperLogic.parse(state.text.toString(), locale) ?: 0.0
         state.setTextAndPlaceCursorAtEnd(NumberStepperLogic.format(NumberStepperLogic.step(current, delta), locale))
     }
+}
 
+/** The stepper behind both: with [blankAllowed] an empty field is null, otherwise zero. */
+@Composable
+private fun Stepper(
+    value: Double?,
+    onValueChange: (Double?) -> Unit,
+    increment: Double,
+    label: String,
+    blankAllowed: Boolean,
+    modifier: Modifier,
+) {
+    val parts = rememberStepperParts(value, onValueChange, blankAllowed)
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
     ) {
-        IconButton(onClick = { stepBy(-increment) }) {
+        IconButton(onClick = { parts.stepBy(-increment) }) {
             Icon(SetsmithIcons.Remove, contentDescription = stringResource(R.string.stepper_decrease, label))
         }
-        StepperField(state = state, sanitizer = sanitizer, label = label)
-        IconButton(onClick = { stepBy(increment) }) {
+        StepperField(state = parts.state, sanitizer = parts.sanitizer, label = label)
+        IconButton(onClick = { parts.stepBy(increment) }) {
             Icon(SetsmithIcons.Add, contentDescription = stringResource(R.string.stepper_increase, label))
         }
     }
@@ -168,7 +188,7 @@ private fun StepperField(
 }
 
 @Composable
-private fun currentLocale(): Locale = LocalLocale.current.platformLocale
+internal fun currentLocale(): Locale = LocalLocale.current.platformLocale
 
 @PreviewLightDark
 @Composable

@@ -125,4 +125,23 @@ class PlateRulesTest {
         assertEquals(0, custom.copy(quantity = 0).perSide)
         assertEquals(0, custom.copy(isEnabled = false).perSide)
     }
+
+    @Test
+    fun `a new plate starts with the first palette colour its unit does not use yet`() {
+        val palette = PlateRules.palette
+        // The default kilogram plates use every colour but orange (index 9) and brown (index 11).
+        assertEquals(palette[9], PlateRules.newPlateColor(DefaultPlates.all, UnitSystem.METRIC))
+        assertEquals(palette[0], PlateRules.newPlateColor(emptyList(), UnitSystem.METRIC))
+        // Every colour in use: the first one again.
+        val all =
+            palette.mapIndexed {
+                index,
+                color,
+                ->
+                custom.copy(id = index + 1L, weight = index + 1.0, color = color)
+            }
+        assertEquals(palette[0], PlateRules.newPlateColor(all, UnitSystem.METRIC))
+        // Only the plates of the unit count.
+        assertEquals(palette[0], PlateRules.newPlateColor(all, UnitSystem.IMPERIAL))
+    }
 }

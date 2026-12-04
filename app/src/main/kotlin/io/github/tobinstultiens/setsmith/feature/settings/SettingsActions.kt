@@ -12,6 +12,8 @@ data class SettingsActions(
     val onUnitSystemChange: (UnitSystem) -> Unit = {},
     val onWeekStartChange: (WeekStart) -> Unit = {},
     val onWeightIncrementChange: (Double?) -> Unit = {},
+    val onDefaultBarWeightChange: (Double?) -> Unit = {},
+    val onPlatesClick: () -> Unit = {},
     val onKeepScreenOnChange: (Boolean) -> Unit = {},
     val onConfirmBeforeExitChange: (Boolean) -> Unit = {},
     val onMaxSetsChange: (Int?) -> Unit = {},
@@ -46,17 +48,20 @@ data class SettingsActions(
     val onDeleteHistoryClick: () -> Unit = {},
 )
 
-/** The screen's callbacks wired to the ViewModel; the three Data rows go to the navigation. */
+/** The screen's callbacks wired to the ViewModel; the three Data rows and the Plates row go to the navigation. */
 internal fun settingsActions(
     viewModel: SettingsViewModel,
     onBackupClick: () -> Unit,
     onExportClick: () -> Unit,
     onDeleteHistoryClick: () -> Unit,
+    onPlatesClick: () -> Unit,
 ) = SettingsActions(
     onThemeChange = viewModel::onThemeChange,
     onUnitSystemChange = viewModel::onUnitSystemChange,
     onWeekStartChange = viewModel::onWeekStartChange,
     onWeightIncrementChange = viewModel::onWeightIncrementChange,
+    onDefaultBarWeightChange = viewModel::onDefaultBarWeightChange,
+    onPlatesClick = onPlatesClick,
     onKeepScreenOnChange = viewModel::onKeepScreenOnChange,
     onConfirmBeforeExitChange = viewModel::onConfirmBeforeExitChange,
     onMaxSetsChange = viewModel::onMaxSetsChange,

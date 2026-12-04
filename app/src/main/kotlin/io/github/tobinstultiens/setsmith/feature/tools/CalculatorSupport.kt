@@ -24,13 +24,15 @@ import java.time.LocalDate
  * The exercise a calculator was opened for, as the screens need it: its [name], its [type] (null while it is
  * unknown) and the [unitSystem] whose weight unit its weights are shown and entered in
  * (`WeightUnitRules.resolve`). Both calculators calculate on the number shown in that unit and never convert.
- * [weightIncrementKg] is the exercise's own weight increment (EXR-03), null when it has none.
+ * [weightIncrementKg] is the exercise's own weight increment (EXR-03), null when it has none; [barWeightKg] its own
+ * bar weight for the plate calculator (TLS-03), null for the default bar.
  */
 data class CalculatorExercise(
     val name: String = "",
     val type: ExerciseType? = null,
     val unitSystem: UnitSystem = UnitSystem.Default,
     val weightIncrementKg: Double? = null,
+    val barWeightKg: Double? = null,
 ) {
     /** Whether sets can be added to the workout: only exercises that record weight and reps. */
     val canAddSets: Boolean get() = type == ExerciseType.WEIGHT_AND_REPS
@@ -49,6 +51,7 @@ internal fun observeCalculatorExercise(
             type = exercise?.type,
             unitSystem = WeightUnitRules.resolve(exercise?.weightUnit ?: ExerciseWeightUnit.APP_DEFAULT, appSystem),
             weightIncrementKg = exercise?.weightIncrementKg,
+            barWeightKg = exercise?.barWeightKg,
         )
     }
 

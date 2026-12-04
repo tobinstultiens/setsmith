@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
@@ -61,10 +62,12 @@ class SettingsViewModel
         private fun general(): Flow<GeneralSettingsUi> =
             combine(
                 combine(settings.themeMode, settings.unitSystem, settings.weekStart, ::Triple),
-                settings.unitSystem.flatMapLatest { settings.weightIncrement(it) },
+                settings.unitSystem.flatMapLatest {
+                    combine(settings.weightIncrement(it), settings.defaultBarWeight(it), ::Pair)
+                },
                 combine(settings.keepScreenOn, settings.confirmBeforeExit, ::Pair),
-            ) { (theme, unit, weekStart), increment, (keepOn, confirm) ->
-                GeneralSettingsUi(theme, unit, weekStart, increment, keepOn, confirm)
+            ) { (theme, unit, weekStart), (increment, bar), (keepOn, confirm) ->
+                GeneralSettingsUi(theme, unit, weekStart, increment, keepOn, confirm, defaultBarWeight = bar)
             }
 
         private fun workout(): Flow<WorkoutSettingsUi> =
@@ -109,6 +112,17 @@ class SettingsViewModel
             if (!WeightIncrement.isValid(increment)) return
             viewModelScope.launch {
                 settings.setWeightIncrement(settings.unitSystem.first(), checkNotNull(increment))
+            }
+        }
+
+        /**
+         * The default bar weight of the plate calculator (TLS-03) was typed in the weight unit now shown. Stored when
+         * [BarWeight.isValid] accepts it; otherwise nothing is stored (the screen shows the error while it is typed).
+         */
+        fun onDefaultBarWeightChange(weight: Double?) {
+            if (!BarWeight.isValid(weight)) return
+            viewModelScope.launch {
+                settings.setDefaultBarWeight(settings.unitSystem.first(), checkNotNull(weight))
             }
         }
 

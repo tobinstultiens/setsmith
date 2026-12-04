@@ -109,6 +109,15 @@ object PlateRules {
             }
         }
 
+    /** The colour a new plate of [unit] starts with: the first of the palette no plate of [unit] has yet. */
+    fun newPlateColor(
+        plates: Collection<Plate>,
+        unit: UnitSystem,
+    ): Int {
+        val used = plates.filter { it.unit == unit }.map { it.color }.toSet()
+        return palette.firstOrNull { it !in used } ?: palette.first()
+    }
+
     /** [plates] of [unit] in the order they are listed and used: heaviest first. */
     fun listed(
         plates: Collection<Plate>,

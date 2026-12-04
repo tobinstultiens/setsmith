@@ -25,10 +25,12 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.navigation.BackupKey
 import io.github.tobinstultiens.setsmith.navigation.DeleteHistoryKey
 import io.github.tobinstultiens.setsmith.navigation.ExportKey
+import io.github.tobinstultiens.setsmith.navigation.PlatesKey
 
 /**
  * Entry point of the settings screen (SET-01): every option of the app on one screen. The Data rows open the
- * backup, export and delete history screens through their navigation keys.
+ * backup, export and delete history screens, and the Plates row the plate list (TLS-03), through their navigation
+ * keys.
  */
 @Composable
 fun SettingsRoute(
@@ -45,6 +47,7 @@ fun SettingsRoute(
                 onBackupClick = { onNavigate(BackupKey) },
                 onExportClick = { onNavigate(ExportKey) },
                 onDeleteHistoryClick = { onNavigate(DeleteHistoryKey) },
+                onPlatesClick = { onNavigate(PlatesKey()) },
             ),
         onBack = onBack,
     )

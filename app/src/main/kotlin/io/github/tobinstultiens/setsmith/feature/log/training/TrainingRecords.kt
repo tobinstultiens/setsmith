@@ -51,13 +51,15 @@ internal fun RecordNotice(
 
 /**
  * The top bar menu of an exercise: the way to its statistics (every type) and, for an exercise with weight and
- * reps (the callbacks are not null), to its records and to the calculators (TLS-02).
+ * reps (the callbacks are not null), to its records and to the calculators (TLS-02); for every exercise that records
+ * weight also to the plate calculator (TLS-03).
  */
 @Composable
 internal fun RecordsMenu(
     onRecordsClick: (() -> Unit)?,
     onOneRepMaxClick: (() -> Unit)?,
     onSetCalculatorClick: (() -> Unit)?,
+    onPlateCalculatorClick: (() -> Unit)?,
     onStatisticsClick: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -90,6 +92,15 @@ internal fun RecordsMenu(
                     onClick = {
                         expanded = false
                         onSetCalculatorClick()
+                    },
+                )
+            }
+            if (onPlateCalculatorClick != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tools_menu_plate_calculator)) },
+                    onClick = {
+                        expanded = false
+                        onPlateCalculatorClick()
                     },
                 )
             }

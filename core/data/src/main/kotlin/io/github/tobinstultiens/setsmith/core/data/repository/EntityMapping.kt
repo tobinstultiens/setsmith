@@ -37,6 +37,7 @@ internal fun ExerciseEntity.toDomain() =
         // A code this version does not know (from a newer one) reads as no default graph.
         defaultGraph = GraphMetric.fromCode(defaultGraph),
         isFavourite = isFavourite,
+        barWeightKg = barWeightKg,
     )
 
 internal fun Exercise.toEntity() =
@@ -52,6 +53,7 @@ internal fun Exercise.toEntity() =
         restSeconds = restSeconds,
         defaultGraph = defaultGraph?.code,
         isFavourite = isFavourite,
+        barWeightKg = barWeightKg,
     )
 
 internal fun WorkoutSetEntity.toDomain() =

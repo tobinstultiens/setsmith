@@ -44,7 +44,8 @@ interface ExerciseRepository {
     /**
      * Applies [update] in one transaction: every stored field of the exercise (name, notes, link, category, type,
      * weight unit, increment, rest time, default graph, favourite), and what the type and unit change do to its
-     * logged sets. See [ExerciseUpdate] for when nothing is written.
+     * logged sets. See [ExerciseUpdate] for when nothing is written. The bar weight is not one of them: it keeps the
+     * stored value whatever [update] holds, as only [setBarWeight] writes it.
      *
      * @throws ExerciseNameTakenException if another exercise has the same name, ignoring case; nothing is changed.
      */
@@ -83,6 +84,17 @@ interface ExerciseRepository {
         id: Long,
         notes: String,
         link: String,
+    ): Boolean
+
+    /**
+     * Stores [barWeightKg] as the exercise [id]'s own bar weight for the plate calculator (TLS-03), in kilograms;
+     * null goes back to the default bar. Nothing else of the exercise changes. False if there is no such exercise.
+     *
+     * @throws IllegalArgumentException if [barWeightKg] is not null and not above zero; nothing is stored.
+     */
+    suspend fun setBarWeight(
+        id: Long,
+        barWeightKg: Double?,
     ): Boolean
 
     /**

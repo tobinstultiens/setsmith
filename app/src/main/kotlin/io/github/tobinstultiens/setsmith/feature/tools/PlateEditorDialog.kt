@@ -1,0 +1,127 @@
+package io.github.tobinstultiens.setsmith.feature.tools
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlateError
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlateRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.Stepping
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.shared.ColorChoices
+
+/** The step of the weight field of the editor: the lightest default plate. */
+private const val WEIGHT_STEP = 0.25
+
+/**
+ * Adds a plate or changes one (TLS-03): its weight in the unit of the list, how many are owned and its colour from the
+ * palette. Saving shows the reason when `PlateRules` refuses the plate; an own plate can also be deleted here.
+ */
+@Composable
+internal fun PlateEditorDialog(
+    editor: PlateEditorUi,
+    unit: UnitSystem,
+    actions: PlateEditorActions,
+) {
+    val title = if (editor.plateId == null) R.string.plates_editor_new else R.string.plates_editor_edit
+    AlertDialog(
+        onDismissRequest = actions.onDismiss,
+        title = { Text(stringResource(title)) },
+        text = { PlateEditorFields(editor, unit, actions) },
+        confirmButton = {
+            TextButton(onClick = actions.onSave) { Text(stringResource(R.string.plates_editor_save)) }
+        },
+        dismissButton = {
+            Row {
+                if (editor.canDelete) {
+                    TextButton(onClick = actions.onDelete) {
+                        Text(stringResource(R.string.plates_editor_delete), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+                TextButton(onClick = actions.onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
+    )
+}
+
+/** The fields of the editor: weight, quantity, colour, and the reason a save was refused. */
+@Composable
+private fun PlateEditorFields(
+    editor: PlateEditorUi,
+    unit: UnitSystem,
+    actions: PlateEditorActions,
+) {
+    val unitLabel = weightUnitLabel(unit)
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+    ) {
+        LabelledStepper(
+            value = editor.weight,
+            onValueChange = actions.onWeightChange,
+            increment = WEIGHT_STEP,
+            label = stringResource(R.string.plates_editor_weight, unitLabel),
+            unit = null,
+        )
+        LabelledStepper(
+            value = editor.quantity.toDouble(),
+            onValueChange = actions.onQuantityChange,
+            increment = Stepping.REPS_INCREMENT,
+            label = stringResource(R.string.plates_editor_quantity),
+            unit = null,
+        )
+        Text(stringResource(R.string.plates_editor_colour), style = MaterialTheme.typography.labelLarge)
+        ColorChoices(colors = editor.colors, selected = editor.color, onSelect = actions.onColorChange)
+        editor.error?.let { error ->
+            Text(
+                text = errorText(error, editor, unit),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+}
+
+@Composable
+private fun errorText(
+    error: PlateError,
+    editor: PlateEditorUi,
+    unit: UnitSystem,
+): String {
+    val weightText = rememberWeightText(unit)
+    return when (error) {
+        PlateError.WEIGHT_NOT_ABOVE_ZERO -> {
+            stringResource(R.string.plates_error_weight)
+        }
+
+        PlateError.WEIGHT_TOO_HIGH -> {
+            stringResource(R.string.plates_error_weight_high, weightText(PlateRules.MAX_WEIGHT))
+        }
+
+        PlateError.DUPLICATE_WEIGHT -> {
+            stringResource(R.string.plates_error_duplicate, weightText(editor.weight))
+        }
+
+        PlateError.QUANTITY_NEGATIVE, PlateError.QUANTITY_TOO_HIGH -> {
+            stringResource(R.string.plates_error_quantity, PlateRules.MAX_QUANTITY)
+        }
+
+        PlateError.COLOR_NOT_ALLOWED -> {
+            stringResource(R.string.plates_error_colour)
+        }
+    }
+}

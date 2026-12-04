@@ -68,7 +68,7 @@ class SetsmithDatabaseMigration12To13Test {
         assertEquals(2, before.getValue("routine_superset_exercise").size)
 
         helper.runMigrationsAndValidate(13, ALL_MIGRATIONS).use { connection ->
-            assertEquals(dataTables, connection.tableNames())
+            assertEquals(version13Tables, connection.tableNames())
             // Every table of version 12 is kept exactly as it was.
             version12Tables.forEach { table -> assertEquals(table, before.getValue(table), connection.dump(table)) }
             assertEquals(0, connection.count(GOAL_TABLE))

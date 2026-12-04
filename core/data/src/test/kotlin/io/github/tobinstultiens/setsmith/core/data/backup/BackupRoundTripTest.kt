@@ -5,6 +5,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.category
 import io.github.tobinstultiens.setsmith.core.data.db.day
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomGoalRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomPlateRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomPredefinedSetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
@@ -12,7 +13,9 @@ import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTimeRep
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
+import io.github.tobinstultiens.setsmith.core.domain.calc.DefaultPlates
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
+import io.github.tobinstultiens.setsmith.core.domain.model.Plate
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
@@ -105,6 +108,7 @@ class BackupRoundTripTest {
             assertWorkoutTimesCameBack(restored)
             assertPredefinedSetsCameBack(restored)
             assertGoalsCameBack(restored)
+            assertPlatesCameBack(restored)
             assertSettingsOfPopulatedApp(restored)
             assertNoRestoreFilesLeft(restored.locations)
             assertFalse(restored.backups.takeFailedRestore())
@@ -126,6 +130,36 @@ class BackupRoundTripTest {
         assertSupersetsAreCompared(tables)
         assertEquals("a finished and a running workout time", 2, tables.getValue("workout_time").size)
         assertEquals("two goals, the third was deleted", 2, tables.getValue("goal").size)
+        assertEquals("both default sets and the custom plate", 24, tables.getValue("plate").size)
+        assertTrue(tables.getValue("exercise").any { "name=Couch Stretch" in it && "bar_weight_kg=15" in it })
+    }
+
+    /**
+     * The restored app reads the plates back (TLS-03): the custom kilogram plate, the 20 kg plate as it was changed,
+     * the restored pound defaults, and the stretch's own bar weight.
+     */
+    private suspend fun assertPlatesCameBack(restored: TestApp) {
+        val plates = RoomPlateRepository(restored.database.plateDao, Dispatchers.IO).observePlates().first()
+        val kilograms = plates.filter { it.unit == UnitSystem.METRIC }
+        assertEquals(
+            backupCustomPlate.copy(position = 5),
+            kilograms.single { it.weight == 7.5 }.copy(id = 0),
+        )
+        assertEquals(
+            Plate(0, 20.0, UnitSystem.METRIC, backupCustomPlate.color, 3, isEnabled = false, isDefault = true),
+            kilograms.single { it.weight == 20.0 }.copy(id = 0, position = 0),
+        )
+        assertEquals(
+            DefaultPlates.pounds.map { it.weight },
+            plates.filter { it.unit == UnitSystem.IMPERIAL }.map { it.weight },
+        )
+        val stretch =
+            restored.database
+                .exerciseDao()
+                .observeAll()
+                .first()
+                .single { it.name == "Couch Stretch" }
+        assertEquals(15.0, stretch.barWeightKg!!, 0.0)
     }
 
     /** The restored app reads the goals back in their hand-made order, with their dates (PRG-07). */
@@ -454,6 +488,8 @@ class BackupRoundTripTest {
         assertEquals(135L, app.settings.lastRestSeconds.first())
         assertEquals(1.25, app.settings.weightIncrement(UnitSystem.METRIC).first(), 0.0)
         assertEquals(3.0, app.settings.weightIncrement(UnitSystem.IMPERIAL).first(), 0.0)
+        assertEquals(15.0, app.settings.defaultBarWeight(UnitSystem.METRIC).first(), 0.0)
+        assertEquals(35.0, app.settings.defaultBarWeight(UnitSystem.IMPERIAL).first(), 0.0)
         assertEquals(
             HomeDisplayOptions(3, SetsShown.LAST, showCategoryName = false, showCategoryColor = false),
             app.settings.homeDisplayOptions.first(),
@@ -476,6 +512,8 @@ class BackupRoundTripTest {
                 "home_show_category_color",
                 "weight_increment_metric",
                 "weight_increment_imperial",
+                "bar_weight_metric",
+                "bar_weight_imperial",
                 "category_order",
                 "mark_sets_complete",
                 "auto_select_next_set",

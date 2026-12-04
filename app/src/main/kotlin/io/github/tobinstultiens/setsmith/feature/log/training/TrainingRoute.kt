@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.navigation.OneRepMaxCalculatorKey
+import io.github.tobinstultiens.setsmith.navigation.PlateCalculatorKey
 import io.github.tobinstultiens.setsmith.navigation.RecordsKey
 import io.github.tobinstultiens.setsmith.navigation.SetCalculatorKey
 import io.github.tobinstultiens.setsmith.navigation.StatisticsKey
@@ -80,6 +81,8 @@ fun TrainingRoute(
         onRecordsClick = { onNavigate(RecordsKey(key.exerciseId)) },
         onOneRepMaxClick = { onNavigate(OneRepMaxCalculatorKey(key.exerciseId, key.date, state.selectedSetId)) },
         onSetCalculatorClick = { onNavigate(SetCalculatorKey(key.exerciseId, key.date)) },
+        // The weight in the Track tab's field, in the exercise's unit, is the calculator's target.
+        onPlateCalculatorClick = { onNavigate(PlateCalculatorKey(key.exerciseId, state.weight)) },
         onStatisticsClick = { onNavigate(StatisticsKey(key.exerciseId, key.date)) },
         historyTab = { showTrack ->
             HistoryRoute(

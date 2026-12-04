@@ -55,9 +55,9 @@ internal data class ExerciseUsageRow(
 
 /**
  * Exercises, and the writes that change an exercise together with its logged sets. The writes the app makes
- * ([insertIfNameFree], [updateWithHistory], [deleteIfContentsAre], [setFavourite], [updateNotes]) each run in one
- * write transaction; Room runs write transactions one at a time, so what such a method reads cannot change before
- * it writes.
+ * ([insertIfNameFree], [updateWithHistory], [deleteIfContentsAre], [setFavourite], [updateNotes], [setBarWeight])
+ * each run in one write transaction; Room runs write transactions one at a time, so what such a method reads cannot
+ * change before it writes.
  */
 @Dao
 internal interface ExerciseDao {
@@ -107,6 +107,16 @@ internal interface ExerciseDao {
         id: Long,
         isFavourite: Boolean,
     )
+
+    /**
+     * Writes only the bar weight of the exercise [id] (TLS-03), null for the default bar; the number of rows written
+     * (0 if it is gone).
+     */
+    @Query("UPDATE exercise SET bar_weight_kg = :barWeightKg WHERE id = :id")
+    suspend fun setBarWeight(
+        id: Long,
+        barWeightKg: Double?,
+    ): Int
 
     /** Writes only the notes and the link of the exercise [id]; the number of rows written (0 if it is gone). */
     @Query("UPDATE exercise SET notes = :notes, link = :link WHERE id = :id")
@@ -253,7 +263,8 @@ internal interface ExerciseDao {
                 val lost = goals.filter { (_, type) -> TypeChangeRules.isGoalDeleted(type, to) }.map { it.first }
                 if (lost.isNotEmpty()) deleteGoals(lost)
             }
-            update(exercise)
+            // The bar weight (TLS-03) is not the editor's: it stays as stored, whatever the update holds.
+            update(exercise.copy(barWeightKg = current.barWeightKg))
             if (impact != null || keepNumbers != null) {
                 // The sets changed, so the marks are rebuilt under the type the exercise has now. An update that
                 // only renames or moves the exercise touches no set.

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Plate calculator (TLS-03) -->
+  <string name="tools_menu_plate_calculator">Plate calculator</string>
+  <string name="plates_calc_title">Plate calculator</string>
+  <string name="plates_calc_title_exercise">Plates: %1$s</string>
+  <string name="plates_calc_manage">Plates</string>
+  <string name="plates_calc_target_label">Target</string>
+  <string name="plates_calc_bar_label">Bar</string>
+  <string name="plates_bar_source_default">Default bar</string>
+  <string name="plates_bar_source_exercise">The bar of this exercise</string>
+  <string name="plates_bar_source_typed">Only for this calculation</string>
+  <string name="plates_bar_use_for_exercise">Use for this exercise</string>
+  <string name="plates_bar_use_default">Use default bar (%1$s)</string>
+  <string name="plates_calc_empty">Enter a target weight to see the plates.</string>
+  <string name="plates_calc_below_bar">The target is %1$s lighter than the bar (%2$s).</string>
+  <string name="plates_calc_bar_only">Just the bar, no plates.</string>
+  <string name="plates_calc_no_plates">No plates of this unit can be used. Switch plates on, with at least two of each, under Plates.</string>
+  <string name="plates_each_side">Each side</string>
+  <string name="plates_count_weight">%1$d × %2$s</string>
+  <string name="plates_per_side">Per side</string>
+  <string name="plates_loaded">Bar and plates</string>
+  <string name="plates_closest_lower">Closest lower weight</string>
+  <string name="plates_remainder">Short of the target</string>
+  <string name="plates_bar_description">Bar with, on each side: %1$s</string>
+  <string name="plates_bar_description_empty">Bar without plates</string>
+
+  <!-- Plate management -->
+  <string name="plates_title">Plates</string>
+  <string name="plates_add">Add plate</string>
+  <string name="plates_restore_defaults">Restore defaults</string>
+  <string name="plates_restore_title">Restore the default %1$s plates?</string>
+  <string name="plates_restore_message">Your own %1$s plates are deleted, and the default ones get back their weight, colour and a quantity of 10, switched on. The plates of the other unit stay as they are.</string>
+  <string name="plates_restore_confirm">Restore</string>
+  <string name="plates_row_owned">%1$d owned</string>
+  <string name="plates_row_default">default</string>
+  <string name="plates_row_custom">your own</string>
+  <string name="plates_row_summary">%1$s, %2$s</string>
+  <string name="plates_row_edit">Edit</string>
+  <string name="plates_list_note">Half of the plates owned, rounded down, go on each side. A plate that is off is not used.</string>
+  <string name="plates_editor_new">New plate</string>
+  <string name="plates_editor_edit">Edit plate</string>
+  <string name="plates_editor_weight">Weight (%1$s)</string>
+  <string name="plates_editor_quantity">Quantity owned</string>
+  <string name="plates_editor_colour">Colour</string>
+  <string name="plates_editor_save">Save</string>
+  <string name="plates_editor_delete">Delete</string>
+  <string name="plates_error_weight">Enter a weight above zero.</string>
+  <string name="plates_error_weight_high">Enter a weight up to %1$s.</string>
+  <string name="plates_error_duplicate">There is a %1$s plate already.</string>
+  <string name="plates_error_quantity">Enter a quantity from 0 to %1$d.</string>
+  <string name="plates_error_colour">Choose one of the colours.</string>
+
+  <!-- Tools screen -->
+  <string name="tools_plate_calculator_summary">Which plates go on each side of the bar for a weight.</string>
+  <string name="tools_plates_summary">Your plates: weight, colour, how many you own, on or off.</string>
+  <string name="tools_exercise_calculators_note">The 1RM calculator and the set calculator work for one exercise: open them from the menu of its training screen.</string>
+
+  <!-- Settings -->
+  <string name="settings_bar_weight">Default bar weight (%1$s)</string>
+  <string name="settings_bar_weight_summary">Used by the plate calculator for exercises without a bar of their own.</string>
+  <string name="settings_bar_weight_error">Enter a number above zero, up to %1$s.</string>
+  <string name="settings_plates">Plates</string>
+  <string name="settings_plates_summary">Weights, colours and quantities for the plate calculator.</string>
+</resources>

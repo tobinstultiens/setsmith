@@ -110,6 +110,7 @@ fun TrainingScreen(
     onRecordsClick: () -> Unit = {},
     onOneRepMaxClick: () -> Unit = {},
     onSetCalculatorClick: () -> Unit = {},
+    onPlateCalculatorClick: () -> Unit = {},
     onStatisticsClick: () -> Unit = {},
     reordering: TrainingReorderActions = TrainingReorderActions(),
     notes: TrainingNotesActions = TrainingNotesActions(),
@@ -140,6 +141,7 @@ fun TrainingScreen(
         onRecordsClick = onRecordsClick,
         onOneRepMaxClick = onOneRepMaxClick,
         onSetCalculatorClick = onSetCalculatorClick,
+        onPlateCalculatorClick = onPlateCalculatorClick,
         onStatisticsClick = onStatisticsClick,
         onNotesClick = notes.onOpen,
         onRestTimerClick = restTimer.onOpen,
@@ -244,6 +246,7 @@ private fun TrainingContent(
     onRecordsClick: () -> Unit,
     onOneRepMaxClick: () -> Unit,
     onSetCalculatorClick: () -> Unit,
+    onPlateCalculatorClick: () -> Unit,
     onStatisticsClick: () -> Unit,
     onNotesClick: () -> Unit,
     onRestTimerClick: () -> Unit,
@@ -265,6 +268,7 @@ private fun TrainingContent(
                 onRecordsClick = onRecordsClick.takeIf { weightAndReps },
                 onOneRepMaxClick = onOneRepMaxClick.takeIf { weightAndReps },
                 onSetCalculatorClick = onSetCalculatorClick.takeIf { weightAndReps },
+                onPlateCalculatorClick = onPlateCalculatorClick.takeIf { state.exerciseType?.hasWeight == true },
                 onStatisticsClick = onStatisticsClick,
                 notesAction = { NotesAction(state.hasNotesOrLink, onNotesClick) },
                 restTimerAction = { RestTimerAction(state.restTimer.timer, onRestTimerClick) },
@@ -317,6 +321,7 @@ private fun TrainingTopBar(
     onRecordsClick: (() -> Unit)?,
     onOneRepMaxClick: (() -> Unit)?,
     onSetCalculatorClick: (() -> Unit)?,
+    onPlateCalculatorClick: (() -> Unit)?,
     onStatisticsClick: () -> Unit,
     notesAction: @Composable () -> Unit = {},
     restTimerAction: @Composable () -> Unit = {},
@@ -329,7 +334,13 @@ private fun TrainingTopBar(
             TextButton(onClick = onExercisesClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
                 Text(stringResource(R.string.training_exercises_action))
             }
-            RecordsMenu(onRecordsClick, onOneRepMaxClick, onSetCalculatorClick, onStatisticsClick)
+            RecordsMenu(
+                onRecordsClick,
+                onOneRepMaxClick,
+                onSetCalculatorClick,
+                onPlateCalculatorClick,
+                onStatisticsClick,
+            )
         },
         navigationIcon = {
             IconButton(onClick = onBackClick) {

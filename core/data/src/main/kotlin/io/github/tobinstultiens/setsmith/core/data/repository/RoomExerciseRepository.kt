@@ -105,6 +105,14 @@ internal class RoomExerciseRepository
             }
         }
 
+        override suspend fun setBarWeight(
+            id: Long,
+            barWeightKg: Double?,
+        ): Boolean {
+            require(barWeightKg == null || (barWeightKg.isFinite() && barWeightKg > 0.0)) { "not a bar weight" }
+            return withContext(ioDispatcher) { dao.setBarWeight(id, barWeightKg) > 0 }
+        }
+
         override fun observeExerciseUsage(): Flow<Map<Long, ExerciseUsage>> =
             dao
                 .observeUsage()

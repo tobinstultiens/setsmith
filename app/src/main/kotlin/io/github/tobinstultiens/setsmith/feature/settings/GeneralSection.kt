@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
@@ -34,7 +35,10 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import kotlinx.coroutines.flow.drop
 import java.time.format.TextStyle
 
-/** The section "General": theme, units, first day of the week, default weight increment, keep screen on, confirm exit. */
+/**
+ * The section "General": theme, units, first day of the week, default weight increment, default bar weight and the
+ * plates of the plate calculator (TLS-03), keep screen on, confirm exit.
+ */
 @Composable
 internal fun GeneralSection(
     state: GeneralSettingsUi,
@@ -60,10 +64,16 @@ internal fun GeneralSection(
         selected = state.weekStart,
         onSelect = actions.onWeekStartChange,
     )
-    // The field starts over when the unit changes: each unit has its own increment.
+    // The fields start over when the unit changes: each unit has its own increment and its own bar.
     key(state.unitSystem) {
         WeightIncrementRow(state.unitSystem, state.weightIncrement, actions.onWeightIncrementChange)
+        BarWeightRow(state.unitSystem, state.defaultBarWeight, actions.onDefaultBarWeightChange)
     }
+    LinkRow(
+        title = stringResource(R.string.settings_plates),
+        summary = stringResource(R.string.settings_plates_summary),
+        onClick = actions.onPlatesClick,
+    )
     SwitchRow(
         title = stringResource(R.string.settings_keep_screen_on),
         summary = stringResource(R.string.settings_keep_screen_on_summary),
@@ -89,6 +99,66 @@ private fun WeightIncrementRow(
     stored: Double,
     onChange: (Double?) -> Unit,
 ) {
+    WeightFieldRow(
+        unit = unit,
+        stored = stored,
+        onChange = onChange,
+        texts =
+            WeightFieldTexts(
+                label = R.string.settings_weight_increment,
+                summary = R.string.settings_weight_increment_summary,
+                error = R.string.settings_weight_increment_error,
+            ),
+        isValid = WeightIncrement::isValid,
+        maximum = WeightIncrement.MAX_INCREMENT,
+    )
+}
+
+/**
+ * The bar the plate calculator (TLS-03) uses for exercises without a bar of their own, typed in the weight unit of
+ * [unit], stored like the increment when [BarWeight.isValid] accepts it.
+ */
+@Composable
+private fun BarWeightRow(
+    unit: UnitSystem,
+    stored: Double,
+    onChange: (Double?) -> Unit,
+) {
+    WeightFieldRow(
+        unit = unit,
+        stored = stored,
+        onChange = onChange,
+        texts =
+            WeightFieldTexts(
+                label = R.string.settings_bar_weight,
+                summary = R.string.settings_bar_weight_summary,
+                error = R.string.settings_bar_weight_error,
+            ),
+        isValid = BarWeight::isValid,
+        maximum = BarWeight.MAX_WEIGHT,
+    )
+}
+
+/** The texts of a [WeightFieldRow]: the label (with the unit), the line under a valid number and the error. */
+private class WeightFieldTexts(
+    @param:StringRes val label: Int,
+    @param:StringRes val summary: Int,
+    @param:StringRes val error: Int,
+)
+
+/**
+ * A weight typed in the weight unit of [unit]. A number [isValid] accepts is reported as it is typed; anything else
+ * shows the error (with [maximum]) and is reported too, so the caller stores nothing and the last valid value stays.
+ */
+@Composable
+private fun WeightFieldRow(
+    unit: UnitSystem,
+    stored: Double,
+    onChange: (Double?) -> Unit,
+    texts: WeightFieldTexts,
+    isValid: (Double?) -> Boolean,
+    maximum: Double,
+) {
     val locale = LocalConfiguration.current.locales[0]
     val text = rememberTextFieldState(NumberStepperLogic.format(stored, locale))
     val currentOnChange by rememberUpdatedState(onChange)
@@ -111,17 +181,14 @@ private fun WeightIncrementRow(
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)) {
         TextField(
             state = text,
-            label = { Text(stringResource(R.string.settings_weight_increment, unitLabel)) },
-            isError = !WeightIncrement.isValid(typed),
+            label = { Text(stringResource(texts.label, unitLabel)) },
+            isError = !isValid(typed),
             supportingText = {
                 Text(
-                    if (WeightIncrement.isValid(typed)) {
-                        stringResource(R.string.settings_weight_increment_summary)
+                    if (isValid(typed)) {
+                        stringResource(texts.summary)
                     } else {
-                        stringResource(
-                            R.string.settings_weight_increment_error,
-                            NumberStepperLogic.format(WeightIncrement.MAX_INCREMENT, locale),
-                        )
+                        stringResource(texts.error, NumberStepperLogic.format(maximum, locale))
                     },
                 )
             },

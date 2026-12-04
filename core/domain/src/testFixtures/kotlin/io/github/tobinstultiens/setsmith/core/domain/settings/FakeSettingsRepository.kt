@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.domain.settings
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
 import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimerRules
 import kotlinx.coroutines.flow.Flow
@@ -189,5 +190,18 @@ class FakeSettingsRepository(
 
     override suspend fun setConfirmBeforeExit(confirm: Boolean) {
         confirmExitState.value = confirm
+    }
+
+    private val barWeights = MutableStateFlow<Map<UnitSystem, Double>>(emptyMap())
+
+    override fun defaultBarWeight(system: UnitSystem): Flow<Double> =
+        barWeights.map { it[system] ?: BarWeight.default(system) }
+
+    override suspend fun setDefaultBarWeight(
+        system: UnitSystem,
+        weight: Double,
+    ) {
+        require(BarWeight.isValid(weight)) { "not a bar weight: $weight" }
+        barWeights.update { it + (system to weight) }
     }
 }

@@ -157,6 +157,44 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
+    fun `the default bar weight is 20 kg and 45 lb and is stored per unit system`() =
+        runBlocking {
+            val scope = newScope()
+            val repository = DataStoreSettingsRepository(scope.dataStore())
+            assertEquals(20.0, repository.defaultBarWeight(UnitSystem.METRIC).first(), 0.0)
+            assertEquals(45.0, repository.defaultBarWeight(UnitSystem.IMPERIAL).first(), 0.0)
+
+            repository.setDefaultBarWeight(UnitSystem.METRIC, 15.0)
+            assertEquals(15.0, repository.defaultBarWeight(UnitSystem.METRIC).first(), 0.0)
+            assertEquals(45.0, repository.defaultBarWeight(UnitSystem.IMPERIAL).first(), 0.0)
+
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking { repository.setDefaultBarWeight(UnitSystem.METRIC, 0.0) }
+            }
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking { repository.setDefaultBarWeight(UnitSystem.IMPERIAL, Double.NaN) }
+            }
+            assertEquals(15.0, repository.defaultBarWeight(UnitSystem.METRIC).first(), 0.0)
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `an unusable stored bar weight falls back to the default`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            store.edit {
+                it[doublePreferencesKey("bar_weight_metric")] = -1.0
+                it[doublePreferencesKey("bar_weight_imperial")] = 5_000.0
+            }
+
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(20.0, repository.defaultBarWeight(UnitSystem.METRIC).first(), 0.0)
+            assertEquals(45.0, repository.defaultBarWeight(UnitSystem.IMPERIAL).first(), 0.0)
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
     fun `an unusable stored weight increment falls back to the default`() =
         runBlocking {
             val scope = newScope()

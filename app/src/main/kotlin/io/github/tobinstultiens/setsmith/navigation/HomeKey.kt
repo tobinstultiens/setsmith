@@ -26,8 +26,8 @@ data class DayRequest(
 )
 
 /*
- * Keys of the destinations reachable from the home screen. Until their issues are built each one
- * opens a placeholder screen.
+ * Keys of the destinations reachable from the menu of the home screen. [ToolsKey] opens the Tools screen, which lists
+ * the tools that work without an exercise (TLS-03).
  */
 
 @Serializable

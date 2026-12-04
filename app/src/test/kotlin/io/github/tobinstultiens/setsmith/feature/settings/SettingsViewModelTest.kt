@@ -112,6 +112,25 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `the default bar weight is shown and stored for the unit shown, and an invalid one is not`() =
+        runTest {
+            val viewModel = viewModel()
+            assertEquals(20.0, viewModel.uiState.value.general.defaultBarWeight, 0.0)
+
+            viewModel.onDefaultBarWeightChange(15.0)
+            viewModel.onUnitSystemChange(UnitSystem.IMPERIAL)
+            assertEquals(45.0, viewModel.uiState.value.general.defaultBarWeight, 0.0)
+            viewModel.onDefaultBarWeightChange(35.0)
+            viewModel.onDefaultBarWeightChange(null)
+            viewModel.onDefaultBarWeightChange(0.0)
+            viewModel.onDefaultBarWeightChange(1000.5)
+
+            assertEquals(35.0, viewModel.uiState.value.general.defaultBarWeight, 0.0)
+            assertEquals(35.0, settings.defaultBarWeight(UnitSystem.IMPERIAL).first(), 0.0)
+            assertEquals(15.0, settings.defaultBarWeight(UnitSystem.METRIC).first(), 0.0)
+        }
+
+    @Test
     fun `the home screen options change one at a time`() =
         runTest {
             val viewModel = viewModel()

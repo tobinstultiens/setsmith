@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
 import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimerRules
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
@@ -98,6 +99,20 @@ internal class DataStoreSettingsRepository(
     ) {
         require(increment.isFinite() && increment > 0.0) { "increment must be above zero" }
         dataStore.edit { it[weightIncrementKey(system)] = increment }
+    }
+
+    override fun defaultBarWeight(system: UnitSystem): Flow<Double> =
+        dataStore.data.map { preferences ->
+            // A missing or unusable value (zero, negative, too heavy, not a number) falls back to the default.
+            preferences[barWeightKey(system)]?.takeIf(BarWeight::isValid) ?: BarWeight.default(system)
+        }
+
+    override suspend fun setDefaultBarWeight(
+        system: UnitSystem,
+        weight: Double,
+    ) {
+        require(BarWeight.isValid(weight)) { "not a bar weight: $weight" }
+        dataStore.edit { it[barWeightKey(system)] = weight }
     }
 
     override val categoryOrder: Flow<CategoryOrder> =
@@ -312,6 +327,8 @@ internal class DataStoreSettingsRepository(
         val CALENDAR_LIST_SETS = booleanPreferencesKey("calendar_list_sets")
 
         fun weightIncrementKey(system: UnitSystem) = doublePreferencesKey("weight_increment_${system.name.lowercase()}")
+
+        fun barWeightKey(system: UnitSystem) = doublePreferencesKey("bar_weight_${system.name.lowercase()}")
 
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val UNIT_SYSTEM = stringPreferencesKey("unit_system")

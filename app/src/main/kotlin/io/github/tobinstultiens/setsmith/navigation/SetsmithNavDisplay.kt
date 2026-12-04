@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
@@ -16,7 +15,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.feature.body.BodyTrackerViewModels
 import io.github.tobinstultiens.setsmith.feature.body.HiltBodyTrackerViewModels
 import io.github.tobinstultiens.setsmith.feature.body.bodyTrackerEntries
@@ -44,7 +42,10 @@ import io.github.tobinstultiens.setsmith.feature.routines.RoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.routineEntries
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 import io.github.tobinstultiens.setsmith.feature.tools.OneRepMaxCalculatorRoute
+import io.github.tobinstultiens.setsmith.feature.tools.PlateCalculatorRoute
+import io.github.tobinstultiens.setsmith.feature.tools.PlatesRoute
 import io.github.tobinstultiens.setsmith.feature.tools.SetCalculatorRoute
+import io.github.tobinstultiens.setsmith.feature.tools.ToolsScreen
 
 /**
  * Root navigation display: owns the back stack and maps each key to its screen.
@@ -72,6 +73,8 @@ import io.github.tobinstultiens.setsmith.feature.tools.SetCalculatorRoute
  * [ExercisePickResults] under the key's request name and goes back.
  * [routines] supplies the ViewModels of the routine screens.
  * [oneRepMaxCalculator] and [setCalculator] are the content of the two calculators of one exercise (TLS-02).
+ * [plateCalculator] is the content of the plate calculator (TLS-03), opened from the training screen or from the Tools
+ * screen of the home menu; it opens the plate list, whose content is [plates] (also opened from Settings).
  * [statistics] is the content of the statistics screen of one exercise (PRG-04).
  * [deleteHistory] is the content of the screen that deletes workout history in bulk (DAT-04); it opens the calendar
  * and the exercise picker in pick mode and the backup screen.
@@ -83,7 +86,7 @@ import io.github.tobinstultiens.setsmith.feature.tools.SetCalculatorRoute
  * request number is applied once, also across recreation.
  * Tests replace [home], [picker], [training], [bodyTracker], [backup], [categories], [export], [exercises],
  * [calendar], [settings], [exercisePicker], [routines], [records], [oneRepMaxCalculator], [setCalculator], [statistics],
- * [deleteHistory], [copyWorkout], [analysis] and [goals] to run the shell without Hilt.
+ * [deleteHistory], [copyWorkout], [analysis], [goals], [plateCalculator] and [plates] to run the shell without Hilt.
  */
 @Composable
 fun SetsmithNavDisplay(
@@ -142,6 +145,10 @@ fun SetsmithNavDisplay(
         { key, onBack -> OneRepMaxCalculatorRoute(key = key, onBack = onBack) },
     setCalculator: @Composable (key: SetCalculatorKey, onBack: () -> Unit) -> Unit =
         { key, onBack -> SetCalculatorRoute(key = key, onBack = onBack) },
+    plateCalculator: @Composable (key: PlateCalculatorKey, onBack: () -> Unit, onNavigate: (NavKey) -> Unit) -> Unit =
+        { key, onBack, onNavigate -> PlateCalculatorRoute(key = key, onBack = onBack, onNavigate = onNavigate) },
+    plates: @Composable (key: PlatesKey, onBack: () -> Unit) -> Unit =
+        { key, onBack -> PlatesRoute(key = key, onBack = onBack) },
     statistics: @Composable (key: StatisticsKey, onBack: () -> Unit) -> Unit =
         { key, onBack -> StatisticsRoute(key = key, onBack = onBack) },
     deleteHistory: @Composable (onNavigate: (NavKey) -> Unit, onBack: () -> Unit) -> Unit =
@@ -196,6 +203,7 @@ fun SetsmithNavDisplay(
                     entry<CopyWorkoutKey> { key -> copyWorkout(key, back) }
                     progressEntries(records, statistics, back)
                     calculatorEntries(oneRepMaxCalculator, setCalculator, back)
+                    plateEntries(plateCalculator, plates, navigate, back)
                     entry<AddExerciseKey> { key -> picker(key, replaceTop, back, navigate) }
                     exercisePickEntry(exercisePickResults, exercisePicker, back, navigate)
                     categoryEntries(onNavigate = navigate, onBack = back, viewModels = categories)
@@ -204,7 +212,6 @@ fun SetsmithNavDisplay(
                     bodyTrackerEntries(onNavigate = navigate, onBack = back, viewModels = bodyTracker)
                     entry<AnalysisKey> { analysis(back) }
                     entry<GoalsKey> { goals(navigate, goToDay, back) }
-                    entry<ToolsKey> { PlaceholderScreen(stringResource(R.string.destination_tools), back) }
                     entry<SettingsKey> { settings(navigate, back) }
                     dataEntries(backup, export, deleteHistory, navigate, back)
                 },
@@ -272,6 +279,27 @@ private fun EntryProviderScope<NavKey>.calculatorEntries(
 ) {
     entry<OneRepMaxCalculatorKey> { key -> oneRepMaxCalculator(key, onBack) }
     entry<SetCalculatorKey> { key -> setCalculator(key, onBack) }
+}
+
+/**
+ * The plate calculator and the plate list (TLS-03), and the Tools screen of the home menu, which lists them as the
+ * tools that work without an exercise.
+ */
+private fun EntryProviderScope<NavKey>.plateEntries(
+    plateCalculator: @Composable (PlateCalculatorKey, () -> Unit, (NavKey) -> Unit) -> Unit,
+    plates: @Composable (PlatesKey, () -> Unit) -> Unit,
+    onNavigate: (NavKey) -> Unit,
+    onBack: () -> Unit,
+) {
+    entry<ToolsKey> {
+        ToolsScreen(
+            onBackClick = onBack,
+            onPlateCalculatorClick = { onNavigate(PlateCalculatorKey()) },
+            onPlatesClick = { onNavigate(PlatesKey()) },
+        )
+    }
+    entry<PlateCalculatorKey> { key -> plateCalculator(key, onBack, onNavigate) }
+    entry<PlatesKey> { key -> plates(key, onBack) }
 }
 
 /** The data screens reached from Settings: backup and restore (DAT-01), export (DAT-03), delete history (DAT-04). */

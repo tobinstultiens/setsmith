@@ -24,6 +24,7 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.navigation.BackupKey
 import io.github.tobinstultiens.setsmith.navigation.DeleteHistoryKey
 import io.github.tobinstultiens.setsmith.navigation.ExportKey
+import io.github.tobinstultiens.setsmith.navigation.PlatesKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -103,6 +104,25 @@ class SettingsScreenTest {
         composeRule.waitForIdle()
         text("Enter a number above zero, up to 1000.").assertIsDisplayed()
         assertEquals(1.25, runBlocking { settings.weightIncrement(UnitSystem.METRIC).first() }, 0.0)
+    }
+
+    @Test
+    fun `general, the default bar weight is stored when valid and the plates row opens the plate list`() {
+        setContent()
+        val field = composeRule.onNodeWithText("Default bar weight (kg)")
+
+        field.performScrollTo().performTextClearance()
+        field.performTextInput("15")
+        composeRule.waitForIdle()
+        assertEquals(15.0, runBlocking { settings.defaultBarWeight(UnitSystem.METRIC).first() }, 0.0)
+
+        field.performTextClearance()
+        composeRule.waitForIdle()
+        text("Enter a number above zero, up to 1000.").assertIsDisplayed()
+        assertEquals(15.0, runBlocking { settings.defaultBarWeight(UnitSystem.METRIC).first() }, 0.0)
+
+        text("Weights, colours and quantities for the plate calculator.").performClick()
+        assertEquals(listOf<NavKey>(PlatesKey()), opened)
     }
 
     @Test

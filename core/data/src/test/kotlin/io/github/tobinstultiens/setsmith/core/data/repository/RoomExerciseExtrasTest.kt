@@ -144,9 +144,10 @@ class RoomExerciseExtrasTest {
             // Nothing but the star column changed, and only on the starred rows.
             val after = database.dumpAll()
             assertEquals(before - "exercise", after - "exercise")
+            // `is_favourite` is the eleventh column (index 10); the bar weight of version 14 follows it.
             assertEquals(
-                before.getValue("exercise").map { it.dropLast(1) },
-                after.getValue("exercise").map { it.dropLast(1) },
+                before.getValue("exercise").map { row -> row.filterIndexed { column, _ -> column != 10 } },
+                after.getValue("exercise").map { row -> row.filterIndexed { column, _ -> column != 10 } },
             )
             // Starring an exercise that is gone does nothing.
             exercises.setFavourite(999, true)

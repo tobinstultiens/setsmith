@@ -309,6 +309,8 @@ class SaveExerciseUseCase
             restSeconds = RestTime.toStored(restSeconds),
             defaultGraph = GraphMetric.keptFor(defaultGraph, type),
             isFavourite = isFavourite,
+            // The editor does not show the bar weight (TLS-03): it stays as the plate calculator stored it.
+            barWeightKg = stored?.barWeightKg,
         )
 
         companion object {

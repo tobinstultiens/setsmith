@@ -202,6 +202,7 @@ class BackupSchedulingExerciseRepositoryTest {
             ExerciseUpdate::class.java -> ExerciseUpdate(bench.copy(name = "Flat Bench Press"), bench)
             ExerciseContents::class.java -> ExerciseContents(0)
             java.lang.Boolean.TYPE -> true
+            java.lang.Double::class.java -> 15.0
             String::class.java -> ""
             else -> null
         }

@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.settings
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
@@ -26,7 +27,8 @@ sealed interface Recalculation {
 
 /**
  * The section "General": the colour scheme, the unit system, the first day of the week, the default weight increment
- * (in the weight unit of [unitSystem]) and the two behaviour switches.
+ * and the default bar weight of the plate calculator (TLS-03), both in the weight unit of [unitSystem], and the two
+ * behaviour switches.
  */
 data class GeneralSettingsUi(
     val themeMode: ThemeMode = ThemeMode.Default,
@@ -35,6 +37,7 @@ data class GeneralSettingsUi(
     val weightIncrement: Double = WeightIncrement.default(UnitSystem.Default),
     val keepScreenOn: Boolean = false,
     val confirmBeforeExit: Boolean = false,
+    val defaultBarWeight: Double = BarWeight.default(UnitSystem.Default),
 )
 
 /** The section "Workout": ticking sets, skipping empty days, the workout timer and personal records. */

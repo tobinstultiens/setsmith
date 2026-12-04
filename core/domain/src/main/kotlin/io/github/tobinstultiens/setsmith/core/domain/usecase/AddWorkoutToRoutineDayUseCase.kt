@@ -2,8 +2,10 @@ package io.github.tobinstultiens.setsmith.core.domain.usecase
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedSetRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineSupersetRules
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineExerciseRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.SupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
@@ -25,13 +27,15 @@ sealed interface AddWorkoutResult {
  * order and each once ([RoutineRules.exercisesOfWorkout]). Exercises the day already has are added again; the user
  * removes what they do not want. Since RTN-02 each added exercise brings its logged sets of that day as predefined
  * sets with fixed values, in order ([PredefinedSetRules.fromWorkout]); comments, ticks and record marks stay behind.
- * The exercises and their sets are written in one transaction.
+ * Since RTN-03 the workout's supersets come along as routine supersets when two or more of their exercises are added
+ * ([RoutineSupersetRules.fromWorkout]). The exercises, their sets and the supersets are written in one transaction.
  */
 class AddWorkoutToRoutineDayUseCase
     @Inject
     constructor(
         private val workouts: WorkoutRepository,
         private val exercises: ExerciseRepository,
+        private val supersets: SupersetRepository,
         private val routineExercises: RoutineExerciseRepository,
     ) {
         suspend operator fun invoke(
@@ -40,7 +44,8 @@ class AddWorkoutToRoutineDayUseCase
         ): AddWorkoutResult {
             val types = exercises.observeExercises().first().associate { it.id to it.type }
             val planned = PredefinedSetRules.fromWorkout(workouts.observeSetsOn(date).first(), types::get)
-            return if (routineExercises.addPlannedExercisesToDay(dayId, planned)) {
+            val plannedSupersets = RoutineSupersetRules.fromWorkout(planned, supersets.observeSupersetsOn(date).first())
+            return if (routineExercises.addPlannedExercisesToDay(dayId, planned, plannedSupersets)) {
                 AddWorkoutResult.Added(planned.size)
             } else {
                 AddWorkoutResult.DayNotFound

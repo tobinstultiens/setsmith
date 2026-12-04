@@ -15,6 +15,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterMeasurements
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomPredefinedSetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineSupersetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupManifest
@@ -25,6 +26,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.BuiltInMeasurement
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineSuperset
 import io.github.tobinstultiens.setsmith.core.domain.model.Superset
 import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
@@ -76,6 +78,9 @@ class RestoreMigrationTest {
 
     /** The schema version that added the predefined sets of routine exercises (RTN-02). */
     private val predefinedSetVersion = 11
+
+    /** The schema version that added the supersets of routine days (RTN-03). */
+    private val routineSupersetVersion = 12
 
     /** The workout time every backup from [workoutTimeVersion] on holds: finished, past midnight. */
     private val finished =
@@ -330,10 +335,12 @@ class RestoreMigrationTest {
     /**
      * A backup with a routine, from every version that has routines, comes back with it; from version 11 on its
      * exercises' predefined sets come back with their order, blank fields and units, and an older backup has none.
-     * The restored sets still belong to their routine exercise: removing it from the day deletes them.
+     * From version 12 on the day's superset comes back with its name, colour and rest option. The restored sets
+     * still belong to their routine exercise: removing it from the day deletes them, and the superset left with one
+     * member dissolves (the file has no triggers; the app creates them when it opens the restored database).
      */
     @Test
-    fun `a backup with routines keeps them, and from version 11 their predefined sets`() =
+    fun `a backup with routines keeps them, from version 11 their predefined sets and from 12 their supersets`() =
         runBlocking {
             for (version in routineVersion..SetsmithDatabase.VERSION) {
                 restoresRoutines(version)
@@ -342,6 +349,7 @@ class RestoreMigrationTest {
 
     private suspend fun restoresRoutines(version: Int) {
         val withSets = version >= predefinedSetVersion
+        val withSupersets = version >= routineSupersetVersion
         val backup =
             backupAtVersion(version) { connection ->
                 connection.execSQL("INSERT INTO routine (id, name) VALUES (2, 'Legacy split')")
@@ -357,6 +365,18 @@ class RestoreMigrationTest {
                             "(22, 9, 2, NULL, NULL, 1609.344, 'mi', 90)",
                     )
                 }
+                if (withSupersets) {
+                    connection.execSQL(
+                        "INSERT INTO routine_exercise (id, routine_day_id, exercise_id, position) VALUES (10, 5, 7, 1)",
+                    )
+                    connection.execSQL(
+                        "INSERT INTO routine_superset (id, routine_day_id, name, color, rest_after_full_round) " +
+                            "VALUES (3, 5, 'Legacy pair', -1, 1)",
+                    )
+                    connection.execSQL(
+                        "INSERT INTO routine_superset_exercise (routine_exercise_id, superset_id) VALUES (9, 3), (10, 3)",
+                    )
+                }
             }
         wipeAppData()
         val app = TestApp()
@@ -368,7 +388,21 @@ class RestoreMigrationTest {
         assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
         val routines = RoomRoutineRepository(restored.database.routineDao(), Dispatchers.IO)
         val sets = RoomPredefinedSetRepository(restored.database.routineDao(), Dispatchers.IO)
-        assertEquals("version $version", listOf(7L), routines.observeDayExercises(5).first().map { it.exerciseId })
+        val routineSupersets = RoomRoutineSupersetRepository(restored.database.routineDao(), Dispatchers.IO)
+        assertEquals(
+            "version $version",
+            if (withSupersets) listOf(7L, 7L) else listOf(7L),
+            routines.observeDayExercises(5).first().map { it.exerciseId },
+        )
+        assertEquals(
+            "version $version",
+            if (withSupersets) {
+                listOf(RoutineSuperset(3, 5, "Legacy pair", -1, listOf(9L, 10L), restAfterFullRound = true))
+            } else {
+                emptyList()
+            },
+            routineSupersets.observeDaySupersets(5).first(),
+        )
         assertEquals(
             "version $version",
             if (withSets) {
@@ -393,6 +427,7 @@ class RestoreMigrationTest {
         )
         routines.removeExerciseFromDay(9)
         assertEquals("version $version", emptyList<PredefinedSet>(), sets.observeDayPredefinedSets(5).first())
+        assertEquals("version $version", emptyList<RoutineSuperset>(), routineSupersets.observeDaySupersets(5).first())
         restored.stop()
     }
 

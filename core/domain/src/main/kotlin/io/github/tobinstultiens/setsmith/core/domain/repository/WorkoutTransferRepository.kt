@@ -1,7 +1,10 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetTransfer
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTransfer
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogRequest
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyRequest
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMovePlan
@@ -10,7 +13,8 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
 /**
- * Copying and moving a whole or partial day's workout to another date (LOG-08). Kept apart from [WorkoutRepository],
+ * Copying and moving a whole or partial day's workout to another date (LOG-08), and adding the sets of a routine day
+ * by the same copy rules (RTN-03, [logRoutineDay]). Kept apart from [WorkoutRepository],
  * which is at the detekt limit of functions per interface; the app gets it wrapped so that every write schedules the
  * automatic backup like every other change to logged sets.
  *
@@ -43,6 +47,18 @@ interface WorkoutTransferRepository {
         target: LocalDate,
         rule: RecordRule,
     ): WorkoutCopyResult
+
+    /**
+     * "Log all" of a routine day (RTN-03): adds the [RoutineLogRequest.sets] to [RoutineLogRequest.date] as
+     * [WorkoutTransfer.logged] makes them against the day as it is in the transaction, and recreates the
+     * [RoutineLogRequest.supersets] there by the copy rule ([SupersetTransfer.carried]). Sets of exercises that no
+     * longer exist are left out. The caller has checked the values ([RoutineLogResult.MissingValues] is never returned
+     * here); [RoutineLogResult.NothingToLog] when no set is left to add.
+     */
+    suspend fun logRoutineDay(
+        request: RoutineLogRequest,
+        rule: RecordRule,
+    ): RoutineLogResult
 
     /**
      * Moves the workout of [WorkoutMovePlan.from] to [WorkoutMovePlan.to] if both days still hold exactly what the

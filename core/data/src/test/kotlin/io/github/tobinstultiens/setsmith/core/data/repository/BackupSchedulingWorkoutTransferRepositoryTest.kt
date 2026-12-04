@@ -4,6 +4,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tobinstultiens.setsmith.core.domain.backup.FakeAutomaticBackupScheduler
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTransfer
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogRequest
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogResult
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogSet
+import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyRequest
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyResult
@@ -28,7 +32,10 @@ import java.time.LocalDate
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn
 
-/** Copying and moving a workout (LOG-08) reschedules the automatic backup (DAT-02) like any change to sets. */
+/**
+ * Copying and moving a workout (LOG-08) and logging a routine day (RTN-03) reschedule the automatic backup (DAT-02)
+ * like any change to sets.
+ */
 @RunWith(AndroidJUnit4::class)
 class BackupSchedulingWorkoutTransferRepositoryTest {
     private val source = LocalDate.parse("2026-11-30")
@@ -48,6 +55,9 @@ class BackupSchedulingWorkoutTransferRepositoryTest {
         val day = workouts.allSets
         return WorkoutCopyRequest(source, target, day, WorkoutTransfer.wholeDay(day))
     }
+
+    private fun logOf(): RoutineLogRequest =
+        RoutineLogRequest(target, listOf(RoutineLogSet(1, SetValues(weightKg = 100.0, reps = 5))))
 
     private fun moveOf(workouts: FakeWorkoutRepository): WorkoutMovePlan =
         WorkoutMove.plan(source, target, workouts.allSets, "Heavy", emptyList(), null)
@@ -92,6 +102,21 @@ class BackupSchedulingWorkoutTransferRepositoryTest {
             assertTrue(transfers.moveWorkout(changed, rule) is WorkoutMoveResult.Changed)
             assertEquals(0, scheduler.scheduled)
             assertEquals(1, workouts.allSets.size)
+        }
+
+    @Test
+    fun `logging a routine day pushes the backup back once, and logging nothing schedules nothing`() =
+        runTest {
+            val workouts = logged()
+            val scheduler = FakeAutomaticBackupScheduler()
+            val transfers =
+                BackupSchedulingWorkoutTransferRepository(FakeWorkoutTransferRepository(workouts), scheduler)
+
+            assertTrue(transfers.logRoutineDay(logOf(), rule) is RoutineLogResult.Logged)
+            assertEquals(1, scheduler.scheduled)
+            assertEquals(RoutineLogResult.NothingToLog, transfers.logRoutineDay(logOf().copy(sets = emptyList()), rule))
+            assertEquals(1, scheduler.scheduled)
+            assertEquals(2, workouts.allSets.size)
         }
 
     @Test
@@ -174,6 +199,7 @@ class BackupSchedulingWorkoutTransferRepositoryTest {
             LocalDate::class.java -> target
             WorkoutCopyRequest::class.java -> copyOf(workouts)
             WorkoutMovePlan::class.java -> moveOf(workouts)
+            RoutineLogRequest::class.java -> logOf()
             RecordRule::class.java -> rule
             else -> null
         }

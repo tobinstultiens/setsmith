@@ -40,7 +40,7 @@ interface RoutineRepository {
 
     /**
      * Stores a copy of the routine [id] named [name], with its notes and all of its days and their exercises in
-     * the same order, and returns the copy's id; null if there is no such routine. One transaction: the copy is
+     * the same order (with their predefined sets and the days' supersets), and returns the copy's id; null if there is no such routine. One transaction: the copy is
      * complete or not there at all.
      *
      * @throws RoutineNameTakenException if a routine named [name] exists, ignoring case; nothing is stored.

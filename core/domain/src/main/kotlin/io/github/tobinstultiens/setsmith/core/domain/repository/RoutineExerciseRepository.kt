@@ -1,7 +1,9 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
 import io.github.tobinstultiens.setsmith.core.domain.model.PlannedExercise
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedSuperset
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineExercise
 import kotlinx.coroutines.flow.Flow
 
@@ -26,12 +28,14 @@ interface RoutineExerciseRepository {
 
     /**
      * Adds [exercises] in the given order after the exercises the day [dayId] has, each with its predefined sets in
-     * order (RTN-02, "Add from workout"), all in one transaction. Exercises that no longer exist are skipped with
-     * their sets. False if there is no such day (nothing is added).
+     * order (RTN-02, "Add from workout"), and makes the [supersets] of them (RTN-03), all in one transaction.
+     * Exercises that no longer exist are skipped with their sets; a superset left with fewer than two of its
+     * exercises added is not made. False if there is no such day (nothing is added).
      */
     suspend fun addPlannedExercisesToDay(
         dayId: Long,
         exercises: List<PlannedExercise>,
+        supersets: List<PlannedSuperset> = emptyList(),
     ): Boolean
 
     /** The routine exercise [id], or null once there is none; emits again whenever it changes (moved, reordered). */
@@ -39,7 +43,8 @@ interface RoutineExerciseRepository {
 
     /**
      * Stores [ids] (routine exercise ids) as the order of the day [dayId], in one transaction, reconciled with what
-     * the day holds then ([ListOrdering.reconcile]).
+     * the day holds then ([ListOrdering.reconcile]) and with every superset of the day kept together
+     * ([SupersetOrder.reconcile], RTN-03).
      */
     suspend fun reorderDayExercises(
         dayId: Long,
@@ -48,7 +53,8 @@ interface RoutineExerciseRepository {
 
     /**
      * Moves the routine exercise [id] to the end of the day [targetDayId] of the same routine, in one transaction.
-     * False, and nothing changes, if either does not exist or the target day belongs to another routine.
+     * It leaves its superset (RTN-03), which dissolves with fewer than two members left. False, and nothing changes,
+     * if either does not exist or the target day belongs to another routine.
      */
     suspend fun moveExerciseToDay(
         id: Long,
@@ -56,8 +62,8 @@ interface RoutineExerciseRepository {
     ): Boolean
 
     /**
-     * Removes the routine exercise [id] from its day with its predefined sets; the exercise itself stays. Does nothing
-     * if it is gone.
+     * Removes the routine exercise [id] from its day with its predefined sets and its place in a superset (which
+     * dissolves with fewer than two members left); the exercise itself stays. Does nothing if it is gone.
      */
     suspend fun removeExerciseFromDay(id: Long)
 }

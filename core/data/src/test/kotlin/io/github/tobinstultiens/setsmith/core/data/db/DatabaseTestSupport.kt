@@ -102,8 +102,33 @@ internal val version10Tables = (version8Tables + WORKOUT_TIME_TABLE).sorted()
 /** The predefined sets of the routine exercises, added in version 11 (RTN-02). */
 internal const val PREDEFINED_SET_TABLE = "predefined_set"
 
+/** The tables that hold the user's data at version 11. */
+internal val version11Tables = (version10Tables + PREDEFINED_SET_TABLE).sorted()
+
+/** The supersets of routine days, added in version 12 (RTN-03). */
+internal val routineSupersetTables = listOf("routine_superset", "routine_superset_exercise")
+
 /** The tables that hold the user's data, every one but Room's own. */
-internal val dataTables = (version10Tables + PREDEFINED_SET_TABLE).sorted()
+internal val dataTables = (version11Tables + routineSupersetTables).sorted()
+
+/** The triggers of version 8 (workout supersets, LOG-11). */
+internal val version8Triggers =
+    listOf(
+        "superset_dissolves_below_two",
+        "superset_exercise_leaves_with_last_set",
+        "superset_exercise_leaves_with_moved_set",
+    )
+
+/** The triggers of the routine supersets, added in version 12 (RTN-03). */
+internal val version12Triggers =
+    listOf(
+        "routine_superset_dissolves_below_two",
+        "routine_superset_exercise_leaves_with_deleted_exercise",
+        "routine_superset_exercise_leaves_with_moved_exercise",
+    )
+
+/** The triggers of the current schema, by name, as `sqlite_master` lists them sorted. */
+internal val currentTriggers = (version8Triggers + version12Triggers).sorted()
 
 /** Every row of every table in [dataTables], as [dump] gives them. */
 internal suspend fun SetsmithDatabase.dumpAll(): Map<String, List<List<String>>> =

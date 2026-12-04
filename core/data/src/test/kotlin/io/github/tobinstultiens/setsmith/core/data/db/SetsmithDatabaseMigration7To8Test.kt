@@ -119,7 +119,7 @@ class SetsmithDatabaseMigration7To8Test {
             val stored: Map<String, List<List<String>>>
             try {
                 assertEquals(fresh.schema(), upgraded.schema())
-                assertEquals(triggers, fresh.schema().filter { it[0] == "trigger" }.map { it[1] })
+                assertEquals(currentTriggers, fresh.schema().filter { it[0] == "trigger" }.map { it[1] })
                 // The new tables are written and read back on the upgraded file.
                 val date = LocalDate.parse("2026-02-03")
                 val supersets =

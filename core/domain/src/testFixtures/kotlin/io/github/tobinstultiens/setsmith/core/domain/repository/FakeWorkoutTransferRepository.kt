@@ -5,6 +5,8 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTransfer
 import io.github.tobinstultiens.setsmith.core.domain.model.CopyPick
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogRequest
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyRequest
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyResult
@@ -33,6 +35,9 @@ class FakeWorkoutTransferRepository(
 
     /** The copy requests that reached the repository, in order. */
     val copyRequests = mutableListOf<WorkoutCopyRequest>()
+
+    /** The "Log all" requests of routine days (RTN-03) that reached the repository, in order. */
+    val logRequests = mutableListOf<RoutineLogRequest>()
 
     /** The moves that reached the repository, in order, with the plan they were confirmed with. */
     val moveRequests = mutableListOf<WorkoutMovePlan>()
@@ -84,6 +89,22 @@ class FakeWorkoutTransferRepository(
         rebuild(copies.map { it.exerciseId }, rule)
         val byId = workouts.allSets.associateBy { it.id }
         return WorkoutCopyResult.Copied(source, stored.map { byId.getValue(it.id) })
+    }
+
+    override suspend fun logRoutineDay(
+        request: RoutineLogRequest,
+        rule: RecordRule,
+    ): RoutineLogResult {
+        logRequests += request
+        beforeWrite()
+        val known = request.sets.filter { typeOf(it.exerciseId) != null }
+        val added = WorkoutTransfer.logged(known, day(request.date), request.date)
+        if (added.isEmpty()) return RoutineLogResult.NothingToLog
+        val stored = workouts.insertAsGiven(added)
+        supersets.carry(request.supersets, added.map { it.exerciseId }.toSet(), request.date)
+        rebuild(added.map { it.exerciseId }, rule)
+        val byId = workouts.allSets.associateBy { it.id }
+        return RoutineLogResult.Logged(stored.map { byId.getValue(it.id) })
     }
 
     override suspend fun moveWorkout(

@@ -196,6 +196,12 @@ class BackupRoundTripTest {
         assertEquals(4, tables.getValue("routine_day").size)
         assertEquals(10, tables.getValue("routine_exercise").size)
         assertEquals(8, tables.getValue("predefined_set").size)
+        // A routine superset and its copy (schema version 12), two members each.
+        assertEquals(2, tables.getValue("routine_superset").size)
+        assertTrue(
+            tables.getValue("routine_superset").all { "name=Press pair" in it && "rest_after_full_round=1" in it },
+        )
+        assertEquals(4, tables.getValue("routine_superset_exercise").size)
         assertTrue(tables.getValue("predefined_set").any { "distance_unit=mi" in it && "duration_s=NULL" in it })
         assertTrue(tables.getValue("predefined_set").any { "weight_kg=NULL" in it && "reps=NULL" in it })
         assertTrue(

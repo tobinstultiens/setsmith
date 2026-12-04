@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.domain.usecase
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.CopyNaming
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineNameError
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -8,9 +9,11 @@ import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineExercise
+import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineNameTakenException
 import kotlinx.coroutines.flow.first
@@ -183,7 +186,7 @@ class RoutineUseCasesTest {
             val day = routines.addDay(routine, "A")!!
             routines.addExercisesToDay(day, listOf(4))
 
-            val result = AddWorkoutToRoutineDayUseCase(workouts, exercises, routines)(day, date)
+            val result = AddWorkoutToRoutineDayUseCase(workouts, exercises, FakeSupersetRepository(workouts), routines)(day, date)
 
             assertEquals(AddWorkoutResult.Added(3), result)
             // 4 was already in the day; it is added again, the user removes what they do not want.
@@ -208,11 +211,38 @@ class RoutineUseCasesTest {
             val workouts = FakeWorkoutRepository()
             val routine = routines.addRoutine(Routine(name = "Split"))
             val day = routines.addDay(routine, "A")!!
-            val useCase = AddWorkoutToRoutineDayUseCase(workouts, exercises, routines)
+            val useCase = AddWorkoutToRoutineDayUseCase(workouts, exercises, FakeSupersetRepository(workouts), routines)
 
             assertEquals(AddWorkoutResult.Added(0), useCase(day, LocalDate.of(2026, 1, 1)))
             assertEquals(AddWorkoutResult.DayNotFound, useCase(day + 99, LocalDate.of(2026, 1, 1)))
             assertEquals(emptyList<RoutineExercise>(), routines.observeDayExercises(day).first())
+        }
+
+    @Test
+    fun `add from workout recreates the workout's supersets as routine supersets, together in the day`() =
+        runTest {
+            val date = LocalDate.of(2026, 11, 30)
+            val workouts =
+                FakeWorkoutRepository(
+                    listOf(7L, 4L, 9L, 2L).mapIndexed { index, id ->
+                        WorkoutSet(id = index + 1L, exerciseId = id, date = date, order = 1, weightKg = 10.0, reps = 5)
+                    },
+                )
+            val supersets = FakeSupersetRepository(workouts)
+            val red = CategoryRules.palette[0]
+            supersets.createSuperset(date, listOf(7, 9), SupersetSettings("Pair", red, restAfterFullRound = true))
+            val routine = routines.addRoutine(Routine(name = "Split"))
+            val day = routines.addDay(routine, "A")!!
+            routines.addExercisesToDay(day, listOf(2))
+
+            AddWorkoutToRoutineDayUseCase(workouts, exercises, supersets, routines)(day, date)
+
+            val entries = routines.observeDayExercises(day).first()
+            // The superset put 9 next to 7 in the workout; the routine day follows.
+            assertEquals(listOf(2L, 7L, 9L, 4L, 2L), entries.map { it.exerciseId })
+            val created = routines.observeDaySupersets(day).first().single()
+            assertEquals(listOf(entries[1].id, entries[2].id), created.routineExerciseIds)
+            assertEquals(SupersetSettings("Pair", red, restAfterFullRound = true), created.settings)
         }
 }
 

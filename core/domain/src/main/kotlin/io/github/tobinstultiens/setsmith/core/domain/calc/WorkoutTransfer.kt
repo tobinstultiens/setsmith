@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.calc
 
 import io.github.tobinstultiens.setsmith.core.domain.model.CopyPick
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogSet
 import io.github.tobinstultiens.setsmith.core.domain.model.SetType
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -83,6 +84,35 @@ object WorkoutTransfer {
                 parentSetId = null,
                 exercisePosition = landing.exercisePosition,
             )
+        }
+    }
+
+    /**
+     * The new sets "Log all" of a routine day (RTN-03) stores on [target], which holds [targetDay], for [logged] (in
+     * the routine day's order): made like the copies of "Copy workout" ([copies]: values only, not completed, no
+     * comment, no record mark, a normal set) and landing by the same rule ([landings]): an exercise the day already
+     * has keeps its place and gets the sets after its own, the others follow the day's exercises in the routine's
+     * order.
+     */
+    fun logged(
+        logged: List<RoutineLogSet>,
+        targetDay: List<WorkoutSet>,
+        target: LocalDate,
+    ): List<WorkoutSet> {
+        val incoming =
+            logged.map { set ->
+                WorkoutSet(
+                    exerciseId = set.exerciseId,
+                    date = target,
+                    weightKg = set.values.weightKg,
+                    reps = set.values.reps,
+                    distanceMetres = set.values.distanceMetres,
+                    distanceUnit = set.values.distanceUnit,
+                    durationSeconds = set.values.durationSeconds,
+                )
+            }
+        return incoming.zip(landings(incoming, targetDay)) { set, landing ->
+            set.copy(order = landing.order, exercisePosition = landing.exercisePosition)
         }
     }
 

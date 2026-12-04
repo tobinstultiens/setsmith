@@ -9,7 +9,10 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.RoutineExerciseEntity
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetRules
 import io.github.tobinstultiens.setsmith.core.domain.model.PlannedExercise
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedSuperset
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineNameTakenException
 import kotlinx.coroutines.flow.Flow
 
@@ -37,14 +40,18 @@ internal data class RoutineContentsRow(
 )
 
 /**
- * Routines, their days and the exercises of the days (RTN-01), and the predefined sets those writes carry along
- * (RTN-02: a copy, "Add from workout"). The writes the app makes each run in one write transaction; Room runs write
- * transactions one at a time, so what such a method reads cannot change before it writes. Deleting a routine deletes
- * its days, deleting a day deletes its exercises, deleting a routine exercise deletes its predefined sets, and
- * deleting an exercise from the database deletes its rows here, all through the foreign keys.
+ * Routines, their days and the exercises of the days (RTN-01), and the predefined sets (RTN-02) and the days'
+ * supersets (RTN-03) those writes carry along (a copy, "Add from workout"). The writes the app makes each run in one
+ * write transaction; Room runs write transactions one at a time, so what such a method reads cannot change before it
+ * writes. Deleting a routine deletes its days, deleting a day deletes its exercises and supersets, deleting a routine
+ * exercise deletes its predefined sets and its superset membership, and deleting an exercise from the database
+ * deletes its rows here, all through the foreign keys; a superset left with fewer than two members, and the
+ * membership of an exercise moved to another day, are removed by the triggers of `Migration11To12`.
  */
 @Dao
-internal interface RoutineDao : PredefinedSetDao {
+internal interface RoutineDao :
+    PredefinedSetDao,
+    RoutineSupersetDao {
     // Reads.
 
     @Query(
@@ -208,8 +215,8 @@ internal interface RoutineDao : PredefinedSetDao {
     }
 
     /**
-     * Stores a copy of the routine [id] named [name] with its notes, its days, their exercises and the exercises'
-     * predefined sets in the same order, and returns its id; null if there is no such routine.
+     * Stores a copy of the routine [id] named [name] with its notes, its days, their exercises, the exercises'
+     * predefined sets and the days' supersets in the same order, and returns its id; null if there is no such routine.
      *
      * @throws RoutineNameTakenException if a routine named [name] exists, ignoring case; nothing is stored.
      */
@@ -222,13 +229,16 @@ internal interface RoutineDao : PredefinedSetDao {
         val copyId = insertIfNameFree(original.copy(name = name))
         for (day in daysOf(id)) {
             val dayId = insertDay(day.copy(id = 0, routineId = copyId))
+            val copied = mutableMapOf<Long, Long>()
             for (entry in exercisesOf(day.id)) {
                 val entryId = insertDayExercise(entry.copy(id = 0, dayId = dayId))
-                for (set in predefinedSetsOf(
-                    entry.id,
-                )) {
+                copied[entry.id] = entryId
+                for (set in predefinedSetsOf(entry.id)) {
                     insertPredefinedSet(set.copy(id = 0, routineExerciseId = entryId))
                 }
+            }
+            for (superset in routineSupersetsOf(day.id)) {
+                insertRoutineSupersetWith(dayId, superset.routineExerciseIds.map(copied::getValue), superset.settings)
             }
         }
         return copyId
@@ -302,41 +312,62 @@ internal interface RoutineDao : PredefinedSetDao {
 
     /**
      * Adds [exercises] in order after the day's exercises, each with its predefined sets in order (positions 0, 1,
-     * ...), skipping exercises that do not exist with their sets. False if there is no such day.
+     * ...), skipping exercises that do not exist with their sets, and stores each of [supersets] whose added members
+     * (indexes into [exercises]) are at least [SupersetRules.MIN_EXERCISES], keeping its members together
+     * ([SupersetOrder.grouped]). False if there is no such day.
      */
     @Transaction
     suspend fun appendPlannedExercises(
         dayId: Long,
         exercises: List<PlannedExercise>,
+        supersets: List<PlannedSuperset>,
     ): Boolean {
         if (getDay(dayId) == null) return false
         var position = nextExercisePosition(dayId)
-        for (planned in exercises) {
-            if (!exerciseExists(planned.exerciseId)) continue
-            val entryId =
-                insertDayExercise(
-                    RoutineExerciseEntity(dayId = dayId, exerciseId = planned.exerciseId, position = position++),
-                )
-            planned.sets.forEachIndexed { index, values -> insertPredefinedSet(values.toEntity(entryId, index)) }
+        val added = mutableMapOf<Int, Long>()
+        exercises.forEachIndexed { index, planned ->
+            if (exerciseExists(planned.exerciseId)) {
+                val entryId =
+                    insertDayExercise(
+                        RoutineExerciseEntity(dayId = dayId, exerciseId = planned.exerciseId, position = position++),
+                    )
+                added[index] = entryId
+                planned.sets.forEachIndexed { number, values -> insertPredefinedSet(values.toEntity(entryId, number)) }
+            }
+        }
+        val made =
+            supersets.mapNotNull { planned ->
+                val members = planned.exerciseIndexes.mapNotNull(added::get).distinct()
+                members.takeIf { it.size >= SupersetRules.MIN_EXERCISES && SupersetRules.isValid(planned.settings) }
+                    ?.also { insertRoutineSupersetWith(dayId, it, planned.settings) }
+            }
+        if (made.isNotEmpty()) {
+            val groups = routineSupersetsOf(dayId).map { it.routineExerciseIds }
+            storeRoutineDayOrder(dayId, SupersetOrder.grouped(routineExerciseOrder(dayId), groups))
         }
         return true
     }
 
-    /** Gives the day's exercises positions 0, 1, 2, ... in the order [ListOrdering.reconcile] makes of [ids]. */
+    /**
+     * Gives the day's exercises positions 0, 1, 2, ... in the order [SupersetOrder.reconcile] makes of [ids]: the
+     * stored order where [ids] differs from it, each superset kept together.
+     */
     @Transaction
     suspend fun reorderExercises(
         dayId: Long,
         ids: List<Long>,
     ) {
         val stored = exercisesOf(dayId)
-        val order = ListOrdering.reconcile(ids, stored.map { it.id })
+        val groups = routineSupersetsOf(dayId).map { it.routineExerciseIds }
+        val order = SupersetOrder.reconcile(ids, stored.map { it.id }, groups)
         val positions = stored.associate { it.id to it.position }
         order.forEachIndexed { index, id -> if (positions[id] != index) setExercisePosition(id, index) }
     }
 
     /**
      * Moves the routine exercise [id] to the end of the day [targetDayId], if both exist and the day belongs to the
-     * same routine as the exercise's day. Returns whether it is in the target day now.
+     * same routine as the exercise's day. Returns whether it is in the target day now. A moved exercise leaves its
+     * superset (the trigger `routine_superset_exercise_leaves_with_moved_exercise`).
      */
     @Transaction
     suspend fun moveExercise(

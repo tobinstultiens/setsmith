@@ -292,7 +292,8 @@ internal class TestApp(
      * Routines (schema version 5): one with notes and two days, a starter exercise twice in the first day and the
      * user's own exercise in both, the days and the exercises reordered; a second routine copied from it. Predefined
      * sets (schema version 11): fixed, blank and mixed sets, a distance in miles, one set deleted and the sets
-     * reordered, before the copy, so the copy has them too.
+     * reordered, before the copy, so the copy has them too. A routine superset (schema version 12) of two of the
+     * upper day's exercises, with a name, a colour and its rest option on, also before the copy.
      */
     private suspend fun populateRoutines(stretch: Long) {
         val routines = database.routineDao()
@@ -304,6 +305,9 @@ internal class TestApp(
         routines.reorderDays(split, listOf(lower, upper))
         routines.reorderExercises(upper, routines.exercisesOf(upper).map { it.id }.reversed())
         populatePredefinedSets(routines.exercisesOf(upper).first().id, routines.exercisesOf(lower).first().id)
+        val (first, _, third) = routines.exercisesOf(upper).map { it.id }
+        val settings = SupersetSettings("Press pair", CategoryRules.palette[3], restAfterFullRound = true)
+        check(routines.createRoutineSupersetIn(upper, listOf(first, third), settings) is SupersetWriteResult.Done)
         routines.copy(split, "Upper / Lower (copy)")
     }
 

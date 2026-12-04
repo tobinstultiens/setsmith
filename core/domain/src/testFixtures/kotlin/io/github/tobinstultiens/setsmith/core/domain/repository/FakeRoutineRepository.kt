@@ -2,7 +2,10 @@ package io.github.tobinstultiens.setsmith.core.domain.repository
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetRules
 import io.github.tobinstultiens.setsmith.core.domain.model.PlannedExercise
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedSuperset
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
@@ -13,6 +16,9 @@ import io.github.tobinstultiens.setsmith.core.domain.model.RoutineDaySummary
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineExercise
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineSummary
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineSuperset
+import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
+import io.github.tobinstultiens.setsmith.core.domain.model.SupersetWriteResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -20,11 +26,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /**
- * In-memory [RoutineRepository], [RoutineDayRepository], [RoutineExerciseRepository] and [PredefinedSetRepository] for
- * tests, all in one object like the Room implementations on one database. Keeps the contracts of the real ones: names
- * unique ignoring case, days, exercises and predefined sets in position order with new ones at the end, reorders
- * reconciled with what is stored, moves only within a routine, full copies (with the predefined sets), counted deletes
- * and the cascades from a routine to its days, their exercises and their predefined sets.
+ * In-memory [RoutineRepository], [RoutineDayRepository], [RoutineExerciseRepository], [PredefinedSetRepository] and
+ * [RoutineSupersetRepository] for tests, all in one object like the Room implementations on one database. Keeps the
+ * contracts of the real ones: names unique ignoring case, days, exercises and predefined sets in position order with
+ * new ones at the end, reorders reconciled with what is stored and keeping supersets together, moves only within a
+ * routine (taking the exercise out of its superset), full copies (with the predefined sets and supersets), counted
+ * deletes and the cascades from a routine to its days, their exercises, their predefined sets and supersets, which
+ * dissolve below two members as the database's triggers make them. The superset writes are in
+ * [FakeRoutineSupersets].
  *
  * [exerciseExists] decides which exercise ids [addExercisesToDay] accepts (all of them unless a test says
  * otherwise); [removeExerciseEverywhere] does what deleting an exercise from the database does to the routines.
@@ -34,19 +43,64 @@ class FakeRoutineRepository(
 ) : RoutineRepository,
     RoutineDayRepository,
     RoutineExerciseRepository,
-    PredefinedSetRepository {
-    private data class Data(
+    PredefinedSetRepository,
+    RoutineSupersetRepository {
+    internal data class Data(
         val routines: List<Routine> = emptyList(),
         val days: List<RoutineDay> = emptyList(),
         val exercises: List<RoutineExercise> = emptyList(),
         val sets: List<PredefinedSet> = emptyList(),
+        val supersets: List<RoutineSuperset> = emptyList(),
     ) {
-        /** Without the predefined sets whose routine exercise is gone, as the foreign key cascades. */
-        fun cascaded(): Data = copy(sets = sets.filter { set -> exercises.any { it.id == set.routineExerciseId } })
+        /**
+         * Without the predefined sets whose routine exercise is gone, as the foreign key cascades, and with the
+         * members of supersets that are gone or in another day taken out and a superset below two members
+         * dissolved, as the triggers do.
+         */
+        fun cascaded(): Data {
+            val dayOf = exercises.associate { it.id to it.dayId }
+            val kept =
+                supersets
+                    .map { superset ->
+                        val members = superset.routineExerciseIds.filter { dayOf[it] == superset.dayId }
+                        superset.copy(routineExerciseIds = members)
+                    }.filter { it.routineExerciseIds.size >= SupersetRules.MIN_EXERCISES }
+            return copy(sets = sets.filter { set -> set.routineExerciseId in dayOf }, supersets = kept)
+        }
+
+        /** The routine exercises of [dayId] in order. */
+        fun exercisesOf(dayId: Long): List<RoutineExercise> =
+            exercises.filter { it.dayId == dayId }.sortedWith(compareBy({ it.position }, { it.id }))
+
+        /** The supersets of [dayId], their members and the supersets in the day's order. */
+        fun supersetsOf(dayId: Long): List<RoutineSuperset> {
+            val order = exercisesOf(dayId).map { it.id }
+            return supersets
+                .filter { it.dayId == dayId }
+                .map { it.copy(routineExerciseIds = it.routineExerciseIds.sortedBy(order::indexOf)) }
+                .sortedBy { order.indexOf(it.routineExerciseIds.first()) }
+        }
+
+        /** With the exercises of the day [dayId] given the positions 0, 1, ... of [order]. */
+        fun withOrder(
+            dayId: Long,
+            order: List<Long>,
+        ): Data =
+            copy(
+                exercises =
+                    exercises.map { entry ->
+                        val position = order.indexOf(entry.id)
+                        if (entry.dayId == dayId && position >= 0) entry.copy(position = position) else entry
+                    },
+            )
     }
 
-    private val data = MutableStateFlow(Data())
+    internal val data = MutableStateFlow(Data())
     private var nextId = 1L
+
+    internal fun newId(): Long = nextId++
+
+    private val routineSupersets = FakeRoutineSupersets(this)
 
     /** Every predefined set stored, in no particular order. */
     val allPredefinedSets: List<PredefinedSet> get() = data.value.sets
@@ -91,14 +145,22 @@ class FakeRoutineRepository(
         for (day in daysOf(id)) {
             val dayId = nextId++
             all = all.copy(days = all.days + day.copy(id = dayId, routineId = copyId))
+            val copied = mutableMapOf<Long, Long>()
             for (entry in exercisesOf(day.id)) {
                 val entryId = nextId++
+                copied[entry.id] = entryId
                 all = all.copy(exercises = all.exercises + entry.copy(id = entryId, dayId = dayId))
                 all =
                     all.copy(
                         sets = all.sets + setsOf(entry.id).map { it.copy(id = nextId++, routineExerciseId = entryId) },
                     )
             }
+            val supersets =
+                data.value.supersetsOf(day.id).map { superset ->
+                    val members = superset.routineExerciseIds.map(copied::getValue)
+                    superset.copy(id = nextId++, dayId = dayId, routineExerciseIds = members)
+                }
+            all = all.copy(supersets = all.supersets + supersets)
         }
         data.value = all
         return copyId
@@ -221,17 +283,34 @@ class FakeRoutineRepository(
     override suspend fun addPlannedExercisesToDay(
         dayId: Long,
         exercises: List<PlannedExercise>,
+        supersets: List<PlannedSuperset>,
     ): Boolean {
         if (data.value.days.none { it.id == dayId }) return false
         var position = (exercisesOf(dayId).maxOfOrNull { it.position } ?: -1) + 1
-        val entries = mutableListOf<RoutineExercise>()
+        val entries = mutableMapOf<Int, RoutineExercise>()
         val sets = mutableListOf<PredefinedSet>()
-        for (planned in exercises.filter { exerciseExists(it.exerciseId) }) {
+        exercises.forEachIndexed { index, planned ->
+            if (!exerciseExists(planned.exerciseId)) return@forEachIndexed
             val entry = RoutineExercise(nextId++, dayId, planned.exerciseId, position++)
-            entries += entry
-            planned.sets.forEachIndexed { index, values -> sets += PredefinedSet(nextId++, entry.id, index, values) }
+            entries[index] = entry
+            planned.sets.forEachIndexed { number, values -> sets += PredefinedSet(nextId++, entry.id, number, values) }
         }
-        data.update { it.copy(exercises = it.exercises + entries, sets = it.sets + sets) }
+        val made =
+            supersets.mapNotNull { planned ->
+                val members = planned.exerciseIndexes.mapNotNull { entries[it]?.id }
+                val settings = SupersetRules.normalized(planned.settings)
+                if (members.size < SupersetRules.MIN_EXERCISES) {
+                    null
+                } else {
+                    RoutineSuperset(nextId++, dayId, settings.name, settings.color, members, settings.restAfterFullRound)
+                }
+            }
+        data.update { all ->
+            val added =
+                all.copy(exercises = all.exercises + entries.values, sets = all.sets + sets, supersets = all.supersets + made)
+            val order = added.exercisesOf(dayId).map { it.id }
+            added.withOrder(dayId, SupersetOrder.grouped(order, added.supersetsOf(dayId).map { it.routineExerciseIds }))
+        }
         return true
     }
 
@@ -243,14 +322,9 @@ class FakeRoutineRepository(
         ids: List<Long>,
     ) {
         reorders += ids
-        val order = ListOrdering.reconcile(ids, exercisesOf(dayId).map { it.id })
         data.update { all ->
-            all.copy(
-                exercises =
-                    all.exercises.map { entry ->
-                        order.indexOf(entry.id).let { if (it >= 0) entry.copy(position = it) else entry }
-                    },
-            )
+            val groups = all.supersetsOf(dayId).map { it.routineExerciseIds }
+            all.withOrder(dayId, SupersetOrder.reconcile(ids, all.exercisesOf(dayId).map { it.id }, groups))
         }
     }
 
@@ -266,12 +340,13 @@ class FakeRoutineRepository(
         if (source.id == target.id) return true
         val position = (exercisesOf(targetDayId).maxOfOrNull { it.position } ?: -1) + 1
         data.update { current ->
-            current.copy(
-                exercises =
-                    current.exercises.map {
-                        if (it.id == id) it.copy(dayId = targetDayId, position = position) else it
-                    },
-            )
+            current
+                .copy(
+                    exercises =
+                        current.exercises.map {
+                            if (it.id == id) it.copy(dayId = targetDayId, position = position) else it
+                        },
+                ).cascaded()
         }
         return true
     }
@@ -338,6 +413,35 @@ class FakeRoutineRepository(
             )
         }
     }
+
+    // Supersets of routine days (RTN-03).
+
+    override fun observeDaySupersets(dayId: Long): Flow<List<RoutineSuperset>> =
+        data.map { it.supersetsOf(dayId) }.distinctUntilChanged()
+
+    override suspend fun createRoutineSuperset(
+        dayId: Long,
+        routineExerciseIds: List<Long>,
+        settings: SupersetSettings,
+    ): SupersetWriteResult = routineSupersets.create(dayId, routineExerciseIds, settings)
+
+    override suspend fun addToRoutineSuperset(
+        supersetId: Long,
+        routineExerciseIds: List<Long>,
+    ): SupersetWriteResult = routineSupersets.add(supersetId, routineExerciseIds)
+
+    override suspend fun updateRoutineSuperset(
+        supersetId: Long,
+        settings: SupersetSettings,
+    ): SupersetWriteResult = routineSupersets.update(supersetId, settings)
+
+    override suspend fun removeFromRoutineSuperset(
+        supersetId: Long,
+        routineExerciseId: Long,
+    ): SupersetWriteResult = routineSupersets.remove(supersetId, routineExerciseId)
+
+    override suspend fun dissolveRoutineSuperset(supersetId: Long): SupersetWriteResult =
+        routineSupersets.dissolve(supersetId)
 
     private fun setsOf(routineExerciseId: Long): List<PredefinedSet> =
         data.value.sets

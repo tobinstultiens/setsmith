@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomPredefinedSetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
@@ -312,7 +313,8 @@ abstract class PredefinedSetStorageTest {
             workouts.updateSetComment(commented.id, "Felt easy")
             val before = entries(lower)
 
-            val result = AddWorkoutToRoutineDayUseCase(workouts, exercises, routines)(lower, date)
+            val supersets = RoomSupersetRepository(database.supersetDao(), database.workoutTransferDao(), Dispatchers.IO)
+            val result = AddWorkoutToRoutineDayUseCase(workouts, exercises, supersets, routines)(lower, date)
 
             assertEquals(AddWorkoutResult.Added(2), result)
             val added = entries(lower) - before.toSet()

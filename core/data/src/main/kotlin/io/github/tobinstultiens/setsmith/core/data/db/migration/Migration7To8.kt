@@ -74,8 +74,9 @@ internal object Migration7To8 : Migration(startVersion = 7, endVersion = 8) {
 
 /**
  * The triggers of the current schema version, created with the tables on a new installation, so it ends with the
- * same schema as an upgraded one. A later version that changes them adds its own migration and points this at it.
+ * same schema as an upgraded one. A later version that changes them adds its own migration and points this at it:
+ * version 12 adds those of the routine supersets ([Migration11To12.triggers]).
  */
 internal object SupersetTriggers {
-    val current: List<String> get() = Migration7To8.triggers
+    val current: List<String> get() = Migration7To8.triggers + Migration11To12.triggers
 }

@@ -2,6 +2,8 @@ package io.github.tobinstultiens.setsmith.core.data.repository
 
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutTransferDao
 import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogRequest
+import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyRequest
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyResult
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMovePlan
@@ -47,6 +49,11 @@ internal class RoomWorkoutTransferRepository
             target: LocalDate,
             rule: RecordRule,
         ): WorkoutCopyResult = withContext(ioDispatcher) { dao.copyPreviousWorkout(target, rule) }
+
+        override suspend fun logRoutineDay(
+            request: RoutineLogRequest,
+            rule: RecordRule,
+        ): RoutineLogResult = withContext(ioDispatcher) { dao.logRoutineDay(request, rule) }
 
         override suspend fun moveWorkout(
             confirmed: WorkoutMovePlan,

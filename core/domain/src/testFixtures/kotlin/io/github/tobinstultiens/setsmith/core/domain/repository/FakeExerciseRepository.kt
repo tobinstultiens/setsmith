@@ -101,7 +101,9 @@ class FakeExerciseRepository(
                 .filterNot { TypeChangeRules.isDeleted(SetValues.of(it), current.type, updated.type) }
                 .map { set -> set.rewritten(current, updated, update.keepNumbers) }
         setLoggedSets(updated.id, rewritten)
-        exercises.update { all -> all.map { if (it.id == updated.id) updated else it } }
+        // Only setBarWeight writes the bar weight (TLS-03), as in the real repository.
+        val stored = updated.copy(barWeightKg = current.barWeightKg)
+        exercises.update { all -> all.map { if (it.id == updated.id) stored else it } }
         writtenUpdates += update
         return ExerciseUpdateResult.Updated
     }
@@ -139,6 +141,16 @@ class FakeExerciseRepository(
         exercises.update { all ->
             all.map { if (it.id == id) it.copy(notes = notes.trim(), link = ExerciseLink.normalize(link)) else it }
         }
+        return true
+    }
+
+    override suspend fun setBarWeight(
+        id: Long,
+        barWeightKg: Double?,
+    ): Boolean {
+        require(barWeightKg == null || (barWeightKg.isFinite() && barWeightKg > 0.0)) { "not a bar weight" }
+        if (getExercise(id) == null) return false
+        exercises.update { all -> all.map { if (it.id == id) it.copy(barWeightKg = barWeightKg) else it } }
         return true
     }
 

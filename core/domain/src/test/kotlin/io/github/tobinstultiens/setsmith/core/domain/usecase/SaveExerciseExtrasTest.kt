@@ -195,5 +195,19 @@ class SaveExerciseExtrasTest {
             assertEquals(2.5, UnitConverter.toDisplayWeight(stored, UnitSystem.IMPERIAL), 0.0)
         }
 
+    @Test
+    fun `the editor keeps the bar weight the plate calculator stored, also across a unit change`() =
+        runTest {
+            exercises.setBarWeight(bench.id, 15.0)
+
+            save(bench.id, draftOf(bench).copy(name = "Bench", notes = "No pause"))
+            assertEquals(15.0, exercises.getExercise(bench.id)!!.barWeightKg!!, 0.0)
+
+            // The bar is a physical object: its kilograms stay whatever the logged numbers do.
+            val keep = WeightUnitDecision(UnitSystem.METRIC, UnitSystem.IMPERIAL, WeightUnitChangeMode.KEEP_NUMBERS)
+            save(bench.id, draftOf(bench).copy(weightUnit = ExerciseWeightUnit.POUNDS), unitDecision = keep)
+            assertEquals(15.0, exercises.getExercise(bench.id)!!.barWeightKg!!, 0.0)
+        }
+
     private suspend fun FakeExerciseRepository.observeExercisesCount(): Int = observeExercises().first().size
 }

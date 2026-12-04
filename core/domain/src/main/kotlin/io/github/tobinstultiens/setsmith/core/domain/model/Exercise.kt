@@ -20,6 +20,9 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.GraphMetric
  * @property defaultGraph the graph shown first on the Graph tab (PRG-03 reads it); null means none. Only a metric
  *   that applies to [type] is kept (`GraphMetric.keptFor`).
  * @property isFavourite starred: listed under "Favourites" in the picker and first in its search results.
+ * @property barWeightKg the exercise's own bar weight for the plate calculator (TLS-03), in kilograms like every
+ *   stored weight; null means the default bar of the unit its weights are shown in (`BarWeight.resolve`). It is set
+ *   from the plate calculator only (`ExerciseRepository.setBarWeight`); the exercise editor never changes it.
  */
 data class Exercise(
     val id: Long = 0,
@@ -33,6 +36,7 @@ data class Exercise(
     val restSeconds: Long? = null,
     val defaultGraph: GraphMetric? = null,
     val isFavourite: Boolean = false,
+    val barWeightKg: Double? = null,
 ) {
     /** Whether the training screen highlights its notes action: the exercise has notes or a link. */
     val hasNotesOrLink: Boolean get() = notes.isNotEmpty() || link.isNotEmpty()

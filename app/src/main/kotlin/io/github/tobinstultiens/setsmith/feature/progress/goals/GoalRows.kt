@@ -64,7 +64,9 @@ internal fun currentToTarget(row: GoalRow): String {
 /**
  * One goal in the list, dense: the exercise and the state on the first line, the goal type, current → target and the
  * percentage on the second, and a thin progress bar capped at 100 %. Tapping it opens what is behind the current
- * value; the menu changes or deletes it; on an exercise's own list ([showExercise] false) the first line is the goal type, since the exercise is the screen's; the handle drags it, and TalkBack offers "move up" and "move down" (without a [reorder] state, on an exercise's own list, neither).
+ * value; the menu changes or deletes it; the handle drags it, and TalkBack offers "move up" and "move down" (without a
+ * [reorder] state, on an exercise's own list, neither). With [showExercise] false (that list) the first line is the
+ * goal type, since the exercise is the screen's.
  */
 @Composable
 internal fun GoalItem(
@@ -89,9 +91,7 @@ internal fun GoalItem(
                     .heightIn(min = Spacing.MinTouchTarget)
                     .clickable(role = Role.Button) { actions.onGoalClick(row.id) }
                     .let {
-                        if (reorder !=
-                            null
-                        ) {
+                        if (reorder != null) {
                             it.moveActions(moveUp, moveDown, index, count) { by -> actions.onMove(row.id, by) }
                         } else {
                             it

@@ -25,6 +25,15 @@ class TimeEntryLogicTest {
     }
 
     @Test
+    fun `all fields empty is blank, one field typed makes the empty ones zero`() {
+        assertEquals(null, TimeEntryLogic.totalSecondsOrBlank("", "", ""))
+        assertEquals(null, TimeEntryLogic.totalSecondsOrBlank("5", "", "", withHours = false))
+        assertEquals(0L, TimeEntryLogic.totalSecondsOrBlank("", "0", ""))
+        assertEquals(3600L, TimeEntryLogic.totalSecondsOrBlank("1", "", ""))
+        assertEquals(90L, TimeEntryLogic.totalSecondsOrBlank("", "", "90", withHours = false))
+    }
+
+    @Test
     fun `carrying is needed from 60 minutes or seconds`() {
         assertFalse(TimeEntryLogic.needsCarry("59", "59"))
         assertTrue(TimeEntryLogic.needsCarry("60", "0"))

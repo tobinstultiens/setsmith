@@ -2,9 +2,14 @@ package io.github.tobinstultiens.setsmith.core.domain.usecase
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.CopyNaming
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineNameError
+import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineExercise
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineNameTakenException
@@ -16,6 +21,10 @@ import java.time.LocalDate
 
 class RoutineUseCasesTest {
     private val routines = FakeRoutineRepository()
+    private val exercises =
+        FakeExerciseRepository(
+            listOf(2L, 4L, 7L, 9L).map { Exercise(id = it, name = "Exercise $it", categoryId = 1, type = it.type()) },
+        )
     private val naming = CopyNaming { name, number -> if (number == 1) "$name (copy)" else "$name (copy $number)" }
 
     private suspend fun names() = routines.observeRoutines().first().map { it.routine.name }
@@ -163,10 +172,10 @@ class RoutineUseCasesTest {
             val workouts =
                 FakeWorkoutRepository(
                     listOf(
-                        WorkoutSet(id = 1, exerciseId = 7, date = date, order = 1),
-                        WorkoutSet(id = 2, exerciseId = 4, date = date, order = 1),
-                        WorkoutSet(id = 3, exerciseId = 7, date = date, order = 2),
-                        WorkoutSet(id = 4, exerciseId = 9, date = date, order = 1),
+                        WorkoutSet(id = 1, exerciseId = 7, date = date, order = 1, weightKg = 80.0, reps = 5),
+                        WorkoutSet(id = 2, exerciseId = 4, date = date, order = 1, weightKg = 0.0, reps = 12),
+                        WorkoutSet(id = 3, exerciseId = 7, date = date, order = 2, weightKg = 85.0, reps = 3),
+                        WorkoutSet(id = 4, exerciseId = 9, date = date, order = 1, durationSeconds = 60),
                         WorkoutSet(id = 5, exerciseId = 2, date = date.minusDays(1), order = 1),
                     ),
                 )
@@ -174,11 +183,23 @@ class RoutineUseCasesTest {
             val day = routines.addDay(routine, "A")!!
             routines.addExercisesToDay(day, listOf(4))
 
-            val result = AddWorkoutToRoutineDayUseCase(workouts, routines)(day, date)
+            val result = AddWorkoutToRoutineDayUseCase(workouts, exercises, routines)(day, date)
 
             assertEquals(AddWorkoutResult.Added(3), result)
             // 4 was already in the day; it is added again, the user removes what they do not want.
-            assertEquals(listOf(4L, 7L, 4L, 9L), routines.observeDayExercises(day).first().map { it.exerciseId })
+            val entries = routines.observeDayExercises(day).first()
+            assertEquals(listOf(4L, 7L, 4L, 9L), entries.map { it.exerciseId })
+            // Each added exercise brings its logged sets as fixed predefined sets, in order; the one already there
+            // keeps none.
+            assertEquals(
+                listOf(
+                    emptyList(),
+                    listOf(PredefinedSetValues(80.0, 5), PredefinedSetValues(85.0, 3)),
+                    listOf(PredefinedSetValues(0.0, 12)),
+                    listOf(PredefinedSetValues(durationSeconds = 60)),
+                ),
+                entries.map { entry -> routines.observePredefinedSets(entry.id).first().map(PredefinedSet::values) },
+            )
         }
 
     @Test
@@ -187,10 +208,13 @@ class RoutineUseCasesTest {
             val workouts = FakeWorkoutRepository()
             val routine = routines.addRoutine(Routine(name = "Split"))
             val day = routines.addDay(routine, "A")!!
-            val useCase = AddWorkoutToRoutineDayUseCase(workouts, routines)
+            val useCase = AddWorkoutToRoutineDayUseCase(workouts, exercises, routines)
 
             assertEquals(AddWorkoutResult.Added(0), useCase(day, LocalDate.of(2026, 1, 1)))
             assertEquals(AddWorkoutResult.DayNotFound, useCase(day + 99, LocalDate.of(2026, 1, 1)))
             assertEquals(emptyList<RoutineExercise>(), routines.observeDayExercises(day).first())
         }
 }
+
+/** Exercise 9 of these tests is a time exercise; the others are weight and reps. */
+private fun Long.type() = if (this == 9L) ExerciseType.TIME else ExerciseType.WEIGHT_AND_REPS

@@ -21,6 +21,8 @@ import io.github.tobinstultiens.setsmith.core.data.repository.toEntity
 import io.github.tobinstultiens.setsmith.core.data.settings.DataStoreSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
+import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetWriteResult
 import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
@@ -288,7 +290,9 @@ internal class TestApp(
 
     /**
      * Routines (schema version 5): one with notes and two days, a starter exercise twice in the first day and the
-     * user's own exercise in both, the days and the exercises reordered; a second routine copied from it.
+     * user's own exercise in both, the days and the exercises reordered; a second routine copied from it. Predefined
+     * sets (schema version 11): fixed, blank and mixed sets, a distance in miles, one set deleted and the sets
+     * reordered, before the copy, so the copy has them too.
      */
     private suspend fun populateRoutines(stretch: Long) {
         val routines = database.routineDao()
@@ -299,7 +303,23 @@ internal class TestApp(
         routines.appendExercises(lower, listOf(stretch, 1))
         routines.reorderDays(split, listOf(lower, upper))
         routines.reorderExercises(upper, routines.exercisesOf(upper).map { it.id }.reversed())
+        populatePredefinedSets(routines.exercisesOf(upper).first().id, routines.exercisesOf(lower).first().id)
         routines.copy(split, "Upper / Lower (copy)")
+    }
+
+    /** Predefined sets of two routine exercises; see [populateRoutines]. */
+    private suspend fun populatePredefinedSets(
+        first: Long,
+        second: Long,
+    ) {
+        val sets = database.routineDao()
+        sets.insertPredefinedSetAtEnd(first, predefinedLift)
+        val deleted = sets.insertPredefinedSetAtEnd(first, PredefinedSetValues(weightKg = 60.0))!!
+        val blank = sets.insertPredefinedSetAtEnd(first, PredefinedSetValues.Blank)!!
+        sets.deletePredefinedSetById(deleted)
+        sets.reorderPredefinedSets(first, listOf(blank))
+        sets.insertPredefinedSetAtEnd(second, predefinedRun)
+        sets.insertPredefinedSetAtEnd(second, PredefinedSetValues(reps = 12))
     }
 
     /** A set comment (with a line break) and a workout comment: both are compared after a restore. */
@@ -393,3 +413,9 @@ internal val finishedWorkoutTime =
 /** The running workout timer `TestApp.populate` stores, on the last logged day. */
 internal val runningWorkoutTime =
     WorkoutTime(day.plusDays(29), TimePoint(Instant.parse("2026-02-13T18:00:00Z"), ZoneOffset.ofHours(1)))
+
+/** The fixed predefined set `TestApp.populate` stores: 102.0583 kg (225 lb) for a blank number of reps. */
+internal val predefinedLift = PredefinedSetValues(weightKg = 102.0583)
+
+/** The predefined run `TestApp.populate` stores: 5 miles, the time blank. */
+internal val predefinedRun = PredefinedSetValues(distanceMetres = 8046.72, distanceUnit = DistanceUnit.MILES)

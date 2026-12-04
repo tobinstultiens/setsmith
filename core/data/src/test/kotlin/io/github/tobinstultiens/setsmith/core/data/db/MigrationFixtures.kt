@@ -10,6 +10,32 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 // the one before. The SQL is frozen at the version it describes.
 
 /**
+ * What a version 10 installation holds: version 9's data with the superset's rest option (TLS-01) on, and routines
+ * the way people build them (RTN-01): the first routine gets a second day with a weight-and-reps, a time and a
+ * distance exercise, the same exercise twice, the days reordered, and the routine copied.
+ */
+internal fun SQLiteConnection.fillLikeAVersion10Installation() {
+    fillLikeAVersion9Installation()
+    execSQL("UPDATE superset SET rest_after_full_round = 1 WHERE id = 1")
+    execSQL("INSERT INTO routine_day (routine_id, name, position) VALUES (1, 'Lower', 1)")
+    listOf("Barbell Squat", "Hip Opener", "Running", "Barbell Squat").forEachIndexed { position, name ->
+        execSQL(
+            "INSERT INTO routine_exercise (routine_day_id, exercise_id, position) " +
+                "SELECT 2, id, $position FROM exercise WHERE name = '$name'",
+        )
+    }
+    execSQL("UPDATE routine_day SET position = 1 - position WHERE routine_id = 1")
+    execSQL("INSERT INTO routine (name, notes) VALUES ('Upper / Lower (copy)', 'Deload\nweek')")
+    execSQL("INSERT INTO routine_day (routine_id, name, position) SELECT 2, name, position FROM routine_day")
+    execSQL(
+        "INSERT INTO routine_exercise (routine_day_id, exercise_id, position) " +
+            "SELECT copy.id, routine_exercise.exercise_id, routine_exercise.position FROM routine_exercise " +
+            "JOIN routine_day AS original ON original.id = routine_exercise.routine_day_id " +
+            "JOIN routine_day AS copy ON copy.routine_id = 2 AND copy.name = original.name",
+    )
+}
+
+/**
  * What a version 9 installation holds: version 8's data (with its superset and triggers) and two workout times
  * (LOG-10): a finished one on 3 February 2026 and one still running on 4 February, each with its UTC offset.
  */

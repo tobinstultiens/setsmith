@@ -54,21 +54,63 @@ fun TimeEntry(
     modifier: Modifier = Modifier,
     showHours: Boolean = true,
 ) {
-    val initial = TimeEntryLogic.fieldTexts(seconds, showHours)
+    Entry(seconds, { onSecondsChange(it ?: 0L) }, modifier, showHours, blankAllowed = false)
+}
+
+/**
+ * A [TimeEntry] that may be left empty, for a duration that is optional (a blank field of a routine's predefined set,
+ * RTN-02): a null [seconds] shows three empty fields, and emptying all three reports null. As soon as one field has a
+ * number the others count as zero, as in [TimeEntry].
+ */
+@Composable
+fun OptionalTimeEntry(
+    seconds: Long?,
+    onSecondsChange: (Long?) -> Unit,
+    modifier: Modifier = Modifier,
+    showHours: Boolean = true,
+) {
+    Entry(seconds, onSecondsChange, modifier, showHours, blankAllowed = true)
+}
+
+/** What a time entry last reported, and the reports whose echo from the parent has not arrived yet. */
+private class Reports(
+    var last: Long?,
+) {
+    val pending = mutableListOf<Long?>()
+}
+
+/** The entry behind both: with [blankAllowed] three empty fields are null, otherwise zero. */
+@Composable
+private fun Entry(
+    seconds: Long?,
+    onSecondsChange: (Long?) -> Unit,
+    modifier: Modifier,
+    showHours: Boolean,
+    blankAllowed: Boolean,
+) {
+    val initial = seconds?.let { TimeEntryLogic.fieldTexts(it, showHours) } ?: Triple("", "", "")
     val hours = rememberTextFieldState(initial.first)
     val minutes = rememberTextFieldState(initial.second)
     val secs = rememberTextFieldState(initial.third)
     val currentOnChange by rememberUpdatedState(onSecondsChange)
-    // What this entry last reported, and the reports whose echo from the parent has not arrived yet. Typing is
-    // faster than recomposition, so an echo of an older report must not overwrite what is typed since.
-    val lastReported = remember { LongArray(1).also { it[0] = seconds } }
-    val reported = remember { mutableListOf<Long>() }
+    // Typing is faster than recomposition, so an echo of an older report must not overwrite what is typed since.
+    val reports = remember { Reports(seconds) }
 
-    fun typedSeconds() =
-        TimeEntryLogic.totalSeconds(hours.text.toString(), minutes.text.toString(), secs.text.toString(), showHours)
+    fun total(
+        h: String,
+        m: String,
+        s: String,
+    ): Long? =
+        if (blankAllowed) {
+            TimeEntryLogic.totalSecondsOrBlank(h, m, s, showHours)
+        } else {
+            TimeEntryLogic.totalSeconds(h, m, s, showHours)
+        }
 
-    fun showAsParts(total: Long) {
-        val (h, m, s) = TimeEntryLogic.fieldTexts(total, showHours)
+    fun typedSeconds() = total(hours.text.toString(), minutes.text.toString(), secs.text.toString())
+
+    fun showAsParts(total: Long?) {
+        val (h, m, s) = total?.let { TimeEntryLogic.fieldTexts(it, showHours) } ?: Triple("", "", "")
         hours.setTextAndPlaceCursorAtEnd(h)
         minutes.setTextAndPlaceCursorAtEnd(m)
         secs.setTextAndPlaceCursorAtEnd(s)
@@ -78,12 +120,12 @@ fun TimeEntry(
     LaunchedEffect(seconds) {
         when {
             typedSeconds() == seconds -> {
-                reported.clear()
+                reports.pending.clear()
             }
 
-            seconds !in reported -> {
-                reported.clear()
-                lastReported[0] = seconds
+            seconds !in reports.pending -> {
+                reports.pending.clear()
+                reports.last = seconds
                 showAsParts(seconds)
             }
         }
@@ -92,11 +134,11 @@ fun TimeEntry(
     LaunchedEffect(hours, minutes, secs) {
         snapshotFlow { Triple(hours.text.toString(), minutes.text.toString(), secs.text.toString()) }
             .collect { (h, m, s) ->
-                val total = TimeEntryLogic.totalSeconds(h, m, s, showHours)
+                val total = total(h, m, s)
                 if (TimeEntryLogic.needsCarry(m, s, showHours)) showAsParts(total)
-                if (total != lastReported[0]) {
-                    lastReported[0] = total
-                    reported += total
+                if (total != reports.last) {
+                    reports.last = total
+                    reports.pending += total
                     currentOnChange(total)
                 }
             }
@@ -169,6 +211,16 @@ private fun TimeField(
 
 private val FIELD_WIDTH = 56.dp
 private val UNIT_WIDTH = 28.dp
+
+@PreviewLightDark
+@Composable
+private fun OptionalTimeEntryPreview() {
+    SetsmithTheme {
+        Surface {
+            OptionalTimeEntry(seconds = null, onSecondsChange = {})
+        }
+    }
+}
 
 @PreviewLightDark
 @Composable

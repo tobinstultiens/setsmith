@@ -1,6 +1,5 @@
 package io.github.tobinstultiens.setsmith.feature.settings
 
-import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
@@ -230,25 +229,13 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `the calendar, picker and category options are stored`() =
+    fun `the picker and category options are stored`() =
         runTest {
             val viewModel = viewModel()
 
-            viewModel.onCalendarOneDotChange(true)
-            viewModel.onCalendarListDotsChange(false)
-            viewModel.onCalendarListCategoryNamesChange(false)
-            viewModel.onCalendarListSetsChange(false)
             viewModel.onShowUsageChange(true)
             viewModel.onCategoryOrderChange(CategoryOrder.MANUAL)
 
-            val expected =
-                CalendarDisplayOptions(
-                    oneDot = true,
-                    listShowDots = false,
-                    listShowCategoryNames = false,
-                    listShowSets = false,
-                )
-            assertEquals(expected, viewModel.uiState.value.calendar)
             assertEquals(true, viewModel.uiState.value.exercises.showUsage)
             assertEquals(CategoryOrder.MANUAL, viewModel.uiState.value.exercises.categoryOrder)
             assertEquals(CategoryOrder.MANUAL, settings.categoryOrder.first())

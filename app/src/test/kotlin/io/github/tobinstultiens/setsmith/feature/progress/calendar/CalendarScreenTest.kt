@@ -5,10 +5,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -30,6 +30,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -107,6 +108,7 @@ class CalendarScreenTest {
             exercises,
             ObserveCategoriesInOrderUseCase(categories, settings),
             supersets,
+            FakeWorkoutTimeRepository(workouts),
         )
 
     @Composable
@@ -158,8 +160,7 @@ class CalendarScreenTest {
         composeRule.onNodeWithContentDescription("Calendar").performClick()
 
         // Header: the month and its number of workouts.
-        composeRule.onNodeWithText("December 2026").assertIsDisplayed()
-        composeRule.onNodeWithText("2 workouts").assertIsDisplayed()
+        composeRule.onNodeWithText("December 2026 · 2 workouts").assertIsDisplayed()
         // Dots: two categories on the 1st, one on the 15th, none on an empty day.
         composeRule.onAllNodesWithTag("calendar-dot-2026-12-01", useUnmergedTree = true).assertCountEquals(2)
         composeRule.onAllNodesWithTag("calendar-dot-2026-12-15", useUnmergedTree = true).assertCountEquals(1)
@@ -168,29 +169,30 @@ class CalendarScreenTest {
             .onNodeWithContentDescription("workout: Chest, Legs", substring = true)
             .assertIsDisplayed()
         // Today is described as such.
-        composeRule.onNodeWithContentDescription("today", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("calendar-day-2026-12-02").assertContentDescriptionContains("today", substring = true)
         // Every day is a 48 dp tap target.
         composeRule.onNodeWithTag("calendar-day-2026-12-05").assertHeightIsAtLeast(48.dp)
 
         // Swipe to January: other month, other count, other dots; and back.
         composeRule.onNodeWithTag(MONTH_PAGER_TAG).performTouchInput { swipeLeft() }
-        composeRule.onNodeWithText("January 2027").assertIsDisplayed()
-        composeRule.onNodeWithText("1 workout").assertIsDisplayed()
+        composeRule.onNodeWithText("January 2027 · 1 workout").assertIsDisplayed()
         composeRule.onAllNodesWithTag("calendar-dot-2027-01-10", useUnmergedTree = true).assertCountEquals(1)
         composeRule.onNodeWithTag(MONTH_PAGER_TAG).performTouchInput { swipeRight() }
-        composeRule.onNodeWithText("December 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("December 2026 · 2 workouts").assertIsDisplayed()
 
-        // Tap a day: the panel with its exercises, sets and workout comment.
+        // Tap a day: the panel with its exercises, the top set and the workout comment.
         composeRule.onNodeWithTag("calendar-day-2026-12-15").performClick()
-        composeRule.onNodeWithTag("calendar-day-2026-12-15").assertIsSelected()
-        composeRule.onNodeWithText("Tuesday, December 15, 2026").assertIsDisplayed()
+        composeRule
+            .onNodeWithTag(
+                "calendar-day-2026-12-15",
+            ).assertContentDescriptionContains("selected", substring = true)
+        composeRule.onNodeWithText("Tuesday, December 15").assertIsDisplayed()
         composeRule.onNodeWithText("Workout comment: Felt strong").assertIsDisplayed()
         composeRule.onNodeWithText("Bench Press").assertIsDisplayed()
-        composeRule.onNodeWithText("82.5 kg × 6").assertIsDisplayed()
-        composeRule.onNodeWithText("85 kg × 4").assertIsDisplayed()
+        composeRule.onNodeWithText("2 sets · top 85 kg × 4").assertIsDisplayed()
 
-        // Go to day: the home screen shows that date.
-        composeRule.onNodeWithText("Go to day").performClick()
+        // Open day: the home screen shows that date.
+        composeRule.onNodeWithText("Open day").performClick()
         composeRule.onNodeWithText("Tuesday, December 15, 2026").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("82.5 kg, 6 reps").assertIsDisplayed()
     }
@@ -201,13 +203,12 @@ class CalendarScreenTest {
         setCalendarContent()
 
         composeRule.onNodeWithContentDescription("Next month").performClick()
-        composeRule.onNodeWithText("January 2027").assertIsDisplayed()
+        composeRule.onNodeWithText("January 2027", substring = true).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Previous month").performClick()
         composeRule.onNodeWithContentDescription("Previous month").performClick()
-        composeRule.onNodeWithText("November 2026").assertIsDisplayed()
-        composeRule.onNodeWithText("0 workouts").assertIsDisplayed()
-        composeRule.onNodeWithText("Today").performClick()
-        composeRule.onNodeWithText("December 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("November 2026 · 0 workouts").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Go to today").performClick()
+        composeRule.onNodeWithText("December 2026", substring = true).assertIsDisplayed()
 
         composeRule.onNodeWithText("Mon").assertIsDisplayed()
         runBlocking { settings.setWeekStart(WeekStart.SUNDAY) }
@@ -219,20 +220,20 @@ class CalendarScreenTest {
     fun `a filter limits the month, shows a banner and one tap clears it`() {
         logWorkouts()
         setCalendarContent()
-        composeRule.onNodeWithText("2 workouts").assertIsDisplayed()
+        composeRule.onNodeWithText("2 workouts", substring = true).assertIsDisplayed()
 
-        composeRule.onNodeWithText("Filter").performClick()
+        composeRule.onNodeWithContentDescription("Filter").performClick()
         composeRule.onNodeWithText("Legs").performClick()
         composeRule.onNodeWithText("Done").performClick()
 
-        composeRule.onNodeWithText("1 workout").assertIsDisplayed()
+        composeRule.onNodeWithText("1 workout", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Filter on").assertIsDisplayed()
         composeRule.onAllNodesWithTag("calendar-dot-2026-12-15", useUnmergedTree = true).assertCountEquals(0)
         composeRule.onAllNodesWithTag("calendar-dot-2026-12-01", useUnmergedTree = true).assertCountEquals(2)
 
         composeRule.onNodeWithText("Clear filter").performClick()
         composeRule.onNodeWithText("Filter on").assertDoesNotExist()
-        composeRule.onNodeWithText("2 workouts").assertIsDisplayed()
+        composeRule.onNodeWithText("2 workouts", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -272,7 +273,7 @@ class CalendarScreenTest {
 
         composeRule.onNodeWithTag("calendar-day-2026-12-01").performClick()
 
-        composeRule.onNodeWithContentDescription("Superset Pair, 2 exercises").assertIsDisplayed()
+        composeRule.onNodeWithTag(supersetBarTag(bench.id), useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag(supersetBarTag(bench.id), useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag(supersetBarTag(squat.id), useUnmergedTree = true).assertExists()
     }
@@ -286,9 +287,7 @@ class CalendarScreenTest {
         composeRule.onNodeWithText("Tuesday, December 15, 2026").performClick()
 
         composeRule.onNodeWithText("Workout comment: Felt strong").assertIsDisplayed()
-        composeRule.onNodeWithText("Go to day").assertIsDisplayed()
-        composeRule.onNodeWithText("Close").performClick()
-        composeRule.onNodeWithText("Go to day").assertDoesNotExist()
+        composeRule.onNodeWithText("Open day").assertIsDisplayed()
     }
 
     @Test
@@ -300,17 +299,17 @@ class CalendarScreenTest {
         }
 
         composeRule.onNodeWithText("Pick a date").assertIsDisplayed()
-        composeRule.onNodeWithText("2 workouts").assertIsDisplayed()
+        composeRule.onNodeWithText("2 workouts", substring = true).assertIsDisplayed()
         composeRule.onAllNodesWithTag("calendar-dot-2026-12-01", useUnmergedTree = true).assertCountEquals(2)
         // No list switch, no filter, no panel.
-        composeRule.onNodeWithText("Filter").assertDoesNotExist()
-        composeRule.onNodeWithText("List").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Filter").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Show as list").assertDoesNotExist()
 
         composeRule.onNodeWithTag("calendar-day-2026-12-20").performClick()
 
         composeRule.waitForIdle()
         assertEquals(listOf("2026-12-20"), picked)
-        composeRule.onNodeWithText("Go to day").assertDoesNotExist()
+        composeRule.onNodeWithText("Open day").assertDoesNotExist()
     }
 
     @Test

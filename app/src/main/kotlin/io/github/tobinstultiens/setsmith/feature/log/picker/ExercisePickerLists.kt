@@ -44,8 +44,14 @@ internal fun CategoryList(
         }
         item(key = "header") { SectionHeader(stringResource(R.string.picker_categories)) }
         items(state.categories, key = { it.id }) { category ->
-            PickerRow(onClick = { onCategoryClick(category.id) }, modifier = Modifier.testTag(categoryRowTag(category.id))) {
-                CategoryMarker(color = Color(category.color), modifier = Modifier.testTag(categoryMarkerTag(category.id)))
+            PickerRow(
+                onClick = { onCategoryClick(category.id) },
+                modifier = Modifier.testTag(categoryRowTag(category.id)),
+            ) {
+                CategoryMarker(
+                    color = Color(category.color),
+                    modifier = Modifier.testTag(categoryMarkerTag(category.id)),
+                )
                 Text(
                     text = category.name,
                     style = MaterialTheme.typography.bodyLarge,

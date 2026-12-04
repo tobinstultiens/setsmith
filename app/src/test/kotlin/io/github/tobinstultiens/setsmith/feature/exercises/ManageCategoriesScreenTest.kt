@@ -48,7 +48,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
 import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
-import io.github.tobinstultiens.setsmith.feature.log.picker.PICKER_TITLE_MARKER_TAG
+import io.github.tobinstultiens.setsmith.feature.log.picker.categoryMarkerTag
 import io.github.tobinstultiens.setsmith.navigation.CategoryEditorKey
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
@@ -255,21 +255,18 @@ class ManageCategoriesScreenTest {
 
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test
-    fun `a recolour shows next to the open category's name in the picker's title`() {
+    fun `a recolour shows in the colour dot of the category's row in the picker`() {
         openPicker()
-        composeRule.onNodeWithText("Chest").performClick()
-        assertTitleMarker(CategoryRules.palette[0])
+        assertCategoryMarker(1, CategoryRules.palette[0])
 
-        composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Edit categories").performClick()
         composeRule.onNodeWithText("Chest").performClick()
         composeRule.onNodeWithContentDescription("Blue").performClick()
         composeRule.onNodeWithText("Save").performClick()
         composeRule.onNodeWithContentDescription("Back").performClick()
-        composeRule.onNodeWithText("Chest").performClick()
 
-        assertTitleMarker(CategoryRules.palette[4])
+        assertCategoryMarker(1, CategoryRules.palette[4])
     }
 
     /** The colour dot of the picker's row of category [categoryId] is shown and painted in [color]. */

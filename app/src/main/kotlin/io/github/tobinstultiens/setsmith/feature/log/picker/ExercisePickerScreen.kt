@@ -76,7 +76,7 @@ fun ExercisePickerScreen(
                         TopBarAction(
                             SetsmithIcons.Add,
                             stringResource(R.string.picker_new_exercise),
-                            onNewExerciseClick,
+                            onClick = onNewExerciseClick,
                         ),
                     ),
                 overflow = {
@@ -93,40 +93,48 @@ fun ExercisePickerScreen(
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (state.showsSearchField) SearchField(state.query, onQueryChange)
             if (state.isLimitedToType) SameTypeOnlyNote()
-            if (!state.isLoading) {
-                when (state.mode) {
-                    PickerMode.CATEGORIES -> {
-                        CategoryList(state, onCategoryClick, rowActions)
-                    }
+            if (!state.isLoading) PickerContent(state, onCategoryClick, rowActions)
+        }
+    }
+}
 
-                    PickerMode.CATEGORY_EXERCISES -> {
-                        ExerciseList(
-                            header = stringResource(R.string.picker_exercises),
-                            emptyText = stringResource(R.string.picker_no_exercises),
-                            exercises = state.exercises,
-                            showUsage = state.showUsage,
-                            rowActions = rowActions,
-                        )
-                    }
+/** The list below the search field: the categories, the exercises of the open category or the search results. */
+@Composable
+private fun PickerContent(
+    state: ExercisePickerUiState,
+    onCategoryClick: (Long) -> Unit,
+    rowActions: PickerRowActions,
+) {
+    when (state.mode) {
+        PickerMode.CATEGORIES -> {
+            CategoryList(state, onCategoryClick, rowActions)
+        }
 
-                    PickerMode.SEARCH_RESULTS -> {
-                        ExerciseList(
-                            header = stringResource(R.string.picker_results),
-                            emptyText = stringResource(R.string.picker_no_results),
-                            exercises = state.exercises,
-                            showUsage = state.showUsage,
-                            rowActions = rowActions,
-                        )
-                    }
-                }
-            }
+        PickerMode.CATEGORY_EXERCISES -> {
+            ExerciseList(
+                header = stringResource(R.string.picker_exercises),
+                emptyText = stringResource(R.string.picker_no_exercises),
+                exercises = state.exercises,
+                showUsage = state.showUsage,
+                rowActions = rowActions,
+            )
+        }
+
+        PickerMode.SEARCH_RESULTS -> {
+            ExerciseList(
+                header = stringResource(R.string.picker_results),
+                emptyText = stringResource(R.string.picker_no_results),
+                exercises = state.exercises,
+                showUsage = state.showUsage,
+                rowActions = rowActions,
+            )
         }
     }
 }
 
 /**
- * The picker's overflow menu: "Edit categories" (in the category list) and "Show workout count and last use" (called "Show usage" in the issue), a
- * check item stored as a setting (EXR-03).
+ * The picker's overflow menu: "Edit categories" (in the category list) and "Show workout count and last use"
+ * (called "Show usage" in the issue), a check item stored as a setting (EXR-03).
  */
 @Composable
 private fun PickerMenu(

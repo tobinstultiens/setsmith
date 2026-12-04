@@ -19,7 +19,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseReposito
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
-import io.github.tobinstultiens.setsmith.navigation.TrainingKey
+import io.github.tobinstultiens.setsmith.navigation.ExerciseTabsKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +43,7 @@ import java.time.LocalDate
 class HistoryViewModel
     @AssistedInject
     constructor(
-        @Assisted key: TrainingKey,
+        @Assisted key: ExerciseTabsKey,
         private val savedState: SavedStateHandle,
         settings: SettingsRepository,
         private val history: ExerciseHistoryRepository,
@@ -52,11 +52,13 @@ class HistoryViewModel
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
-            fun create(key: TrainingKey): HistoryViewModel
+            fun create(key: ExerciseTabsKey): HistoryViewModel
         }
 
         private val exerciseId = key.exerciseId
-        private val copyDate = LocalDate.parse(key.date)
+
+        // Null in the exercise overview: nothing is copied or edited there.
+        private val copyDate = key.day?.let(LocalDate::parse)
 
         private val pages = MutableStateFlow(Pages())
         private val exit = MutableStateFlow<HistoryExit?>(null)
@@ -196,8 +198,12 @@ class HistoryViewModel
             savedState[KEY_DETAILS_SET] = null
         }
 
-        /** Starts selecting sets to copy (closing the details), or stops and forgets the selection. */
+        /**
+         * Starts selecting sets to copy (closing the details), or stops and forgets the selection. Does nothing in the
+         * read-only exercise overview.
+         */
         fun onSelectToggle() {
+            if (copyDate == null) return
             savedState[KEY_SELECTING] = !isSelecting.value
             savedState[KEY_SELECTED] = arrayListOf<Long>()
             savedState[KEY_DETAILS_SET] = null
@@ -208,6 +214,7 @@ class HistoryViewModel
          * While a copy is running a second tap does nothing, so the sets are never copied twice.
          */
         fun onCopyClick() {
+            val target = copyDate ?: return
             val ids = selectedIds.value.toSet()
             val sets =
                 pages.value.days
@@ -218,7 +225,7 @@ class HistoryViewModel
             viewModelScope.launch {
                 try {
                     val exercise = exercises.getExercise(exerciseId) ?: return@launch
-                    copySets(exercise, sets, copyDate)
+                    copySets(exercise, sets, target)
                     savedState[KEY_SELECTING] = false
                     savedState[KEY_SELECTED] = arrayListOf<Long>()
                     exit.value = HistoryExit.ShowTrack
@@ -228,8 +235,9 @@ class HistoryViewModel
             }
         }
 
-        /** Asks to open set [setId] for editing on its own day. */
+        /** Asks to open set [setId] for editing on its own day. Does nothing in the read-only exercise overview. */
         fun onEditClick(setId: Long) {
+            if (copyDate == null) return
             val day = pages.value.days.firstOrNull { workout -> workout.sets.any { it.id == setId } } ?: return
             savedState[KEY_DETAILS_SET] = null
             exit.value = HistoryExit.EditSet(day.date, setId)

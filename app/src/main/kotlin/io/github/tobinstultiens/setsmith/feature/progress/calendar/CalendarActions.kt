@@ -15,6 +15,7 @@ data class CalendarActions(
     val onDayClick: (LocalDate) -> Unit = {},
     val onPanelDismiss: () -> Unit = {},
     val onGoToDay: (LocalDate) -> Unit = {},
+    val onExerciseClick: (exerciseId: Long) -> Unit = {},
     val onViewChange: (CalendarView) -> Unit = {},
     val onOneDotChange: (Boolean) -> Unit = {},
     val onListShowDotsChange: (Boolean) -> Unit = {},

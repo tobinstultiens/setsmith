@@ -12,12 +12,14 @@ import io.github.tobinstultiens.setsmith.navigation.CalendarKey
 /**
  * Entry point of the calendar for [key]. [onGoToDay] receives the ISO date of the day to open on the home screen;
  * [onDatePicked] receives the ISO date the user tapped when the calendar is a date picker.
+ * [onOpenExercise] receives the id of an exercise tapped in the day panel, whose overview it opens.
  */
 @Composable
 fun CalendarRoute(
     key: CalendarKey,
     onGoToDay: (String) -> Unit,
     onDatePicked: (String) -> Unit,
+    onOpenExercise: (exerciseId: Long) -> Unit,
     onBack: () -> Unit,
     viewModel: CalendarViewModel =
         hiltViewModel<CalendarViewModel, CalendarViewModel.Factory>(
@@ -46,6 +48,7 @@ fun CalendarRoute(
                 onDayClick = viewModel::onDayClick,
                 onPanelDismiss = viewModel::onPanelDismiss,
                 onGoToDay = { onGoToDay(it.toString()) },
+                onExerciseClick = onOpenExercise,
                 onViewChange = viewModel::onViewChange,
                 onOneDotChange = viewModel::onOneDotChange,
                 onListShowDotsChange = viewModel::onListShowDotsChange,

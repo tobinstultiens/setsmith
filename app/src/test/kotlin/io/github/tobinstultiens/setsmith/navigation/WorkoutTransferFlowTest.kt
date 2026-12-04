@@ -136,7 +136,15 @@ class WorkoutTransferFlowTest {
             SetsmithTheme {
                 SetsmithNavDisplay(
                     home = { _, onNavigate -> HomeRoute(onNavigate = onNavigate, viewModel = home) },
-                    calendar = { key, onGoToDay, onPicked, onBack -> TestCalendar(key, onGoToDay, onPicked, onBack) },
+                    calendar = {
+                        key,
+                        onGoToDay,
+                        onPicked,
+                        _,
+                        onBack,
+                        ->
+                        TestCalendar(key, onGoToDay, onPicked, onBack)
+                    },
                     copyWorkout = { key, onBack -> TestCopy(key, onBack) },
                 )
             }
@@ -153,6 +161,7 @@ class WorkoutTransferFlowTest {
         key,
         onGoToDay,
         onPicked,
+        {},
         onBack,
         viewModel(key = key.toString()) {
             CalendarViewModel(

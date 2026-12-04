@@ -79,7 +79,7 @@ fun StatisticsScreen(
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            PeriodTabs(state.period, onPeriodChange)
+            PeriodTabs(state.periods, state.period, onPeriodChange)
             if (state.period == StatisticsPeriodKind.CUSTOM) {
                 CustomRangeSection(state.start, state.end, onStartChange, onEndChange)
             } else {
@@ -107,11 +107,12 @@ fun StatisticsScreen(
 
 @Composable
 private fun PeriodTabs(
+    periods: List<StatisticsPeriodKind>,
     selected: StatisticsPeriodKind,
     onPeriodChange: (StatisticsPeriodKind) -> Unit,
 ) {
-    PrimaryScrollableTabRow(selectedTabIndex = selected.ordinal, edgePadding = 0.dp) {
-        StatisticsPeriodKind.entries.forEach { kind ->
+    PrimaryScrollableTabRow(selectedTabIndex = periods.indexOf(selected).coerceAtLeast(0), edgePadding = 0.dp) {
+        periods.forEach { kind ->
             Tab(
                 selected = kind == selected,
                 onClick = { onPeriodChange(kind) },

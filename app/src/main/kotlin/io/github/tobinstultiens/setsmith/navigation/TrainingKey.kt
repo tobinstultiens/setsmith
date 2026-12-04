@@ -11,8 +11,11 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class TrainingKey(
-    val exerciseId: Long,
+    override val exerciseId: Long,
     val date: String,
     val selectedSetId: Long? = null,
     val recordNoticeExerciseId: Long? = null,
-) : NavKey
+) : NavKey,
+    ExerciseTabsKey {
+    override val day: String get() = date
+}

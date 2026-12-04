@@ -117,7 +117,7 @@ class CalendarScreenTest {
         onBack: () -> Unit = {},
     ) {
         val viewModel = remember(key) { calendarViewModel(key) }
-        CalendarRoute(key, onGoToDay, onPicked, onBack, viewModel)
+        CalendarRoute(key, onGoToDay, onPicked, {}, onBack, viewModel)
     }
 
     private fun setCalendarContent(key: CalendarKey = CalendarKey()) {
@@ -148,7 +148,7 @@ class CalendarScreenTest {
                             }
                         HomeRoute(onNavigate = onNavigate, key = key, viewModel = homeViewModel)
                     },
-                    calendar = { key, onGoToDay, onPicked, onBack ->
+                    calendar = { key, onGoToDay, onPicked, _, onBack ->
                         TestCalendar(key, onGoToDay, onPicked, onBack)
                     },
                 )
@@ -329,7 +329,7 @@ class CalendarScreenTest {
                             Button(onClick = { results.consume("copy-workout") }) { Text("Use it") }
                         }
                     },
-                    calendar = { key, onGoToDay, onPicked, onBack ->
+                    calendar = { key, onGoToDay, onPicked, _, onBack ->
                         TestCalendar(key, onGoToDay, onPicked, onBack)
                     },
                 )

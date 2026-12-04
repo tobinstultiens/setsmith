@@ -124,7 +124,11 @@ private fun ExerciseRow(
             if (showUsage) UsageLine(exercise.usage)
         }
         FavouriteStar(exercise, actions.onFavouriteChange)
-        ExerciseMenu(exercise.name, onEdit = { actions.onEditExerciseClick(exercise.id) })
+        ExerciseMenu(
+            exercise.name,
+            onViewHistory = { actions.onViewHistoryClick(exercise.id) },
+            onEdit = { actions.onEditExerciseClick(exercise.id) },
+        )
     }
 }
 
@@ -172,10 +176,11 @@ private fun FavouriteStar(
     }
 }
 
-/** The menu of one exercise row: "Edit exercise". The row's own tap chooses the exercise. */
+/** The menu of one exercise row: "View history" and "Edit exercise". The row's own tap chooses the exercise. */
 @Composable
 private fun ExerciseMenu(
     name: String,
+    onViewHistory: () -> Unit,
     onEdit: () -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -184,6 +189,13 @@ private fun ExerciseMenu(
             Icon(SetsmithIcons.MoreVert, contentDescription = stringResource(R.string.picker_exercise_options, name))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.picker_view_history)) },
+                onClick = {
+                    expanded = false
+                    onViewHistory()
+                },
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.picker_edit_exercise)) },
                 onClick = {

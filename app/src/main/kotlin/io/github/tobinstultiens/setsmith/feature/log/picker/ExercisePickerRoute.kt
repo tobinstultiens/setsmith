@@ -8,13 +8,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseFilter
 import io.github.tobinstultiens.setsmith.navigation.ExerciseEditorKey
+import io.github.tobinstultiens.setsmith.navigation.ExerciseOverviewKey
 import io.github.tobinstultiens.setsmith.navigation.ManageCategoriesKey
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 
 /**
  * Entry point of the exercise picker: obtains the ViewModel and turns the choice of an exercise into the
  * training key for [date]. Back steps up inside the picker first and leaves it from the category list.
- * [onNavigate] opens category management and the exercise editor on top of the picker.
+ * [onNavigate] opens category management, the exercise editor and an exercise's overview on top of the picker.
  */
 @Composable
 fun ExercisePickerRoute(
@@ -59,6 +60,7 @@ fun ExercisePickerRoute(
         },
         onEditExerciseClick = { exerciseId -> onNavigate(ExerciseEditorKey(exerciseId = exerciseId)) },
         onFavouriteChange = viewModel::onFavouriteChange,
+        onViewHistoryClick = { exerciseId -> onNavigate(ExerciseOverviewKey(exerciseId)) },
         onShowUsageChange = viewModel::onShowUsageChange,
     )
 }

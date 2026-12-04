@@ -1,4 +1,4 @@
-package io.github.tobinstultiens.setsmith.feature.log.training
+package io.github.tobinstultiens.setsmith.shared
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,14 +24,11 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import io.github.tobinstultiens.setsmith.R
@@ -41,6 +38,11 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+
+/*
+ * The controls of a graph's range and options, shared by the exercise graphs (PRG-03) and the body tracker's graphs
+ * (BDY-02), so both offer the same choices the same way.
+ */
 
 /** The text of each range choice. */
 internal fun GraphRange.label(): Int =
@@ -126,12 +128,14 @@ private fun OptionRow(
 
 private enum class RangeEnd { START, END }
 
-/** The first and last date of the custom range, each a row that opens a date picker. */
+/**
+ * The first and last date of the custom range, each a row that opens a date picker; [formatDate] writes a chosen date.
+ */
 @Composable
 internal fun GraphCustomRange(
     start: LocalDate?,
     end: LocalDate?,
-    formatter: GraphFormatter,
+    formatDate: (LocalDate) -> String,
     onStartChange: (LocalDate) -> Unit,
     onEndChange: (LocalDate) -> Unit,
 ) {
@@ -140,13 +144,13 @@ internal fun GraphCustomRange(
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
         DateField(
             stringResource(R.string.graph_range_from),
-            start?.let(formatter::date) ?: any,
+            start?.let(formatDate) ?: any,
             { picking = RangeEnd.START },
             Modifier.weight(1f),
         )
         DateField(
             stringResource(R.string.graph_range_to),
-            end?.let(formatter::date) ?: any,
+            end?.let(formatDate) ?: any,
             { picking = RangeEnd.END },
             Modifier.weight(1f),
         )
@@ -213,11 +217,4 @@ private fun RangeDatePicker(
     ) {
         DatePicker(state = state)
     }
-}
-
-@Composable
-internal fun rememberGraphFormatter(): GraphFormatter {
-    val resources = LocalResources.current
-    val locale = LocalConfiguration.current.locales[0]
-    return remember(resources, locale) { GraphFormatter(resources, locale) }
 }

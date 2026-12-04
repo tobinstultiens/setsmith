@@ -54,3 +54,10 @@ internal val DarkColorScheme =
         error = Color(0xFFF2B8B5),
         onError = Color(0xFF601410),
     )
+
+/*
+ * Success (BDY-02: a change that goes the way of a body measurement's goal). Material 3 has no slot for it, so it is
+ * provided next to the colour scheme by SetsmithTheme. Contrast on the background: 5.1 (light) and 9.4 (dark).
+ */
+internal val LightSuccess = Color(0xFF2E7D32)
+internal val DarkSuccess = Color(0xFF81C995)

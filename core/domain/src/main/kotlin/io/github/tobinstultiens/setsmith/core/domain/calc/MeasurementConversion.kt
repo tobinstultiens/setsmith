@@ -71,6 +71,16 @@ object MeasurementConversion {
             toStored(shown, unit, system)
         }
 
+    /**
+     * [stored] as the user sees it: converted to the shown unit and rounded half up to [SHOWN_DECIMALS]. The body
+     * tracker's goals and graphs (BDY-02) compare and plot these numbers, so what is decided is what is shown.
+     */
+    fun shownAtPrecision(
+        stored: Double,
+        unit: MeasurementUnit,
+        system: UnitSystem,
+    ): BigDecimal = rounded(toShown(stored, unit, system))
+
     private fun rounded(value: Double): BigDecimal =
         BigDecimal.valueOf(value).setScale(SHOWN_DECIMALS, RoundingMode.HALF_UP)
 

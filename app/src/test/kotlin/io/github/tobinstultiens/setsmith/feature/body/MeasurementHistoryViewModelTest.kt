@@ -1,6 +1,11 @@
 package io.github.tobinstultiens.setsmith.feature.body
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalArrow
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalRemaining
+import io.github.tobinstultiens.setsmith.core.domain.calc.ValueDirection
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementEntry
+import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
+import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoalKind
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeMeasurementRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
@@ -89,6 +94,111 @@ class MeasurementHistoryViewModelTest {
             assertEquals("Body Weight", viewModel.uiState.value.name)
             assertEquals(listOf(fat), repository.observeEntries(2).first().map { it.id })
             assertEquals(11, repository.observeMeasurements().first().size)
+        }
+
+    @Test
+    fun `a measurement starts without a goal, arrow or remaining difference`() =
+        runTest {
+            add(1, morning.minusDays(1), 82.0)
+            add(1, morning, 81.0)
+
+            val state = viewModel(1).uiState.value
+
+            assertEquals(GoalSummary(), state.goal)
+            assertEquals(GoalStatus(), state.status)
+        }
+
+    @Test
+    fun `a decrease goal shows a green arrow for a drop and a red one for a rise`() =
+        runTest {
+            add(1, morning.minusDays(1), 82.0)
+            val latest = add(1, morning, 81.0)
+            val viewModel = viewModel(1)
+
+            viewModel.setGoal(MeasurementGoalKind.DECREASE, 0.0)
+
+            assertEquals(GoalSummary(MeasurementGoalKind.DECREASE), viewModel.uiState.value.goal)
+            assertEquals(GoalArrow(ValueDirection.DOWN, towardsGoal = true), viewModel.uiState.value.status.arrow)
+
+            repository.saveEntry(MeasurementEntry(latest, 1, morning, 83.0))
+            assertEquals(GoalArrow(ValueDirection.UP, towardsGoal = false), viewModel.uiState.value.status.arrow)
+        }
+
+    @Test
+    fun `a specific value is typed in pounds and stored in kilograms`() =
+        runTest {
+            settings.setUnitSystem(UnitSystem.IMPERIAL)
+            add(1, morning, 90.718474)
+            val viewModel = viewModel(1)
+
+            viewModel.setGoal(MeasurementGoalKind.SPECIFIC_VALUE, 180.0)
+
+            val stored =
+                repository
+                    .observeMeasurements()
+                    .first()
+                    .first { it.id == 1L }
+                    .goal
+            assertEquals(81.6466266, (stored as MeasurementGoal.SpecificValue).value, 1e-6)
+            assertEquals(GoalSummary(MeasurementGoalKind.SPECIFIC_VALUE, 180.0), viewModel.uiState.value.goal)
+            assertEquals(GoalRemaining.ToGo(20.0, ValueDirection.DOWN), viewModel.uiState.value.status.remaining)
+        }
+
+    @Test
+    fun `a specific value saved again after crossing it starts from where the user stands now`() =
+        runTest {
+            add(1, morning.minusDays(2), 76.0)
+            val viewModel = viewModel(1)
+            viewModel.setGoal(MeasurementGoalKind.SPECIFIC_VALUE, 80.0)
+            add(1, morning, 83.0)
+            assertEquals(GoalRemaining.Reached, viewModel.uiState.value.status.remaining)
+
+            // The same value saved again is written again, with the latest entry (83 kg) as its start.
+            viewModel.setGoal(MeasurementGoalKind.SPECIFIC_VALUE, 80.0)
+
+            assertEquals(2, repository.goalWrites)
+            assertEquals(GoalRemaining.ToGo(3.0, ValueDirection.DOWN), viewModel.uiState.value.status.remaining)
+        }
+
+    @Test
+    fun `a goal set after the value crossed it shows what is left, not reached`() =
+        runTest {
+            add(1, morning.minusYears(2), 85.0)
+            add(1, morning, 75.0)
+            val viewModel = viewModel(1)
+
+            viewModel.setGoal(MeasurementGoalKind.SPECIFIC_VALUE, 80.0)
+
+            assertEquals(GoalRemaining.ToGo(5.0, ValueDirection.UP), viewModel.uiState.value.status.remaining)
+        }
+
+    @Test
+    fun `an invalid value or an unchanged goal stores nothing, and no goal clears it`() =
+        runTest {
+            val viewModel = viewModel(1)
+
+            viewModel.setGoal(MeasurementGoalKind.SPECIFIC_VALUE, 0.0)
+            viewModel.setGoal(MeasurementGoalKind.SPECIFIC_VALUE, -5.0)
+            viewModel.setGoal(MeasurementGoalKind.NONE, 0.0)
+            assertEquals(0, repository.goalWrites)
+
+            viewModel.setGoal(MeasurementGoalKind.INCREASE, 0.0)
+            viewModel.setGoal(MeasurementGoalKind.INCREASE, 0.0)
+            assertEquals(1, repository.goalWrites)
+
+            viewModel.setGoal(MeasurementGoalKind.NONE, 0.0)
+            assertEquals(GoalSummary(), viewModel.uiState.value.goal)
+            assertEquals(2, repository.goalWrites)
+        }
+
+    @Test
+    fun `a goal is set on this measurement only`() =
+        runTest {
+            viewModel(2).setGoal(MeasurementGoalKind.INCREASE, 0.0)
+
+            val goals = repository.observeMeasurements().first().associate { it.id to it.goal }
+            assertEquals(MeasurementGoal.Increase, goals[2])
+            assertTrue(goals.filterKeys { it != 2L }.values.all { it == MeasurementGoal.None })
         }
 
     @Test

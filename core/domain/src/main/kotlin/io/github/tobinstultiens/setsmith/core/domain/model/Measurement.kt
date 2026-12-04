@@ -10,6 +10,7 @@ package io.github.tobinstultiens.setsmith.core.domain.model
  * @property builtIn which built-in measurement this is, or null for one the user added.
  * @property isEnabled whether the body tracker lists it. Disabling keeps its entries.
  * @property position place in the user's order, lowest first.
+ * @property goal the measurement's goal (BDY-02); [MeasurementGoal.None] unless the user set one.
  */
 data class Measurement(
     val id: Long = 0,
@@ -19,4 +20,5 @@ data class Measurement(
     val builtIn: BuiltInMeasurement? = null,
     val isEnabled: Boolean = true,
     val position: Int = 0,
+    val goal: MeasurementGoal = MeasurementGoal.None,
 )

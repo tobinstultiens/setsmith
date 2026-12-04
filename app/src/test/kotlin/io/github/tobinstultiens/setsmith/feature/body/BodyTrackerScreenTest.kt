@@ -1,6 +1,5 @@
 package io.github.tobinstultiens.setsmith.feature.body
 
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
@@ -11,27 +10,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.createSavedStateHandle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
-import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeMeasurementRepository
-import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
-import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
-import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
-import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDateTime
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
-import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
-import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
-import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
-import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
-import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
-import io.github.tobinstultiens.setsmith.navigation.MeasurementEntryKey
-import io.github.tobinstultiens.setsmith.navigation.MeasurementHistoryKey
-import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -48,58 +29,10 @@ class BodyTrackerScreenTest {
     private val repository = FakeMeasurementRepository()
     private val settings = FakeSettingsRepository()
 
-    /** The body tracker's real entries, with ViewModels built from fakes instead of Hilt. */
-    private val fakeViewModels =
-        object : BodyTrackerViewModels {
-            @Composable
-            override fun tracker() = viewModel { BodyTrackerViewModel(repository, settings) }
+    private val clock = fixedClock("2026-12-02T07:30:00Z")
+    private val fakeViewModels = FakeBodyTrackerViewModels(repository, settings, clock)
 
-            @Composable
-            override fun history(key: MeasurementHistoryKey) =
-                viewModel { MeasurementHistoryViewModel(key.measurementId, repository, settings) }
-
-            @Composable
-            override fun entryEditor(key: MeasurementEntryKey) =
-                viewModel {
-                    EntryEditorViewModel(
-                        key,
-                        repository,
-                        settings,
-                        createSavedStateHandle(),
-                        CurrentDateTime(fixedClock("2026-12-02T07:30:00Z")),
-                    )
-                }
-
-            @Composable
-            override fun manage() = viewModel { ManageMeasurementsViewModel(repository, settings) }
-        }
-
-    /** The app's navigation, starting on the home screen; the body tracker is opened from its menu. */
-    private fun openTrackerFromHomeMenu() {
-        val home =
-            HomeViewModel(
-                SavedStateHandle(),
-                CurrentDate(fixedClock("2026-12-02T07:30:00Z")),
-                settings,
-                FakeWorkoutRepository(),
-                FakeExerciseRepository(),
-                FakeCategoryRepository(),
-                replaceExerciseIn(),
-                deleteExercisesIn(),
-                workoutTransfersIn(),
-            )
-        composeRule.setContent {
-            SetsmithTheme {
-                SetsmithNavDisplay(
-                    home = { _, onNavigate -> HomeRoute(onNavigate = onNavigate, viewModel = home) },
-                    bodyTracker = fakeViewModels,
-                )
-            }
-        }
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Body tracker").performClick()
-        composeRule.onNodeWithText("Body tracker").assertIsDisplayed()
-    }
+    private fun openTrackerFromHomeMenu() = composeRule.openBodyTrackerFromHomeMenu(fakeViewModels, settings, clock)
 
     @Test
     fun `adding an entry shows it as the latest value and in the history`() {

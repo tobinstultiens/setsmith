@@ -106,6 +106,22 @@ internal fun NotesPanelSheet(
     }
 }
 
+/** The notes panel of the training screen: the exercise's notes and link from [state]. */
+@Composable
+internal fun TrainingNotesSheet(
+    state: TrainingUiState,
+    panel: NotesPanelUi,
+    actions: TrainingNotesActions,
+) {
+    NotesPanelSheet(
+        notes = state.exerciseNotes,
+        link = state.exerciseLink,
+        canOpenLink = state.canOpenExerciseLink,
+        panel = panel,
+        actions = actions,
+    )
+}
+
 @Composable
 private fun NotesReader(
     notes: String,

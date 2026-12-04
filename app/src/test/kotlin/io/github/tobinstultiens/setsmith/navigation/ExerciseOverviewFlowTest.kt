@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.SavedStateHandle
+import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
@@ -125,6 +127,66 @@ class ExerciseOverviewFlowTest {
             exercises.writtenUpdates.toList(),
         )
 
+    @Composable
+    private fun Calendar(
+        key: CalendarKey,
+        onGoToDay: (String) -> Unit,
+        onPicked: (String) -> Unit,
+        onOpenExercise: (Long) -> Unit,
+        onBack: () -> Unit,
+    ) {
+        CalendarRoute(
+            key,
+            onGoToDay,
+            onPicked,
+            onOpenExercise,
+            onBack,
+            remember {
+                CalendarViewModel(
+                    key,
+                    SavedStateHandle(),
+                    CurrentDate(clock),
+                    settings,
+                    workouts,
+                    workouts,
+                    exercises,
+                    ObserveCategoriesInOrderUseCase(categories, settings),
+                    FakeSupersetRepository(workouts),
+                )
+            },
+        )
+    }
+
+    @Composable
+    private fun Overview(
+        key: ExerciseOverviewKey,
+        onBack: () -> Unit,
+        onNavigate: (NavKey) -> Unit,
+        onGoToDay: (String) -> Unit,
+    ) {
+        val history = FakeExerciseHistoryRepository(workouts)
+        ExerciseOverviewRoute(
+            key = key,
+            onBack = onBack,
+            onNavigate = onNavigate,
+            onGoToDay = onGoToDay,
+            viewModel = remember { ExerciseOverviewViewModel(key, SavedStateHandle(), exercises, history) },
+            historyViewModel = {
+                remember {
+                    HistoryViewModel(
+                        key,
+                        SavedStateHandle(),
+                        settings,
+                        history,
+                        exercises,
+                        CopySetsUseCase(SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation())),
+                    )
+                }
+            },
+            graphViewModel = { remember { GraphViewModel(key, SavedStateHandle(), settings, exercises, clock) } },
+        )
+    }
+
     private fun setContent() {
         val pickerViewModel =
             ExercisePickerViewModel(
@@ -153,61 +215,10 @@ class ExerciseOverviewFlowTest {
                         )
                     },
                     calendar = { key, onGoToDay, onPicked, onOpenExercise, onBack ->
-                        CalendarRoute(
-                            key,
-                            onGoToDay,
-                            onPicked,
-                            onOpenExercise,
-                            onBack,
-                            remember {
-                                CalendarViewModel(
-                                    key,
-                                    SavedStateHandle(),
-                                    CurrentDate(clock),
-                                    settings,
-                                    workouts,
-                                    workouts,
-                                    exercises,
-                                    ObserveCategoriesInOrderUseCase(categories, settings),
-                                    FakeSupersetRepository(workouts),
-                                )
-                            },
-                        )
+                        Calendar(key, onGoToDay, onPicked, onOpenExercise, onBack)
                     },
                     exerciseOverview = { key, onBack, onNavigate, onGoToDay ->
-                        val history = FakeExerciseHistoryRepository(workouts)
-                        ExerciseOverviewRoute(
-                            key = key,
-                            onBack = onBack,
-                            onNavigate = onNavigate,
-                            onGoToDay = onGoToDay,
-                            viewModel =
-                                remember {
-                                    ExerciseOverviewViewModel(
-                                        key,
-                                        SavedStateHandle(),
-                                        exercises,
-                                        history,
-                                    )
-                                },
-                            historyViewModel = {
-                                remember {
-                                    HistoryViewModel(
-                                        key,
-                                        SavedStateHandle(),
-                                        settings,
-                                        history,
-                                        exercises,
-                                        CopySetsUseCase(
-                                            SaveSetUseCase(workouts, workouts.rebuildRecords(), FakeSetAutomation()),
-                                        ),
-                                    )
-                                }
-                            },
-                            graphViewModel = {
-                                remember { GraphViewModel(key, SavedStateHandle(), settings, exercises, clock) }
-                            },
-                        )
+                        Overview(key, onBack, onNavigate, onGoToDay)
                     },
                     records = { key, onBack ->
                         RecordsRoute(

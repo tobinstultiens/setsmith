@@ -18,18 +18,6 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 
-/**
- * The callbacks of the exercise overview. [onRecordsClick] and [onStatisticsClick] open those screens of the exercise;
- * [notes] drive the notes action and its panel.
- */
-data class ExerciseOverviewActions(
-    val onBackClick: () -> Unit = {},
-    val onTabChange: (OverviewTab) -> Unit = {},
-    val onRecordsClick: () -> Unit = {},
-    val onStatisticsClick: () -> Unit = {},
-    val notes: TrainingNotesActions = TrainingNotesActions(),
-)
-
 private fun OverviewTab.title(): Int =
     when (this) {
         OverviewTab.History -> R.string.training_tab_history

@@ -150,15 +150,7 @@ fun TrainingScreen(
         graphTab = graphTab,
         modifier = modifier,
     )
-    state.notesPanel?.let { panel ->
-        NotesPanelSheet(
-            notes = state.exerciseNotes,
-            link = state.exerciseLink,
-            canOpenLink = state.canOpenExerciseLink,
-            panel = panel,
-            actions = notes,
-        )
-    }
+    state.notesPanel?.let { panel -> TrainingNotesSheet(state, panel, notes) }
     if (state.restTimer.isPanelOpen) RestTimerPanelSheet(state.restTimer, restTimer)
     if (state.restTimer.permission == RestTimerPermissionStep.REASON) RestTimerPermissionDialog(restTimer)
     if (isListOpen) {

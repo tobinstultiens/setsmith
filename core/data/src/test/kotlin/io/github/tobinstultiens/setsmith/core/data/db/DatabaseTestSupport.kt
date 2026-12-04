@@ -96,8 +96,14 @@ internal val version8Tables = (version7Tables + supersetTables).sorted()
 /** The workout timer's table added in version 9 (LOG-10). */
 internal const val WORKOUT_TIME_TABLE = "workout_time"
 
+/** The tables that hold the user's data at versions 9 and 10. */
+internal val version10Tables = (version8Tables + WORKOUT_TIME_TABLE).sorted()
+
+/** The predefined sets of the routine exercises, added in version 11 (RTN-02). */
+internal const val PREDEFINED_SET_TABLE = "predefined_set"
+
 /** The tables that hold the user's data, every one but Room's own. */
-internal val dataTables = (version8Tables + WORKOUT_TIME_TABLE).sorted()
+internal val dataTables = (version10Tables + PREDEFINED_SET_TABLE).sorted()
 
 /** Every row of every table in [dataTables], as [dump] gives them. */
 internal suspend fun SetsmithDatabase.dumpAll(): Map<String, List<List<String>>> =

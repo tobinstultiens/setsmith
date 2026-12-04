@@ -2,6 +2,9 @@ package io.github.tobinstultiens.setsmith.core.domain.repository
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineRules
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedExercise
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineContents
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineDay
@@ -17,10 +20,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /**
- * In-memory [RoutineRepository], [RoutineDayRepository] and [RoutineExerciseRepository] for tests, all three in one
- * object like the Room implementation. Keeps the contracts of the real one: names unique ignoring case, days and
- * exercises in position order with new ones at the end, reorders reconciled with what is stored, moves only within
- * a routine, full copies, counted deletes and the cascades from a routine to its days and their exercises.
+ * In-memory [RoutineRepository], [RoutineDayRepository], [RoutineExerciseRepository] and [PredefinedSetRepository] for
+ * tests, all in one object like the Room implementations on one database. Keeps the contracts of the real ones: names
+ * unique ignoring case, days, exercises and predefined sets in position order with new ones at the end, reorders
+ * reconciled with what is stored, moves only within a routine, full copies (with the predefined sets), counted deletes
+ * and the cascades from a routine to its days, their exercises and their predefined sets.
  *
  * [exerciseExists] decides which exercise ids [addExercisesToDay] accepts (all of them unless a test says
  * otherwise); [removeExerciseEverywhere] does what deleting an exercise from the database does to the routines.
@@ -29,15 +33,23 @@ class FakeRoutineRepository(
     private val exerciseExists: suspend (Long) -> Boolean = { true },
 ) : RoutineRepository,
     RoutineDayRepository,
-    RoutineExerciseRepository {
+    RoutineExerciseRepository,
+    PredefinedSetRepository {
     private data class Data(
         val routines: List<Routine> = emptyList(),
         val days: List<RoutineDay> = emptyList(),
         val exercises: List<RoutineExercise> = emptyList(),
-    )
+        val sets: List<PredefinedSet> = emptyList(),
+    ) {
+        /** Without the predefined sets whose routine exercise is gone, as the foreign key cascades. */
+        fun cascaded(): Data = copy(sets = sets.filter { set -> exercises.any { it.id == set.routineExerciseId } })
+    }
 
     private val data = MutableStateFlow(Data())
     private var nextId = 1L
+
+    /** Every predefined set stored, in no particular order. */
+    val allPredefinedSets: List<PredefinedSet> get() = data.value.sets
 
     /** The ids of every reorder written (days and exercises alike), in order, to check one write per drop. */
     val reorders = mutableListOf<List<Long>>()
@@ -79,10 +91,14 @@ class FakeRoutineRepository(
         for (day in daysOf(id)) {
             val dayId = nextId++
             all = all.copy(days = all.days + day.copy(id = dayId, routineId = copyId))
-            all =
-                all.copy(
-                    exercises = all.exercises + exercisesOf(day.id).map { it.copy(id = nextId++, dayId = dayId) },
-                )
+            for (entry in exercisesOf(day.id)) {
+                val entryId = nextId++
+                all = all.copy(exercises = all.exercises + entry.copy(id = entryId, dayId = dayId))
+                all =
+                    all.copy(
+                        sets = all.sets + setsOf(entry.id).map { it.copy(id = nextId++, routineExerciseId = entryId) },
+                    )
+            }
         }
         data.value = all
         return copyId
@@ -106,7 +122,8 @@ class FakeRoutineRepository(
                 routines = all.routines.filterNot { it.id == id },
                 days = all.days.filterNot { it.id in dayIds },
                 exercises = all.exercises.filterNot { it.dayId in dayIds },
-            )
+                sets = all.sets,
+            ).cascaded()
         }
         return RoutineDeletion.Deleted(current)
     }
@@ -178,7 +195,9 @@ class FakeRoutineRepository(
         val current = getDayExerciseCount(id) ?: return RoutineDayDeletion.NotFound
         if (current != confirmedExerciseCount) return RoutineDayDeletion.Changed(current)
         data.update { all ->
-            all.copy(days = all.days.filterNot { it.id == id }, exercises = all.exercises.filterNot { it.dayId == id })
+            all
+                .copy(days = all.days.filterNot { it.id == id }, exercises = all.exercises.filterNot { it.dayId == id })
+                .cascaded()
         }
         return RoutineDayDeletion.Deleted(current)
     }
@@ -198,6 +217,26 @@ class FakeRoutineRepository(
         data.update { it.copy(exercises = it.exercises + added) }
         return true
     }
+
+    override suspend fun addPlannedExercisesToDay(
+        dayId: Long,
+        exercises: List<PlannedExercise>,
+    ): Boolean {
+        if (data.value.days.none { it.id == dayId }) return false
+        var position = (exercisesOf(dayId).maxOfOrNull { it.position } ?: -1) + 1
+        val entries = mutableListOf<RoutineExercise>()
+        val sets = mutableListOf<PredefinedSet>()
+        for (planned in exercises.filter { exerciseExists(it.exerciseId) }) {
+            val entry = RoutineExercise(nextId++, dayId, planned.exerciseId, position++)
+            entries += entry
+            planned.sets.forEachIndexed { index, values -> sets += PredefinedSet(nextId++, entry.id, index, values) }
+        }
+        data.update { it.copy(exercises = it.exercises + entries, sets = it.sets + sets) }
+        return true
+    }
+
+    override fun observeDayExercise(id: Long): Flow<RoutineExercise?> =
+        data.map { all -> all.exercises.firstOrNull { it.id == id } }.distinctUntilChanged()
 
     override suspend fun reorderDayExercises(
         dayId: Long,
@@ -238,13 +277,74 @@ class FakeRoutineRepository(
     }
 
     override suspend fun removeExerciseFromDay(id: Long) {
-        data.update { all -> all.copy(exercises = all.exercises.filterNot { it.id == id }) }
+        data.update { all -> all.copy(exercises = all.exercises.filterNot { it.id == id }).cascaded() }
     }
 
     /** What deleting the exercise [exerciseId] from the database does here: it leaves every routine day. */
     fun removeExerciseEverywhere(exerciseId: Long) {
-        data.update { all -> all.copy(exercises = all.exercises.filterNot { it.exerciseId == exerciseId }) }
+        data.update { all -> all.copy(exercises = all.exercises.filterNot { it.exerciseId == exerciseId }).cascaded() }
     }
+
+    // Predefined sets.
+
+    override fun observePredefinedSets(routineExerciseId: Long): Flow<List<PredefinedSet>> =
+        data.map { all -> all.sets.filter { it.routineExerciseId == routineExerciseId }.sortedWith(setOrder) }
+
+    override fun observeDayPredefinedSets(dayId: Long): Flow<List<PredefinedSet>> =
+        data.map { all ->
+            val entries =
+                all.exercises
+                    .filter { it.dayId == dayId }
+                    .sortedWith(compareBy({ it.position }, { it.id }))
+            entries.flatMap { entry -> all.sets.filter { it.routineExerciseId == entry.id }.sortedWith(setOrder) }
+        }
+
+    override suspend fun addPredefinedSet(
+        routineExerciseId: Long,
+        values: PredefinedSetValues,
+    ): Long? {
+        if (data.value.exercises.none { it.id == routineExerciseId }) return null
+        val id = nextId++
+        val position = (setsOf(routineExerciseId).maxOfOrNull { it.position } ?: -1) + 1
+        data.update { it.copy(sets = it.sets + PredefinedSet(id, routineExerciseId, position, values)) }
+        return id
+    }
+
+    override suspend fun updatePredefinedSet(
+        id: Long,
+        values: PredefinedSetValues,
+    ): Boolean {
+        if (data.value.sets.none { it.id == id }) return false
+        data.update { all -> all.copy(sets = all.sets.map { if (it.id == id) it.copy(values = values) else it }) }
+        return true
+    }
+
+    override suspend fun deletePredefinedSet(id: Long) {
+        data.update { all -> all.copy(sets = all.sets.filterNot { it.id == id }) }
+    }
+
+    override suspend fun reorderPredefinedSets(
+        routineExerciseId: Long,
+        ids: List<Long>,
+    ) {
+        reorders += ids
+        val order = ListOrdering.reconcile(ids, setsOf(routineExerciseId).map { it.id })
+        data.update { all ->
+            all.copy(
+                sets =
+                    all.sets.map { set ->
+                        order.indexOf(set.id).let { if (it >= 0) set.copy(position = it) else set }
+                    },
+            )
+        }
+    }
+
+    private fun setsOf(routineExerciseId: Long): List<PredefinedSet> =
+        data.value.sets
+            .filter { it.routineExerciseId == routineExerciseId }
+            .sortedWith(setOrder)
+
+    private val setOrder = compareBy<PredefinedSet>({ it.position }, { it.id })
 
     private fun daysOf(routineId: Long): List<RoutineDay> =
         data.value.days

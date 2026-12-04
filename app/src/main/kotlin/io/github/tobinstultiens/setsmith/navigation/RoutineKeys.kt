@@ -14,3 +14,9 @@ data class RoutineKey(
 data class RoutineDayKey(
     val dayId: Long,
 ) : NavKey
+
+/** Navigation key of one exercise of a routine day (RTN-02): its predefined sets, opened from the day. */
+@Serializable
+data class RoutineExerciseKey(
+    val routineExerciseId: Long,
+) : NavKey

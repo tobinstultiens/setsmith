@@ -1,4 +1,6 @@
 pluginManagement {
+    // The release build's version and signing logic (REL-01), with its own tests.
+    includeBuild("build-logic")
     repositories {
         google {
             content {

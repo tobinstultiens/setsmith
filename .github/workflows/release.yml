@@ -1,0 +1,167 @@
+name: Release
+
+# Cutting a release (REL-01): pushing a tag vMAJOR.MINOR.PATCH builds the signed release APK and publishes it as a
+# GitHub release of that tag. Only the owner pushes such a tag; see README.md, Releases.
+on:
+  push:
+    tags: ['v*']
+
+# One run per tag; a second push of the same tag waits instead of racing the first.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Fails within seconds, before any build, when the tag is not a release tag or a signing secret is missing.
+  preflight:
+    name: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      code: ${{ steps.tag.outputs.code }}
+    steps:
+      # The same rules as build-logic/.../ReleaseVersion.kt (which the Gradle build applies again); the expected
+      # version is computed here independently, to check the built APK against it.
+      - name: Check the tag
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]; then
+            echo "::error title=Not a release tag::'$TAG' is not vMAJOR.MINOR.PATCH (for example v1.2.3; MINOR and PATCH 0-999, MAJOR 0-2099, no leading zeros, nothing after PATCH)."
+            exit 1
+          fi
+          major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[3]}
+          code=$(( major * 1000000 + minor * 1000 + patch ))
+          if (( major > 2099 || code < 1 )); then
+            echo "::error title=Not a release tag::'$TAG' gives version code $code, outside 1 to 2099999999."
+            exit 1
+          fi
+          echo "version=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Release $major.$minor.$patch, version code $code"
+
+      # Only whether each secret is set reaches this step, never its value.
+      - name: Check the signing secrets
+        env:
+          HAS_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
+          HAS_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD != '' }}
+          HAS_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS != '' }}
+          HAS_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD != '' }}
+        run: |
+          missing=()
+          [[ "$HAS_KEYSTORE" == true ]] || missing+=(RELEASE_KEYSTORE_BASE64)
+          [[ "$HAS_KEYSTORE_PASSWORD" == true ]] || missing+=(RELEASE_KEYSTORE_PASSWORD)
+          [[ "$HAS_KEY_ALIAS" == true ]] || missing+=(RELEASE_KEY_ALIAS)
+          [[ "$HAS_KEY_PASSWORD" == true ]] || missing+=(RELEASE_KEY_PASSWORD)
+          if (( ${#missing[@]} > 0 )); then
+            echo "::error title=Signing secrets missing::Repository secrets not set: ${missing[*]}. See README.md, Releases."
+            exit 1
+          fi
+          echo "All four signing secrets are set."
+
+  # Exactly the checks of every pull request (ci.yml): debug and unsigned release build, tests, lint, ktlint, detekt.
+  check:
+    needs: preflight
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: build
+    needs: [preflight, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
+      CODE: ${{ needs.preflight.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # JDK 17 for the Gradle daemon (gradle/gradle-daemon-jvm.properties).
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Accepts the SDK licenses so AGP can download missing platform components.
+      - uses: android-actions/setup-android@v4
+
+      # Reads the Gradle cache of main but never writes one from a release build.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      # The keystore exists only in the runner's temporary folder, for the build step, and is deleted after it.
+      - name: Decode the keystore
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+
+      # The tag is passed explicitly; the build fails if it is not a release tag or the key is incomplete.
+      - name: Build the signed release APK
+        env:
+          RELEASE_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          TAG: ${{ github.ref_name }}
+        run: ./gradlew assembleRelease -PreleaseTag="$TAG" --stacktrace
+
+      - name: Delete the keystore
+        if: ${{ always() }}
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      # The APK must be signed (the signed output is app-release.apk; an unsigned build would be
+      # app-release-unsigned.apk and fail here) and carry the tag's version.
+      - name: Verify the signature and the version
+        run: |
+          build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$build_tools/apksigner" verify --verbose --print-certs "$apk"
+          badging=$("$build_tools/aapt2" dump badging "$apk" | head -n 1)
+          echo "$badging"
+          if [[ "$badging" != *"versionCode='$CODE' versionName='$VERSION'"* ]]; then
+            echo "::error title=Wrong version::The APK is not version $VERSION ($CODE): $badging"
+            exit 1
+          fi
+          mkdir -p release
+          cp "$apk" "release/setsmith-$VERSION.apk"
+          cp app/build/outputs/mapping/release/mapping.txt "release/setsmith-$VERSION-mapping.txt"
+          (cd release && sha256sum "setsmith-$VERSION.apk" > "setsmith-$VERSION.apk.sha256")
+          ls -l release
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  # The only job that may write to the repository: it creates the release and attaches the files.
+  publish:
+    name: publish
+    needs: [preflight, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Setsmith $VERSION" --generate-notes \
+            "release/setsmith-$VERSION.apk" \
+            "release/setsmith-$VERSION.apk.sha256" \
+            "release/setsmith-$VERSION-mapping.txt"

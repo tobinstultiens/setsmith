@@ -1,10 +1,10 @@
 package io.github.tobinstultiens.setsmith.core.data.backup
 
 import android.annotation.SuppressLint
-import android.util.Log
 import androidx.sqlite.SQLiteDriver
 import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.rebuildAndStampMarks
+import io.github.tobinstultiens.setsmith.core.data.log.DataLog
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
@@ -51,7 +51,7 @@ internal class RestoreStager(
                 }
             }
         } catch (failure: IOException) {
-            Log.w(BACKUP_LOG_TAG, "Could not copy the restore source", failure)
+            DataLog.warn(BACKUP_LOG_TAG, "Could not copy the restore source", failure)
             return refused(if (failure.isOutOfSpace()) RestoreRefusal.NOT_ENOUGH_SPACE else RestoreRefusal.UNREADABLE)
         }
         if (!BackupArchive.looksLikeZip(incoming)) return refused(RestoreRefusal.NOT_A_BACKUP)
@@ -95,7 +95,7 @@ internal class RestoreStager(
             BackupArchive.extract(zip, settingsEntry, locations.stagedSettings)
         } catch (failure: IOException) {
             // The source is a local copy now, so a read error means the archive itself is broken.
-            Log.w(BACKUP_LOG_TAG, "Could not extract the backup", failure)
+            DataLog.warn(BACKUP_LOG_TAG, "Could not extract the backup", failure)
             return refused(if (failure.isOutOfSpace()) RestoreRefusal.NOT_ENOUGH_SPACE else RestoreRefusal.DAMAGED)
         }
 

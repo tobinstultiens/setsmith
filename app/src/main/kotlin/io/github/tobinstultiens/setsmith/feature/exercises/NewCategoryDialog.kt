@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -21,6 +22,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryNameError
@@ -32,7 +34,7 @@ import io.github.tobinstultiens.setsmith.shared.ColorChoices
 /**
  * The small dialog of the exercise editor's category choice that creates a category in place (GAP-05): a name with
  * the category editor's error under the field, and the category editor's colour choice. Create stays off while the
- * name is not accepted.
+ * name is not accepted; Done on the keyboard creates too, since the keyboard can cover the buttons.
  */
 @Composable
 fun NewCategoryDialog(
@@ -47,7 +49,9 @@ fun NewCategoryDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Md),
             ) {
-                NewCategoryNameField(state.name, state.nameError, actions.onNameChange)
+                NewCategoryNameField(state.name, state.nameError, actions.onNameChange) {
+                    if (state.canCreate) actions.onCreate()
+                }
                 Text(stringResource(R.string.category_colour), style = MaterialTheme.typography.labelLarge)
                 ColorChoices(state.colors, state.color, actions.onColorChange)
             }
@@ -73,6 +77,7 @@ private fun NewCategoryNameField(
     initial: String,
     error: CategoryNameError?,
     onNameChange: (String) -> Unit,
+    onDone: () -> Unit,
 ) {
     val text = rememberTextFieldState(initial)
     val currentOnChange by rememberUpdatedState(onNameChange)
@@ -97,6 +102,8 @@ private fun NewCategoryNameField(
                 }
             },
         lineLimits = TextFieldLineLimits.SingleLine,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        onKeyboardAction = { onDone() },
         modifier = Modifier.fillMaxWidth(),
     )
 }

@@ -1,0 +1,58 @@
+package io.github.tobinstultiens.setsmith.core.data.update
+
+import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import androidx.core.content.IntentCompat
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import io.github.tobinstultiens.setsmith.core.domain.update.InstallOutcome
+
+/** How the receiver reaches the process's [InstallResults]. */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+internal interface InstallResultsEntryPoint {
+    fun installResults(): InstallResults
+}
+
+/**
+ * Receives the status of an update's install session (UPD-01). Not exported: only the explicit pending intent of
+ * [PackageInstallerUpdateInstaller] reaches it. When the system asks for the user's confirmation it opens the
+ * system's own confirmation screen (the app is in the foreground, the user has just tapped Install); every other
+ * status is handed to the installer.
+ */
+internal class InstallResultReceiver : BroadcastReceiver() {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        if (intent.action != ACTION) return
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        val results =
+            EntryPointAccessors
+                .fromApplication(context.applicationContext, InstallResultsEntryPoint::class.java)
+                .installResults()
+        if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            results.report(installOutcomeOf(status))
+            return
+        }
+        val confirmation = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
+        if (confirmation == null) {
+            results.report(InstallOutcome.FAILED)
+            return
+        }
+        try {
+            context.startActivity(confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: ActivityNotFoundException) {
+            results.report(InstallOutcome.FAILED)
+        }
+    }
+
+    companion object {
+        const val ACTION = "io.github.tobinstultiens.setsmith.action.UPDATE_INSTALL_RESULT"
+    }
+}

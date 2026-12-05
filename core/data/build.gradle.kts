@@ -1,3 +1,4 @@
+import com.android.build.api.variant.HostTestBuilder
 import javax.inject.Inject
 
 plugins {
@@ -45,6 +46,19 @@ android {
         // run on the JVM, so add them to the unit-test assets too. They are not shipped.
         getByName("test").assets.directories.add("$projectDir/schemas")
     }
+}
+
+androidComponents {
+    // The in-app update (UPD-01): the release variant's own unit test (src/testRelease) proves that it has no
+    // update endpoint override. AGP runs unit tests for the debug build type only, so they are switched on for
+    // release here, and only that test runs there (the module's other tests run once, with the debug variant).
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
+    }
+}
+
+tasks.withType<Test>().matching { it.name == "testReleaseUnitTest" }.configureEach {
+    filter { includeTestsMatching("io.github.tobinstultiens.setsmith.core.data.update.BuildEndpointReleaseTest") }
 }
 
 room3 {

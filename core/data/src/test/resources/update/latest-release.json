@@ -1,0 +1,49 @@
+{
+  "url": "https://api.github.com/repos/tobinstultiens/setsmith/releases/469235468",
+  "html_url": "https://github.com/tobinstultiens/setsmith/releases/tag/v0.2.0",
+  "id": 469235468,
+  "tag_name": "v0.2.0",
+  "target_commitish": "main",
+  "name": "Setsmith 0.2.0",
+  "draft": false,
+  "immutable": false,
+  "prerelease": false,
+  "created_at": "2026-12-04T10:20:59Z",
+  "published_at": "2026-12-04T13:59:19Z",
+  "body": "## What's Changed\n* Exercise overview outside a workout by @tobinstultiens in https://github.com/tobinstultiens/setsmith/pull/99\n* Body tracker: entry context and combined history by @tobinstultiens in https://github.com/tobinstultiens/setsmith/pull/98\n* Records, graph points and statistics lead to their workout by @tobinstultiens in https://github.com/tobinstultiens/setsmith/pull/100\n\n\n**Full Changelog**: https://github.com/tobinstultiens/setsmith/compare/v0.1.0...v0.2.0",
+  "assets": [
+    {
+      "url": "https://api.github.com/repos/tobinstultiens/setsmith/releases/assets/832408514",
+      "id": 832408514,
+      "name": "setsmith-0.2.0-mapping.txt",
+      "content_type": "text/plain; charset=utf-8",
+      "state": "uploaded",
+      "size": 80837282,
+      "digest": "sha256:22cf66d0be69f73267b126896e92ab2d74f7bcd7412efe0638e987b9b6964a35",
+      "created_at": "2026-12-04T13:59:16Z",
+      "browser_download_url": "https://github.com/tobinstultiens/setsmith/releases/download/v0.2.0/setsmith-0.2.0-mapping.txt"
+    },
+    {
+      "url": "https://api.github.com/repos/tobinstultiens/setsmith/releases/assets/832408516",
+      "id": 832408516,
+      "name": "setsmith-0.2.0.apk",
+      "content_type": "application/vnd.android.package-archive",
+      "state": "uploaded",
+      "size": 8579029,
+      "digest": "sha256:533606f6790329f8d0e5da8a12679e1af32a3aa526535421241712fe126b6366",
+      "created_at": "2026-12-04T13:59:16Z",
+      "browser_download_url": "https://github.com/tobinstultiens/setsmith/releases/download/v0.2.0/setsmith-0.2.0.apk"
+    },
+    {
+      "url": "https://api.github.com/repos/tobinstultiens/setsmith/releases/assets/832408511",
+      "id": 832408511,
+      "name": "setsmith-0.2.0.apk.sha256",
+      "content_type": "application/octet-stream",
+      "state": "uploaded",
+      "size": 85,
+      "digest": "sha256:5afcb015b5ed9dea397948fc578e2b308a84c84e125d18dc87732044f1b4cb44",
+      "created_at": "2026-12-04T13:59:16Z",
+      "browser_download_url": "https://github.com/tobinstultiens/setsmith/releases/download/v0.2.0/setsmith-0.2.0.apk.sha256"
+    }
+  ]
+}

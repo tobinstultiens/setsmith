@@ -12,6 +12,13 @@
         android:name="android.support.FILE_PROVIDER_PATHS"
         android:resource="@xml/backup_share_paths" />
     </provider>
+    <!--
+      The status of an in-app update's install session (UPD-01). Not exported: only the explicit pending intent the
+      installer hands to the system reaches it. Main process.
+    -->
+    <receiver
+      android:name=".update.InstallResultReceiver"
+      android:exported="false" />
   </application>
 
 </manifest>

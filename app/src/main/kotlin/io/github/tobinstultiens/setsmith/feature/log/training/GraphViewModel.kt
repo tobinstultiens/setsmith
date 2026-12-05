@@ -118,6 +118,7 @@ class GraphViewModel
                 span = span,
                 repCount = reps,
                 options = shown.options,
+                weightSystem = shown.weightSystem,
                 hasSets = sets.isNotEmpty(),
                 series = series,
                 selected = selectedIndex?.let { series?.points?.get(it) },

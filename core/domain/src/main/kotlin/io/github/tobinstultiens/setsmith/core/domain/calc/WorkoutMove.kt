@@ -11,15 +11,21 @@ import java.time.LocalDate
 /**
  * Moving a day's workout to another date (LOG-08): all its sets, with their values, comments, ticks, set types and
  * ids, its workout comment and its workout time (LOG-10, [WorkoutTimeRules.afterMove]: a target day with a time of
- * its own keeps it, and the moved day's time is dropped, which the question before the move says). Only the date and the places in the day's order of the moved sets change. When the
- * target day already has sets or a comment the user confirms first, and the moved workout is appended: the sets land
- * as [WorkoutTransfer.landings] says, and the comments are joined ([joinedComment]). See `docs/calculations.md`,
- * "Copying and moving a workout".
+ * its own keeps it, and the moved day's time is dropped, which the question before the move says). Only the date and
+ * the places in the day's order of the moved sets change. When the target day already has sets or a comment the user
+ * confirms first, and the moved workout is appended: the sets land as [WorkoutTransfer.landings] says, and the
+ * comments are joined ([joinedComment]). See `docs/calculations.md`, "Copying and moving a workout".
+ *
+ * Part of a workout (GAP-02): the sets the user unticked in the review are kept on the day ([plan]'s `kept`); only the
+ * others move, and the workout comment and time stay with the day unless every set moves. What the move writes is
+ * [WorkoutMoveWrites].
  */
 object WorkoutMove {
     /**
      * What a move of the workout of [from] ([fromSets], [fromComment], [fromSupersets], [fromTime]) to [to]
-     * ([toSets], [toComment], [toSupersets], [toTime]) involves.
+     * ([toSets], [toComment], [toSupersets], [toTime]) involves, when the sets [kept] stay on [from] (the ones the
+     * user unticked; ids that are not on the day are ignored). The workout comment and time move only when no set of
+     * the day is kept, so with [kept] empty this is the move of the whole workout.
      */
     fun plan(
         from: LocalDate,
@@ -32,18 +38,29 @@ object WorkoutMove {
         toSupersets: List<Superset> = emptyList(),
         fromTime: WorkoutTime? = null,
         toTime: WorkoutTime? = null,
-    ): WorkoutMovePlan =
-        WorkoutMovePlan(
+        kept: Set<Long> = emptySet(),
+    ): WorkoutMovePlan {
+        val (staying, moving) = fromSets.partition { it.id in kept }
+        val whole = staying.isEmpty()
+        return WorkoutMovePlan(
             from = from,
             to = to,
-            moved = snapshot(fromSets, fromComment, fromSupersets, fromTime),
+            moved =
+                snapshot(
+                    moving,
+                    fromComment.takeIf { whole },
+                    fromSupersets,
+                    fromTime.takeIf { whole },
+                ),
             target =
                 if (from == to) {
                     snapshot(fromSets, fromComment, fromSupersets, fromTime)
                 } else {
                     snapshot(toSets, toComment, toSupersets, toTime)
                 },
+            kept = staying.map { it.id }.sorted(),
         )
+    }
 
     private fun snapshot(
         sets: List<WorkoutSet>,

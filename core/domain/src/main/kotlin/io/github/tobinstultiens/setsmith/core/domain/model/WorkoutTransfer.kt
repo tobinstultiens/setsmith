@@ -70,14 +70,20 @@ data class WorkoutDaySnapshot(
 
 /**
  * "Move workout" from [from] to [to] (LOG-08) as the user confirms it: what [moved] and what the [target] day holds.
- * Built by `WorkoutMove.plan`; the write builds it again in its transaction and moves nothing unless it is equal.
+ * [kept] are the ids (ascending) of the sets of [from] the user unticked in the review (GAP-02), which stay; empty
+ * when the whole workout moves. Built by `WorkoutMove.plan`; the write builds it again in its transaction, with the
+ * same [kept], and moves nothing unless it is equal.
  */
 data class WorkoutMovePlan(
     val from: LocalDate,
     val to: LocalDate,
     val moved: WorkoutDaySnapshot,
     val target: WorkoutDaySnapshot,
-)
+    val kept: List<Long> = emptyList(),
+) {
+    /** Every set of the day moves, and with them the workout comment and the workout time. */
+    val isWholeWorkout: Boolean get() = kept.isEmpty()
+}
 
 /** Why a move is not done; see `WorkoutMove.refusal`. */
 enum class MoveRefusal {

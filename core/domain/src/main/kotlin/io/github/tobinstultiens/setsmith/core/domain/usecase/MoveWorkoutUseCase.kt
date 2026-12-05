@@ -14,12 +14,13 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 /**
- * "Move workout" (LOG-08): moves all sets and the workout comment of one day to another ([WorkoutMove]). [plan] says
- * what the move involves, so the screen can ask first when the target day already has a workout or a comment; the
- * move itself checks in its transaction that both days still hold what the user confirmed, moves, and rebuilds the
- * record marks of the moved exercises, whose dates decide ties. The supersets of the day move with it (LOG-11,
- * `SupersetTransfer`); a superset changed on either day meanwhile counts as a change like a set does. So does its
- * workout time (LOG-10, `WorkoutTimeRules.afterMove`).
+ * "Move workout" (LOG-08): moves all sets and the workout comment of one day to another ([WorkoutMove]), or only the
+ * sets the user left ticked in the review (GAP-02), when the others are `kept`. [plan] says what the move involves,
+ * so the screen can ask first when the target day already has a workout or a comment; the move itself checks in its
+ * transaction that both days still hold what the user confirmed, writes what `WorkoutMoveWrites` decides, and
+ * rebuilds the record marks of the moved exercises, whose dates decide ties. The supersets of the day move with it
+ * (LOG-11, `SupersetTransfer`); a superset changed on either day meanwhile counts as a change like a set does. So
+ * does its workout time (LOG-10, `WorkoutTimeRules.afterMove`).
  */
 class MoveWorkoutUseCase
     @Inject
@@ -31,10 +32,14 @@ class MoveWorkoutUseCase
     ) {
         private val rule = RecordRule(PersonalRecords::recordSetIds)
 
-        /** What moving the workout of [from] to [to] involves now. */
+        /**
+         * What moving the workout of [from] to [to] involves now, when the sets [kept] (the ones the user unticked)
+         * stay on [from]; with none kept, the whole workout.
+         */
         suspend fun plan(
             from: LocalDate,
             to: LocalDate,
+            kept: Set<Long> = emptySet(),
         ): WorkoutMovePlan =
             WorkoutMove.plan(
                 from = from,
@@ -47,6 +52,7 @@ class MoveWorkoutUseCase
                 toSupersets = supersets.observeSupersetsOn(to).first(),
                 fromTime = times.observeWorkoutTime(from).first(),
                 toTime = times.observeWorkoutTime(to).first(),
+                kept = kept,
             )
 
         /** Moves the workout as [confirmed] describes it, if both days still hold that and the move is allowed. */

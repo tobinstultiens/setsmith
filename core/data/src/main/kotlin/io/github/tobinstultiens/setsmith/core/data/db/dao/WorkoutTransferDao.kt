@@ -13,9 +13,12 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutTimeEntity
 import io.github.tobinstultiens.setsmith.core.data.repository.toDomain
 import io.github.tobinstultiens.setsmith.core.data.repository.toEntity
+import io.github.tobinstultiens.setsmith.core.domain.calc.CarriedSuperset
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetMoveStep
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetTransfer
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMoveWrites
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTransfer
 import io.github.tobinstultiens.setsmith.core.domain.model.CopyPick
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogRequest
@@ -33,9 +36,10 @@ import java.time.LocalDate
  * Copying and moving a day's workout (LOG-08), with its supersets (LOG-11), "Copy superset", and logging a routine
  * day ("Log all", RTN-03, by the same copy rules). Every write is one
  * write transaction: it reads both days, checks them against what the user saw, writes, and rebuilds the record marks
- * of the exercises it added or moved sets of, so a failure anywhere leaves every table as it was. A move takes the
- * workout time (LOG-10) along too; a copy never does. Which rows change is decided by the domain ([WorkoutTransfer],
- * [WorkoutMove]); this class only reads and writes them.
+ * of the exercises it added or moved sets of, so a failure anywhere leaves every table as it was. A move of the whole
+ * workout takes the workout time (LOG-10) along too; a copy, and a move of part of a workout (GAP-02), never do. Which
+ * rows change is decided by the domain ([WorkoutTransfer], [WorkoutMove], [WorkoutMoveWrites]); this class only reads
+ * and writes them.
  */
 @Dao
 internal abstract class WorkoutTransferDao {
@@ -258,25 +262,33 @@ internal abstract class WorkoutTransferDao {
     ): List<WorkoutSet> {
         val ids = insert(added.map { it.toEntity() })
         val targetSupersets = supersetsOn(target)
-        for (carried in SupersetTransfer.carried(incoming, added.map { it.exerciseId }.toSet(), targetSupersets)) {
-            val superset = carried.source
+        createSupersets(SupersetTransfer.carried(incoming, added.map { it.exerciseId }.toSet(), targetSupersets), target)
+        keepSupersetsTogether(target)
+        rebuildMarks(added.map { it.exerciseId }, rule)
+        val stored = getByIds(ids).associateBy { it.id }
+        return ids.map { stored.getValue(it).toDomain() }
+    }
+
+    /** Makes each of [carried] a new superset on [target] with its source's name, colour and options. */
+    private suspend fun createSupersets(
+        carried: List<CarriedSuperset>,
+        target: LocalDate,
+    ) {
+        for (superset in carried) {
+            val source = superset.source
             val id =
                 insertSuperset(
                     SupersetEntity(
                         0,
                         target,
-                        superset.name,
-                        superset.color,
-                        superset.jumpBetweenExercises,
-                        superset.restAfterFullRound,
+                        source.name,
+                        source.color,
+                        source.jumpBetweenExercises,
+                        source.restAfterFullRound,
                     ),
                 )
-            insertSupersetMembers(carried.exerciseIds.map { SupersetExerciseEntity(id, target, it) })
+            insertSupersetMembers(superset.exerciseIds.map { SupersetExerciseEntity(id, target, it) })
         }
-        keepSupersetsTogether(target)
-        rebuildMarks(added.map { it.exerciseId }, rule)
-        val stored = getByIds(ids).associateBy { it.id }
-        return ids.map { stored.getValue(it).toDomain() }
     }
 
     /** Puts every superset of [date] together where its first member is ([SupersetOrder.grouped]). */
@@ -287,8 +299,9 @@ internal abstract class WorkoutTransferDao {
     }
 
     /**
-     * Moves the workout of [WorkoutMovePlan.from] to [WorkoutMovePlan.to] if both days still hold exactly [confirmed]
-     * and the move is allowed ([WorkoutMove.refusal]); otherwise writes nothing.
+     * Moves the workout of [WorkoutMovePlan.from] to [WorkoutMovePlan.to], except its sets [WorkoutMovePlan.kept]
+     * (GAP-02), if both days still hold exactly [confirmed] and the move is allowed ([WorkoutMove.refusal]); otherwise
+     * writes nothing. What is written is decided by [WorkoutMoveWrites] from the days as they are in this transaction.
      */
     @Transaction
     open suspend fun moveWorkout(
@@ -301,6 +314,7 @@ internal abstract class WorkoutTransferDao {
         val toSets = day(to)
         val fromSupersets = supersetsOn(from)
         val toSupersets = supersetsOn(to)
+        val kept = confirmed.kept.toSet()
         val current =
             WorkoutMove.plan(
                 from = from,
@@ -313,6 +327,7 @@ internal abstract class WorkoutTransferDao {
                 toSupersets = toSupersets,
                 fromTime = getWorkoutTime(from)?.toDomain(),
                 toTime = getWorkoutTime(to)?.toDomain(),
+                kept = kept,
             )
         val notMoved =
             if (current != confirmed) {
@@ -321,43 +336,54 @@ internal abstract class WorkoutTransferDao {
                 WorkoutMove.refusal(current)?.let(WorkoutMoveResult::Refused)
             }
         if (notMoved != null) return notMoved
-        moveSupersets(fromSupersets, fromSets, toSupersets, to)
-        for (move in WorkoutMove.moves(fromSets, toSets)) {
+        val writes = WorkoutMoveWrites.of(fromSets, kept, toSets, fromSupersets, toSupersets)
+        // The supersets first: the triggers of schema 8 would dissolve a superset whose sets leave before it does.
+        writeSupersetSteps(writes.supersets, to)
+        for (move in writes.moves) {
             // Each statement must move exactly its row; anything else undoes the whole move.
             check(relocate(move.setId, to, move.order, move.exercisePosition) == 1) { "Set ${move.setId} not moved" }
         }
+        for (move in writes.sourceOrder) {
+            check(relocate(move.setId, from, move.order, move.exercisePosition) == 1) {
+                "Set ${move.setId} not renumbered"
+            }
+        }
+        createSupersets(writes.created, to)
         val joined = WorkoutMove.joinedComment(current)
         if (joined != null && joined != current.target.comment) upsertComment(WorkoutCommentEntity(to, joined))
         if (current.moved.comment != null) check(deleteComment(from) == 1) { "Comment of $from not moved" }
         moveWorkoutTime(current)
         keepSupersetsTogether(to)
-        rebuildMarks(fromSets.map { it.exerciseId }, rule)
+        rebuildMarks(writes.recordExerciseIds, rule)
         return WorkoutMoveResult.Moved(current)
     }
 
     /**
-     * Takes the supersets of the moved day to [to] before its sets go there ([SupersetTransfer.carried]): a member
-     * that is in a superset of [to] already stays there and leaves the moved superset, and a moved superset left with
-     * fewer than two members is dissolved. The rest keep their id, name, colour and option.
+     * Writes what becomes of each superset of the source day before its sets move ([SupersetMoveStep]): one that
+     * goes along is moved to [to] without its members that leave it, one that stays loses the members without a set
+     * left there, and one with fewer than two exercises on either day is deleted. Members are removed before the
+     * superset moves, and a superset that moves or stays keeps at least two, so the trigger does not dissolve it
+     * meanwhile.
      */
-    private suspend fun moveSupersets(
-        fromSupersets: List<Superset>,
-        fromSets: List<WorkoutSet>,
-        toSupersets: List<Superset>,
+    private suspend fun writeSupersetSteps(
+        steps: List<SupersetMoveStep>,
         to: LocalDate,
     ) {
-        val carried =
-            SupersetTransfer
-                .carried(fromSupersets, fromSets.map { it.exerciseId }.toSet(), toSupersets)
-                .associateBy { it.source.id }
-        for (superset in fromSupersets) {
-            val kept = carried[superset.id]
-            if (kept == null) {
-                check(deleteSuperset(superset.id) == 1) { "Superset ${superset.id} not dissolved" }
-            } else {
-                // At least two members stay, so the trigger does not dissolve it meanwhile.
-                (superset.exerciseIds - kept.exerciseIds.toSet()).forEach { deleteSupersetMember(superset.id, it) }
-                check(moveSuperset(superset.id, to) == 1) { "Superset ${superset.id} not moved" }
+        for (step in steps) {
+            val id = step.supersetId
+            when (step) {
+                is SupersetMoveStep.Moved -> {
+                    step.leaving.forEach { deleteSupersetMember(id, it) }
+                    check(moveSuperset(id, to) == 1) { "Superset $id not moved" }
+                }
+
+                is SupersetMoveStep.Stays -> {
+                    step.leaving.forEach { check(deleteSupersetMember(id, it) == 1) { "Member $it of $id left" } }
+                }
+
+                is SupersetMoveStep.Dissolved -> {
+                    check(deleteSuperset(id) == 1) { "Superset $id not dissolved" }
+                }
             }
         }
     }

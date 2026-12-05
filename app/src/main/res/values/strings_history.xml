@@ -42,8 +42,13 @@
     <string name="history_detail_pace">Pace: %1$s</string>
     <string name="history_detail_no_speed">Speed and pace need a distance and a time above zero.</string>
     <string name="history_edit">Edit set</string>
-    <string name="history_go_to_day">Go to day</string>
-    <string name="history_go_to_day_description">Go to day %1$s on the home screen</string>
+    <string name="history_copy_set">Copy</string>
+    <string name="history_view_workout">View workout</string>
+    <string name="history_view_workout_description">View the workout of %1$s on the home screen</string>
+    <string name="history_edit_sets">Edit sets</string>
+    <string name="history_edit_sets_description">Edit the sets of %1$s</string>
+    <string name="history_copy_sets">Copy sets</string>
+    <string name="history_copy_sets_description">Copy the sets of %1$s to the open day</string>
     <string name="history_close">Close</string>
 
     <string name="history_speed_kmh">%1$s km/h</string>

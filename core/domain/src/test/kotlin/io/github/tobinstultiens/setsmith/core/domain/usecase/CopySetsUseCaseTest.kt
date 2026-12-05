@@ -124,4 +124,53 @@ class CopySetsUseCaseTest {
             assertEquals(listOf(false), sets().map { it.isCompleted })
             assertEquals(true, workouts.getSet(source.id)!!.isCompleted)
         }
+
+    @Test
+    fun `a whole day or one set of it is copied the same way, in pounds as in kilograms`() =
+        runTest {
+            val pounds = bench.copy(weightUnit = ExerciseWeightUnit.POUNDS)
+            val day = today.minusDays(5)
+            val first = log(day, 45.359237, 5)
+            val second = log(day, 50.0, 3, comment = "slow")
+
+            assertEquals(2, copy(pounds, listOf(second, first), today))
+            assertEquals(listOf(45.359237, 50.0), sets().map { it.weightKg })
+            assertEquals(listOf("", ""), sets().map { it.comment })
+
+            val other = today.plusDays(1)
+            assertEquals(1, copy(bench, listOf(second), other))
+            val copied = workouts.observeSetsOn(other, 1).first().single()
+            assertEquals(50.0, copied.weightKg, 0.0)
+            assertEquals(3, copied.reps)
+            assertEquals("", copied.comment)
+        }
+
+    @Test
+    fun `records are recalculated for the copies, a tie does not take the trophy`() =
+        runTest {
+            val old = log(today.minusDays(10), 100.0, 5)
+            val heavier = log(today.minusDays(3), 110.0, 5)
+            workouts.rebuildRecords()(1)
+            assertEquals(false, workouts.getSet(old.id)!!.isPersonalRecord)
+            assertEquals(true, workouts.getSet(heavier.id)!!.isPersonalRecord)
+
+            copy(bench, listOf(workouts.getSet(old.id)!!, workouts.getSet(heavier.id)!!), today)
+
+            val copies = sets()
+            assertEquals(listOf(100.0, 110.0), copies.map { it.weightKg })
+            assertEquals(listOf(false, false), copies.map { it.isPersonalRecord })
+            assertEquals(true, workouts.getSet(heavier.id)!!.isPersonalRecord)
+        }
+
+    @Test
+    fun `the sets of the selected day itself are copied after the day's own sets`() =
+        runTest {
+            val own = log(today, 60.0, 8, comment = "own")
+
+            copy(bench, listOf(workouts.getSet(own.id)!!), today)
+
+            assertEquals(listOf(60.0, 60.0), sets().map { it.weightKg })
+            assertEquals(listOf("own", ""), sets().map { it.comment })
+            assertEquals(listOf(1, 2), sets().map { it.order })
+        }
 }

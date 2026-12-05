@@ -145,15 +145,7 @@ private fun HistoryList(
             }
             state.totals?.takeIf { it.date == day.date }?.let { open ->
                 item(key = "totals-${day.date}") {
-                    TotalsPanel(
-                        title = dayTitle(open.date, locale, state.currentYear),
-                        totals = open.totals,
-                        formatter = formatter,
-                        onViewClick = actions.onGoToDayClick?.let { view -> { view(open.date) } },
-                        onEditClick = actions.onEditDayClick?.let { edit -> { edit(open.date) } },
-                        onCopyClick = actions.onCopyDayClick?.let { copy -> { copy(open.date) } },
-                        onDismiss = { actions.onDateClick(open.date) },
-                    )
+                    DayTotalsPanel(open, dayTitle(open.date, locale, state.currentYear), formatter, actions)
                 }
             }
             items(day.sets, key = { it.set.id }) { numbered ->
@@ -176,6 +168,24 @@ private fun HistoryList(
             }
         }
     }
+}
+
+@Composable
+private fun DayTotalsPanel(
+    open: HistoryTotals,
+    title: String,
+    formatter: HistoryFormatter,
+    actions: HistoryActions,
+) {
+    TotalsPanel(
+        title = title,
+        totals = open.totals,
+        formatter = formatter,
+        onViewClick = actions.onGoToDayClick?.let { view -> { view(open.date) } },
+        onEditClick = actions.onEditDayClick?.let { edit -> { edit(open.date) } },
+        onCopyClick = actions.onCopyDayClick?.let { copy -> { copy(open.date) } },
+        onDismiss = { actions.onDateClick(open.date) },
+    )
 }
 
 /**

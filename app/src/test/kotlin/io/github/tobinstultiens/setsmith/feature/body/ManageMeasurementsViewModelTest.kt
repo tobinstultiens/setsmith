@@ -39,6 +39,21 @@ class ManageMeasurementsViewModelTest {
         }
 
     @Test
+    fun `reset deletes all entries of that measurement only and keeps it`() =
+        runTest {
+            val morning = LocalDateTime.of(2026, 12, 2, 7, 30)
+            repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = morning, value = 81.0))
+            repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = morning.minusDays(1), value = 81.5))
+            val fat = repository.saveEntry(MeasurementEntry(measurementId = 2, dateTime = morning, value = 18.0))
+
+            viewModel().reset(1)
+
+            assertTrue(repository.observeEntries(1).first().isEmpty())
+            assertEquals(listOf(fat), repository.observeEntries(2).first().map { it.id })
+            assertEquals(11, repository.observeMeasurements().first().size)
+        }
+
+    @Test
     fun `lists every measurement with whether it is shown and where it can move`() =
         runTest {
             val rows = viewModel().uiState.value.measurements

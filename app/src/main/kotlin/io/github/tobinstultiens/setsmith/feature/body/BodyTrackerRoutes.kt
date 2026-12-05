@@ -3,96 +3,68 @@ package io.github.tobinstultiens.setsmith.feature.body
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
-import io.github.tobinstultiens.setsmith.navigation.BodyHistoryKey
 import io.github.tobinstultiens.setsmith.navigation.ManageMeasurementsKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementEntryKey
-import io.github.tobinstultiens.setsmith.navigation.MeasurementGraphKey
-import io.github.tobinstultiens.setsmith.navigation.MeasurementHistoryKey
 
 /*
- * The entry points of the body tracker's screens: each collects its ViewModel's state and turns
- * taps into ViewModel calls or navigation keys.
+ * The entry points of the body tracker's screens: each collects its ViewModel's state and turns taps into ViewModel
+ * calls or navigation keys.
  */
 
+/**
+ * The body tracker with its three tabs. The selected tab is saved, so it survives rotation; Back leaves the tracker
+ * from any tab. The graph's "Open day" switches to the History tab, limited to that date.
+ */
 @Composable
 fun BodyTrackerRoute(
-    viewModel: BodyTrackerViewModel,
+    tracker: BodyTrackerViewModel,
+    history: BodyHistoryViewModel,
+    graph: MeasurementGraphViewModel,
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var tabIndex by rememberSaveable { mutableIntStateOf(BodyTab.Track.ordinal) }
+    val trackState by tracker.uiState.collectAsStateWithLifecycle()
+    val historyState by history.uiState.collectAsStateWithLifecycle()
+    val graphState by graph.uiState.collectAsStateWithLifecycle()
     BodyTrackerScreen(
-        state = state,
-        onBack = onBack,
-        onMeasurementClick = { onNavigate(MeasurementHistoryKey(it)) },
-        onManageClick = { onNavigate(ManageMeasurementsKey) },
-        onHistoryClick = { onNavigate(BodyHistoryKey()) },
-    )
-}
-
-@Composable
-fun BodyHistoryRoute(
-    viewModel: BodyHistoryViewModel,
-    onNavigate: (NavKey) -> Unit,
-    onBack: () -> Unit,
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    BodyHistoryScreen(
-        state = state,
+        state = BodyTrackerScreenState(trackState, historyState, graphState),
+        tab = BodyTab.entries[tabIndex],
         actions =
-            BodyHistoryActions(
+            BodyTrackerActions(
                 onBack = onBack,
-                onEntryClick = { measurementId, entryId -> onNavigate(MeasurementEntryKey(measurementId, entryId)) },
-                onMeasurementChange = viewModel::onMeasurementChange,
-                onShowAllDates = viewModel::onShowAllDates,
-                onLoadMore = viewModel::onLoadMore,
-            ),
-    )
-}
-
-@Composable
-fun MeasurementHistoryRoute(
-    key: MeasurementHistoryKey,
-    viewModel: MeasurementHistoryViewModel,
-    onNavigate: (NavKey) -> Unit,
-    onBack: () -> Unit,
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    MeasurementHistoryScreen(
-        state = state,
-        actions =
-            MeasurementHistoryActions(
-                onBack = onBack,
-                onAddEntry = { onNavigate(MeasurementEntryKey(key.measurementId)) },
-                onEntryClick = { onNavigate(MeasurementEntryKey(key.measurementId, it)) },
-                onReset = viewModel::reset,
-                onGraph = { onNavigate(MeasurementGraphKey(key.measurementId)) },
-                onSetGoal = viewModel::setGoal,
-            ),
-    )
-}
-
-@Composable
-fun MeasurementGraphRoute(
-    viewModel: MeasurementGraphViewModel,
-    onNavigate: (NavKey) -> Unit,
-    onBack: () -> Unit,
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    MeasurementGraphScreen(
-        state = state,
-        actions =
-            MeasurementGraphActions(
-                onBack = onBack,
-                onRangeChange = viewModel::onRangeChange,
-                onStartChange = viewModel::onStartChange,
-                onEndChange = viewModel::onEndChange,
-                onOptionsChange = viewModel::onOptionsChange,
-                onPointSelect = viewModel::onPointSelect,
-                onPointStep = viewModel::onPointStep,
-                onShowDate = { onNavigate(BodyHistoryKey(it.toEpochDay())) },
+                onManageClick = { onNavigate(ManageMeasurementsKey) },
+                onTabChange = { tabIndex = it.ordinal },
+                onMeasurementClick = { onNavigate(MeasurementEntryKey(it)) },
+                history =
+                    BodyHistoryActions(
+                        onEntryClick = { measurementId, entryId ->
+                            onNavigate(MeasurementEntryKey(measurementId, entryId))
+                        },
+                        onMeasurementChange = history::onMeasurementChange,
+                        onShowAllDates = history::onShowAllDates,
+                        onLoadMore = history::onLoadMore,
+                    ),
+                graph =
+                    MeasurementGraphActions(
+                        onMeasurementChange = graph::onMeasurementChange,
+                        onSetGoal = graph::setGoal,
+                        onRangeChange = graph::onRangeChange,
+                        onStartChange = graph::onStartChange,
+                        onEndChange = graph::onEndChange,
+                        onOptionsChange = graph::onOptionsChange,
+                        onPointSelect = graph::onPointSelect,
+                        onPointStep = graph::onPointStep,
+                        onShowDate = {
+                            history.onShowDate(it)
+                            tabIndex = BodyTab.History.ordinal
+                        },
+                    ),
             ),
     )
 }
@@ -116,6 +88,7 @@ fun EntryEditorRoute(
                 onTimeChange = viewModel::onTimeChange,
                 onCommentChange = viewModel::onCommentChange,
                 onSave = viewModel::save,
+                onClear = viewModel::clear,
                 onDelete = viewModel::delete,
             ),
     )
@@ -124,7 +97,6 @@ fun EntryEditorRoute(
 @Composable
 fun ManageMeasurementsRoute(
     viewModel: ManageMeasurementsViewModel,
-    onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -133,7 +105,7 @@ fun ManageMeasurementsRoute(
         actions =
             ManageMeasurementsActions(
                 onBack = onBack,
-                onMeasurementClick = { onNavigate(MeasurementHistoryKey(it)) },
+                onReset = viewModel::reset,
                 onEnabledChange = viewModel::setEnabled,
                 onMove = viewModel::move,
                 onAdd = viewModel::addMeasurement,

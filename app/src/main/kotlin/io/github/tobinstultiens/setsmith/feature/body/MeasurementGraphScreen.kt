@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.body
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,19 +10,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalRemaining
@@ -38,11 +40,11 @@ import io.github.tobinstultiens.setsmith.core.ui.component.NumberStepperLogic
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.GraphControlsRow
+import io.github.tobinstultiens.setsmith.shared.GraphDropdownField
 import io.github.tobinstultiens.setsmith.shared.GraphPage
 import io.github.tobinstultiens.setsmith.shared.GraphPointLine
 import io.github.tobinstultiens.setsmith.shared.GraphPointLineState
 import io.github.tobinstultiens.setsmith.shared.GraphRangeRow
-import io.github.tobinstultiens.setsmith.shared.GraphStaticField
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -51,12 +53,14 @@ import kotlin.math.roundToLong
 /** Test tags of the graph screen's chart and its goal line. */
 internal const val BODY_GRAPH_CHART_TAG = "body_graph_chart"
 internal const val BODY_GRAPH_GOAL_TAG = "body_graph_goal"
+internal const val BODY_GRAPH_MEASUREMENT_TAG = "body_graph_measurement"
 
 private const val DATE_TICKS = 4
 
-/** The callbacks of the graph screen. */
+/** The callbacks of the Graph tab. */
 data class MeasurementGraphActions(
-    val onBack: () -> Unit = {},
+    val onMeasurementChange: (Long) -> Unit = {},
+    val onSetGoal: (kind: MeasurementGoalKind, value: Double) -> Unit = { _, _ -> },
     val onRangeChange: (GraphRange) -> Unit = {},
     val onStartChange: (LocalDate) -> Unit = {},
     val onEndChange: (LocalDate) -> Unit = {},
@@ -67,43 +71,30 @@ data class MeasurementGraphActions(
 )
 
 /**
- * The graph of one measurement (BDY-02, laid out by UI-06 like the exercise graph): the measurement beside the options
- * menu, the range row, the goal with its remaining difference, the chart with the goal line of a specific value and
- * all the height that is left, and under it the selected point with previous, next and the action that lists all
- * measurements recorded on its date.
+ * The Graph tab of the body tracker (BDY-02, laid out by UI-06 like the exercise graph): the measurement as a dropdown
+ * beside the options menu, the range row, the goal (tapped to change it) with its remaining difference, the chart
+ * with the goal line of a specific value and all the height that is left, and under it the selected point with
+ * previous, next and the action that lists all measurements recorded on its date.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MeasurementGraphScreen(
     state: MeasurementGraphUiState,
     actions: MeasurementGraphActions,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text(state.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { BackButton(actions.onBack) },
-            )
-        },
-    ) { padding ->
-        val unit = state.unit
-        if (!state.isLoading && unit != null) {
-            val dates = rememberBodyDates()
-            GraphPage(
-                modifier = Modifier.padding(padding),
-                controls = { BodyGraphControls(state, unit, dates, actions) },
-                chart = { BodyChart(state, unit, dates, actions.onPointSelect) },
-                footer = {
-                    if (state.hasEntries &&
-                        state.points.isNotEmpty()
-                    ) {
-                        BodyPointLine(state, unit, dates, actions)
-                    }
-                },
-            )
-        }
+    val unit = state.unit
+    if (!state.isLoading && unit == null) {
+        EmptyMessage(stringResource(R.string.body_none_enabled), modifier)
+    } else if (unit != null) {
+        val dates = rememberBodyDates()
+        GraphPage(
+            modifier = modifier,
+            controls = { BodyGraphControls(state, unit, dates, actions) },
+            chart = { BodyChart(state, unit, dates, actions.onPointSelect) },
+            footer = {
+                if (state.hasEntries && state.points.isNotEmpty()) BodyPointLine(state, unit, dates, actions)
+            },
+        )
     }
 }
 
@@ -120,9 +111,14 @@ private fun BodyGraphControls(
         onOptionsChange = actions.onOptionsChange,
         modifier = Modifier.padding(top = Spacing.Md, bottom = Spacing.Sm),
     ) { fieldModifier ->
-        GraphStaticField(
+        GraphDropdownField(
             label = stringResource(R.string.body_graph_field_label),
-            value = state.name,
+            description = stringResource(R.string.body_graph_field_description, state.name),
+            items = state.measurements,
+            selected = state.measurements.firstOrNull { it.id == state.measurementId },
+            itemText = { it.name },
+            onSelect = { actions.onMeasurementChange(it.id) },
+            tag = BODY_GRAPH_MEASUREMENT_TAG,
             modifier = fieldModifier,
         )
     }
@@ -135,15 +131,20 @@ private fun BodyGraphControls(
         onStartChange = actions.onStartChange,
         onEndChange = actions.onEndChange,
     )
-    GoalLine(state, unit)
+    GoalLine(state, unit, actions.onSetGoal)
 }
 
-/** "Goal: 75 kg, 2.3 kg to go down", "Goal: Decrease" with the arrow, or "Goal: No goal". */
+/**
+ * "Goal: 75 kg, 2.3 kg to go down", "Goal: Decrease" with the arrow, or "Goal: No goal"; tapping it opens the goal
+ * dialog.
+ */
 @Composable
 private fun GoalLine(
     state: MeasurementGraphUiState,
     unit: ShownUnit,
+    onSetGoal: (MeasurementGoalKind, Double) -> Unit,
 ) {
+    var editGoal by rememberSaveable { mutableStateOf(false) }
     val goal = goalText(state.goal, unit)
     val remaining = state.status.remaining?.let { remainingText(it, unit, inline = true) }
     val text = remaining?.let { stringResource(R.string.body_goal_with_remaining, goal, it) } ?: goal
@@ -151,6 +152,7 @@ private fun GoalLine(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .clickable(role = Role.Button) { editGoal = true }
                 .heightIn(min = Spacing.MinTouchTarget)
                 .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)
                 .semantics(mergeDescendants = true) {}
@@ -165,6 +167,19 @@ private fun GoalLine(
         )
         Text(text = text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f, fill = false))
         state.status.arrow?.let { GoalArrowIcon(it) }
+    }
+    if (editGoal) {
+        MeasurementGoalDialog(
+            measurementName = state.name,
+            current = state.goal,
+            suggestedValue = state.latestValue,
+            unit = unit,
+            onSave = { kind, value ->
+                editGoal = false
+                onSetGoal(kind, value)
+            },
+            onDismiss = { editGoal = false },
+        )
     }
 }
 
@@ -334,6 +349,8 @@ private fun MeasurementGraphScreenPreview() {
                 MeasurementGraphUiState(
                     isLoading = false,
                     name = "Body Weight",
+                    measurements = listOf(GraphMeasurementOption(1, "Body Weight"), GraphMeasurementOption(2, "Waist")),
+                    measurementId = 1,
                     unit = ShownUnit(MeasurementUnit.KILOGRAMS),
                     hasEntries = true,
                     points =

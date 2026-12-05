@@ -121,9 +121,6 @@ internal class HomeTransfers(
         }
     }
 
-    /** The day [to] was picked to move the whole workout of the selected day to ([onMoveRequested]). */
-    fun onMoveTargetPicked(to: LocalDate) = onMoveRequested(host.selection(), to, emptySet())
-
     /**
      * The review of "Move workout" (GAP-02) asks to move the workout of [from] to [to], except the sets [kept] the
      * user unticked (none: the whole workout). An empty day takes it at once; a day with a workout or a comment is
@@ -355,17 +352,27 @@ internal fun encodeMessage(message: HomeTransferMessage): String =
 /** The message [text] stands for; null for a string this version did not write. */
 internal fun decodeMessage(text: String): HomeTransferMessage? {
     val parts = text.split(SEPARATOR)
-    val date = parts.getOrNull(1)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    return fixedMessages[parts[0]] ?: decodeDatedMessage(parts)
+}
+
+/** The messages without a value, by the name [encodeMessage] gives them. */
+private val fixedMessages: Map<String, HomeTransferMessage> =
+    listOf(
+        HomeTransferMessage.SourceIsTarget,
+        HomeTransferMessage.NoPreviousWorkout,
+        HomeTransferMessage.MoveToSameDay,
+        HomeTransferMessage.NothingToMove,
+    ).associateBy(::encodeMessage)
+
+/** A message about a day, with a count for some; null when a part is missing or not readable. */
+private fun decodeDatedMessage(parts: List<String>): HomeTransferMessage? {
+    val date = parts.getOrNull(1)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
     val count = parts.getOrNull(2)?.toIntOrNull()
     return when (parts[0]) {
-        "CopiedPrevious" -> if (date != null && count != null) HomeTransferMessage.CopiedPrevious(date, count) else null
-        "SourceEmpty" -> date?.let(HomeTransferMessage::SourceEmpty)
-        "Moved" -> date?.let(HomeTransferMessage::Moved)
-        "MovedSets" -> if (date != null && count != null) HomeTransferMessage.MovedSets(date, count) else null
-        "SourceIsTarget" -> HomeTransferMessage.SourceIsTarget
-        "NoPreviousWorkout" -> HomeTransferMessage.NoPreviousWorkout
-        "MoveToSameDay" -> HomeTransferMessage.MoveToSameDay
-        "NothingToMove" -> HomeTransferMessage.NothingToMove
+        "CopiedPrevious" -> count?.let { HomeTransferMessage.CopiedPrevious(date, it) }
+        "SourceEmpty" -> HomeTransferMessage.SourceEmpty(date)
+        "Moved" -> HomeTransferMessage.Moved(date)
+        "MovedSets" -> count?.let { HomeTransferMessage.MovedSets(date, it) }
         else -> null
     }
 }

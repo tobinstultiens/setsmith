@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
@@ -59,6 +60,8 @@ import io.github.tobinstultiens.setsmith.feature.log.home.copySupersetEntryTag
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
 import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
+import io.github.tobinstultiens.setsmith.feature.log.move.MoveWorkoutRoute
+import io.github.tobinstultiens.setsmith.feature.log.move.MoveWorkoutViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.GraphViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
@@ -196,6 +199,7 @@ class SupersetFlowTest {
                         TestCalendar(key, onGoToDay, onPicked, onBack)
                     },
                     copyWorkout = { key, onBack -> TestCopy(key, onBack) },
+                    moveWorkout = { key, onBack, onNavigate, onMove -> TestMove(key, onBack, onNavigate, onMove) },
                 )
             }
         }
@@ -227,6 +231,23 @@ class SupersetFlowTest {
                 FakeWorkoutTimeRepository(workouts),
             )
         },
+    )
+
+    @Composable
+    private fun TestMove(
+        key: MoveWorkoutKey,
+        onBack: () -> Unit,
+        onNavigate: (NavKey) -> Unit,
+        onMove: (MoveRequest) -> Unit,
+    ) = MoveWorkoutRoute(
+        key = key,
+        onBack = onBack,
+        onNavigate = onNavigate,
+        onMove = onMove,
+        viewModel =
+            viewModel(key = key.toString()) {
+                MoveWorkoutViewModel(createSavedStateHandle(), settings, workouts, exercises, key)
+            },
     )
 
     @Composable
@@ -501,6 +522,8 @@ class SupersetFlowTest {
         assertEquals("the source keeps its own", 1, workouts.supersetsOn(source).size)
 
         menu("Move workout")
+        // GAP-02: the review lists the day, everything ticked; the date is the next step.
+        composeRule.onNodeWithText("Choose date").performClick()
         pick(tomorrow)
         composeRule.waitForIdle()
         header("Push pull", 2).assertIsDisplayed()

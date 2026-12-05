@@ -224,15 +224,8 @@ fun SetsmithNavDisplay(
         backStack.removeLastOrNull()
         backStack.add(it)
     }
-    val pickResults = rememberDatePickResults()
-    val exercisePickResults = rememberExercisePickResults()
-    val moveRequests = rememberMoveRequestResults()
     OpenDayEffect(openDay, goToDay)
-    CompositionLocalProvider(
-        LocalDatePickResults provides pickResults,
-        LocalExercisePickResults provides exercisePickResults,
-        LocalMoveRequestResults provides moveRequests,
-    ) {
+    ProvideNavResults { results ->
         NavDisplay(
             backStack = backStack,
             onBack = back,
@@ -249,7 +242,7 @@ fun SetsmithNavDisplay(
                             key,
                             goToDay,
                             { date ->
-                                key.pickRequest?.let { pickResults.post(it, date) }
+                                key.pickRequest?.let { results.dates.post(it, date) }
                                 back()
                             },
                             { exerciseId -> navigate(ExerciseOverviewKey(exerciseId)) },
@@ -259,12 +252,12 @@ fun SetsmithNavDisplay(
                     entry<ExerciseOverviewKey> { key -> exerciseOverview(key, back, navigate, goToDay) }
                     entry<TrainingKey> { key -> training(key, back, trainingNavigation(key, navigate, replaceTop)) }
                     transferEntries(copyWorkout, shareWorkout, back)
-                    moveEntry(moveRequests, moveWorkout, back, navigate)
+                    moveEntry(results.moves, moveWorkout, back, navigate)
                     entry<ProgressKey> { key -> progress(key, goToDay, back) }
                     calculatorEntries(oneRepMaxCalculator, setCalculator, back)
                     plateEntries(plateCalculator, plates, navigate, back)
                     entry<AddExerciseKey> { key -> picker(key, replaceTop, back, navigate) }
-                    exercisePickEntry(exercisePickResults, exercisePicker, back, navigate)
+                    exercisePickEntry(results.exercises, exercisePicker, back, navigate)
                     categoryEntries(onNavigate = navigate, onBack = back, viewModels = categories)
                     exerciseEntries(onBack = back, viewModels = exercises)
                     routineEntries(onNavigate = navigate, onBack = back, onGoToDay = goToDay, viewModels = routines)
@@ -275,6 +268,26 @@ fun SetsmithNavDisplay(
                     dataEntries(backup, export, deleteHistory, navigate, back)
                 },
         )
+    }
+}
+
+/** The results screens hand back to the screen that opened them: dates, exercises and moves. */
+private class NavResults(
+    val dates: DatePickResults,
+    val exercises: ExercisePickResults,
+    val moves: MoveRequestResults,
+)
+
+/** Remembers the [NavResults] (saved with the back stack) and provides them to the screens in [content]. */
+@Composable
+private fun ProvideNavResults(content: @Composable (NavResults) -> Unit) {
+    val results = NavResults(rememberDatePickResults(), rememberExercisePickResults(), rememberMoveRequestResults())
+    CompositionLocalProvider(
+        LocalDatePickResults provides results.dates,
+        LocalExercisePickResults provides results.exercises,
+        LocalMoveRequestResults provides results.moves,
+    ) {
+        content(results)
     }
 }
 

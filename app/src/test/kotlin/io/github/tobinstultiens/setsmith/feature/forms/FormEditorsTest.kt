@@ -230,11 +230,16 @@ class FormEditorsTest {
     }
 
     @Test
-    fun `plate, an own plate deletes from the overflow`() {
+    fun `plate, an own plate deletes from the overflow, after a confirmation`() {
         val editor = PlateEditorUi(plateId = 4, weight = 40.0, quantity = 2, canDelete = true)
         show { PlateEditorDialog(editor, UnitSystem.METRIC, PlateEditorActions(onDelete = { calls += "delete" })) }
 
         openMenu()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.waitForIdle()
+        assertEquals(emptyList<String>(), calls)
+        composeRule.onNodeWithText("Delete this plate?").assertExists()
+
         composeRule.onNodeWithText("Delete").performClick()
 
         assertEquals(listOf("delete"), calls)

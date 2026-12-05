@@ -138,26 +138,13 @@ internal fun <T> GraphDropdownField(
     }
 }
 
-/**
- * A field of the same look that offers no choice (the body tracker's graph shows one measurement): no caret, not
- * clickable, read as "[label]: [value]".
- */
-@Composable
-internal fun GraphStaticField(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-) {
-    GraphFieldFace(label, value, "$label: $value", onClick = null, modifier = modifier)
-}
-
 /** The field as drawn: a tinted rounded box with the accent line under it, the label above the value, a caret. */
 @Composable
 private fun GraphFieldFace(
     label: String,
     value: String,
     description: String,
-    onClick: (() -> Unit)?,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val lineColor: Color = MaterialTheme.colorScheme.primary
@@ -172,15 +159,8 @@ private fun GraphFieldFace(
                     val width = FieldLineWidth.toPx()
                     val y = size.height - width / 2
                     drawLine(lineColor, Offset(0f, y), Offset(size.width, y), width)
-                }.then(
-                    if (onClick !=
-                        null
-                    ) {
-                        Modifier.clickable(role = Role.DropdownList, onClick = onClick)
-                    } else {
-                        Modifier
-                    },
-                ).semantics { contentDescription = description }
+                }.clickable(role = Role.DropdownList, onClick = onClick)
+                .semantics { contentDescription = description }
                 .padding(start = Spacing.Md, end = Spacing.Xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -198,13 +178,11 @@ private fun GraphFieldFace(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (onClick != null) {
-            Icon(
-                SetsmithIcons.ArrowDropDown,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Icon(
+            SetsmithIcons.ArrowDropDown,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

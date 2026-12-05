@@ -32,7 +32,7 @@ class RecordHistoryTest {
     fun `several records over time are listed newest first`() {
         // 4 reps: 85 on 09-21 (12), then 90 on 10-05 (13).
         assertEquals(listOf(13L, 12L), bench(4))
-        // 3 reps: 80 on 08-10 (4), then 90 on 08-24 (8): faded by 90 x 4 for the records screen, but still history.
+        // 3 reps: 80 on 08-10 (4), then 90 on 08-24 (8): faded by 90 x 4 for the Records tab, but still history.
         assertEquals(listOf(8L, 4L), bench(3))
     }
 
@@ -136,8 +136,8 @@ class RecordHistoryTest {
     }
 
     @Test
-    fun `the newest entry of a rep count is the actual record of the records screen when nothing beat it`() {
-        // The records screen's actual record of each rep count is the heaviest set (the earliest of ties), which is
+    fun `the newest entry of a rep count is the actual record of the Records tab when nothing beat it`() {
+        // The Records tab's actual record of each rep count is the heaviest set (the earliest of ties), which is
         // the oldest entry with the highest weight: the first entry of the history, newest first.
         PersonalRecords.actualRecords(FixtureDataset.benchSets).forEach { record ->
             assertEquals("${record.reps} reps", record.set.id, bench(record.reps).first())

@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -117,22 +116,6 @@ class LargeStepperTest {
     }
 
     @Test
-    fun `an optional stepper shows an empty field, steps from zero and reports null when emptied`() {
-        var optional: Double? by mutableStateOf(null)
-        composeRule.setContent {
-            SetsmithTheme {
-                LargeOptionalNumberStepper(optional, { optional = it }, increment = 2.5, label = "Weight")
-            }
-        }
-
-        composeRule.onNodeWithContentDescription("Increase Weight").performClick()
-        assertEquals(2.5, optional!!, 0.0)
-
-        composeRule.onNodeWithContentDescription("Weight").performTextReplacement("")
-        composeRule.runOnIdle { assertNull(optional) }
-    }
-
-    @Test
     fun `the time form has the label above and the three fields in the same place`() {
         var seconds by mutableStateOf(1500L)
         composeRule.setContent {
@@ -148,18 +131,5 @@ class LargeStepperTest {
         composeRule.onNodeWithContentDescription("Seconds").performTextReplacement("90")
         // 25 minutes 90 seconds carry over to 26:30.
         composeRule.runOnIdle { assertEquals(1590L, seconds) }
-    }
-
-    @Test
-    fun `the optional time form reports null when all fields are emptied`() {
-        var seconds: Long? by mutableStateOf(60L)
-        composeRule.setContent {
-            SetsmithTheme { LargeOptionalTimeEntry(seconds, { seconds = it }, label = "Time", showHours = false) }
-        }
-
-        composeRule.onNodeWithContentDescription("Minutes").performTextReplacement("")
-        composeRule.onNodeWithContentDescription("Seconds").performTextReplacement("")
-
-        composeRule.runOnIdle { assertNull(seconds) }
     }
 }

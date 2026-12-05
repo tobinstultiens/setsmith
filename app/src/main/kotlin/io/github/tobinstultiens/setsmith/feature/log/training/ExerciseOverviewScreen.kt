@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.ui.component.SiblingTabs
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 
 private fun OverviewTab.title(): Int =
@@ -47,8 +49,8 @@ fun ExerciseOverviewScreen(
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            ExerciseTabs(
-                titles = OverviewTab.entries.map { it.title() },
+            SiblingTabs(
+                titles = OverviewTab.entries.map { stringResource(it.title()) },
                 selectedTab = state.tab.ordinal,
                 onTabClick = { actions.onTabChange(OverviewTab.entries[it]) },
             )

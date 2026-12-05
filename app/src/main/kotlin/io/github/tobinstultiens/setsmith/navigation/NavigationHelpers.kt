@@ -17,6 +17,16 @@ internal fun navigateOn(
         if (date != null) goToDay(date) else backStack.add(key)
     }
 
+/**
+ * Closes the screen on top, but never the last one: an empty stack crashes `NavDisplay` ("backstack cannot be
+ * empty"). This is a last resort, not the fix: the crash was seen twice on a device after a night mode or font size
+ * change and has not been reproduced, so its cause is unknown (#151). The home screen stays; the system leaves the
+ * app from there.
+ */
+internal fun popOnTop(backStack: MutableList<NavKey>) {
+    if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+}
+
 @Composable
 internal fun hiltRecordHistory(key: TrainingKey) =
     hiltViewModel<RecordHistoryViewModel, RecordHistoryViewModel.Factory>(

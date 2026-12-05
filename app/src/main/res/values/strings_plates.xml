@@ -45,6 +45,8 @@
   <string name="plates_editor_colour">Colour</string>
   <string name="plates_editor_save">Save</string>
   <string name="plates_editor_delete">Delete</string>
+  <string name="plates_delete_title">Delete this plate?</string>
+  <string name="plates_delete_message">The %1$s plate is deleted from your plates. The plate calculator stops using it.</string>
   <string name="plates_error_weight">Enter a weight above zero.</string>
   <string name="plates_error_weight_high">Enter a weight up to %1$s.</string>
   <string name="plates_error_duplicate">There is a %1$s plate already.</string>

@@ -27,6 +27,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.shared.LocalClock
 import io.github.tobinstultiens.setsmith.shared.SupersetLabel
@@ -146,12 +147,14 @@ class HomeBlocksScreenTest {
         selection: HomeSelectionUi? = null,
         previous: LocalDate? = null,
         showProgress: Boolean = false,
+        unitSystem: UnitSystem = UnitSystem.Default,
     ) = HomeUiState(
         date = today,
         relativeDay = RelativeDay.TODAY,
         isLoading = false,
         exercises = exercises,
         showProgress = showProgress,
+        unitSystem = unitSystem,
         workoutComment = comment,
         selection = selection,
         transfer = HomeTransferUi(previousWorkout = previous),
@@ -215,6 +218,18 @@ class HomeBlocksScreenTest {
         composeRule.onNodeWithContentDescription("12 reps").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("10 reps").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("5 km, 25:00").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an exercise in pounds shows its weights in lb and the same columns`() {
+        setContent(state(listOf(bench().copy(weightUnits = UnitSystem.IMPERIAL)), unitSystem = UnitSystem.IMPERIAL))
+
+        composeRule.onNodeWithContentDescription("132.28 lb, 8 reps").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("137.79 lb, 8 reps, Personal record").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("143.3 lb, 6 reps, Felt heavy, Personal record").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("60 kg, 8 reps").assertDoesNotExist()
+        val first = composeRule.onNodeWithContentDescription("132.28 lb, 8 reps").getUnclippedBoundsInRoot()
+        assertEquals(32f, first.height.value, 0.5f)
     }
 
     @Test

@@ -26,7 +26,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 
-/** The records screen's state over the fixture dataset, whose records were worked out by hand. */
+/** The Records tab's state over the fixture dataset, whose records were worked out by hand. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecordsViewModelTest {
     private val settings = FakeSettingsRepository()

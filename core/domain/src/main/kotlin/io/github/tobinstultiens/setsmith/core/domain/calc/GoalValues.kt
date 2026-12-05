@@ -29,7 +29,7 @@ data class GoalCurrent(
  * The current value of a goal (PRG-07): the best value of its type over the exercise's sets dated inside the goal's
  * window, both ends included (an open end is open). Documented in `docs/calculations.md`, "Exercise goals".
  *
- * - Estimated 1RM: the best estimate exactly as the records screen finds it ([PersonalRecords.estimatedRecords]: the
+ * - Estimated 1RM: the best estimate exactly as the Records tab finds it ([PersonalRecords.estimatedRecords]: the
  *   same formula, only sets with a weight and at most the rep cap's reps, ties at 4 decimals to the earliest set).
  * - Max weight: the heaviest weight of one set; when the type records reps, only sets with at least one rep count
  *   (a weight-and-reps set without reps lifted nothing yet). Max set volume: the largest weight times reps of one set.

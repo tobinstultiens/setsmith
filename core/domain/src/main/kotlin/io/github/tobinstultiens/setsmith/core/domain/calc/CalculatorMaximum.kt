@@ -8,7 +8,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
  */
 object CalculatorMaximum {
     /**
-     * The best estimated 1RM of [sets] counting only sets with at most [repCap] reps, as on the records screen
+     * The best estimated 1RM of [sets] counting only sets with at most [repCap] reps, as on the Records tab
      * ([PersonalRecords.estimatedRecords]), or null when no set counts.
      */
     fun bestEstimatedOneRepMaxKg(

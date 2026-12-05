@@ -70,7 +70,7 @@ class GoalValuesTest {
     }
 
     @Test
-    fun `the estimated 1RM is exactly the records screen's best estimate, rep cap included`() {
+    fun `the estimated 1RM is exactly the Records tab's best estimate, rep cap included`() {
         for (cap in 1..15) {
             val goal = Goal(exerciseId = 1, type = GoalType.ESTIMATED_ONE_REP_MAX, target = 1.0)
             val current = GoalValues.current(goal, ExerciseType.WEIGHT_AND_REPS, FixtureDataset.sets, cap)

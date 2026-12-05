@@ -108,7 +108,7 @@ class ExercisePickerLayoutTest {
         val more = composeRule.onNodeWithContentDescription("More options").fetchSemanticsNode().boundsInRoot
         assertEquals(back.top, more.top, 0.5f)
         val field = composeRule.onNodeWithText("Search exercises").fetchSemanticsNode().boundsInRoot
-        // The bar is 56 dp (160 dpi in Robolectric: 1 dp is 1 px at this density, 2.0 for w360dp-xhdpi checks below).
+        // This class runs at the default 160 dpi, where 1 dp is 1 px; the search field starts under the back button.
         assertTrue("the search field is below the bar", field.top >= back.bottom)
         composeRule.onNodeWithText("Search exercises").assertWidthIsAtLeast(300.dp)
     }

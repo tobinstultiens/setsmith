@@ -1,8 +1,10 @@
 package io.github.tobinstultiens.setsmith.feature.body
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.height
 import io.github.tobinstultiens.setsmith.core.domain.calc.EntryAge
 import io.github.tobinstultiens.setsmith.core.domain.calc.EntryChange
@@ -39,6 +42,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -78,6 +83,24 @@ class EntryEditorScreenTest {
             canSave = true,
             context = context,
         )
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w360dp-h640dp")
+    @Test
+    fun `at 360 dp and font scale 1_3 the date and the time each stay on one line`() {
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.3f)) {
+                SetsmithTheme {
+                    EntryEditorScreen(formState(null), EntryEditorActions({}, {}, {}, {}, {}, {}, {}, {}))
+                }
+            }
+        }
+
+        val date = composeRule.onNode(hasText("Dec 2, 2026")).getUnclippedBoundsInRoot()
+        val time = composeRule.onNode(hasText("7:30", substring = true)).getUnclippedBoundsInRoot()
+        assertEquals("the time is not broken over two lines", date.height.value, time.height.value, 1f)
+    }
 
     @Test
     fun `the form keeps its layout when the Last line appears, disappears or gets a change`() {

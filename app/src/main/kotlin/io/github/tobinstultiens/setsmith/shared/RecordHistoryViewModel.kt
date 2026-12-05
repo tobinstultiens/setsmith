@@ -40,8 +40,8 @@ data class RecordHistoryUiState(
 
 /**
  * Drives the record history panel of one exercise, the same panel wherever it is opened from: a trophy on the training
- * screen's Track list or History tab, and a rep count of the records screen. Which rep count is open (and the dates
- * the records screen limits the history to) is kept in [SavedStateHandle], so an open panel survives rotation and the
+ * screen's Track list or History tab, and a rep count of the Records tab. Which rep count is open (and the dates
+ * the Records tab limits the history to) is kept in [SavedStateHandle], so an open panel survives rotation and the
  * app being killed. The sets are read when the panel opens, so a changed set shows the next time; the history itself is
  * the domain rule `RecordHistory`.
  */
@@ -101,7 +101,7 @@ class RecordHistoryViewModel
 
         /**
          * Opens the history of [reps] repetitions. With [from] and [to] (both included, either may be null for no
-         * limit) only the sets of those dates count, as on the records screen, so the newest entry is the row that was
+         * limit) only the sets of those dates count, as on the Records tab, so the newest entry is the row that was
          * tapped.
          */
         fun onOpen(

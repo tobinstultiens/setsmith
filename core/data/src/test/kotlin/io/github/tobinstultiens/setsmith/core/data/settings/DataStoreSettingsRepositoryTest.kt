@@ -48,7 +48,7 @@ class DataStoreSettingsRepositoryTest {
     fun `theme defaults to following the system`() =
         runBlocking {
             val scope = newScope()
-            assertEquals(ThemeMode.SYSTEM, DataStoreSettingsRepository(scope.dataStore()).themeMode.first())
+            assertEquals(ThemeMode.SYSTEM, settingsOn(scope.dataStore()).themeMode.first())
             scope.coroutineContext[Job]!!.cancelAndJoin()
         }
 
@@ -56,7 +56,7 @@ class DataStoreSettingsRepositoryTest {
     fun `each theme choice is stored and read back`() =
         runBlocking {
             val scope = newScope()
-            val repository = DataStoreSettingsRepository(scope.dataStore())
+            val repository = settingsOn(scope.dataStore())
             for (mode in ThemeMode.entries) {
                 repository.setThemeMode(mode)
                 assertEquals(mode, repository.themeMode.first())
@@ -68,11 +68,11 @@ class DataStoreSettingsRepositoryTest {
     fun `the choice is still there after the store is reopened on the same file`() =
         runBlocking {
             val firstScope = newScope()
-            DataStoreSettingsRepository(firstScope.dataStore()).setThemeMode(ThemeMode.DARK)
+            settingsOn(firstScope.dataStore()).setThemeMode(ThemeMode.DARK)
             firstScope.coroutineContext[Job]!!.cancelAndJoin()
 
             val secondScope = newScope()
-            assertEquals(ThemeMode.DARK, DataStoreSettingsRepository(secondScope.dataStore()).themeMode.first())
+            assertEquals(ThemeMode.DARK, settingsOn(secondScope.dataStore()).themeMode.first())
             secondScope.coroutineContext[Job]!!.cancelAndJoin()
         }
 
@@ -80,7 +80,7 @@ class DataStoreSettingsRepositoryTest {
     fun `unit system defaults to metric and stores each choice`() =
         runBlocking {
             val scope = newScope()
-            val repository = DataStoreSettingsRepository(scope.dataStore())
+            val repository = settingsOn(scope.dataStore())
             assertEquals(UnitSystem.METRIC, repository.unitSystem.first())
             for (system in UnitSystem.entries) {
                 repository.setUnitSystem(system)
@@ -93,7 +93,7 @@ class DataStoreSettingsRepositoryTest {
     fun `home display options default to all sets, first, with category name and colour`() =
         runBlocking {
             val scope = newScope()
-            val options = DataStoreSettingsRepository(scope.dataStore()).homeDisplayOptions.first()
+            val options = settingsOn(scope.dataStore()).homeDisplayOptions.first()
             assertEquals(
                 HomeDisplayOptions(null, SetsShown.FIRST, showCategoryName = true, showCategoryColor = true),
                 options,
@@ -105,7 +105,7 @@ class DataStoreSettingsRepositoryTest {
     fun `home display options are stored and read back, including going back to all sets`() =
         runBlocking {
             val scope = newScope()
-            val repository = DataStoreSettingsRepository(scope.dataStore())
+            val repository = settingsOn(scope.dataStore())
             val custom = HomeDisplayOptions(3, SetsShown.LAST, showCategoryName = false, showCategoryColor = false)
 
             repository.setHomeDisplayOptions(custom)
@@ -123,7 +123,7 @@ class DataStoreSettingsRepositoryTest {
             val store = scope.dataStore()
             store.edit { it[intPreferencesKey("home_max_sets")] = 42 }
 
-            assertEquals(null, DataStoreSettingsRepository(store).homeDisplayOptions.first().maxSets)
+            assertEquals(null, settingsOn(store).homeDisplayOptions.first().maxSets)
             scope.coroutineContext[Job]!!.cancelAndJoin()
         }
 
@@ -131,7 +131,7 @@ class DataStoreSettingsRepositoryTest {
     fun `skip empty days is off by default and stores each choice`() =
         runBlocking {
             val scope = newScope()
-            val repository = DataStoreSettingsRepository(scope.dataStore())
+            val repository = settingsOn(scope.dataStore())
             assertEquals(false, repository.skipEmptyDays.first())
 
             repository.setSkipEmptyDays(true)
@@ -146,7 +146,7 @@ class DataStoreSettingsRepositoryTest {
     fun `weight increment defaults per unit system and is stored per unit system`() =
         runBlocking {
             val scope = newScope()
-            val repository = DataStoreSettingsRepository(scope.dataStore())
+            val repository = settingsOn(scope.dataStore())
             assertEquals(2.5, repository.weightIncrement(UnitSystem.METRIC).first(), 0.0)
             assertEquals(5.0, repository.weightIncrement(UnitSystem.IMPERIAL).first(), 0.0)
 
@@ -160,7 +160,7 @@ class DataStoreSettingsRepositoryTest {
     fun `the default bar weight is 20 kg and 45 lb and is stored per unit system`() =
         runBlocking {
             val scope = newScope()
-            val repository = DataStoreSettingsRepository(scope.dataStore())
+            val repository = settingsOn(scope.dataStore())
             assertEquals(20.0, repository.defaultBarWeight(UnitSystem.METRIC).first(), 0.0)
             assertEquals(45.0, repository.defaultBarWeight(UnitSystem.IMPERIAL).first(), 0.0)
 
@@ -182,14 +182,14 @@ class DataStoreSettingsRepositoryTest {
     fun `the last routine is null until stored, then stored and still there after the store is reopened`() =
         runBlocking {
             val firstScope = newScope()
-            val first = DataStoreSettingsRepository(firstScope.dataStore())
+            val first = settingsOn(firstScope.dataStore())
             assertEquals(null, first.lastRoutineId.first())
             first.setLastRoutineId(7)
             assertEquals(7L, first.lastRoutineId.first())
             firstScope.coroutineContext[Job]!!.cancelAndJoin()
 
             val secondScope = newScope()
-            assertEquals(7L, DataStoreSettingsRepository(secondScope.dataStore()).lastRoutineId.first())
+            assertEquals(7L, settingsOn(secondScope.dataStore()).lastRoutineId.first())
             secondScope.coroutineContext[Job]!!.cancelAndJoin()
         }
 
@@ -203,7 +203,7 @@ class DataStoreSettingsRepositoryTest {
                 it[doublePreferencesKey("bar_weight_imperial")] = 5_000.0
             }
 
-            val repository = DataStoreSettingsRepository(store)
+            val repository = settingsOn(store)
             assertEquals(20.0, repository.defaultBarWeight(UnitSystem.METRIC).first(), 0.0)
             assertEquals(45.0, repository.defaultBarWeight(UnitSystem.IMPERIAL).first(), 0.0)
             scope.coroutineContext[Job]!!.cancelAndJoin()
@@ -216,7 +216,7 @@ class DataStoreSettingsRepositoryTest {
             val store = scope.dataStore()
             store.edit { it[doublePreferencesKey("weight_increment_metric")] = -1.0 }
 
-            assertEquals(2.5, DataStoreSettingsRepository(store).weightIncrement(UnitSystem.METRIC).first(), 0.0)
+            assertEquals(2.5, settingsOn(store).weightIncrement(UnitSystem.METRIC).first(), 0.0)
             scope.coroutineContext[Job]!!.cancelAndJoin()
         }
 
@@ -227,7 +227,7 @@ class DataStoreSettingsRepositoryTest {
             val store = scope.dataStore()
             store.edit { it[stringPreferencesKey("theme_mode")] = "SEPIA" }
 
-            assertEquals(ThemeMode.SYSTEM, DataStoreSettingsRepository(store).themeMode.first())
+            assertEquals(ThemeMode.SYSTEM, settingsOn(store).themeMode.first())
             scope.coroutineContext[Job]!!.cancelAndJoin()
         }
 
@@ -235,7 +235,7 @@ class DataStoreSettingsRepositoryTest {
     fun `categories are ordered alphabetically by default and each choice is stored`() =
         runBlocking {
             val scope = newScope()
-            val repository = DataStoreSettingsRepository(scope.dataStore())
+            val repository = settingsOn(scope.dataStore())
             assertEquals(CategoryOrder.ALPHABETICAL, repository.categoryOrder.first())
 
             for (order in CategoryOrder.entries) {
@@ -249,14 +249,14 @@ class DataStoreSettingsRepositoryTest {
     fun `the category order survives reopening and an unknown stored value falls back to alphabetical`() =
         runBlocking {
             val firstScope = newScope()
-            DataStoreSettingsRepository(firstScope.dataStore()).setCategoryOrder(CategoryOrder.MANUAL)
+            settingsOn(firstScope.dataStore()).setCategoryOrder(CategoryOrder.MANUAL)
             firstScope.coroutineContext[Job]!!.cancelAndJoin()
 
             val secondScope = newScope()
             val store = secondScope.dataStore()
-            assertEquals(CategoryOrder.MANUAL, DataStoreSettingsRepository(store).categoryOrder.first())
+            assertEquals(CategoryOrder.MANUAL, settingsOn(store).categoryOrder.first())
             store.edit { it[stringPreferencesKey("category_order")] = "BY_COLOUR" }
-            assertEquals(CategoryOrder.ALPHABETICAL, DataStoreSettingsRepository(store).categoryOrder.first())
+            assertEquals(CategoryOrder.ALPHABETICAL, settingsOn(store).categoryOrder.first())
             secondScope.coroutineContext[Job]!!.cancelAndJoin()
         }
 
@@ -265,7 +265,7 @@ class DataStoreSettingsRepositoryTest {
         runBlocking {
             val scope = newScope()
             val store = scope.dataStore()
-            val repository = DataStoreSettingsRepository(store)
+            val repository = settingsOn(store)
             assertEquals(WeekStart.MONDAY, repository.weekStart.first())
 
             for (start in WeekStart.entries) {
@@ -281,7 +281,7 @@ class DataStoreSettingsRepositoryTest {
     fun `the calendar options have defaults and every field is stored`() =
         runBlocking {
             val scope = newScope()
-            val repository = DataStoreSettingsRepository(scope.dataStore())
+            val repository = settingsOn(scope.dataStore())
             assertEquals(CalendarDisplayOptions.Default, repository.calendarDisplayOptions.first())
 
             val changed = CalendarDisplayOptions(CalendarView.LIST, true, false, false, false)
@@ -294,7 +294,7 @@ class DataStoreSettingsRepositoryTest {
     fun `the two completion settings are off by default, stored independently and read back`() =
         runBlocking {
             val scope = newScope()
-            val repository = DataStoreSettingsRepository(scope.dataStore())
+            val repository = settingsOn(scope.dataStore())
             assertEquals(false, repository.markSetsComplete.first())
             assertEquals(false, repository.autoSelectNextSet.first())
 
@@ -314,7 +314,7 @@ class DataStoreSettingsRepositoryTest {
         runBlocking {
             val scope = newScope()
             val store = scope.dataStore()
-            val repository = DataStoreSettingsRepository(store)
+            val repository = settingsOn(store)
             assertEquals(true, repository.trackPersonalRecords.first())
             assertEquals(15, repository.recordRepCap.first())
 
@@ -338,7 +338,7 @@ class DataStoreSettingsRepositoryTest {
         runBlocking {
             val scope = newScope()
             val store = scope.dataStore()
-            val repository = DataStoreSettingsRepository(store)
+            val repository = settingsOn(store)
             assertEquals(RoundingStep.NONE, repository.calculatorRounding.first())
             repository.setCalculatorRounding(RoundingStep.TWO_AND_A_HALF)
             assertEquals(RoundingStep.TWO_AND_A_HALF, repository.calculatorRounding.first())
@@ -351,7 +351,7 @@ class DataStoreSettingsRepositoryTest {
     fun `the picker's usage line is off by default and each choice is stored`() =
         runBlocking {
             val scope = newScope()
-            val repository = DataStoreSettingsRepository(scope.dataStore())
+            val repository = settingsOn(scope.dataStore())
             assertEquals(false, repository.showExerciseUsage.first())
 
             repository.setShowExerciseUsage(true)
@@ -367,7 +367,7 @@ class DataStoreSettingsRepositoryTest {
         runBlocking {
             val scope = newScope()
             val store = scope.dataStore()
-            val repository = DataStoreSettingsRepository(store)
+            val repository = settingsOn(store)
             assertEquals(
                 WorkoutShareOptions(includeVolume = false, includeSetCounts = false),
                 repository.workoutShareOptions.first(),
@@ -390,7 +390,7 @@ class DataStoreSettingsRepositoryTest {
         runBlocking {
             val scope = newScope()
             val store = scope.dataStore()
-            val repository = DataStoreSettingsRepository(store)
+            val repository = settingsOn(store)
             assertEquals(
                 GraphOptions(showPoints = true, showTrendLine = false, startAtZero = false),
                 repository.graphOptions.first(),
@@ -413,7 +413,7 @@ class DataStoreSettingsRepositoryTest {
         runBlocking {
             val scope = newScope()
             val store = scope.dataStore()
-            val repository = DataStoreSettingsRepository(store)
+            val repository = settingsOn(store)
             assertEquals(
                 WorkoutTimerOptions(autoStart = false, autoStop = false),
                 repository.workoutTimerOptions.first(),
@@ -433,7 +433,7 @@ class DataStoreSettingsRepositoryTest {
         runBlocking {
             val scope = newScope()
             val store = scope.dataStore()
-            val repository = DataStoreSettingsRepository(store)
+            val repository = settingsOn(store)
             assertEquals(
                 RestTimerOptions(autoStart = false, vibrate = true, beep = true, beepVolumePercent = 80),
                 repository.restTimerOptions.first(),
@@ -451,7 +451,7 @@ class DataStoreSettingsRepositoryTest {
         runBlocking {
             val scope = newScope()
             val store = scope.dataStore()
-            val repository = DataStoreSettingsRepository(store)
+            val repository = settingsOn(store)
             for ((stored, read) in listOf(0 to 10, 250 to 100, 44 to 40, 46 to 50)) {
                 store.edit { it[intPreferencesKey("rest_timer_beep_volume")] = stored }
                 assertEquals(read, repository.restTimerOptions.first().beepVolumePercent)
@@ -466,7 +466,7 @@ class DataStoreSettingsRepositoryTest {
         runBlocking {
             val firstScope = newScope()
             val store = firstScope.dataStore()
-            val repository = DataStoreSettingsRepository(store)
+            val repository = settingsOn(store)
             assertEquals(90L, repository.lastRestSeconds.first())
             repository.setLastRestSeconds(75)
             assertEquals(75L, repository.lastRestSeconds.first())
@@ -476,7 +476,7 @@ class DataStoreSettingsRepositoryTest {
 
             val secondScope = newScope()
             val reopenedStore = secondScope.dataStore()
-            val reopened = DataStoreSettingsRepository(reopenedStore)
+            val reopened = settingsOn(reopenedStore)
             assertEquals(75L, reopened.lastRestSeconds.first())
             reopenedStore.edit { it[longPreferencesKey("rest_timer_last_seconds")] = 5_000 }
             assertEquals(90L, reopened.lastRestSeconds.first())
@@ -487,7 +487,7 @@ class DataStoreSettingsRepositoryTest {
     fun `keep screen on and confirm before exit are off by default, stored independently and survive reopening`() =
         runBlocking {
             val firstScope = newScope()
-            val repository = DataStoreSettingsRepository(firstScope.dataStore())
+            val repository = settingsOn(firstScope.dataStore())
             assertEquals(false, repository.keepScreenOn.first())
             assertEquals(false, repository.confirmBeforeExit.first())
 
@@ -498,7 +498,7 @@ class DataStoreSettingsRepositoryTest {
             firstScope.coroutineContext[Job]!!.cancelAndJoin()
 
             val secondScope = newScope()
-            val reopened = DataStoreSettingsRepository(secondScope.dataStore())
+            val reopened = settingsOn(secondScope.dataStore())
             assertEquals(true, reopened.keepScreenOn.first())
             assertEquals(true, reopened.confirmBeforeExit.first())
             reopened.setKeepScreenOn(false)
@@ -510,7 +510,7 @@ class DataStoreSettingsRepositoryTest {
     fun `the rep cap and the increments refuse values their rules refuse`() =
         runBlocking {
             val scope = newScope()
-            val repository = DataStoreSettingsRepository(scope.dataStore())
+            val repository = settingsOn(scope.dataStore())
 
             assertThrows(IllegalArgumentException::class.java) { runBlocking { repository.setRecordRepCap(0) } }
             assertThrows(IllegalArgumentException::class.java) { runBlocking { repository.setRecordRepCap(16) } }

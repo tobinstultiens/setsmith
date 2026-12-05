@@ -45,6 +45,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.settings.FakeDeviceWeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutTimerOptions
@@ -90,7 +91,7 @@ internal class TestApp(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val database = fileDatabase(SetsmithDatabase.FILE_NAME)
     val dataStore = PreferenceDataStoreFactory.create(scope = scope) { locations.settingsFile }
-    val settings = DataStoreSettingsRepository(dataStore)
+    val settings = DataStoreSettingsRepository(dataStore, FakeDeviceWeekStart())
     val backups =
         FileBackupRepository(
             database = database,

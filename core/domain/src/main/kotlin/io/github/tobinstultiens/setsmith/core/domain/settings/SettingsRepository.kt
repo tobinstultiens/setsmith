@@ -58,10 +58,20 @@ interface SettingsRepository :
 
     suspend fun setCategoryOrder(order: CategoryOrder)
 
-    /** The weekday calendar weeks start on; [WeekStart.Default] until one is stored. */
+    /** The weekday the user chose for calendar weeks; null (the default) means "Phone default". */
+    val weekStartChoice: Flow<WeekStart?>
+
+    /** What "Phone default" means now: the first day of the week of the phone's region or preference. */
+    val deviceWeekStart: Flow<WeekStart>
+
+    /**
+     * The weekday calendar weeks start on: the choice, else the phone's default ([WeekStart.effective]). Every
+     * week-based view takes it from here.
+     */
     val weekStart: Flow<WeekStart>
 
-    suspend fun setWeekStart(weekStart: WeekStart)
+    /** Stores [choice], or "Phone default" when it is null. */
+    suspend fun setWeekStart(choice: WeekStart?)
 
     /** How the calendar looks; [CalendarDisplayOptions.Default] until options are stored. */
     val calendarDisplayOptions: Flow<CalendarDisplayOptions>

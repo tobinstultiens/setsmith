@@ -5,6 +5,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
 import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimerRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
@@ -70,12 +71,21 @@ class FakeSettingsRepository(
         categoryOrderState.value = order
     }
 
-    private val weekStartState = MutableStateFlow(WeekStart.Default)
+    private val weekStartChoiceState = MutableStateFlow<WeekStart?>(null)
+    private val deviceWeekStartState = MutableStateFlow(WeekStart.MONDAY)
 
-    override val weekStart: Flow<WeekStart> = weekStartState
+    override val weekStartChoice: Flow<WeekStart?> = weekStartChoiceState
+    override val deviceWeekStart: Flow<WeekStart> = deviceWeekStartState
+    override val weekStart: Flow<WeekStart> =
+        combine(weekStartChoiceState, deviceWeekStartState, WeekStart::effective)
 
-    override suspend fun setWeekStart(weekStart: WeekStart) {
-        weekStartState.value = weekStart
+    override suspend fun setWeekStart(choice: WeekStart?) {
+        weekStartChoiceState.value = choice
+    }
+
+    /** Test control: what the "phone" says the week starts on. */
+    fun setDeviceWeekStart(start: WeekStart) {
+        deviceWeekStartState.value = start
     }
 
     private val calendarOptions = MutableStateFlow(CalendarDisplayOptions.Default)

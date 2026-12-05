@@ -472,7 +472,7 @@ class GraphFlowTest {
 
         composeRule.onNodeWithContentDescription("Next point").performClick()
         composeRule
-            .onNodeWithContentDescription("60 kg from Max weight on Aug 29, 2026. Open that day")
+            .onNodeWithContentDescription("60 kg, from the set 60 kg × 8, on Aug 29, 2026. Opens that day")
             .performClick()
         assertEquals(HomeKey(date = "2026-08-29"), navigated.last())
     }

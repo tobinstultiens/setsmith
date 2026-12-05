@@ -1,12 +1,15 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetMoveStep
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetTransfer
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMoveWrites
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTransfer
 import io.github.tobinstultiens.setsmith.core.domain.model.CopyPick
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogRequest
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogResult
+import io.github.tobinstultiens.setsmith.core.domain.model.Superset
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyRequest
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyResult
@@ -117,6 +120,7 @@ class FakeWorkoutTransferRepository(
         val toSets = day(confirmed.to)
         val fromSupersets = workouts.supersetsOn(confirmed.from)
         val toSupersets = workouts.supersetsOn(confirmed.to)
+        val kept = confirmed.kept.toSet()
         val current =
             WorkoutMove.plan(
                 confirmed.from,
@@ -129,34 +133,58 @@ class FakeWorkoutTransferRepository(
                 toSupersets,
                 workouts.workoutTimes.value[confirmed.from],
                 workouts.workoutTimes.value[confirmed.to],
+                kept,
             )
         if (current != confirmed) return WorkoutMoveResult.Changed(current)
         WorkoutMove.refusal(current)?.let { return WorkoutMoveResult.Refused(it) }
-        // Each superset of the day goes along, without its members that stay in a superset of the target day.
-        val carried =
-            SupersetTransfer
-                .carried(fromSupersets, fromSets.map { it.exerciseId }.toSet(), toSupersets)
-                .associateBy { it.source.id }
-        workouts.relocate(WorkoutMove.moves(fromSets, toSets), confirmed.to) { stored ->
+        val writes = WorkoutMoveWrites.of(fromSets, kept, toSets, fromSupersets, toSupersets)
+        val steps = writes.supersets.associateBy { it.supersetId }
+        workouts.relocate(writes.moves, confirmed.to) { stored ->
             stored.mapNotNull { superset ->
-                if (superset.date != confirmed.from) {
-                    superset
-                } else {
-                    carried[superset.id]?.let { superset.copy(date = confirmed.to, exerciseIds = it.exerciseIds) }
+                when (val step = steps[superset.id].takeIf { superset.date == confirmed.from }) {
+                    null -> {
+                        superset
+                    }
+
+                    is SupersetMoveStep.Moved -> {
+                        superset.copy(
+                            date = confirmed.to,
+                            exerciseIds = without(superset, step.leaving),
+                        )
+                    }
+
+                    is SupersetMoveStep.Stays -> {
+                        superset.copy(exerciseIds = without(superset, step.leaving))
+                    }
+
+                    is SupersetMoveStep.Dissolved -> {
+                        null
+                    }
                 }
             }
         }
-        supersets.carry(emptyList(), emptySet(), confirmed.to)
-        WorkoutMove.joinedComment(current)?.let { workouts.saveWorkoutComment(WorkoutComment(confirmed.to, it)) }
-        workouts.deleteWorkoutComment(confirmed.from)
-        // The workout time goes along unless the target day keeps its own (WorkoutTimeRules.afterMove).
-        val time = WorkoutMove.timeAfter(current)
-        workouts.workoutTimes.update { byDate ->
-            (byDate - confirmed.from - confirmed.to) + listOfNotNull(time).associateBy { it.date }
+        workouts.relocate(writes.sourceOrder, confirmed.from)
+        workouts.updateSupersets { all ->
+            all + writes.created.map { it.source.copy(id = 0, date = confirmed.to, exerciseIds = it.exerciseIds) }
         }
-        rebuild(fromSets.map { it.exerciseId }, rule)
+        supersets.carry(emptyList(), emptySet(), confirmed.to)
+        if (current.isWholeWorkout) {
+            WorkoutMove.joinedComment(current)?.let { workouts.saveWorkoutComment(WorkoutComment(confirmed.to, it)) }
+            workouts.deleteWorkoutComment(confirmed.from)
+            // The workout time goes along unless the target day keeps its own (WorkoutTimeRules.afterMove).
+            val time = WorkoutMove.timeAfter(current)
+            workouts.workoutTimes.update { byDate ->
+                (byDate - confirmed.from - confirmed.to) + listOfNotNull(time).associateBy { it.date }
+            }
+        }
+        rebuild(writes.recordExerciseIds, rule)
         return WorkoutMoveResult.Moved(current)
     }
+
+    private fun without(
+        superset: Superset,
+        leaving: List<Long>,
+    ) = superset.exerciseIds - leaving.toSet()
 
     private fun day(date: LocalDate) = workouts.allSets.filter { it.date == date }
 

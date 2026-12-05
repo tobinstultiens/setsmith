@@ -61,10 +61,12 @@ interface WorkoutTransferRepository {
     ): RoutineLogResult
 
     /**
-     * Moves the workout of [WorkoutMovePlan.from] to [WorkoutMovePlan.to] if both days still hold exactly what the
-     * user [confirmed] and [WorkoutMove.refusal] allows it: every set keeps its id and everything but its date, set
-     * order and exercise position ([WorkoutMove.moves]), and the workout comment is moved or joined
-     * ([WorkoutMove.joinedComment]). Otherwise nothing is written.
+     * Moves the workout of [WorkoutMovePlan.from] to [WorkoutMovePlan.to], except the sets [WorkoutMovePlan.kept]
+     * (GAP-02), if both days still hold exactly what the user [confirmed] and [WorkoutMove.refusal] allows it. It
+     * writes what `WorkoutMoveWrites.of` decides: every moved set keeps its id and everything but its date, set
+     * order and exercise position, the sets that stay close ranks, and the supersets of both days follow the rule
+     * for fewer than two exercises. The workout comment is moved or joined ([WorkoutMove.joinedComment]) and the
+     * workout time moved only when the whole workout moves. Otherwise nothing is written.
      */
     suspend fun moveWorkout(
         confirmed: WorkoutMovePlan,

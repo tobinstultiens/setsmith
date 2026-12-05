@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -47,6 +48,8 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
 import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
+import io.github.tobinstultiens.setsmith.feature.log.move.MoveWorkoutRoute
+import io.github.tobinstultiens.setsmith.feature.log.move.MoveWorkoutViewModel
 import io.github.tobinstultiens.setsmith.feature.log.share.ShareWorkoutRoute
 import io.github.tobinstultiens.setsmith.feature.log.share.ShareWorkoutViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
@@ -151,6 +154,7 @@ class WorkoutTransferFlowTest {
                     },
                     copyWorkout = { key, onBack -> TestCopy(key, onBack) },
                     shareWorkout = { key, onBack -> TestShare(key, onBack) },
+                    moveWorkout = { key, onBack, onNavigate, onMove -> TestMove(key, onBack, onNavigate, onMove) },
                 )
             }
         }
@@ -201,6 +205,23 @@ class WorkoutTransferFlowTest {
                     BuildWorkoutShareUseCase(workouts, exercises, settings),
                     key,
                 )
+            },
+    )
+
+    @Composable
+    private fun TestMove(
+        key: MoveWorkoutKey,
+        onBack: () -> Unit,
+        onNavigate: (NavKey) -> Unit,
+        onMove: (MoveRequest) -> Unit,
+    ) = MoveWorkoutRoute(
+        key = key,
+        onBack = onBack,
+        onNavigate = onNavigate,
+        onMove = onMove,
+        viewModel =
+            viewModel(key = key.toString()) {
+                MoveWorkoutViewModel(createSavedStateHandle(), settings, workouts, exercises, key)
             },
     )
 
@@ -329,6 +350,8 @@ class WorkoutTransferFlowTest {
     fun `move workout onto a day with a workout asks first, then appends and shows that day`() {
         setContent()
         menu("Move workout")
+        // GAP-02: the review lists the day, everything ticked; the date is the next step.
+        composeRule.onNodeWithText("Choose date").performClick()
         pick(source)
 
         dialog("Move to Nov 30, 2026?").assertIsDisplayed()
@@ -357,6 +380,59 @@ class WorkoutTransferFlowTest {
         assertEquals(0, dots(today))
         composeRule.onNodeWithContentDescription("Previous month").performClick()
         assertEquals(3, dots(source))
+    }
+
+    @Test
+    fun `move workout with a set unticked moves the rest, leaves the comment, and says how many sets moved`() {
+        val bench60 =
+            runBlocking {
+                workouts.addSet(
+                    WorkoutSet(
+                        exerciseId = 1,
+                        date = today,
+                        order = 1,
+                        weightKg = 60.0,
+                        reps = 10,
+                        exercisePosition = 1,
+                    ),
+                )
+            }
+        setContent()
+        menu("Move workout")
+        composeRule.onNodeWithContentDescription("Move Squat", substring = true).performClick()
+        composeRule.onNodeWithText("Only the ticked sets move", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Choose date").performClick()
+        pick(source)
+
+        dialog("Move to Nov 30, 2026?").assertIsDisplayed()
+        dialog("The moved sets are added after it.").assertIsDisplayed()
+        assertSnackbar("Moved 1 set of Dec 2, 2026 to this day.") {
+            composeRule.onNode(hasText("Move") and hasAnyAncestor(isDialog())).performClick()
+        }
+
+        composeRule.onNodeWithText("Monday, November 30, 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("Heavy day").assertIsDisplayed()
+        assertEquals(setOf(1L, 2L, 3L, bench60.id), setsOn(source).map { it.id }.toSet())
+        assertEquals("appended after the bench sets there", 3, setsOn(source).single { it.id == bench60.id }.order)
+        assertEquals(listOf(4L), setsOn(today).map { it.id })
+        runBlocking {
+            assertEquals("Short on time", workouts.observeWorkoutComment(today).first()?.text)
+            assertEquals("Heavy day", workouts.observeWorkoutComment(source).first()?.text)
+        }
+    }
+
+    @Test
+    fun `move workout to the day it is on says so and moves nothing`() {
+        setContent()
+        menu("Move workout")
+        composeRule.onNodeWithText("Choose date").performClick()
+        composeRule.onNodeWithTag("calendar-day-$today").assertIsDisplayed()
+
+        assertSnackbar("The workout is already on that day. Pick another day to move it to.") {
+            composeRule.onNodeWithTag("calendar-day-$today").performClick()
+        }
+        assertEquals(listOf(4L), setsOn(today).map { it.id })
+        assertTrue(transfers.moveRequests.isEmpty())
     }
 
     @Test

@@ -42,7 +42,7 @@ import java.time.format.FormatStyle
 
 /**
  * The share review (GAP-01): the day's exercises and sets, all ticked at first, in the tick list that "Copy workout"
- * uses too, above the two share options. "Share" in the top bar hands the ticked sets to the share sheet; it is
+ * uses too, above the two share options. "Share" in the bottom bar hands the ticked sets to the share sheet; it is
  * disabled, and says why, while nothing is ticked.
  */
 @Composable

@@ -27,6 +27,8 @@ import io.github.tobinstultiens.setsmith.navigation.CopyWorkoutKey
 import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import io.github.tobinstultiens.setsmith.navigation.LocalDatePickResults
 import io.github.tobinstultiens.setsmith.navigation.LocalExercisePickResults
+import io.github.tobinstultiens.setsmith.navigation.LocalMoveRequestResults
+import io.github.tobinstultiens.setsmith.navigation.MoveWorkoutKey
 import io.github.tobinstultiens.setsmith.navigation.PickExerciseKey
 import io.github.tobinstultiens.setsmith.navigation.ShareWorkoutKey
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
@@ -35,16 +37,19 @@ import io.github.tobinstultiens.setsmith.navigation.key
 /** The request name under which the exercise picker returns the exercise that replaces a selected one. */
 internal const val REPLACE_EXERCISE_REQUEST = "home-replace-exercise"
 
-/** The request names under which the calendar returns the day to copy from and the day to move to (LOG-08). */
+/** The request name under which the calendar returns the day to copy from (LOG-08). */
 internal const val COPY_SOURCE_REQUEST = "home-copy-source"
+
+/** The request name under which the review of "Move workout" (GAP-02) returns the move it asks for. */
 internal const val MOVE_TARGET_REQUEST = "home-move-target"
 
 /**
  * Entry point of the home feature: obtains the ViewModel for [key] and turns taps into navigation keys. The key may
  * carry the day to open on (the calendar's "Go to day"); the ViewModel starts on it. "Replace" in selection mode
  * opens the exercise picker limited to the selected exercise's type, and the exercise chosen there replaces it.
- * "Copy workout" and "Move workout" open the calendar to pick a day, which goes to the ViewModel; the copy screen
- * opens when the state asks for it, and "Share workout" opens the share review (LOG-08, GAP-01).
+ * "Copy workout" opens the calendar to pick a day, which goes to the ViewModel; the copy screen opens when the state
+ * asks for it. "Move workout" opens the review of what moves, which picks the date in the calendar and hands the move
+ * back to the ViewModel (GAP-02), and "Share workout" opens the share review (LOG-08, GAP-01).
  */
 @Composable
 fun HomeRoute(
@@ -195,7 +200,7 @@ private fun selectionActions(
     onSupersetMove = viewModel::onSupersetMove,
 )
 
-/** Copy and move open the calendar to pick a day, share opens its review; the rest goes to the ViewModel. */
+/** Copy opens the calendar to pick a day, move and share open their reviews; the rest goes to the ViewModel. */
 private fun transferActions(
     state: HomeUiState,
     viewModel: HomeViewModel,
@@ -205,9 +210,7 @@ private fun transferActions(
         onNavigate(CalendarKey(pickRequest = COPY_SOURCE_REQUEST, date = state.date.toString()))
     },
     onCopyPreviousClick = viewModel::onCopyPreviousClick,
-    onMoveWorkoutClick = {
-        onNavigate(CalendarKey(pickRequest = MOVE_TARGET_REQUEST, date = state.date.toString()))
-    },
+    onMoveWorkoutClick = { onNavigate(MoveWorkoutKey(state.date.toString(), MOVE_TARGET_REQUEST)) },
     onShareWorkoutClick = { onNavigate(ShareWorkoutKey(state.date.toString())) },
     onMessageShown = viewModel::onTransferMessageShown,
     onMoveConfirm = viewModel::onMoveConfirm,
@@ -215,8 +218,8 @@ private fun transferActions(
 )
 
 /**
- * Takes the days picked in the calendar to copy from and move to, and opens the copy screen when the state asks for
- * it.
+ * Takes the day picked in the calendar to copy from and the move asked for by the move review, and opens the copy
+ * screen when the state asks for it.
  */
 @Composable
 private fun WorkoutTransferEffects(
@@ -232,11 +235,12 @@ private fun WorkoutTransferEffects(
             datePicks.consume(COPY_SOURCE_REQUEST)
         }
     }
-    val moveTarget = datePicks.peek(MOVE_TARGET_REQUEST)
-    LaunchedEffect(moveTarget) {
-        if (moveTarget != null) {
-            viewModel.onMoveTargetPicked(moveTarget)
-            datePicks.consume(MOVE_TARGET_REQUEST)
+    val moveRequests = LocalMoveRequestResults.current
+    val move = moveRequests.peek(MOVE_TARGET_REQUEST)
+    LaunchedEffect(move) {
+        if (move != null) {
+            viewModel.onMoveRequested(move.from, move.to, move.kept)
+            moveRequests.consume(MOVE_TARGET_REQUEST)
         }
     }
     LaunchedEffect(state.transfer.copySource) {

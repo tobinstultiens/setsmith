@@ -7,7 +7,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutShare
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTicks
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
@@ -16,8 +15,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import io.github.tobinstultiens.setsmith.core.domain.usecase.BuildWorkoutShareUseCase
 import io.github.tobinstultiens.setsmith.navigation.ShareWorkoutKey
-import io.github.tobinstultiens.setsmith.shared.TickExerciseUi
-import io.github.tobinstultiens.setsmith.shared.TickSetUi
+import io.github.tobinstultiens.setsmith.shared.tickExercisesOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -61,25 +59,10 @@ class ShareWorkoutViewModel
                 requests,
             ) { daySets, allExercises, (appSystem, options), untickedIds, request ->
                 val ticks = WorkoutTicks.of(daySets, untickedIds.toSet())
-                val exercisesById = allExercises.associateBy { it.id }
-                val setsById = daySets.associateBy { it.id }
                 ShareWorkoutUiState(
                     date = date,
                     isLoading = false,
-                    exercises =
-                        ticks.groups.mapNotNull { group ->
-                            val exercise = exercisesById[group.exerciseId] ?: return@mapNotNull null
-                            TickExerciseUi(
-                                exerciseId = exercise.id,
-                                name = exercise.name,
-                                type = exercise.type,
-                                weightUnits = WeightUnitRules.resolve(exercise.weightUnit, appSystem),
-                                sets =
-                                    group.setIds.mapIndexedNotNull { index, id ->
-                                        setsById[id]?.let { TickSetUi(id, index + 1, it, ticks.isTicked(id)) }
-                                    },
-                            )
-                        },
+                    exercises = tickExercisesOf(ticks, daySets, allExercises, appSystem),
                     ticks = ticks,
                     options = options,
                     request = request,

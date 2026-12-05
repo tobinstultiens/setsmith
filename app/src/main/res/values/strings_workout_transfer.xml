@@ -17,6 +17,21 @@
     <string name="transfer_move_same_day">The workout is already on that day. Pick another day to move it to.</string>
     <string name="transfer_nothing_to_move">This day has no sets to move.</string>
     <string name="transfer_moved">Moved the workout of %1$s to this day.</string>
+    <plurals name="transfer_moved_sets">
+        <item quantity="one">Moved %1$d set of %2$s to this day.</item>
+        <item quantity="other">Moved %1$d sets of %2$s to this day.</item>
+    </plurals>
+
+    <!-- Move workout: the review that picks what moves (GAP-02), before the date is chosen. -->
+    <string name="move_review_title">Move workout</string>
+    <string name="move_choose_date">Choose date</string>
+    <string name="move_review_hint">Untick what stays on this day, then choose the date to move the rest to.</string>
+    <string name="move_review_whole">Everything is ticked: the workout comment and the workout time move too.</string>
+    <string name="move_review_part">Only the ticked sets move. The workout comment and the workout time stay on this day.</string>
+    <string name="move_nothing_ticked">Nothing is ticked. Tick a set to move.</string>
+    <string name="move_tick_set">Move set %1$d</string>
+    <string name="move_tick_exercise">Move %1$s</string>
+    <string name="move_review_empty">Nothing is logged on %1$s. Go back and pick a day with sets.</string>
 
     <!-- The question before a workout is moved onto a day that already has one. -->
     <string name="move_title">Move to %1$s?</string>
@@ -24,6 +39,7 @@
     <string name="move_target_sets_and_comment">That day already has %1$s with %2$s, and a workout comment.</string>
     <string name="move_target_comment">That day already has a workout comment.</string>
     <string name="move_appended">The moved workout is added after it.</string>
+    <string name="move_appended_sets">The moved sets are added after it.</string>
     <string name="move_time_dropped">That day already has a workout time. It keeps its own, and the workout time of the day you move from is deleted.</string>
     <string name="move_comments_joined">The two workout comments are joined, that day\'s first.</string>
     <string name="move_comment_too_long">The two workout comments together are longer than %1$d characters. Shorten one of them, then move the workout again.</string>

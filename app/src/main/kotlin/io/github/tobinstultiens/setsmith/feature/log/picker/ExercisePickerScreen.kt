@@ -43,7 +43,8 @@ import java.time.LocalDate
  * under it, and the category list, the exercises of one category or the search results across all categories as
  * 48 dp rows. Tapping an exercise chooses it; pressing and holding it opens a menu with "Edit exercise" and "View
  * history" (the exercise's overview, which does not choose it), also offered to TalkBack as custom actions; the
- * star is a target of its own.
+ * star is a target of its own. With [isManaging] (the drawer's "Exercises") the title is "Exercises" and a tap
+ * opens the editor; the route decides what the tap does, the rows are the same.
  */
 @Composable
 fun ExercisePickerScreen(
@@ -56,6 +57,7 @@ fun ExercisePickerScreen(
     onNewExerciseClick: () -> Unit,
     onEditExerciseClick: (exerciseId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    isManaging: Boolean = false,
     onFavouriteChange: (exerciseId: Long, isFavourite: Boolean) -> Unit = { _, _ -> },
     onShowUsageChange: (Boolean) -> Unit = {},
     onViewHistoryClick: (exerciseId: Long) -> Unit = {},
@@ -65,7 +67,8 @@ fun ExercisePickerScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             OneLineTopBar(
-                title = state.category?.name ?: stringResource(R.string.picker_title),
+                title = state.category?.name
+                        ?: stringResource(if (isManaging) R.string.picker_title_manage else R.string.picker_title),
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))

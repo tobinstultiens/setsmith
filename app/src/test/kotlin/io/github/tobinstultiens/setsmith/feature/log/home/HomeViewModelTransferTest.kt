@@ -267,4 +267,70 @@ class HomeViewModelTransferTest {
         assertNull(decodeMessage("Moved|not a date"))
         runBlocking { assertEquals(4, workouts.allSets.size) }
     }
+
+    // GAP-02: the move review hands a move with the unticked sets kept.
+
+    @Test
+    fun `a move of part of the workout onto an empty day happens at once, says how many sets, and leaves the comment`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onMoveRequested(today, later, kept = setOf(4))
+
+            assertNull(viewModel.transfer().move)
+            assertEquals(later, viewModel.uiState.value.date)
+            assertEquals(HomeTransferMessage.MovedSets(today, 1), viewModel.transfer().message)
+            assertEquals(listOf(3L), setsOn(later).map { it.id })
+            assertEquals(listOf(4L), setsOn(today).map { it.id })
+            assertEquals("Heavy day", workouts.observeWorkoutComment(today).first()?.text)
+            assertNull(workouts.observeWorkoutComment(later).first())
+        }
+
+    @Test
+    fun `a move of part of the workout onto a day with one asks first, keeps the choice across a restore, moves it`() =
+        runTest {
+            workouts.saveWorkoutComment(WorkoutComment(earlier, "Legs too"))
+            val savedState = SavedStateHandle()
+            val viewModel = viewModel(savedState)
+
+            viewModel.onMoveRequested(today, earlier, kept = setOf(3))
+
+            val asked = viewModel.transfer().move!!
+            assertEquals(listOf(4L), asked.plan.moved.setIds)
+            assertEquals(listOf(3L), asked.plan.kept)
+            assertFalse(asked.plan.isWholeWorkout)
+            assertFalse("the comment stays, so nothing is joined", asked.joinsComments)
+
+            val restored = viewModel(copyOf(savedState))
+            assertEquals(asked, restored.transfer().move)
+            restored.onMoveConfirm()
+
+            assertEquals(earlier, restored.uiState.value.date)
+            assertEquals(HomeTransferMessage.MovedSets(today, 1), restored.transfer().message)
+            assertEquals(listOf(1L, 2L, 4L), setsOn(earlier).map { it.id })
+            assertEquals(listOf(3L), setsOn(today).map { it.id })
+            assertEquals("Legs too", workouts.observeWorkoutComment(earlier).first()?.text)
+            assertEquals("Heavy day", workouts.observeWorkoutComment(today).first()?.text)
+        }
+
+    @Test
+    fun `a requested move with everything ticked is the whole move, and one to the same day is refused as before`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onMoveRequested(today, today, kept = setOf(3))
+            assertEquals(HomeTransferMessage.MoveToSameDay, viewModel.transfer().message)
+            assertTrue(transfers.moveRequests.isEmpty())
+
+            viewModel.onMoveRequested(today, later, kept = emptySet())
+            assertEquals(HomeTransferMessage.Moved(today), viewModel.transfer().message)
+            assertEquals("Heavy day", workouts.observeWorkoutComment(later).first()?.text)
+            assertTrue(setsOn(today).isEmpty())
+        }
+
+    @Test
+    fun `the message of a partial move round-trips through the saved state`() {
+        val message = HomeTransferMessage.MovedSets(earlier, 3)
+        assertEquals(message, decodeMessage(encodeMessage(message)))
+        assertNull(decodeMessage("MovedSets|2026-12-02"))
+    }
 }

@@ -383,6 +383,52 @@ class WorkoutTransferFlowTest {
     }
 
     @Test
+    fun `move workout with a set unticked moves the rest, leaves the comment, and says how many sets moved`() {
+        val bench60 =
+            runBlocking {
+                workouts.addSet(
+                    WorkoutSet(exerciseId = 1, date = today, order = 1, weightKg = 60.0, reps = 10, exercisePosition = 1),
+                )
+            }
+        setContent()
+        menu("Move workout")
+        composeRule.onNodeWithContentDescription("Move Squat", substring = true).performClick()
+        composeRule.onNodeWithText("Only the ticked sets move", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Choose date").performClick()
+        pick(source)
+
+        dialog("Move to Nov 30, 2026?").assertIsDisplayed()
+        dialog("The moved sets are added after it.").assertIsDisplayed()
+        assertSnackbar("Moved 1 set of Dec 2, 2026 to this day.") {
+            composeRule.onNode(hasText("Move") and hasAnyAncestor(isDialog())).performClick()
+        }
+
+        composeRule.onNodeWithText("Monday, November 30, 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("Heavy day").assertIsDisplayed()
+        assertEquals(setOf(1L, 2L, 3L, bench60.id), setsOn(source).map { it.id }.toSet())
+        assertEquals("appended after the bench sets there", 3, setsOn(source).single { it.id == bench60.id }.order)
+        assertEquals(listOf(4L), setsOn(today).map { it.id })
+        runBlocking {
+            assertEquals("Short on time", workouts.observeWorkoutComment(today).first()?.text)
+            assertEquals("Heavy day", workouts.observeWorkoutComment(source).first()?.text)
+        }
+    }
+
+    @Test
+    fun `move workout to the day it is on says so and moves nothing`() {
+        setContent()
+        menu("Move workout")
+        composeRule.onNodeWithText("Choose date").performClick()
+        composeRule.onNodeWithTag("calendar-day-$today").assertIsDisplayed()
+
+        assertSnackbar("The workout is already on that day. Pick another day to move it to.") {
+            composeRule.onNodeWithTag("calendar-day-$today").performClick()
+        }
+        assertEquals(listOf(4L), setsOn(today).map { it.id })
+        assertTrue(transfers.moveRequests.isEmpty())
+    }
+
+    @Test
     fun `share workout remembers the options and hands the plain text to the share sheet`() {
         setContent()
         menu("Share workout")

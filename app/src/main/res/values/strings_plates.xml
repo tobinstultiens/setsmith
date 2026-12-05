@@ -51,11 +51,6 @@
   <string name="plates_error_quantity">Enter a quantity from 0 to %1$d.</string>
   <string name="plates_error_colour">Choose one of the colours.</string>
 
-  <!-- Tools screen -->
-  <string name="tools_plate_calculator_summary">Which plates go on each side of the bar for a weight.</string>
-  <string name="tools_plates_summary">Your plates: weight, colour, how many you own, on or off.</string>
-  <string name="tools_exercise_calculators_note">The 1RM calculator and the set calculator work for one exercise: open them from the menu of its training screen.</string>
-
   <!-- Settings -->
   <string name="settings_bar_weight">Default bar weight (%1$s)</string>
   <string name="settings_bar_weight_summary">Used by the plate calculator for exercises without a bar of their own.</string>

@@ -25,19 +25,13 @@ data class DayRequest(
     val date: String,
 )
 
-/*
- * Keys of the destinations reachable from the menu of the home screen. [ToolsKey] opens the Tools screen, which lists
- * the tools that work without an exercise (TLS-03).
- */
+// Keys of the destinations reachable from the menu of the home screen.
 
 @Serializable
 data object BodyTrackerKey : NavKey
 
 @Serializable
 data object AnalysisKey : NavKey
-
-@Serializable
-data object ToolsKey : NavKey
 
 @Serializable
 data object SettingsKey : NavKey

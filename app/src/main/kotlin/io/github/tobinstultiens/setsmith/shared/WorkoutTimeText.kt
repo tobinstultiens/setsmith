@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.shared
 
+import android.content.res.Resources
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -7,6 +8,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.Durations
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTimeRules
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
@@ -60,6 +62,23 @@ fun formatTimerDuration(
 ): String {
     val (hours, minutes, seconds) = Durations.split(duration.seconds)
     return "%d:%02d:%02d".format(locale, hours, minutes, seconds)
+}
+
+/**
+ * A finished or stopped workout's length in words, hours and minutes: `52 min`, `1 h 05 min` (a running timer keeps
+ * the ticking [formatTimerDuration]). Seconds are dropped, not rounded up, so a workout of 52 minutes and 59 seconds
+ * is `52 min` and one under a minute is `0 min`.
+ */
+fun formatDurationInWords(
+    duration: Duration,
+    resources: Resources,
+): String {
+    val (hours, minutes) = Durations.split(duration.seconds)
+    return if (hours == 0L) {
+        resources.getString(R.string.duration_minutes, minutes)
+    } else {
+        resources.getString(R.string.duration_hours_minutes, hours, minutes)
+    }
 }
 
 /** A time of day in the device's 12 or 24 hour format and the screen's language: `18:05` or `6:05 PM`. */

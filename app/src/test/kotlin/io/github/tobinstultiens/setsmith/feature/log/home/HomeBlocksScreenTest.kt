@@ -178,7 +178,7 @@ class HomeBlocksScreenTest {
             onCalendarClick = {},
             onAddExerciseClick = { started++ },
             onExerciseClick = { opened += it },
-            onMenuItemClick = {},
+            onDrawerItemClick = {},
             onCommentWorkoutClick = { commentClicks++ },
             selection =
                 HomeSelectionActions(
@@ -317,7 +317,7 @@ class HomeBlocksScreenTest {
         setContent(state(listOf(bench()), time = finishedTime()))
 
         line().assertIsDisplayed()
-        composeRule.onNodeWithText("0:52:00").assertIsDisplayed()
+        composeRule.onNodeWithText("52 min").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Edit workout comment").assertDoesNotExist()
         composeRule.onNodeWithTag(TIMER_VALUE_TAG).performClick()
 

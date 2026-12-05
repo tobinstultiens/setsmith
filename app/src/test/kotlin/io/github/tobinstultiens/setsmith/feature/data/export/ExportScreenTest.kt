@@ -33,6 +33,7 @@ import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import io.github.tobinstultiens.setsmith.navigation.openFromDrawer
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -95,8 +96,7 @@ class ExportScreenTest {
     @Test
     fun `save the workouts through the file picker, then share the body tracker file`() {
         setContent(SavedStateHandle(mapOf("export_start" to "2026-12-01")))
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.openFromDrawer("Settings")
         composeRule.onNodeWithText("Export to CSV").performScrollTo().performClick()
 
         composeRule.onNodeWithText("Date range").assertIsDisplayed()
@@ -133,8 +133,7 @@ class ExportScreenTest {
     @Test
     fun `a range that ends before it starts disables the export`() {
         setContent(SavedStateHandle(mapOf("export_start" to "2026-12-05", "export_end" to "2026-12-01")))
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.openFromDrawer("Settings")
         composeRule.onNodeWithText("Export to CSV").performScrollTo().performClick()
 
         composeRule.onNodeWithText("The last day is before the first day", substring = true).assertIsDisplayed()

@@ -51,6 +51,7 @@ import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
 import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
+import io.github.tobinstultiens.setsmith.navigation.openFromDrawer
 import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -157,8 +158,7 @@ class CompleteSetsFlowTest {
         composeRule.onNodeWithContentDescription("Back").performClick()
 
         // Settings: turn both switches on ("Auto-select next set" is only enabled once the first is on).
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.openFromDrawer("Settings")
         composeRule.onNodeWithText("Auto-select next set").performScrollTo().assertIsNotEnabled()
         composeRule.onNodeWithText("Mark sets complete").performScrollTo().performClick()
         composeRule.onNodeWithText("Auto-select next set").performScrollTo().performClick()

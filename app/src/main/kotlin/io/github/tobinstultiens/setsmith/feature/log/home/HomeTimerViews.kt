@@ -125,8 +125,16 @@ internal fun TimerNotices(
 internal fun locale(): Locale = LocalConfiguration.current.locales[0]
 
 @Composable
-private fun TimerDetail(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun TimerDetail(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text,
+        modifier = modifier,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** A time of a record as the user saw it then, in the device's 12 or 24 hour format. */
@@ -156,6 +164,7 @@ internal fun TimerMenuItems(
         },
     )
     val time = timer?.time
+    if (time != null) TimeDetail(time)
     when {
         time?.isRunning == true -> Item(stringResource(R.string.timer_stop), actions.onStop)
         timer?.canStart == true -> Item(stringResource(R.string.timer_start), actions.onStart)
@@ -184,6 +193,22 @@ internal fun TimerMenuItems(
         )
     }
 }
+
+/** When the workout began and, once it ended, when: the line Home no longer has under the day bar. */
+@Composable
+private fun TimeDetail(time: WorkoutTime) {
+    val end = time.end
+    val text =
+        if (end == null) {
+            stringResource(R.string.timer_running_since, shownTime(time.start))
+        } else {
+            stringResource(R.string.timer_finished_range, shownTime(time.start), shownTime(end))
+        }
+    TimerDetail(text, Modifier.padding(horizontal = Spacing.Lg, vertical = Spacing.Xs).testTag(TIMER_DETAIL_TAG))
+}
+
+/** The test tag of the line of start and end times in the "Workout time" part of the menu. */
+internal const val TIMER_DETAIL_TAG = "home_timer_detail"
 
 @Composable
 private fun OptionItem(

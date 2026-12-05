@@ -68,6 +68,7 @@ import io.github.tobinstultiens.setsmith.core.ui.component.TopBarAction
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.navigation.DrawerDestination
 import io.github.tobinstultiens.setsmith.shared.ProgressCount
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.UnitLabels
@@ -90,7 +91,7 @@ fun HomeScreen(
     onCalendarClick: () -> Unit,
     onAddExerciseClick: () -> Unit,
     onExerciseClick: (exerciseId: Long) -> Unit,
-    onMenuItemClick: (HomeMenuItem) -> Unit,
+    onDrawerItemClick: (DrawerDestination) -> Unit,
     modifier: Modifier = Modifier,
     onCommentWorkoutClick: () -> Unit = {},
     onCommentChange: (String) -> Unit = {},
@@ -106,50 +107,51 @@ fun HomeScreen(
     val snackbar = rememberHomeMessages(state, transfer, supersets, timer)
     // Back leaves selection mode before it leaves the screen.
     BackHandler(enabled = state.isSelecting, onBack = selection.onClose)
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        topBar = {
-            val selected = state.selection
-            if (selected != null) {
-                SelectionTopBar(selected, selection)
-            } else {
-                DayTopBar(
+    HomeDrawer(onDrawerItemClick) { openDrawer ->
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            topBar = {
+                HomeTopBar(
                     state = state,
                     dateText = dayTitle(state, locale),
-                    onPreviousDayClick = onPreviousDayClick,
-                    onNextDayClick = onNextDayClick,
-                    onTodayClick = onTodayClick,
-                    onCalendarClick = onCalendarClick,
-                    onAddExerciseClick = onAddExerciseClick,
-                    onMenuItemClick = onMenuItemClick,
-                    onCommentWorkoutClick = onCommentWorkoutClick,
+                    actions =
+                        HomeTopBarActions(
+                            onPreviousDayClick = onPreviousDayClick,
+                            onNextDayClick = onNextDayClick,
+                            onTodayClick = onTodayClick,
+                            onCalendarClick = onCalendarClick,
+                            onAddExerciseClick = onAddExerciseClick,
+                            onMenuClick = openDrawer,
+                            onCommentWorkoutClick = onCommentWorkoutClick,
+                        ),
+                    selection = selection,
                     transfer = transfer,
                     onCopySupersetClick = supersets.onCopyClick,
                     timer = timer,
                 )
+            },
+            snackbarHost = { SnackbarHost(snackbar) },
+        ) { padding ->
+            // Swiping left shows the next day and swiping right the previous one, like turning pages of a log; not while
+            // exercises are selected, since the selection belongs to this day.
+            Column(
+                modifier =
+                    Modifier.padding(padding).fillMaxSize().let {
+                        if (state.isSelecting) it else it.swipeBetweenDays(onPreviousDayClick, onNextDayClick)
+                    },
+            ) {
+                DayBody(
+                    state = state,
+                    onAddExerciseClick = onAddExerciseClick,
+                    onExerciseClick = onExerciseClick,
+                    onCommentClick = onCommentWorkoutClick,
+                    selection = selection,
+                    transfer = transfer,
+                    supersets = supersets,
+                    timer = timer,
+                )
             }
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
-    ) { padding ->
-        // Swiping left shows the next day and swiping right the previous one, like turning pages of a log; not while
-        // exercises are selected, since the selection belongs to this day.
-        Column(
-            modifier =
-                Modifier.padding(padding).fillMaxSize().let {
-                    if (state.isSelecting) it else it.swipeBetweenDays(onPreviousDayClick, onNextDayClick)
-                },
-        ) {
-            DayBody(
-                state = state,
-                onAddExerciseClick = onAddExerciseClick,
-                onExerciseClick = onExerciseClick,
-                onCommentClick = onCommentWorkoutClick,
-                selection = selection,
-                transfer = transfer,
-                supersets = supersets,
-                timer = timer,
-            )
         }
     }
     CommentAndSelectionDialogs(
@@ -252,6 +254,49 @@ data class HomeSelectionActions(
     val onSupersetMove: (memberId: Long, by: Int) -> Unit = { _, _ -> },
 )
 
+/** What the taps of the top bar and the day bar do. */
+private data class HomeTopBarActions(
+    val onPreviousDayClick: () -> Unit,
+    val onNextDayClick: () -> Unit,
+    val onTodayClick: () -> Unit,
+    val onCalendarClick: () -> Unit,
+    val onAddExerciseClick: () -> Unit,
+    val onMenuClick: () -> Unit,
+    val onCommentWorkoutClick: () -> Unit,
+)
+
+/** The selection mode's bar while exercises are selected, otherwise the day's. */
+@Composable
+private fun HomeTopBar(
+    state: HomeUiState,
+    dateText: String,
+    actions: HomeTopBarActions,
+    selection: HomeSelectionActions,
+    transfer: HomeTransferActions,
+    onCopySupersetClick: () -> Unit,
+    timer: HomeTimerActions,
+) {
+    val selected = state.selection
+    if (selected != null) {
+        SelectionTopBar(selected, selection)
+    } else {
+        DayTopBar(
+            state = state,
+            dateText = dateText,
+            onPreviousDayClick = actions.onPreviousDayClick,
+            onNextDayClick = actions.onNextDayClick,
+            onTodayClick = actions.onTodayClick,
+            onCalendarClick = actions.onCalendarClick,
+            onAddExerciseClick = actions.onAddExerciseClick,
+            onMenuClick = actions.onMenuClick,
+            onCommentWorkoutClick = actions.onCommentWorkoutClick,
+            transfer = transfer,
+            onCopySupersetClick = onCopySupersetClick,
+            timer = timer,
+        )
+    }
+}
+
 /** The usual top bar: the app's actions and below them the day with its arrows. */
 @Composable
 private fun DayTopBar(
@@ -262,7 +307,7 @@ private fun DayTopBar(
     onTodayClick: () -> Unit,
     onCalendarClick: () -> Unit,
     onAddExerciseClick: () -> Unit,
-    onMenuItemClick: (HomeMenuItem) -> Unit,
+    onMenuClick: () -> Unit,
     onCommentWorkoutClick: () -> Unit,
     transfer: HomeTransferActions,
     onCopySupersetClick: () -> Unit,
@@ -271,6 +316,11 @@ private fun DayTopBar(
     Column {
         OneLineTopBar(
             title = stringResource(R.string.app_name),
+            navigationIcon = {
+                IconButton(onClick = onMenuClick) {
+                    Icon(SetsmithIcons.Menu, contentDescription = stringResource(R.string.drawer_open))
+                }
+            },
             actions =
                 listOf(
                     TopBarAction(
@@ -287,7 +337,6 @@ private fun DayTopBar(
             overflow = {
                 OverflowMenu(
                     state = state,
-                    onMenuItemClick = onMenuItemClick,
                     onCommentWorkoutClick = onCommentWorkoutClick,
                     transfer = transfer,
                     onCopySupersetClick = onCopySupersetClick,
@@ -382,7 +431,6 @@ private fun dayTitle(
 @Composable
 private fun OverflowMenu(
     state: HomeUiState,
-    onMenuItemClick: (HomeMenuItem) -> Unit,
     onCommentWorkoutClick: () -> Unit,
     transfer: HomeTransferActions,
     onCopySupersetClick: () -> Unit,
@@ -433,16 +481,6 @@ private fun OverflowMenu(
                     Item(R.string.menu_move_workout, transfer.onMoveWorkoutClick)
                     Item(R.string.menu_share_workout, transfer.onShareWorkoutClick)
                 }
-                HorizontalDivider()
-                for (item in HomeMenuItem.entries) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(item.label)) },
-                        onClick = {
-                            expanded = false
-                            onMenuItemClick(item)
-                        },
-                    )
-                }
             }
         }
     }
@@ -488,7 +526,7 @@ private fun HomeScreenPreview() {
             onCalendarClick = {},
             onAddExerciseClick = {},
             onExerciseClick = {},
-            onMenuItemClick = {},
+            onDrawerItemClick = {},
         )
     }
 }

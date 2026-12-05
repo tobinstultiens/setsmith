@@ -81,6 +81,11 @@ class ManageMeasurementsViewModel
             }
         }
 
+        /** Deletes every entry of the measurement (its goal and its place in the list stay). The screen asks first. */
+        fun reset(id: Long) {
+            viewModelScope.launch { repository.resetMeasurement(id) }
+        }
+
         /** Adds a measurement at the end of the list. Ignored when the name or unit is not valid. */
         fun addMeasurement(
             name: String,

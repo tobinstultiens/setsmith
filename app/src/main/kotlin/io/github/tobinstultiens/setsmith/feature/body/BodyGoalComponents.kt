@@ -1,24 +1,18 @@
 package io.github.tobinstultiens.setsmith.feature.body
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalArrow
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalRemaining
 import io.github.tobinstultiens.setsmith.core.domain.calc.ValueDirection
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoalKind
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.core.ui.theme.successColor
 
 /** Quarter turn of the back arrow, which then points up (and the opposite turn points down). */
@@ -103,30 +97,3 @@ internal fun goalText(
 ): String =
     goal.value?.takeIf { goal.kind == MeasurementGoalKind.SPECIFIC_VALUE }?.let { valueWithUnit(it, unit) }
         ?: goalKindLabel(goal.kind)
-
-/**
- * The latest value with its goal status at the end of a row: the value and the arrow on one line, the remaining
- * difference under it. Both parts are optional; the caller merges the row for TalkBack.
- */
-@Composable
-internal fun LatestValueWithStatus(
-    value: String,
-    status: GoalStatus,
-    unit: ShownUnit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.End) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
-            Text(text = value, style = MaterialTheme.typography.bodyLarge)
-            status.arrow?.let { GoalArrowIcon(it) }
-        }
-        status.remaining?.let {
-            Text(
-                text = remainingText(it, unit),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End,
-            )
-        }
-    }
-}

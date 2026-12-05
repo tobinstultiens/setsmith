@@ -1,22 +1,22 @@
 package io.github.tobinstultiens.setsmith.feature.body
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,10 +32,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.calc.EntryAge
+import io.github.tobinstultiens.setsmith.core.domain.calc.EntryChange
 import io.github.tobinstultiens.setsmith.core.domain.calc.EntryContext
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalEffect
+import io.github.tobinstultiens.setsmith.core.domain.calc.ValueDirection
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
-import io.github.tobinstultiens.setsmith.core.ui.component.NumberStepper
+import io.github.tobinstultiens.setsmith.core.ui.component.LargeNumberStepper
+import io.github.tobinstultiens.setsmith.core.ui.component.OneLineTopBar
+import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryAction
+import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryActionRow
+import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryActionStyle
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.time.LocalDate
@@ -46,6 +54,9 @@ import java.time.format.FormatStyle
 
 /** Test tag of the line with the last value, how long ago it was and the difference from the typed value. */
 internal const val BODY_ENTRY_CONTEXT_TAG = "body_entry_context"
+
+/** Test tag of the space that is kept for that line, whether it shows anything or not. */
+internal const val BODY_ENTRY_CONTEXT_SLOT_TAG = "body_entry_context_slot"
 
 /** Step of the plus and minus buttons, in the shown unit. */
 private const val VALUE_INCREMENT = 0.1
@@ -58,11 +69,15 @@ data class EntryEditorActions(
     val onTimeChange: (LocalTime) -> Unit,
     val onCommentChange: (String) -> Unit,
     val onSave: () -> Unit,
+    val onClear: () -> Unit,
     val onDelete: () -> Unit,
 )
 
-/** Adds or changes one entry: its value, date and time, and comment. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Adds or changes one entry (opened by a row of the Track tab or an entry of the History tab): the large stepper for
+ * the value, the line with the last value, date and time, the comment, and under them Save and Clear, or Update and
+ * Delete when an entry is changed. The "Last" line has its space reserved, so nothing moves when it appears.
+ */
 @Composable
 fun EntryEditorScreen(
     state: EntryEditorUiState,
@@ -73,15 +88,15 @@ fun EntryEditorScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(stringResource(if (state.isNew) R.string.body_new_entry else R.string.body_edit_entry))
-                },
+            OneLineTopBar(
+                title = state.measurementName,
                 navigationIcon = { BackButton(actions.onBack) },
-                actions = {
-                    if (!state.isNew) {
-                        TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.body_delete)) }
-                    }
+                subtitle = {
+                    Text(
+                        text = stringResource(if (state.isNew) R.string.body_new_entry else R.string.body_edit_entry),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 },
             )
         },
@@ -89,7 +104,7 @@ fun EntryEditorScreen(
         val unit = state.unit
         val dateTime = state.dateTime
         if (!state.isLoading && unit != null && dateTime != null) {
-            EntryForm(state, unit, dateTime, actions, Modifier.padding(padding))
+            EntryForm(state, unit, dateTime, actions, { confirmDelete = true }, Modifier.padding(padding))
         }
     }
     if (confirmDelete) {
@@ -113,28 +128,59 @@ private fun EntryForm(
     unit: ShownUnit,
     dateTime: LocalDateTime,
     actions: EntryEditorActions,
+    onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.Lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.Md),
-    ) {
-        Text(text = state.measurementName, style = MaterialTheme.typography.titleMedium)
-        state.context?.let { EntryContextLine(it, unit) }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
-            NumberStepper(
-                value = state.value,
-                onValueChange = actions.onValueChange,
-                increment = VALUE_INCREMENT,
-                label = stringResource(R.string.body_value),
-            )
-            Text(text = unitLabel(unit), style = MaterialTheme.typography.bodyLarge)
-        }
+    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        val unitText = unitLabel(unit)
+        LargeNumberStepper(
+            value = state.value,
+            onValueChange = actions.onValueChange,
+            increment = VALUE_INCREMENT,
+            label =
+                if (unitText.isBlank()) {
+                    stringResource(R.string.body_value)
+                } else {
+                    stringResource(R.string.body_value_labeled, unitText)
+                },
+        )
+        EntryContextSlot(state.context, unit)
         DateTimeFields(dateTime, actions.onDateChange, actions.onTimeChange)
         CommentField(state.comment, actions.onCommentChange)
-        Button(onClick = actions.onSave, enabled = state.canSave, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.body_save))
+        if (state.isNew) {
+            PrimaryActionRow(
+                first = PrimaryAction(stringResource(R.string.body_save), actions.onSave, enabled = state.canSave),
+                second = PrimaryAction(stringResource(R.string.body_clear), actions.onClear, PrimaryActionStyle.Tonal),
+            )
+        } else {
+            PrimaryActionRow(
+                first = PrimaryAction(stringResource(R.string.body_update), actions.onSave, enabled = state.canSave),
+                second = PrimaryAction(stringResource(R.string.body_delete), onDeleteClick, PrimaryActionStyle.Destructive),
+            )
         }
+    }
+}
+
+/**
+ * The place of the "Last: 81.5 kg, 3 days ago" line, with its difference from the typed value. The place is always
+ * there, as high as a touch row, so the form under it keeps its position when the line appears (the first entry has no
+ * earlier one) or its difference comes and goes.
+ */
+@Composable
+private fun EntryContextSlot(
+    context: EntryContext?,
+    unit: ShownUnit,
+) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Spacing.MinTouchTarget)
+                .padding(horizontal = Spacing.Lg)
+                .testTag(BODY_ENTRY_CONTEXT_SLOT_TAG),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (context != null) EntryContextLine(context, unit)
     }
 }
 
@@ -171,7 +217,11 @@ private fun DateTimeFields(
     var pickDate by rememberSaveable { mutableStateOf(false) }
     var pickTime by rememberSaveable { mutableStateOf(false) }
     val locale = currentLocale()
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+    Row(
+        modifier = Modifier.padding(horizontal = Spacing.Lg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+    ) {
         Text(stringResource(R.string.body_date), style = MaterialTheme.typography.bodyLarge)
         TextButton(onClick = { pickDate = true }) {
             Text(dateTime.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)))
@@ -189,7 +239,10 @@ private fun DateTimeFields(
     }
 }
 
-/** The comment keeps its own text state, so typing is never slowed by a round trip through the ViewModel. */
+/**
+ * The comment keeps its own text state, so typing is never slowed by a round trip through the ViewModel; a comment
+ * that changes from outside (Clear) is written into it.
+ */
 @Composable
 private fun CommentField(
     initial: String,
@@ -197,13 +250,16 @@ private fun CommentField(
 ) {
     val text = rememberTextFieldState(initial)
     val currentOnChange by rememberUpdatedState(onCommentChange)
+    LaunchedEffect(initial) {
+        if (text.text.toString() != initial) text.setTextAndPlaceCursorAtEnd(initial)
+    }
     LaunchedEffect(text) {
         snapshotFlow { text.text.toString() }.collect { currentOnChange(it) }
     }
     TextField(
         state = text,
         label = { Text(stringResource(R.string.body_comment)) },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
     )
 }
 
@@ -215,15 +271,17 @@ private fun EntryEditorScreenPreview() {
             state =
                 EntryEditorUiState(
                     isLoading = false,
-                    isNew = false,
+                    isNew = true,
                     measurementName = "Body Weight",
                     unit = ShownUnit(MeasurementUnit.KILOGRAMS),
                     value = 81.5,
                     dateTime = LocalDateTime.of(2026, 12, 2, 7, 30),
                     comment = "After a run",
                     canSave = true,
+                    context =
+                        EntryContext(82.0, EntryAge.Days(3), EntryChange(ValueDirection.DOWN, 0.5, GoalEffect.TOWARDS)),
                 ),
-            actions = EntryEditorActions({}, {}, {}, {}, {}, {}, {}),
+            actions = EntryEditorActions({}, {}, {}, {}, {}, {}, {}, {}),
         )
     }
 }

@@ -37,14 +37,13 @@ internal fun deleteExercisesIn(workouts: FakeWorkoutRepository = FakeWorkoutRepo
     DeleteExercisesFromWorkoutUseCase(workouts, workouts.rebuildRecords())
 
 /**
- * The home screen's copy, move and share (LOG-08) on [workouts]: copies and moves go through [transfers], a fake
- * transfer repository on the same fake (marks rebuilt by exercise type from [exercises]); shares read [exercises] and
- * [settings]; supersets (LOG-11) live in [supersets] on the same fake. Tests of other screens that only need a home screen leave them all out.
+ * The home screen's copy and move (LOG-08) on [workouts]: copies and moves go through [transfers], a fake transfer
+ * repository on the same fake (marks rebuilt by exercise type from [exercises]); supersets (LOG-11) live in
+ * [supersets] on the same fake. Tests of other screens that only need a home screen leave them all out.
  */
 internal fun workoutTransfersIn(
     workouts: FakeWorkoutRepository = FakeWorkoutRepository(),
     exercises: ExerciseRepository = FakeExerciseRepository(),
-    settings: SettingsRepository = FakeSettingsRepository(),
     transfers: FakeWorkoutTransferRepository =
         FakeWorkoutTransferRepository(workouts) { id -> runBlocking { exercises.getExercise(id)?.type } },
     supersets: FakeSupersetRepository =

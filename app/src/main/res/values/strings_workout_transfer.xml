@@ -49,10 +49,6 @@
     <string name="share_day_set_count">Total: %1$s</string>
     <string name="share_day_volume">Total volume: %1$s</string>
 
-    <!-- The tick list that Copy workout and Share workout have in common. -->
-    <string name="tick_list_tick_all">Tick all</string>
-    <string name="tick_list_untick_all">Untick all</string>
-
     <!-- The copy screen. -->
     <string name="copy_title">Copy workout</string>
     <string name="copy_from_to">From %1$s to %2$s</string>

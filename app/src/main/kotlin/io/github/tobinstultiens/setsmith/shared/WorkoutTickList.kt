@@ -15,12 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
-import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetColumns
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -132,7 +130,10 @@ private fun TickExerciseBlock(
     }
 }
 
-/** The exercise's box: "Tick all" while not all is ticked, "Untick all" while it is; partly ticked shows as such. */
+/**
+ * The exercise's box: a tap ticks all its sets while not all is ticked (tick all) and unticks them all while all is
+ * ticked (untick all); partly ticked shows as such.
+ */
 @Composable
 private fun ExerciseTick(
     exercise: TickExerciseUi,
@@ -145,8 +146,6 @@ private fun ExerciseTick(
             else -> ToggleableState.Indeterminate
         }
     val description = actions.exerciseDescription(exercise.name)
-    val action =
-        stringResource(if (exercise.isAllTicked) R.string.tick_list_untick_all else R.string.tick_list_tick_all)
     Box(
         modifier =
             Modifier
@@ -155,7 +154,7 @@ private fun ExerciseTick(
                     state = state,
                     role = Role.Checkbox,
                     onClick = { actions.onExerciseTickToggle(exercise.exerciseId) },
-                ).semantics { contentDescription = "$description, $action" },
+                ).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         TriStateCheckbox(state = state, onClick = null)

@@ -83,7 +83,7 @@ class HomeViewModelTransferTest {
                 FakeCategoryRepository(listOf(Category(id = 1, name = "Chest", color = 0))),
                 replaceExerciseIn(workouts, exercises),
                 deleteExercisesIn(workouts),
-                workoutTransfersIn(workouts, exercises, settings, transfers),
+                workoutTransfersIn(workouts, exercises, transfers),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

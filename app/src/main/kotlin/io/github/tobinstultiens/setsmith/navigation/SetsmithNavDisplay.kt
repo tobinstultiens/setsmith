@@ -240,8 +240,7 @@ fun SetsmithNavDisplay(
                     }
                     entry<ExerciseOverviewKey> { key -> exerciseOverview(key, back, navigate, goToDay) }
                     entry<TrainingKey> { key -> training(key, back, trainingNavigation(key, navigate, replaceTop)) }
-                    entry<CopyWorkoutKey> { key -> copyWorkout(key, back) }
-                    entry<ShareWorkoutKey> { key -> shareWorkout(key, back) }
+                    transferEntries(copyWorkout, shareWorkout, back)
                     entry<ProgressKey> { key -> progress(key, goToDay, back) }
                     calculatorEntries(oneRepMaxCalculator, setCalculator, back)
                     plateEntries(plateCalculator, plates, navigate, back)
@@ -300,6 +299,16 @@ private fun EntryProviderScope<NavKey>.exercisePickEntry(
         }
         content(key, onPicked, onBack, onNavigate)
     }
+}
+
+/** The screens that pick part of a day: the copy screen (LOG-08) and the share review (GAP-01). */
+private fun EntryProviderScope<NavKey>.transferEntries(
+    copyWorkout: @Composable (CopyWorkoutKey, () -> Unit) -> Unit,
+    shareWorkout: @Composable (ShareWorkoutKey, () -> Unit) -> Unit,
+    onBack: () -> Unit,
+) {
+    entry<CopyWorkoutKey> { key -> copyWorkout(key, onBack) }
+    entry<ShareWorkoutKey> { key -> shareWorkout(key, onBack) }
 }
 
 /** The two calculators of one exercise (TLS-02). */

@@ -66,6 +66,14 @@ fun ExerciseEditorRoute(
                         onDefaultGraphChange = viewModel::onDefaultGraphChange,
                         onFavouriteChange = viewModel::onFavouriteChange,
                     ),
+                newCategory =
+                    NewCategoryActions(
+                        onOpen = viewModel::onNewCategory,
+                        onNameChange = viewModel::onNewCategoryNameChange,
+                        onColorChange = viewModel::onNewCategoryColorChange,
+                        onCreate = viewModel::onNewCategoryCreate,
+                        onDismiss = viewModel::onNewCategoryDismiss,
+                    ),
             ),
     )
 }

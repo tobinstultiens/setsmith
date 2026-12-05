@@ -106,6 +106,7 @@ fun ExerciseEditorScreen(
     state.typeChange?.let { TypeChangeConfirmation(it, actions) }
     state.unitChange?.let { WeightUnitQuestion(it, actions) }
     state.deletion?.let { DeleteConfirmation(state.storedName, it, actions) }
+    state.newCategory?.let { NewCategoryDialog(it, actions.newCategory) }
 }
 
 @Composable
@@ -124,7 +125,7 @@ private fun ExerciseForm(
             NotesField(state.notes, actions.onNotesChange)
             LinkField(state.link, state.linkError, actions.extras.onLinkChange)
         }
-        CategoryChoice(state, actions.onCategoryChange)
+        CategoryChoice(state, actions.onCategoryChange, actions.newCategory.onOpen)
         Choice(
             label = stringResource(R.string.exercise_type),
             selected = stringResource(state.type.label()),
@@ -205,6 +206,7 @@ private fun NotesField(
 private fun CategoryChoice(
     state: ExerciseEditorUiState,
     onSelect: (Long) -> Unit,
+    onNew: () -> Unit,
 ) {
     if (state.categories.isEmpty()) {
         Text(
@@ -212,6 +214,10 @@ private fun CategoryChoice(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
         )
+        TextButton(onClick = onNew, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
+            Icon(SetsmithIcons.Add, contentDescription = null)
+            Text(stringResource(R.string.exercise_new_category), modifier = Modifier.padding(start = Spacing.Xs))
+        }
         return
     }
     val selected = state.categories.firstOrNull { it.id == state.categoryId }
@@ -222,8 +228,15 @@ private fun CategoryChoice(
         options = state.categories.map { it.id to it.name },
         markers = state.categories.associate { it.id to it.color },
         onSelect = onSelect,
+        newEntry = NewEntry(stringResource(R.string.exercise_new_category), onNew),
     )
 }
+
+/** A last entry of a [Choice] that does not choose a value but starts something (a plus icon, then [label]). */
+internal class NewEntry(
+    val label: String,
+    val onClick: () -> Unit,
+)
 
 /**
  * A labelled value that opens a menu of [options] when tapped: a flat row of at least 48 dp, divided like a list
@@ -237,6 +250,7 @@ internal fun <T> Choice(
     onSelect: (T) -> Unit,
     marker: Int? = null,
     markers: Map<T, Int> = emptyMap(),
+    newEntry: NewEntry? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -263,6 +277,16 @@ internal fun <T> Choice(
                         onClick = {
                             expanded = false
                             onSelect(value)
+                        },
+                    )
+                }
+                if (newEntry != null) {
+                    DropdownMenuItem(
+                        text = { Text(newEntry.label) },
+                        leadingIcon = { Icon(SetsmithIcons.Add, contentDescription = null) },
+                        onClick = {
+                            expanded = false
+                            newEntry.onClick()
                         },
                     )
                 }

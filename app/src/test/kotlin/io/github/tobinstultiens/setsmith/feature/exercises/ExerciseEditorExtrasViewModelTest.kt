@@ -19,6 +19,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeGoalReposito
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveCategoryUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveExerciseUseCase
 import io.github.tobinstultiens.setsmith.navigation.ExerciseEditorKey
 import kotlinx.coroutines.Dispatchers
@@ -83,6 +84,7 @@ class ExerciseEditorExtrasViewModelTest {
                 orderedCategories = ObserveCategoriesInOrderUseCase(categories, settings),
                 settings = settings,
                 saveExercise = SaveExerciseUseCase(exercises, categories, settings, FakeGoalRepository(exercises)),
+                saveCategory = SaveCategoryUseCase(categories),
                 savedState = savedState,
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))

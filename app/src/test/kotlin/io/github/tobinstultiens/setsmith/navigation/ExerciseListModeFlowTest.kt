@@ -23,6 +23,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsReposi
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveCategoryUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveExerciseUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.exercises.ExerciseEditorViewModel
@@ -77,6 +78,7 @@ class ExerciseListModeFlowTest {
                                 settings,
                                 FakeGoalRepository(exercises),
                             ),
+                        saveCategory = SaveCategoryUseCase(categories),
                         savedState = SavedStateHandle(),
                     )
                 }

@@ -30,6 +30,8 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ExerciseDraft
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveExerciseResult
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveCategoryResult
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveCategoryUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveExerciseUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.WeightUnitDecision
 import io.github.tobinstultiens.setsmith.navigation.ExerciseEditorKey
@@ -97,6 +99,7 @@ data class ExerciseEditorUiState(
     val defaultGraph: GraphMetric? = null,
     val graphOptions: List<GraphMetric> = emptyList(),
     val isFavourite: Boolean = false,
+    val newCategory: NewCategoryUi? = null,
 ) {
     val showsWeightUnit: Boolean get() = type.hasWeight
 }
@@ -143,6 +146,7 @@ class ExerciseEditorViewModel
         private val orderedCategories: ObserveCategoriesInOrderUseCase,
         private val settings: SettingsRepository,
         private val saveExercise: SaveExerciseUseCase,
+        private val saveCategory: SaveCategoryUseCase,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
         private val isNew = key.exerciseId == ExerciseEditorKey.NEW_EXERCISE
@@ -179,6 +183,8 @@ class ExerciseEditorViewModel
             val isFavourite: Boolean,
             val storedIncrementKg: Double?,
         )
+
+        private val newCategory = NewCategoryDraft(savedState)
 
         private val fields: Flow<Fields> =
             combine(
@@ -249,8 +255,8 @@ class ExerciseEditorViewModel
                 orderedCategories(),
                 settings.unitSystem,
                 combine(fields, flags, dialogs, ::Triple),
-                combine(extras, formUnit, ::Pair),
-            ) { all, ordered, appSystem, (fields, flags, dialogs), (extras, unit) ->
+                combine(extras, formUnit, newCategory.ui(orderedCategories().map { it.categories }), ::Triple),
+            ) { all, ordered, appSystem, (fields, flags, dialogs), (extras, unit, newCategoryUi) ->
                 val name = fields.name
                 if (name == null) {
                     ExerciseEditorUiState(isNew = isNew, isFinished = flags.isFinished)
@@ -283,7 +289,7 @@ class ExerciseEditorViewModel
                         unitChange = dialogs.unitChange,
                         deletion = dialogs.deletion,
                         isFinished = flags.isFinished,
-                    ).withExtras(extras, type, unit)
+                    ).withExtras(extras, type, unit).copy(newCategory = newCategoryUi)
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseEditorUiState(isNew = isNew))
 
@@ -361,6 +367,39 @@ class ExerciseEditorViewModel
 
         fun onCategoryChange(categoryId: Long) {
             savedState[KEY_CATEGORY] = categoryId
+        }
+
+        /** Opens the "New category" dialog; nothing is stored until Create. */
+        fun onNewCategory() {
+            if (savedState.get<String>(KEY_NAME) == null || newCategory.isOpen) return
+            viewModelScope.launch { newCategory.open(orderedCategories().first().categories.map { it.color }) }
+        }
+
+        fun onNewCategoryNameChange(name: String) = newCategory.setName(name)
+
+        fun onNewCategoryColorChange(color: Int) = newCategory.setColor(color)
+
+        /** Closes the dialog; nothing is created and the chosen category stays. */
+        fun onNewCategoryDismiss() = newCategory.close()
+
+        /**
+         * Stores the category now, not with the exercise, and selects it. A name that is not accepted is shown as the
+         * field's error and the dialog stays open.
+         */
+        fun onNewCategoryCreate() {
+            val color = newCategory.color ?: return
+            write {
+                when (val result = saveCategory(SaveCategoryUseCase.NEW_CATEGORY, newCategory.name, color)) {
+                    is SaveCategoryResult.Saved -> {
+                        savedState[KEY_CATEGORY] = result.id
+                        newCategory.close()
+                    }
+
+                    is SaveCategoryResult.InvalidName -> newCategory.markEdited()
+
+                    SaveCategoryResult.InvalidColor, SaveCategoryResult.NotFound -> Unit
+                }
+            }
         }
 
         fun onTypeChange(type: ExerciseType) {

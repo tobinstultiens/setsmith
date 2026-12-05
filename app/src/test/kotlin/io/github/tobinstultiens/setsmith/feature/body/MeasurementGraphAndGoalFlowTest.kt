@@ -3,8 +3,13 @@ package io.github.tobinstultiens.setsmith.feature.body
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -13,21 +18,31 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementEntry
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeMeasurementRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.shared.GRAPH_OPTIONS_TAG
+import io.github.tobinstultiens.setsmith.shared.GRAPH_OPTION_POINTS_TAG
+import io.github.tobinstultiens.setsmith.shared.GRAPH_OPTION_SHARE_TAG
+import io.github.tobinstultiens.setsmith.shared.GRAPH_OPTION_TREND_TAG
+import io.github.tobinstultiens.setsmith.shared.GRAPH_OPTION_ZERO_TAG
+import io.github.tobinstultiens.setsmith.shared.GRAPH_RANGE_TAG
+import io.github.tobinstultiens.setsmith.shared.GRAPH_SELECTION_TAG
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.time.LocalDate
 
 /** A measurement's graph and goal (BDY-02), through the app's navigation with fake repositories. */
@@ -55,6 +70,11 @@ class MeasurementGraphAndGoalFlowTest {
         composeRule.onNodeWithText("Body Weight").performClick()
     }
 
+    private fun openOptions() {
+        composeRule.onNodeWithTag(GRAPH_OPTIONS_TAG).performClick()
+        composeRule.waitForIdle()
+    }
+
     @Test
     fun `the graph opens from the measurement, and its range and options change what it draws`() {
         // Ten weekly weigh-ins, the last today.
@@ -69,8 +89,8 @@ class MeasurementGraphAndGoalFlowTest {
         composeRule.onNodeWithText("No goal").assertIsDisplayed()
         assertEquals(10, viewModels.graph.uiState.value.points.size)
 
-        composeRule.onNodeWithText("1 month").performClick()
-        composeRule.onNodeWithText("1 month").assertIsSelected()
+        composeRule.onNodeWithText("1m").performClick()
+        composeRule.onNodeWithText("1m").assertIsSelected()
         assertEquals(
             listOf(28L, 21L, 14L, 7L, 0L).map { today.minusDays(it) },
             viewModels.graph.uiState.value.points
@@ -81,16 +101,69 @@ class MeasurementGraphAndGoalFlowTest {
         composeRule
             .onNodeWithTag(BODY_GRAPH_CHART_TAG)
             .performCustomAccessibilityActionWithLabel("80.5 kg on Dec 2, 2026")
-        composeRule.onNodeWithTag(BODY_GRAPH_SELECTION_TAG).assertTextEquals("80.5 kg on Dec 2, 2026")
+        composeRule.onNodeWithTag(GRAPH_SELECTION_TAG, useUnmergedTree = true).assertTextEquals("80.5 kg (Body Weight)")
+        composeRule.onNodeWithText("Dec 2, 2026 · Open day").assertExists()
 
-        composeRule.onNodeWithText("Trend line").performScrollTo().performClick()
-        composeRule.onNodeWithText("Start the y-axis at zero").performScrollTo().performClick()
+        // The options are in the menu, the same as for an exercise.
+        openOptions()
+        composeRule.onNodeWithTag(GRAPH_OPTION_POINTS_TAG).assertIsOn()
+        composeRule.onNodeWithTag(GRAPH_OPTION_TREND_TAG).performClick()
+        composeRule.waitForIdle()
+        openOptions()
+        composeRule.onNodeWithTag(GRAPH_OPTION_ZERO_TAG).performClick()
         composeRule.waitForIdle()
         assertEquals(
             GraphOptions(showPoints = true, showTrendLine = true, startAtZero = true),
             runBlocking { settings.graphOptions.first() },
         )
-        composeRule.onNodeWithTag(BODY_GRAPH_SELECTION_TAG).assertTextEquals("80.5 kg on Dec 2, 2026")
+        composeRule.onNodeWithTag(GRAPH_SELECTION_TAG, useUnmergedTree = true).assertTextEquals("80.5 kg (Body Weight)")
+    }
+
+    @Config(qualifiers = "w400dp-h1400dp")
+    @Test
+    fun `the graph has the exercise graph's controls with the measurement in place of the metric`() {
+        for (week in 0L..3L) add(today.minusWeeks(3 - week), 85.0 - week * 0.5)
+        openBodyWeight()
+        composeRule.onNodeWithText("Graph").performClick()
+
+        // The measurement field, the options button and the range row, as on an exercise's graph.
+        composeRule.onNodeWithContentDescription("Measurement: Body Weight").assertIsDisplayed()
+        composeRule.onNodeWithTag(GRAPH_OPTIONS_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(GRAPH_RANGE_TAG).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Custom range").assertIsDisplayed()
+        openOptions()
+        // The options, checkable; Share is an exercise graph's action only (the body graph has none to share).
+        composeRule.onNodeWithTag(GRAPH_OPTION_TREND_TAG).assertIsOff()
+        composeRule.onNodeWithTag(GRAPH_OPTION_SHARE_TAG).assertDoesNotExist()
+        composeRule.onNodeWithTag(GRAPH_OPTION_TREND_TAG).performClick()
+        composeRule.waitForIdle()
+
+        // No point selected: the line says how to select one, and the arrows are off.
+        composeRule.onNodeWithText("Tap a point on the chart to select it.").assertExists()
+        composeRule.onNodeWithContentDescription("Next point").assertIsNotEnabled()
+        // Stepping from the last point goes back along the points, off at both ends.
+        composeRule
+            .onNodeWithTag(BODY_GRAPH_CHART_TAG)
+            .performCustomAccessibilityActionWithLabel("83.5 kg on Dec 2, 2026")
+        composeRule.onNodeWithContentDescription("Next point").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Previous point").assertIsEnabled().performClick()
+        composeRule.onNodeWithTag(GRAPH_SELECTION_TAG, useUnmergedTree = true).assertTextEquals("84 kg (Body Weight)")
+        composeRule.onNodeWithContentDescription("Next point").assertIsEnabled()
+        composeRule.onNodeWithContentDescription("Previous point").performClick()
+        composeRule.onNodeWithContentDescription("Previous point").performClick()
+        composeRule.onNodeWithTag(GRAPH_SELECTION_TAG, useUnmergedTree = true).assertTextEquals("85 kg (Body Weight)")
+        composeRule.onNodeWithContentDescription("Previous point").assertIsNotEnabled()
+    }
+
+    @Config(qualifiers = "w360dp-h640dp")
+    @Test
+    fun `the body graph's chart takes the freed height too`() {
+        for (week in 0L..3L) add(today.minusWeeks(3 - week), 85.0 - week * 0.5)
+        openBodyWeight()
+        composeRule.onNodeWithText("Graph").performClick()
+
+        val chart = composeRule.onNodeWithTag(BODY_GRAPH_CHART_TAG).getUnclippedBoundsInRoot()
+        assertTrue("the chart is ${chart.height}", chart.height >= 300.dp)
     }
 
     @Test

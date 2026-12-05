@@ -82,9 +82,6 @@
   <string name="settings_category_order">Order of categories</string>
   <string name="settings_category_order_alphabetical">Alphabetical</string>
   <string name="settings_category_order_custom">Custom order</string>
-  <string name="settings_graph_points">Graphs: show points</string>
-  <string name="settings_graph_trend">Graphs: show trend line</string>
-  <string name="settings_graph_zero">Graphs: start the y-axis at zero</string>
 
   <!-- Data -->
   <string name="settings_data_header">Data</string>

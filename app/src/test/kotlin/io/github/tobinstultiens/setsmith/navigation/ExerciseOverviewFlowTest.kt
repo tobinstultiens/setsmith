@@ -281,8 +281,10 @@ class ExerciseOverviewFlowTest {
         composeRule.onNodeWithText("Close").performClick()
 
         composeRule.onNodeWithText("Graph").performClick()
-        composeRule.onNodeWithText("Metric").assertIsDisplayed()
-        composeRule.onNodeWithText("Max weight").assertIsDisplayed()
+        // The graph's controls: the metric dropdown, the options and the range row.
+        composeRule.onNodeWithContentDescription("Graph: Estimated 1RM, change").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Graph options", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("All").assertIsDisplayed()
 
         // The trophy opens the progress screen on Records; its Statistics tab keeps the latest day.
         composeRule.onNodeWithContentDescription("Records").performClick()

@@ -31,12 +31,14 @@ enum class GraphUnit(
 /**
  * One point of a graph: [x] is the day number (`LocalDate.toEpochDay`) of [date], or the rep count for Rep Maxes
  * (where [date] is the day the record was lifted); [value] is in the series' [GraphUnit] and already rounded for
- * display, so what is plotted is what is shown.
+ * display, so what is plotted is what is shown. [source] is what the value came from (one set, or the day's number
+ * of sets); null for points not computed from sets (the body tracker's).
  */
 data class GraphPoint(
     val x: Double,
     val value: Double,
     val date: LocalDate,
+    val source: GraphPointSource? = null,
 )
 
 /**
@@ -96,6 +98,7 @@ data class GraphSeries(
                         it.reps.toDouble(),
                         UnitConverter.toDisplayWeight(it.set.weightKg, weightSystem),
                         it.set.date,
+                        GraphPointSource.SingleSet(it.set),
                     )
                 }
     }
@@ -155,33 +158,64 @@ data class GraphSeries(
             date: LocalDate,
             day: List<WorkoutSet>,
         ): GraphPoint? {
-            val value = value(metric, day)?.takeIf { it > 0.0 } ?: return null
-            return GraphPoint(date.toEpochDay().toDouble(), shown(metric, value), date)
+            val sourced = value(metric, day)?.takeIf { it.value > 0.0 } ?: return null
+            return GraphPoint(date.toEpochDay().toDouble(), shown(metric, sourced.value), date, sourced.source)
         }
 
-        // The day's value in stored units (kg, reps, metres, seconds, speed per hour, pace seconds).
+        // The day's value in stored units (kg, reps, metres, seconds, speed per hour, pace seconds) and its source.
         private fun value(
             metric: GraphMetric,
             day: List<WorkoutSet>,
-        ): Double? {
-            val totals = WorkoutTotals.of(type, day)
-            val speeds = day.mapNotNull { SetDetails.speedAndPaceIn(it, paceUnit) }
-            return when (metric) {
-                GraphMetric.ESTIMATED_ONE_REP_MAX -> totals.bestOneRepMaxKg
-                GraphMetric.MAX_WEIGHT -> day.maxOf { it.weightKg }
-                GraphMetric.WORKOUT_VOLUME -> totals.volumeKg
-                GraphMetric.WORKOUT_REPS -> totals.reps?.toDouble()
-                GraphMetric.MAX_REPS -> day.maxOf { it.reps }.toDouble()
-                GraphMetric.WEIGHT_FOR_REPS -> day.filter { it.reps == repCount }.maxOfOrNull { it.weightKg }
-                GraphMetric.REP_MAXES -> null
-                GraphMetric.MAX_DISTANCE -> day.maxOf { it.distanceMetres }
-                GraphMetric.MAX_TIME -> day.maxOf { it.durationSeconds }.toDouble()
-                GraphMetric.MAX_SPEED -> speeds.maxOfOrNull { it.speed }
-                GraphMetric.MAX_PACE -> speeds.minOfOrNull { it.paceSeconds.toDouble() }
-                GraphMetric.TOTAL_DISTANCE -> totals.distanceMetres
-                GraphMetric.TOTAL_TIME -> totals.durationSeconds?.toDouble()
+        ): SourcedValue? =
+            when (metric) {
+                GraphMetric.WORKOUT_VOLUME,
+                GraphMetric.WORKOUT_REPS,
+                GraphMetric.TOTAL_DISTANCE,
+                GraphMetric.TOTAL_TIME,
+                -> {
+                    total(metric, day)
+                }
+
+                GraphMetric.REP_MAXES -> {
+                    null
+                }
+
+                else -> {
+                    best(metric, day)
+                }
             }
+
+        // A total over the day: its source is the day's number of sets.
+        private fun total(
+            metric: GraphMetric,
+            day: List<WorkoutSet>,
+        ): SourcedValue? {
+            val totals = WorkoutTotals.of(type, day)
+            val value =
+                when (metric) {
+                    GraphMetric.WORKOUT_VOLUME -> totals.volumeKg
+                    GraphMetric.WORKOUT_REPS -> totals.reps?.toDouble()
+                    GraphMetric.TOTAL_DISTANCE -> totals.distanceMetres
+                    else -> totals.durationSeconds?.toDouble()
+                }
+            return value?.let { SourcedValue(it, GraphPointSource.DaySets(day.size)) }
         }
+
+        // The best set of the day: its source is that set (the earliest of equal ones).
+        private fun best(
+            metric: GraphMetric,
+            day: List<WorkoutSet>,
+        ): SourcedValue? =
+            when (metric) {
+                GraphMetric.ESTIMATED_ONE_REP_MAX -> bestOfDay(day) { OneRepMax.estimate(it.weightKg, it.reps) }
+                GraphMetric.MAX_WEIGHT -> bestOfDay(day) { it.weightKg }
+                GraphMetric.MAX_REPS -> bestOfDay(day) { it.reps }
+                GraphMetric.WEIGHT_FOR_REPS -> bestOfDay(day) { set -> set.weightKg.takeIf { set.reps == repCount } }
+                GraphMetric.MAX_DISTANCE -> bestOfDay(day) { it.distanceMetres }
+                GraphMetric.MAX_TIME -> bestOfDay(day) { it.durationSeconds }
+                GraphMetric.MAX_SPEED -> bestOfDay(day) { SetDetails.speedAndPaceIn(it, paceUnit)?.speed }
+                else -> bestOfDay(day, lowest = true) { SetDetails.speedAndPaceIn(it, paceUnit)?.paceSeconds }
+            }
 
         private fun shown(
             metric: GraphMetric,

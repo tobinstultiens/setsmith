@@ -34,7 +34,8 @@ internal const val GRAPH_OPEN_DAY_TAG = "graph_open_day"
 /**
  * What the line under a graph shows about the selected point.
  *
- * @property value the point's value with what it came from, "77.6 kg (Estimated 1RM)".
+ * @property value the point's value with what it came from in brackets, "77.6 kg (67.5 kg × 5)" or "4 sets" for
+ *   an exercise, "81.5 kg (Body Weight)" for the body graph; built by the caller.
  * @property date the point's date, written for the screen.
  * @property index the place of the point in the series, [count] the length of the series; the arrows are off at the
  *   ends.

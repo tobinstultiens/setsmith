@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -26,6 +28,8 @@ import io.github.tobinstultiens.setsmith.shared.GraphDropdownField
 import io.github.tobinstultiens.setsmith.shared.GraphPage
 import io.github.tobinstultiens.setsmith.shared.GraphPointLine
 import io.github.tobinstultiens.setsmith.shared.GraphRangeRow
+import io.github.tobinstultiens.setsmith.shared.SetFormatter
+import io.github.tobinstultiens.setsmith.shared.unitLabels
 import java.time.LocalDate
 
 /** Test tags of the chart and of the rep count field. */
@@ -181,7 +185,15 @@ private fun GraphFooter(
     actions: GraphActions,
 ) {
     val selected = state.selected
-    val line = selected?.let { formatter.pointLine(series, it, checkNotNull(state.selectedIndex), state.repCount) }
+    val locale = LocalConfiguration.current.locales[0]
+    val labels = unitLabels()
+    val setFormatter = remember(state.weightSystem, locale, labels) { SetFormatter(state.weightSystem, locale, labels) }
+    val line =
+        selected?.let {
+            formatter.pointLine(series, it, checkNotNull(state.selectedIndex), state.repCount) { set ->
+                setFormatter.format(set, state.exerciseType)
+            }
+        }
     GraphPointLine(
         point = line,
         onStep = actions.onPointStep,

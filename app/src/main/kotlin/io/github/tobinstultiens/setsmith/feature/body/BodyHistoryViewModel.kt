@@ -3,9 +3,6 @@ package io.github.tobinstultiens.setsmith.feature.body
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.EntryChange
 import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementChanges
@@ -17,7 +14,6 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.MeasurementHisto
 import io.github.tobinstultiens.setsmith.core.domain.repository.MeasurementRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
-import io.github.tobinstultiens.setsmith.navigation.BodyHistoryKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,6 +23,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import java.time.LocalDateTime
+import javax.inject.Inject
 
 /** A measurement the filter of the combined history offers; [isEnabled] false when it is hidden in the body tracker. */
 data class HistoryFilterOption(
@@ -69,30 +66,24 @@ data class BodyHistoryUiState(
 )
 
 /**
- * Drives the combined history. The chosen measurement and date are kept in the [SavedStateHandle], so they survive
- * rotation and the app being killed; a date from the [BodyHistoryKey] is only the starting value. The entries come from
+ * Drives the History tab. The chosen measurement and date are kept in the [SavedStateHandle], so they survive
+ * rotation and the app being killed. The entries come from
  * [MeasurementHistoryRepository], which orders, filters and limits in the database; only [PAGE_SIZE] more are asked for
  * each time the end of the list is reached, so a long history is never loaded or joined as a whole. Entries of
  * disabled measurements are included, as they are still the user's data (and the filter offers them, marked hidden).
  */
-@HiltViewModel(assistedFactory = BodyHistoryViewModel.Factory::class)
+@HiltViewModel
 class BodyHistoryViewModel
-    @AssistedInject
+    @Inject
     constructor(
-        @Assisted key: BodyHistoryKey,
         measurements: MeasurementRepository,
         history: MeasurementHistoryRepository,
         settings: SettingsRepository,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
-        @AssistedFactory
-        interface Factory {
-            fun create(key: BodyHistoryKey): BodyHistoryViewModel
-        }
-
         private val measurementId = savedState.getStateFlow<Long?>(KEY_MEASUREMENT, null)
         private val date =
-            savedState.getStateFlow<String?>(KEY_DATE, key.epochDay?.let { LocalDate.ofEpochDay(it).toString() })
+            savedState.getStateFlow<String?>(KEY_DATE, null)
         private val limit = MutableStateFlow(PAGE_SIZE)
 
         private data class Query(
@@ -172,6 +163,13 @@ class BodyHistoryViewModel
         /** Narrows the list to one measurement, or to all of them with null; the list starts from its top again. */
         fun onMeasurementChange(id: Long?) {
             savedState[KEY_MEASUREMENT] = id
+            limit.value = PAGE_SIZE
+        }
+
+        /** Limits the list to one [date] and all measurements: what the graph's "Open day" asks for. */
+        fun onShowDate(date: LocalDate) {
+            savedState[KEY_MEASUREMENT] = null
+            savedState[KEY_DATE] = date.toString()
             limit.value = PAGE_SIZE
         }
 

@@ -4,18 +4,13 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
 /*
- * Keys of the body tracker's screens below BodyTrackerKey, the screen the home menu opens.
+ * Keys of the body tracker's screens below BodyTrackerKey, the one screen with the tabs Track, History and Graph that the
+ * navigation drawer opens (UI-10). The history and the graph are tabs of it, not destinations of their own.
  */
 
-/** All measurements, to enable, disable, reorder and add them. */
+/** All measurements, to enable, disable, reorder, add and reset them. */
 @Serializable
 data object ManageMeasurementsKey : NavKey
-
-/** The entries of one measurement, newest first. */
-@Serializable
-data class MeasurementHistoryKey(
-    val measurementId: Long,
-) : NavKey
 
 /** Adds an entry to a measurement, or changes the entry [entryId] when it is not [NEW_ENTRY]. */
 @Serializable
@@ -27,18 +22,3 @@ data class MeasurementEntryKey(
         const val NEW_ENTRY = 0L
     }
 }
-
-/** The graph of one measurement, with its goal (BDY-02). */
-@Serializable
-data class MeasurementGraphKey(
-    val measurementId: Long,
-) : NavKey
-
-/**
- * The entries of all measurements grouped by date, newest first. With [epochDay] (a `LocalDate.toEpochDay`) it lists only
- * that date, as the graph's "All measurements on this date" opens it.
- */
-@Serializable
-data class BodyHistoryKey(
-    val epochDay: Long? = null,
-) : NavKey

@@ -18,15 +18,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
-import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
-import io.github.tobinstultiens.setsmith.feature.body.EntryEditorActions
-import io.github.tobinstultiens.setsmith.feature.body.EntryEditorScreen
-import io.github.tobinstultiens.setsmith.feature.body.EntryEditorUiState
-import io.github.tobinstultiens.setsmith.feature.body.ShownUnit
 import io.github.tobinstultiens.setsmith.feature.exercises.CategoryEditorActions
 import io.github.tobinstultiens.setsmith.feature.exercises.CategoryEditorScreen
 import io.github.tobinstultiens.setsmith.feature.exercises.CategoryEditorUiState
@@ -52,7 +47,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.LocalDateTime
 
 /**
  * Every form editor saves from the top bar (the check, named "Save") and deletes from the overflow menu, and only
@@ -182,53 +176,6 @@ class FormEditorsTest {
 
         openMenu()
         composeRule.onNodeWithText("Delete").performClick()
-
-        assertEquals(listOf("delete"), calls)
-    }
-
-    // Measurement entry
-
-    private fun entryState(isNew: Boolean) =
-        EntryEditorUiState(
-            isLoading = false,
-            isNew = isNew,
-            measurementName = "Body Weight",
-            unit = ShownUnit(MeasurementUnit.KILOGRAMS),
-            value = 81.5,
-            dateTime = LocalDateTime.of(2026, 12, 2, 7, 30),
-            canSave = true,
-        )
-
-    private fun entryActions() =
-        EntryEditorActions(
-            onBack = {},
-            onValueChange = {},
-            onDateChange = {},
-            onTimeChange = {},
-            onCommentChange = {},
-            onSave = { calls += "save" },
-            onDelete = { calls += "delete" },
-        )
-
-    @Test
-    fun `measurement, a new entry saves from the top bar and has no Delete`() {
-        show { EntryEditorScreen(entryState(isNew = true), entryActions()) }
-        assertNoSaveButton()
-
-        save().performClick()
-        assertNoMenu()
-
-        assertEquals(listOf("save"), calls)
-    }
-
-    @Test
-    fun `measurement, an existing entry deletes from the overflow after the confirmation`() {
-        show { EntryEditorScreen(entryState(isNew = false), entryActions()) }
-
-        openMenu()
-        composeRule.onNodeWithText("Delete").performClick()
-        assertEquals(emptyList<String>(), calls)
-        composeRule.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
 
         assertEquals(listOf("delete"), calls)
     }

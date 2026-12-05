@@ -91,6 +91,26 @@ class EntryEditorViewModelTest {
         }
 
     @Test
+    fun `clear empties the value and the comment and sets the time to now, and stores nothing`() =
+        runTest {
+            repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = now.minusDays(1), value = 82.0))
+            val viewModel = viewModel(MeasurementEntryKey(1))
+            viewModel.onValueChange(81.4)
+            viewModel.onCommentChange("after a run")
+            viewModel.onDateChange(LocalDate.of(2026, 11, 28))
+
+            viewModel.clear()
+
+            val state = viewModel.uiState.value
+            assertEquals(0.0, state.value, 0.0)
+            assertEquals("", state.comment)
+            assertEquals(now, state.dateTime)
+            assertFalse(state.canSave)
+            assertFalse(state.isFinished)
+            assertEquals(1, repository.observeEntries(1).first().size)
+        }
+
+    @Test
     fun `date and time can be changed separately`() =
         runTest {
             val viewModel = viewModel(MeasurementEntryKey(1))

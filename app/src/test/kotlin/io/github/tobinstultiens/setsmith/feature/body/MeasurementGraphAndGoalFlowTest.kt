@@ -45,7 +45,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
 
-/** A measurement's graph and goal (BDY-02), through the app's navigation with fake repositories. */
+/** The Graph tab and the goal (BDY-02), through the app's navigation with fake repositories. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class MeasurementGraphAndGoalFlowTest {
@@ -65,9 +65,9 @@ class MeasurementGraphAndGoalFlowTest {
         repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = date.atTime(7, 30), value = value))
     }
 
-    private fun openBodyWeight() {
+    private fun openGraphTab() {
         composeRule.openBodyTrackerFromHomeMenu(viewModels, settings, clock)
-        composeRule.onNodeWithText("Body Weight").performClick()
+        composeRule.onNodeWithText("Graph").performClick()
     }
 
     private fun openOptions() {
@@ -79,9 +79,8 @@ class MeasurementGraphAndGoalFlowTest {
     fun `the graph opens from the measurement, and its range and options change what it draws`() {
         // Ten weekly weigh-ins, the last today.
         for (week in 0L..9L) add(today.minusWeeks(9 - week), 85.0 - week * 0.5)
-        openBodyWeight()
+        openGraphTab()
 
-        composeRule.onNodeWithText("Graph").performClick()
         composeRule.onNodeWithText("All").assertIsSelected()
         composeRule.onNodeWithTag(BODY_GRAPH_CHART_TAG).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Graph of Body Weight").assertIsDisplayed()
@@ -123,11 +122,10 @@ class MeasurementGraphAndGoalFlowTest {
     @Test
     fun `the graph has the exercise graph's controls with the measurement in place of the metric`() {
         for (week in 0L..3L) add(today.minusWeeks(3 - week), 85.0 - week * 0.5)
-        openBodyWeight()
-        composeRule.onNodeWithText("Graph").performClick()
+        openGraphTab()
 
         // The measurement field, the options button and the range row, as on an exercise's graph.
-        composeRule.onNodeWithContentDescription("Measurement: Body Weight").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Measurement: Body Weight, change").assertIsDisplayed()
         composeRule.onNodeWithTag(GRAPH_OPTIONS_TAG).assertIsDisplayed()
         composeRule.onNodeWithTag(GRAPH_RANGE_TAG).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Custom range").assertIsDisplayed()
@@ -159,18 +157,19 @@ class MeasurementGraphAndGoalFlowTest {
     @Test
     fun `the body graph's chart takes the freed height too`() {
         for (week in 0L..3L) add(today.minusWeeks(3 - week), 85.0 - week * 0.5)
-        openBodyWeight()
-        composeRule.onNodeWithText("Graph").performClick()
+        openGraphTab()
 
         val chart = composeRule.onNodeWithTag(BODY_GRAPH_CHART_TAG).getUnclippedBoundsInRoot()
-        assertTrue("the chart is ${chart.height}", chart.height >= 300.dp)
+        // The page keeps the chart's slot at 300 dp and scrolls (the tab row takes room on a 640 dp phone); the chart
+        // has 8 dp of space above it.
+        assertTrue("the chart is ${chart.height}", chart.height >= 292.dp)
     }
 
     @Test
-    fun `a decrease goal shows the arrow on the latest entry and in the tracker`() {
+    fun `a decrease goal shows the arrow on the goal line and the change in the tracker`() {
         add(today.minusDays(1), 82.0)
         add(today, 81.5)
-        openBodyWeight()
+        openGraphTab()
 
         composeRule.onNodeWithText("No goal").performClick()
         composeRule.onNodeWithText("Goal of Body Weight").assertIsDisplayed()
@@ -181,7 +180,7 @@ class MeasurementGraphAndGoalFlowTest {
         composeRule.onNode(hasContentDescription("down, towards your goal")).assertIsDisplayed()
         assertEquals(MeasurementGoal.Decrease, goalOfBodyWeight())
 
-        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Track").performClick()
         composeRule.onNode(hasContentDescription("down, towards your goal")).assertIsDisplayed()
 
         add(today, 83.0)
@@ -192,7 +191,7 @@ class MeasurementGraphAndGoalFlowTest {
     fun `a specific value shows what is left, draws the goal line and says when it is reached`() {
         add(today.minusDays(7), 82.0)
         add(today, 81.5)
-        openBodyWeight()
+        openGraphTab()
 
         composeRule.onNodeWithText("No goal").performClick()
         composeRule.onNodeWithText("Specific value").performClick()
@@ -208,12 +207,10 @@ class MeasurementGraphAndGoalFlowTest {
         composeRule.onNodeWithText("Enter a value above zero.").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Save").performClick()
 
-        composeRule.onNodeWithText("80 kg").assertIsDisplayed()
-        composeRule.onNodeWithText("1.5 kg to go down").assertIsDisplayed()
+        composeRule.onNodeWithTag(BODY_GRAPH_GOAL_TAG).assert(hasText("80 kg, 1.5 kg to go down"))
         // Saved from 81.5 kg, the latest entry then.
         assertEquals(MeasurementGoal.SpecificValue(80.0, start = 81.5), goalOfBodyWeight())
 
-        composeRule.onNodeWithText("Graph").performClick()
         composeRule
             .onNodeWithContentDescription("Graph of Body Weight, with the goal line at 80 kg")
             .assertIsDisplayed()
@@ -224,8 +221,6 @@ class MeasurementGraphAndGoalFlowTest {
 
         add(today, 79.8)
         composeRule.onNodeWithTag(BODY_GRAPH_GOAL_TAG).assert(hasText("80 kg, goal reached"))
-        composeRule.onNodeWithContentDescription("Back").performClick()
-        composeRule.onNodeWithText("Goal reached").assertIsDisplayed()
     }
 
     @Test
@@ -233,22 +228,21 @@ class MeasurementGraphAndGoalFlowTest {
         // 85 kg long ago, 75 kg today: a goal of 80 kg to build back up.
         add(today.minusYears(2), 85.0)
         add(today, 75.0)
-        openBodyWeight()
+        openGraphTab()
 
         composeRule.onNodeWithText("No goal").performClick()
         composeRule.onNodeWithText("Specific value").performClick()
         composeRule.onNodeWithContentDescription("Goal value").performTextReplacement("80")
         composeRule.onNodeWithContentDescription("Save").performClick()
 
-        composeRule.onNodeWithText("5 kg to go up").assertIsDisplayed()
-        composeRule.onNodeWithText("Goal reached").assertDoesNotExist()
+        composeRule.onNodeWithTag(BODY_GRAPH_GOAL_TAG).assert(hasText("80 kg, 5 kg to go up"))
         add(today, 80.5)
-        composeRule.onNodeWithText("Goal reached").assertIsDisplayed()
+        composeRule.onNodeWithTag(BODY_GRAPH_GOAL_TAG).assert(hasText("80 kg, goal reached"))
     }
 
     @Test
     fun `without entries the goal value starts empty and its error waits for the user`() {
-        openBodyWeight()
+        openGraphTab()
 
         composeRule.onNodeWithText("No goal").performClick()
         composeRule.onNodeWithText("Specific value").performClick()

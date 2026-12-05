@@ -61,45 +61,95 @@ fun ExercisePickerScreen(
     onFavouriteChange: (exerciseId: Long, isFavourite: Boolean) -> Unit = { _, _ -> },
     onShowUsageChange: (Boolean) -> Unit = {},
     onViewHistoryClick: (exerciseId: Long) -> Unit = {},
+    routine: PickerRoutine? = null,
 ) {
     val rowActions = PickerRowActions(onExerciseClick, onEditExerciseClick, onFavouriteChange, onViewHistoryClick)
+    var titleMenuOpen by rememberSaveable { mutableStateOf(false) }
+    val routineChosen = routine?.state?.routineId != null
+    val title = pickerTitle(state, routine, isManaging)
+    // The title is a menu while the picker lists all categories or the routine; inside a category it names it.
+    val hasTitleAction = routine != null && (routineChosen || state.category == null)
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            OneLineTopBar(
-                title =
-                    state.category?.name
-                        ?: stringResource(if (isManaging) R.string.picker_title_manage else R.string.picker_title),
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions =
-                    listOf(
-                        TopBarAction(
-                            SetsmithIcons.Add,
-                            stringResource(R.string.picker_new_exercise),
-                            onClick = onNewExerciseClick,
-                        ),
-                    ),
-                overflow = {
-                    PickerMenu(
-                        showUsage = state.showUsage,
-                        canEditCategories = state.mode == PickerMode.CATEGORIES,
-                        onShowUsageChange = onShowUsageChange,
-                        onEditCategoriesClick = onEditCategoriesClick,
-                    )
-                },
-            )
+            Box {
+                PickerTopBar(
+                    title = title,
+                    state = state,
+                    titleAction = { titleMenuOpen = true }.takeIf { hasTitleAction },
+                    onBackClick = onBackClick,
+                    onNewExerciseClick = onNewExerciseClick,
+                    onShowUsageChange = onShowUsageChange,
+                    onEditCategoriesClick = onEditCategoriesClick,
+                )
+                if (routine != null) PickerRoutineMenu(routine, titleMenuOpen) { titleMenuOpen = false }
+            }
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (state.showsSearchField) SearchField(state.query, onQueryChange)
+            if (state.showsSearchField || routineChosen) SearchField(state.query, onQueryChange)
             if (state.isLimitedToType) SameTypeOnlyNote()
-            if (!state.isLoading) PickerContent(state, onCategoryClick, rowActions)
+            when {
+                routineChosen && routine != null -> PickerRoutineList(routine, onExerciseClick)
+                !state.isLoading -> PickerContent(state, onCategoryClick, rowActions)
+            }
         }
     }
+}
+
+/** The title: the routine listed, else the open category, else what the picker is for. */
+@Composable
+private fun pickerTitle(
+    state: ExercisePickerUiState,
+    routine: PickerRoutine?,
+    isManaging: Boolean,
+): String =
+    routine?.state?.routine?.name
+        ?: state.category?.name
+        ?: stringResource(
+            when {
+                routine != null -> R.string.picker_title_all
+                isManaging -> R.string.picker_title_manage
+                else -> R.string.picker_title
+            },
+        )
+
+@Composable
+private fun PickerTopBar(
+    title: String,
+    state: ExercisePickerUiState,
+    titleAction: (() -> Unit)?,
+    onBackClick: () -> Unit,
+    onNewExerciseClick: () -> Unit,
+    onShowUsageChange: (Boolean) -> Unit,
+    onEditCategoriesClick: () -> Unit,
+) {
+    OneLineTopBar(
+        title = title,
+        onTitleClick = titleAction,
+        titleClickLabel = stringResource(R.string.picker_switch_label, title),
+        navigationIcon = {
+            IconButton(onClick = onBackClick) {
+                Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
+            }
+        },
+        actions =
+            listOf(
+                TopBarAction(
+                    SetsmithIcons.Add,
+                    stringResource(R.string.picker_new_exercise),
+                    onClick = onNewExerciseClick,
+                ),
+            ),
+        overflow = {
+            PickerMenu(
+                showUsage = state.showUsage,
+                canEditCategories = state.mode == PickerMode.CATEGORIES,
+                onShowUsageChange = onShowUsageChange,
+                onEditCategoriesClick = onEditCategoriesClick,
+            )
+        },
+    )
 }
 
 /** The list below the search field: the categories, the exercises of the open category or the search results. */

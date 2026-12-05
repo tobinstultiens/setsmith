@@ -30,6 +30,7 @@ import io.github.tobinstultiens.setsmith.feature.exercises.exerciseEntries
 import io.github.tobinstultiens.setsmith.feature.log.copy.CopyWorkoutRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
+import io.github.tobinstultiens.setsmith.feature.log.picker.hiltPickerRoutineViewModel
 import io.github.tobinstultiens.setsmith.feature.log.share.ShareWorkoutRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.ExerciseOverviewRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
@@ -116,6 +117,8 @@ fun SetsmithNavDisplay(
                 onNavigate = onNavigate,
                 onBack = onBack,
                 mode = key.mode,
+                routineViewModel =
+                    if (key.mode == ExerciseListMode.ADD_TO_DAY) hiltPickerRoutineViewModel(key.date) else null,
             )
         },
     bodyTracker: BodyTrackerViewModels = HiltBodyTrackerViewModels,

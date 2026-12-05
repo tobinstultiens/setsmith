@@ -39,19 +39,26 @@ import io.github.tobinstultiens.setsmith.core.ui.component.moveActions
 import io.github.tobinstultiens.setsmith.core.ui.component.rememberColumnReorderState
 import io.github.tobinstultiens.setsmith.core.ui.component.reorderableItem
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.shared.LogAllButton
+import io.github.tobinstultiens.setsmith.shared.RoutineBlockRule
+import io.github.tobinstultiens.setsmith.shared.RoutineBlockSurface
+import io.github.tobinstultiens.setsmith.shared.RoutineDayEmptyText
+import io.github.tobinstultiens.setsmith.shared.RoutineDayName
 import io.github.tobinstultiens.setsmith.shared.SupersetHeader
+import io.github.tobinstultiens.setsmith.shared.routineDayTag
+import io.github.tobinstultiens.setsmith.shared.routineLogAllTag
 import io.github.tobinstultiens.setsmith.shared.supersetBar
 import io.github.tobinstultiens.setsmith.shared.supersetBarTag
 import io.github.tobinstultiens.setsmith.shared.supersetMembership
 
 /** The test tag of the block of the day [id]. */
-internal fun dayBlockTag(id: Long) = "routine-day-$id"
+internal fun dayBlockTag(id: Long) = routineDayTag(id)
 
 /** The test tag of the header (name) of the day [id], which is pressed and held to move the day. */
 internal fun dayHeaderTag(id: Long) = "routine-day-header-$id"
 
 /** The test tag of the "Log all" button of the day [id]. */
-internal fun logAllTag(id: Long) = "routine-day-log-$id"
+internal fun logAllTag(id: Long) = routineLogAllTag(id)
 
 /** Where a day is in the routine: its place of [count] days, whether the routine is [isEditing] and any selection. */
 internal data class DayPlace(
@@ -76,32 +83,12 @@ internal fun DayBlockItem(
     actions: RoutineActions,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.Md).testTag(dayBlockTag(day.id)),
-        shape = RoundedCornerShape(Spacing.BlockCorner),
-        color = MaterialTheme.colorScheme.surface,
-    ) {
-        Column(modifier = Modifier.padding(bottom = BLOCK_BOTTOM_PADDING)) {
-            DayHeader(day, place, reorder, actions)
-            HorizontalDivider(
-                modifier = Modifier.padding(bottom = Spacing.Xs / 2),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-            if (day.exercises.isEmpty()) {
-                Text(
-                    stringResource(R.string.routine_day_no_exercises_short),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier =
-                        Modifier
-                            .heightIn(min = Spacing.MinTouchTarget)
-                            .padding(horizontal = Spacing.Lg)
-                            .padding(top = Spacing.Sm),
-                )
-            }
-            DayExercises(day, place, state, actions)
-            if (place.isEditing && place.selection == null) AddExerciseRow(day.id, actions.days)
-        }
+    RoutineBlockSurface(day.id, modifier) {
+        DayHeader(day, place, reorder, actions)
+        RoutineBlockRule()
+        if (day.exercises.isEmpty()) RoutineDayEmptyText()
+        DayExercises(day, place, state, actions)
+        if (place.isEditing && place.selection == null) AddExerciseRow(day.id, actions.days)
     }
 }
 
@@ -135,12 +122,7 @@ private fun DayHeader(
         horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
     ) {
         Row(modifier = title.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                day.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            RoutineDayName(day.name)
         }
         if (place.isEditing) {
             DayMenu(day, actions.days)
@@ -151,30 +133,6 @@ private fun DayHeader(
                 modifier = Modifier.testTag(logAllTag(day.id)),
             )
         }
-    }
-}
-
-/**
- * The tonal "Log all" of a day's header, 48 dp high: the theme's `primaryContainer` with `primary` text (Material's
- * default tonal colours come from the secondary slots, which the theme does not define, so they would be lavender).
- */
-@Composable
-internal fun LogAllButton(
-    onClick: () -> Unit,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    FilledTonalButton(
-        onClick = onClick,
-        enabled = enabled,
-        colors =
-            ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.primary,
-            ),
-        modifier = modifier.heightIn(min = Spacing.MinTouchTarget),
-    ) {
-        Text(stringResource(R.string.routine_day_log_all))
     }
 }
 
@@ -240,5 +198,3 @@ private fun DayExercises(
         }
     }
 }
-
-private val BLOCK_BOTTOM_PADDING = Spacing.Xs + Spacing.Xs / 2

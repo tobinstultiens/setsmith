@@ -70,7 +70,12 @@ fun RoutineDayBlockView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
         ) {
-            RoutineDayName(day.name, Modifier.weight(1f).heightIn(min = Spacing.MinTouchTarget))
+            Row(
+                modifier = Modifier.weight(1f).heightIn(min = Spacing.MinTouchTarget),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RoutineDayName(day.name)
+            }
             LogAllButton(
                 onClick = { onLogAll(day.id) },
                 enabled = day.exercises.isNotEmpty(),

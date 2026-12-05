@@ -51,7 +51,10 @@ private fun homeViewModel(): HomeViewModel {
     )
 }
 
-/** The activity of these tests: it hosts the real shell with stand-in screens, so a test can recreate it. */
+/**
+ * The activity of these tests: it hosts the real shell with stand-in screens, so a test can recreate it. It is not in
+ * the manifest (a test class must not ship in the app); the test registers it with the package manager at runtime.
+ */
 class NavHostTestActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,7 +75,7 @@ class NavHostTestActivity : ComponentActivity() {
     }
 }
 
-/** One Back press after the activity was recreated closes one screen, as before (#151). */
+/** Back presses against the real shell, also after the activity was recreated (#151). */
 @RunWith(RobolectricTestRunner::class)
 class RecreationBackTest {
     @get:Rule
@@ -125,5 +128,22 @@ class RecreationBackTest {
         composeRule.onNodeWithText("Today").assertIsDisplayed()
         openFromDrawer("Calendar")
         composeRule.onNodeWithText("Calendar screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun `two back presses before the screen has recomposed leave the home screen instead of an empty stack`() {
+        val scenario = launch()
+        openFromDrawer("Analysis")
+        composeRule.onNodeWithText("Analysis screen").assertIsDisplayed()
+
+        // Like `input keyevent 4 4`: the second press arrives before the first one's pop was composed, so the
+        // back handler of NavDisplay is still enabled and calls onBack with only the home screen left (#151).
+        scenario.onActivity {
+            it.onBackPressedDispatcher.onBackPressed()
+            it.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
     }
 }

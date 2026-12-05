@@ -164,7 +164,7 @@ class ExerciseEditorScreenTest {
     /** Changes the squat to reps and saves: the question lists the field, sets, comments and goals that go. */
     private fun changeToRepsAndCheckTheQuestion() {
         choose("Weight and reps", "Reps")
-        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNode(isDialog()).assertIsDisplayed()
         composeRule.onNodeWithText("Change the type to Reps?").assertIsDisplayed()
         composeRule
@@ -188,7 +188,7 @@ class ExerciseEditorScreenTest {
         composeRule.onNodeWithText("New exercise").assertIsDisplayed()
         field("Name").performTextReplacement("barbell squat")
         composeRule.onNodeWithText("An exercise with this name already exists.").assertIsDisplayed()
-        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Save").assertIsNotEnabled()
 
         // Save and new: the form stays open with the same category and type and an empty name.
         field("Name").performTextReplacement("Goblet Squat")
@@ -196,7 +196,8 @@ class ExerciseEditorScreenTest {
         choose("Chest", "Legs")
         choose("Weight and reps", "Weight")
         composeRule.onNodeWithText("lb").performClick()
-        composeRule.onNodeWithText("Save and new").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Save and new").performClick()
         // The form is longer than the screen since EXR-03: the message is below the buttons.
         composeRule.onNodeWithText("Saved Goblet Squat.").performScrollTo().assertIsDisplayed()
         field("Name").assertTextEquals("Name", "")
@@ -210,7 +211,7 @@ class ExerciseEditorScreenTest {
         // A type the starter exercises lack, saved with Save: back to the picker.
         field("Name").performTextReplacement("Walking Lunge")
         choose("Weight", "Reps and distance")
-        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
         assertEquals(ExerciseType.REPS_AND_DISTANCE, stored("Walking Lunge")?.type)
 
@@ -232,6 +233,7 @@ class ExerciseEditorScreenTest {
         // Delete states how many logged sets go and asks.
         composeRule.onNodeWithText("Barbell Squat").performTouchInput { longClick() }
         composeRule.onNodeWithText("Edit exercise").performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Delete").performClick()
         composeRule.onNodeWithText("Delete Barbell Squat?").assertIsDisplayed()
         composeRule.onNodeWithText("1 logged set will be deleted with it", substring = true).assertIsDisplayed()

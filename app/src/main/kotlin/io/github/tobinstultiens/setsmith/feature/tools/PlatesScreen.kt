@@ -141,7 +141,7 @@ private fun PlatesMenu(onRestoreClick: () -> Unit) {
 }
 
 @Composable
-private fun UnitTabs(
+internal fun UnitTabs(
     selected: UnitSystem,
     onSelect: (UnitSystem) -> Unit,
 ) {

@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -189,11 +190,11 @@ class ExerciseExtrasFlowTest {
         composeRule
             .onNodeWithText("Only web addresses starting with http:// or https:// can be linked.")
             .assertIsDisplayed()
-        composeRule.onNodeWithText("Save").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Save").assertIsNotEnabled()
 
         field("Notes").performTextReplacement("Elbows tucked")
         field("Link").performTextReplacement("https://example.com/bench")
-        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
 
         // The training screen: the action is highlighted, and the panel opens only when tapped.
         composeRule.onNodeWithContentDescription("Notes (this exercise has notes)").assertIsDisplayed()
@@ -231,7 +232,7 @@ class ExerciseExtrasFlowTest {
     fun `a link typed in capitals is stored and opened with a lower-case scheme and host`() {
         editThenTrain(bench)
         field("Link").performTextReplacement("HTTPS://Example.COM/Bench?V=AbC")
-        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         assertEquals("https://example.com/Bench?V=AbC", runBlocking { exercises.getExercise(bench.id) }!!.link)
 
         composeRule.onNodeWithContentDescription("Notes (this exercise has notes)").performClick()
@@ -407,8 +408,10 @@ class ExerciseExtrasFlowTest {
         editThenTrain(press)
         // The field is in the exercise's unit, pounds, though the app is metric; empty means the app's 5 lb.
         composeRule.onNodeWithText("Empty: the app's increment, 5 lb.").performScrollTo().assertIsDisplayed()
-        field("Weight increment (lb)").performTextReplacement("2.5")
-        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+        composeRule
+            .onNode(hasSetTextAction() and hasContentDescription("Weight increment"))
+            .performTextReplacement("2.5")
+        composeRule.onNodeWithContentDescription("Save").performClick()
 
         composeRule.onNodeWithContentDescription("Increase Weight (lb)").performClick()
         composeRule.onNodeWithContentDescription("Weight (lb)").assertTextEquals("2.5")

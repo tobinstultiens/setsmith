@@ -6,8 +6,10 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -111,7 +113,7 @@ class GoalsScreenTest {
             .onNode(hasSetTextAction() and hasContentDescription(targetLabel))
             .performScrollTo()
             .performTextInput(target)
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.waitForIdle()
     }
 
@@ -124,13 +126,13 @@ class GoalsScreenTest {
         // Save without a target: the error is at the field and nothing is stored.
         composeRule.onNodeWithContentDescription("Add goal").performClick()
         composeRule.onNodeWithText("Bench press").performClick()
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("Enter a target above zero.").performScrollTo().assertIsDisplayed()
         assertEquals(0, goals.all.size)
-        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNode(hasContentDescription("Back") and hasAnyAncestor(isDialog())).performClick()
 
-        addGoal("Bench press", "Max weight", "100", "Target (kg)")
-        addGoal("Bench press", "Workout reps", "10", "Target (reps)")
+        addGoal("Bench press", "Max weight", "100", "Target")
+        addGoal("Bench press", "Workout reps", "10", "Target")
         assertEquals(listOf(GoalType.MAX_WEIGHT, GoalType.WORKOUT_REPS), goals.all.map { it.type })
         val (weight, reps) = goals.all.map { it.id }
 
@@ -166,5 +168,23 @@ class GoalsScreenTest {
         composeRule.onNodeWithText("Delete").performClick()
         composeRule.waitForIdle()
         assertEquals(listOf(reps), goals.all.map { it.id })
+    }
+
+    @Test
+    fun deleteAGoalFromTheOverflowMenuOfItsForm() {
+        setContent()
+        addGoal("Bench press", "Max weight", "100", "Target")
+        val id = goals.all.single().id
+
+        composeRule.onNodeWithTag(goalMenuTag(id)).performClick()
+        composeRule.onNodeWithText("Change").performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithText("Delete this goal?").assertIsDisplayed()
+        assertEquals(1, goals.all.size)
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(0, goals.all.size)
     }
 }

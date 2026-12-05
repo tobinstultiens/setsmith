@@ -212,10 +212,10 @@ class ProgressFlowTest {
         composeRule.onNode(hasText("Bench press") and hasAnyAncestor(isDialog())).assertIsDisplayed()
         composeRule.onNodeWithText("Max weight").performScrollTo().performClick()
         composeRule
-            .onNode(hasSetTextAction() and hasContentDescription("Target (kg)"))
+            .onNode(hasSetTextAction() and hasContentDescription("Target"))
             .performScrollTo()
             .performTextInput("100")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.waitForIdle()
         assertEquals(listOf(run.id, bench.id), goals.all.map { it.exerciseId })
         composeRule.onNodeWithText("Max weight").assertIsDisplayed()
@@ -224,10 +224,10 @@ class ProgressFlowTest {
         composeRule.onNodeWithContentDescription("More options for the Max weight goal of Bench press").performClick()
         composeRule.onNodeWithText("Change").performClick()
         composeRule
-            .onNode(hasSetTextAction() and hasContentDescription("Target (kg)"))
+            .onNode(hasSetTextAction() and hasContentDescription("Target"))
             .performScrollTo()
             .performTextReplacement("120")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("90 kg → 120 kg · 75%").assertIsDisplayed()
 

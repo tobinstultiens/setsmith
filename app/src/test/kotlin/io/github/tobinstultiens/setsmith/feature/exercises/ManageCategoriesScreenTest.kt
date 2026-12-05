@@ -149,14 +149,14 @@ class ManageCategoriesScreenTest {
         // Create: a taken name is refused inline, then a new one with a chosen colour is saved.
         composeRule.onNodeWithContentDescription("Add category").performClick()
         composeRule.onNodeWithText("New category").assertIsDisplayed()
-        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Save").assertIsNotEnabled()
         nameField().performTextInput("legs")
         composeRule.onNodeWithText("A category with this name already exists.").assertIsDisplayed()
-        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Save").assertIsNotEnabled()
         nameField().performTextReplacement(" Mobility ")
         composeRule.onNodeWithText("A category with this name already exists.").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Blue").performClick()
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
 
         composeRule.onNodeWithText("Mobility").assertIsDisplayed()
         val created = runBlocking { categories.observeCategories().first().single { it.name == "Mobility" } }
@@ -173,13 +173,14 @@ class ManageCategoriesScreenTest {
         composeRule.onNodeWithText("Mobility").performClick()
         composeRule.onNodeWithText("Edit category").assertIsDisplayed()
         nameField().performTextReplacement("Stretching")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("Stretching").assertIsDisplayed()
         composeRule.onNodeWithText("Mobility").assertDoesNotExist()
 
         // Delete: the confirmation states what goes with it; cancel keeps it, confirm removes it.
         categories.setContents(created.id, CategoryContents(exerciseCount = 2, setCount = 7))
         composeRule.onNodeWithText("Stretching").performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Delete").performClick()
         composeRule.onNodeWithText("Delete Stretching?").assertIsDisplayed()
         composeRule
@@ -187,6 +188,7 @@ class ManageCategoriesScreenTest {
             .assertIsDisplayed()
         composeRule.onNodeWithText("Cancel").performClick()
         composeRule.onNodeWithText("Delete Stretching?").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Delete").performClick()
         composeRule.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
 
@@ -263,7 +265,7 @@ class ManageCategoriesScreenTest {
         composeRule.onNodeWithText("Edit categories").performClick()
         composeRule.onNodeWithText("Chest").performClick()
         composeRule.onNodeWithContentDescription("Blue").performClick()
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithContentDescription("Back").performClick()
 
         assertCategoryMarker(1, CategoryRules.palette[4])

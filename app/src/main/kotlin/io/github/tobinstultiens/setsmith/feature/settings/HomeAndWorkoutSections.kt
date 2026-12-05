@@ -61,7 +61,10 @@ internal fun HomeSection(
     )
 }
 
-/** The section "Workout": ticking sets, empty days, the workout timer and personal records. */
+/**
+ * The section "Workout": ticking sets, empty days and personal records. The workout timer's options are in its own
+ * sheet on Home and nowhere else.
+ */
 @Composable
 internal fun WorkoutSection(
     state: WorkoutSettingsUi,
@@ -88,20 +91,6 @@ internal fun WorkoutSection(
         summary = stringResource(R.string.settings_skip_empty_days_summary),
         checked = state.skipEmptyDays,
         onCheckedChange = actions.onSkipEmptyDaysChange,
-    )
-    SwitchRow(
-        title = stringResource(R.string.settings_timer_auto_start),
-        summary = stringResource(R.string.settings_timer_auto_start_summary),
-        checked = state.timer.autoStart,
-        onCheckedChange = actions.onTimerAutoStartChange,
-    )
-    SwitchRow(
-        title = stringResource(R.string.settings_timer_auto_stop),
-        summary = stringResource(R.string.settings_timer_auto_stop_summary),
-        checked = state.timer.autoStop,
-        onCheckedChange = actions.onTimerAutoStopChange,
-        enabled = state.markSetsComplete,
-        disabledReason = stringResource(R.string.settings_needs_mark_sets_complete),
     )
     SwitchRow(
         title = stringResource(R.string.settings_track_records),

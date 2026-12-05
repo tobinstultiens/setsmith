@@ -87,7 +87,7 @@ fun AnalysisScreen(
 }
 
 @Composable
-private fun ViewTabs(
+internal fun ViewTabs(
     selected: AnalysisView,
     onSelect: (AnalysisView) -> Unit,
 ) {

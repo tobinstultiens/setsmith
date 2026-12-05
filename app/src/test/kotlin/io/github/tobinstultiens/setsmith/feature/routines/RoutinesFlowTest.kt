@@ -245,7 +245,7 @@ class RoutinesFlowTest {
     private fun addDay(name: String) {
         composeRule.onNodeWithText("Add day").performClick()
         composeRule.onNodeWithTag(DAY_NAME_TAG).performTextInput(name)
-        dialogButton("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.waitForIdle()
     }
 
@@ -306,7 +306,7 @@ class RoutinesFlowTest {
         composeRule.onNodeWithText("New routine").performClick()
         composeRule.onNodeWithTag(ROUTINE_NAME_TAG).performTextInput("Push")
         composeRule.onNodeWithTag(ROUTINE_NOTES_TAG).performTextInput("Heavy first")
-        dialogButton("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
 
         composeRule.onNodeWithText("Push").assertIsDisplayed()
         composeRule.onNodeWithText("Heavy first").assertIsDisplayed()
@@ -321,7 +321,7 @@ class RoutinesFlowTest {
         openRoutines()
         composeRule.onNodeWithText("New routine").performClick()
         composeRule.onNodeWithTag(ROUTINE_NAME_TAG).performTextInput("Push")
-        dialogButton("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         addDay("Day A")
         addDay("Day B")
         val pushId = runBlocking { routineNamed("Push").id }
@@ -363,7 +363,7 @@ class RoutinesFlowTest {
         composeRule.onNodeWithContentDescription("Options for Day A").performClick()
         composeRule.onNodeWithText("Rename day").performClick()
         composeRule.onNodeWithTag(DAY_NAME_TAG).performTextReplacement("Legs")
-        dialogButton("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("Legs").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Options for Legs").performClick()
         composeRule.onNodeWithText("Delete day").performClick()
@@ -380,7 +380,7 @@ class RoutinesFlowTest {
         // Name and notes, then Done leaves edit mode.
         composeRule.onNodeWithText("Edit name and notes").performClick()
         composeRule.onNodeWithTag(ROUTINE_NAME_TAG).performTextReplacement("Push A")
-        dialogButton("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("Push A").assertIsDisplayed()
         done()
         composeRule.onNodeWithText("Edit name and notes").assertDoesNotExist()
@@ -421,7 +421,7 @@ class RoutinesFlowTest {
         // New routine from the overflow.
         menu("New routine")
         composeRule.onNodeWithTag(ROUTINE_NAME_TAG).performTextInput("Pull")
-        dialogButton("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         title("Pull").assertIsDisplayed()
     }
 
@@ -472,9 +472,9 @@ class RoutinesFlowTest {
 
         composeRule.onNodeWithContentDescription("Weight").performTextReplacement("100")
         composeRule.onNodeWithContentDescription("Reps").performTextReplacement("5")
-        composeRule.onNodeWithText("Add").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithContentDescription("Reps").performTextReplacement("3")
-        composeRule.onNodeWithText("Add").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("100 kg × 3").assertIsDisplayed()
         assertEquals(
             listOf(PredefinedSetValues(100.0, 5), PredefinedSetValues(100.0, 3)),
@@ -483,7 +483,7 @@ class RoutinesFlowTest {
 
         composeRule.onNodeWithText("100 kg × 5").performClick()
         composeRule.onNodeWithContentDescription("Weight").performTextReplacement("")
-        composeRule.onNodeWithText("Update").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("– × 5").assertIsDisplayed()
         assertEquals(PredefinedSetValues(reps = 5), stored().first().values)
 
@@ -497,7 +497,7 @@ class RoutinesFlowTest {
         assertEquals(1, routines.reorders.size)
 
         composeRule.onNodeWithText("– × 5").performClick()
-        composeRule.onNodeWithText("Delete").performClick()
+        menu("Delete")
         dialogButton("Delete").performClick()
         composeRule.onNodeWithText("– × 5").assertDoesNotExist()
         assertEquals(listOf(second), stored().map { it.id })

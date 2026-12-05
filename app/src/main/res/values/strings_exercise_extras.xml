@@ -5,7 +5,7 @@
     <string name="exercise_link_hint">A video or image, starting with https://</string>
     <string name="exercise_link_not_web">Only web addresses starting with http:// or https:// can be linked.</string>
     <string name="exercise_link_malformed">This is not a complete web address.</string>
-    <string name="exercise_increment">Weight increment (%1$s)</string>
+    <string name="exercise_increment">Weight increment</string>
     <string name="exercise_increment_default">Empty: the app\'s increment, %1$s.</string>
     <string name="exercise_increment_not_above_zero">The increment must be above zero.</string>
     <string name="exercise_rest">Default rest time</string>

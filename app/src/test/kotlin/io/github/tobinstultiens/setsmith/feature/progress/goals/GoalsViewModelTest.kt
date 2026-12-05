@@ -312,6 +312,39 @@ class GoalsViewModelTest {
         }
 
     @Test
+    fun `delete in the form of a goal closes it, asks first, and the confirmed goal goes`() =
+        runTest {
+            val viewModel = viewModel()
+            val kept = add(Goal(exerciseId = bench.id, type = GoalType.MAX_WEIGHT, target = 100.0))
+            val changed = add(Goal(exerciseId = bench.id, type = GoalType.WORKOUT_REPS, target = 60.0))
+            viewModel.onChangeClick(changed)
+
+            viewModel.onDeleteFromForm()
+
+            assertNull(viewModel.state().form)
+            assertEquals(changed, viewModel.state().deleting?.id)
+            assertEquals(2, goals.all.size)
+            viewModel.onConfirmDelete()
+            assertNull(viewModel.state().deleting)
+            assertEquals(listOf(kept), viewModel.state().rows.map { it.id })
+        }
+
+    @Test
+    fun `delete in the form of a new goal does nothing`() =
+        runTest {
+            val viewModel = viewModel()
+            add(Goal(exerciseId = bench.id, type = GoalType.MAX_WEIGHT, target = 100.0))
+            viewModel.onExercisePicked(bench.id)
+            assertTrue(viewModel.state().form!!.isNew)
+
+            viewModel.onDeleteFromForm()
+
+            assertTrue(viewModel.state().form!!.isNew)
+            assertNull(viewModel.state().deleting)
+            assertEquals(1, goals.all.size)
+        }
+
+    @Test
     fun `a drag stores the new order and a TalkBack move shifts one goal by one place`() =
         runTest {
             val viewModel = viewModel()

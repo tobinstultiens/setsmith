@@ -4,49 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
-import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
-
-/** The section "Rest timer" (TLS-01): the same options as the panel on the training screen. */
-@Composable
-internal fun RestTimerSection(
-    options: RestTimerOptions,
-    actions: SettingsActions,
-) {
-    SectionHeader(stringResource(R.string.settings_rest_header))
-    SwitchRow(
-        title = stringResource(R.string.settings_rest_auto_start),
-        summary = stringResource(R.string.settings_rest_auto_start_summary),
-        checked = options.autoStart,
-        onCheckedChange = actions.onRestAutoStartChange,
-    )
-    SwitchRow(
-        title = stringResource(R.string.settings_rest_vibrate),
-        checked = options.vibrate,
-        onCheckedChange = actions.onRestVibrateChange,
-    )
-    SwitchRow(
-        title = stringResource(R.string.settings_rest_beep),
-        checked = options.beep,
-        onCheckedChange = actions.onRestBeepChange,
-    )
-    val volume = options.beepVolumePercent
-    StepperRow(
-        title = stringResource(R.string.settings_rest_beep_volume),
-        value = stringResource(R.string.settings_rest_beep_volume_value, volume),
-        stepper =
-            Stepper(
-                decreaseLabel = stringResource(R.string.settings_rest_beep_volume_decrease),
-                increaseLabel = stringResource(R.string.settings_rest_beep_volume_increase),
-                canDecrease = volume > RestTimerOptions.MIN_BEEP_VOLUME,
-                canIncrease = volume < RestTimerOptions.MAX_BEEP_VOLUME,
-                onDecrease = { actions.onRestBeepVolumeChange(volume - RestTimerOptions.BEEP_VOLUME_STEP) },
-                onIncrease = { actions.onRestBeepVolumeChange(volume + RestTimerOptions.BEEP_VOLUME_STEP) },
-            ),
-        enabled = options.beep,
-        disabledReason = stringResource(R.string.settings_rest_beep_volume_disabled),
-    )
-}
 
 /**
  * The section "Exercises" (EXR-01, EXR-03): the picker's usage line and category order. The graph options are in the

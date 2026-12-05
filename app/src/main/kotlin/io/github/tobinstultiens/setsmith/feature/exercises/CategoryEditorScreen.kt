@@ -50,6 +50,8 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryNameError
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.model.CategoryContents
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
+import io.github.tobinstultiens.setsmith.core.ui.component.FormMenuItem
+import io.github.tobinstultiens.setsmith.core.ui.component.FormTopBar
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
@@ -60,7 +62,6 @@ import io.github.tobinstultiens.setsmith.shared.ColorChoices
  * palette. An existing category can be deleted; the confirmation states how many exercises and logged sets go
  * with it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryEditorScreen(
     state: CategoryEditorUiState,
@@ -70,18 +71,23 @@ fun CategoryEditorScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(if (state.isNew) R.string.category_new else R.string.category_edit)) },
-                navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
-                        Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    if (!state.isNew && !state.isLoading) {
-                        TextButton(onClick = actions.onDelete) { Text(stringResource(R.string.category_delete)) }
-                    }
-                },
+            FormTopBar(
+                title = stringResource(if (state.isNew) R.string.category_new else R.string.category_edit),
+                onBack = actions.onBack,
+                onSave = actions.onSave,
+                saveEnabled = state.canSave && !state.isLoading,
+                menu =
+                    if (state.isNew || state.isLoading) {
+                        emptyList()
+                    } else {
+                        listOf(
+                            FormMenuItem(
+                                stringResource(R.string.category_delete),
+                                actions.onDelete,
+                                destructive = true,
+                            ),
+                        )
+                    },
             )
         },
     ) { padding ->
@@ -103,9 +109,6 @@ private fun CategoryForm(
         NameField(state.name, state.nameError, actions.onNameChange)
         Text(stringResource(R.string.category_colour), style = MaterialTheme.typography.labelLarge)
         ColorChoices(state.colors, state.color, actions.onColorChange)
-        Button(onClick = actions.onSave, enabled = state.canSave, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.category_save))
-        }
     }
 }
 

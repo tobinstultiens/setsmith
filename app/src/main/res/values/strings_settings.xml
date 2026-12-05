@@ -7,7 +7,7 @@
   <string name="settings_units_metric">Metric (kg, km)</string>
   <string name="settings_units_imperial">Imperial (lb, miles)</string>
   <string name="settings_week_start">First day of the week</string>
-  <string name="settings_weight_increment">Default weight increment (%1$s)</string>
+  <string name="settings_weight_increment">Default weight increment</string>
   <string name="settings_weight_increment_summary">Used for exercises without an increment of their own.</string>
   <string name="settings_weight_increment_error">Enter a number above zero, up to %1$s.</string>
   <string name="settings_keep_screen_on">Keep screen on</string>
@@ -43,10 +43,6 @@
   <string name="settings_needs_mark_sets_complete">Needs \"Mark sets complete\"</string>
   <string name="settings_skip_empty_days">Skip empty days</string>
   <string name="settings_skip_empty_days_summary">The arrows and swipes on the home screen jump over days without a workout</string>
-  <string name="settings_timer_auto_start">Start workout timer automatically</string>
-  <string name="settings_timer_auto_start_summary">Saving the first set of today starts the timer</string>
-  <string name="settings_timer_auto_stop">Stop workout timer automatically</string>
-  <string name="settings_timer_auto_stop_summary">Ticking the last set of today stops the timer</string>
   <string name="settings_track_records">Track personal records</string>
   <string name="settings_track_records_summary">Show a trophy on record sets and tell me when I set one</string>
   <string name="settings_rep_cap">Most reps for the estimated 1RM</string>
@@ -60,18 +56,6 @@
   <string name="settings_recalculate_records_summary">Rebuild the record marks of every exercise from the logged sets</string>
   <string name="settings_recalculating_records">Recalculating...</string>
   <string name="settings_recalculated_records">Personal records recalculated (%1$d marks changed)</string>
-
-  <!-- Rest timer -->
-  <string name="settings_rest_header">Rest timer</string>
-  <string name="settings_rest_auto_start">Start automatically</string>
-  <string name="settings_rest_auto_start_summary">Saving a set (or ticking it, with \"Mark sets complete\") starts the rest timer</string>
-  <string name="settings_rest_vibrate">Vibrate</string>
-  <string name="settings_rest_beep">Beep</string>
-  <string name="settings_rest_beep_volume">Beep volume</string>
-  <string name="settings_rest_beep_volume_value">%1$d%%</string>
-  <string name="settings_rest_beep_volume_decrease">Lower the beep volume</string>
-  <string name="settings_rest_beep_volume_increase">Raise the beep volume</string>
-  <string name="settings_rest_beep_volume_disabled">Needs \"Beep\"</string>
 
   <!-- Calendar -->
 

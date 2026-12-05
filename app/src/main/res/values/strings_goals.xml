@@ -41,7 +41,7 @@
   <string name="goal_form_exercise">Exercise</string>
   <string name="goal_form_choose_exercise">Choose an exercise</string>
   <string name="goal_form_type">Goal type</string>
-  <string name="goal_form_target">Target (%1$s)</string>
+  <string name="goal_form_target">Target</string>
   <string name="goal_form_target_time">Target time</string>
   <string name="goal_form_dates">Dates (optional)</string>
   <string name="goal_form_start">Start</string>

@@ -10,12 +10,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,12 +28,10 @@ import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementGoalRules
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoalKind
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
-import io.github.tobinstultiens.setsmith.core.ui.component.OptionalNumberStepper
+import io.github.tobinstultiens.setsmith.core.ui.component.FormDialog
+import io.github.tobinstultiens.setsmith.core.ui.component.NumberField
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-
-/** Step of the plus and minus buttons of a specific value, in the shown unit (as an entry's). */
-private const val VALUE_INCREMENT = 0.1
 
 /**
  * Chooses the goal of a measurement (BDY-02): none, increase, decrease or a specific value typed in the measurement's
@@ -59,50 +55,26 @@ internal fun MeasurementGoalDialog(
     val shown = value
     val valid =
         kind != MeasurementGoalKind.SPECIFIC_VALUE || (shown != null && MeasurementGoalRules.isValidShownValue(shown))
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.body_goal_dialog_title, measurementName)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
-            ) {
-                KindChoices(selected = kind, onSelect = { kind = it })
-                if (kind == MeasurementGoalKind.SPECIFIC_VALUE) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-                    ) {
-                        OptionalNumberStepper(
-                            value = value,
-                            onValueChange = {
-                                value = it
-                                showError = true
-                            },
-                            increment = VALUE_INCREMENT,
-                            label = stringResource(R.string.body_goal_value),
-                        )
-                        Text(text = unitLabel(unit), style = MaterialTheme.typography.bodyLarge)
-                    }
-                    if (!valid && showError) {
-                        Text(
-                            text = stringResource(R.string.body_goal_value_error),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    if (valid) onSave(kind, shown ?: 0.0) else showError = true
+    FormDialog(
+        title = stringResource(R.string.body_goal_dialog_title, measurementName),
+        onDismiss = onDismiss,
+        onSave = { if (valid) onSave(kind, shown ?: 0.0) else showError = true },
+    ) {
+        KindChoices(selected = kind, onSelect = { kind = it })
+        if (kind == MeasurementGoalKind.SPECIFIC_VALUE) {
+            NumberField(
+                value = value,
+                onValueChange = {
+                    value = it
+                    showError = true
                 },
-            ) { Text(stringResource(R.string.body_save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.body_cancel)) } },
-    )
+                label = stringResource(R.string.body_goal_value),
+                unit = unitLabel(unit),
+                isError = !valid && showError,
+                supportingText = if (!valid && showError) stringResource(R.string.body_goal_value_error) else null,
+            )
+        }
+    }
 }
 
 @Composable

@@ -106,7 +106,13 @@ fun SetsmithNavDisplay(
         onNavigate: (NavKey) -> Unit,
     ) -> Unit =
         { key, onChoose, onBack, onNavigate ->
-            ExercisePickerRoute(date = key.date, onExerciseChosen = onChoose, onNavigate = onNavigate, onBack = onBack)
+            ExercisePickerRoute(
+                date = key.date,
+                onExerciseChosen = onChoose,
+                onNavigate = onNavigate,
+                onBack = onBack,
+                mode = key.mode,
+            )
         },
     bodyTracker: BodyTrackerViewModels = HiltBodyTrackerViewModels,
     trainingViewModel: @Composable (key: TrainingKey) -> TrainingViewModel = { key ->

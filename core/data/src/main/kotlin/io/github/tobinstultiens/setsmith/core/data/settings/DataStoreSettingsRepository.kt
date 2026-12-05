@@ -14,6 +14,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimerRules
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
+import io.github.tobinstultiens.setsmith.core.domain.settings.DeviceWeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RecordRepCap
@@ -28,6 +29,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutTimerOptions
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 /** Name of the settings DataStore file (`files/datastore/settings.preferences_pb`); backup and restore copy it. */
@@ -36,6 +38,7 @@ internal const val SETTINGS_STORE_NAME = "settings"
 /** Stores the app preferences in a Preferences DataStore, which does its own IO off the main thread. */
 internal class DataStoreSettingsRepository(
     private val dataStore: DataStore<Preferences>,
+    private val device: DeviceWeekStart,
 ) : SettingsRepository {
     override val themeMode: Flow<ThemeMode> =
         dataStore.data.map { preferences ->
@@ -124,13 +127,19 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[CATEGORY_ORDER] = order.name }
     }
 
-    override val weekStart: Flow<WeekStart> =
-        dataStore.data.map { preferences ->
-            WeekStart.entries.firstOrNull { it.name == preferences[WEEK_START] } ?: WeekStart.Default
-        }
+    // The key is written only by an explicit choice (never by a default), so a missing or unreadable value is
+    // "Phone default", and a day somebody picked, in this version or an earlier one, stays what they picked.
+    override val weekStartChoice: Flow<WeekStart?> =
+        dataStore.data.map { preferences -> WeekStart.entries.firstOrNull { it.name == preferences[WEEK_START] } }
 
-    override suspend fun setWeekStart(weekStart: WeekStart) {
-        dataStore.edit { it[WEEK_START] = weekStart.name }
+    override val deviceWeekStart: Flow<WeekStart> = device.firstDay
+
+    override val weekStart: Flow<WeekStart> = combine(weekStartChoice, deviceWeekStart, WeekStart::effective)
+
+    override suspend fun setWeekStart(choice: WeekStart?) {
+        dataStore.edit {
+            if (choice == null) it.remove(WEEK_START) else it[WEEK_START] = choice.name
+        }
     }
 
     override val calendarDisplayOptions: Flow<CalendarDisplayOptions> =

@@ -57,13 +57,14 @@ class SettingsViewModel
         @OptIn(ExperimentalCoroutinesApi::class)
         private fun general(): Flow<GeneralSettingsUi> =
             combine(
-                combine(settings.themeMode, settings.unitSystem, settings.weekStart, ::Triple),
+                combine(settings.themeMode, settings.unitSystem, ::Pair),
+                combine(settings.weekStartChoice, settings.deviceWeekStart, ::Pair),
                 settings.unitSystem.flatMapLatest {
                     combine(settings.weightIncrement(it), settings.defaultBarWeight(it), ::Pair)
                 },
                 combine(settings.keepScreenOn, settings.confirmBeforeExit, ::Pair),
-            ) { (theme, unit, weekStart), (increment, bar), (keepOn, confirm) ->
-                GeneralSettingsUi(theme, unit, weekStart, increment, keepOn, confirm, defaultBarWeight = bar)
+            ) { (theme, unit), (choice, phone), (increment, bar), (keepOn, confirm) ->
+                GeneralSettingsUi(theme, unit, choice, phone, increment, keepOn, confirm, defaultBarWeight = bar)
             }
 
         private fun workout(): Flow<WorkoutSettingsUi> =
@@ -91,8 +92,9 @@ class SettingsViewModel
             viewModelScope.launch { settings.setUnitSystem(unitSystem) }
         }
 
-        fun onWeekStartChange(weekStart: WeekStart) {
-            viewModelScope.launch { settings.setWeekStart(weekStart) }
+        /** A day, or null for "Phone default". */
+        fun onWeekStartChange(choice: WeekStart?) {
+            viewModelScope.launch { settings.setWeekStart(choice) }
         }
 
         /**

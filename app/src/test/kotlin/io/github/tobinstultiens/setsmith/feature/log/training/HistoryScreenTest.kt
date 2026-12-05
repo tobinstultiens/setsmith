@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotSelected
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -41,6 +43,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
+import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import kotlinx.coroutines.flow.first
@@ -454,5 +457,67 @@ class HistoryScreenTest {
         composeRule.onNodeWithText("Volume: 1,135 kg").assertIsDisplayed()
         composeRule.onNodeWithText("2 selected").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Copy 2 sets to Dec 2, 2026").assertIsEnabled()
+    }
+
+    @Test
+    fun `a day header opens its totals with View workout, Edit sets and Copy sets of at least 48 dp`() {
+        logBench()
+        setContent()
+        composeRule.onNodeWithText("History").performClick()
+
+        composeRule.onNodeWithText("Saturday, November 28").performClick()
+
+        composeRule.onNodeWithText("Volume: 1,135 kg").assertIsDisplayed()
+        listOf("View workout", "Edit sets", "Copy sets").forEach { label ->
+            composeRule.onNodeWithText(label).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        }
+        composeRule.onNodeWithText("Close").performClick()
+        composeRule.onNodeWithText("View workout").assertDoesNotExist()
+    }
+
+    @Test
+    fun `View workout opens Home on that day and Edit sets opens that day's training screen`() {
+        logBench()
+        setContent()
+        composeRule.onNodeWithText("History").performClick()
+
+        composeRule.onNodeWithText("Saturday, November 28").performClick()
+        composeRule.onNodeWithText("View workout").performClick()
+        composeRule.onNodeWithText("Edit sets").performClick()
+
+        assertEquals(listOf<Any>(HomeKey(date = "2026-11-28"), TrainingKey(1, "2026-11-28")), navigated)
+    }
+
+    @Test
+    fun `Copy sets copies the day to the open day without comments and shows the Track tab`() {
+        logBench()
+        setContent()
+        composeRule.onNodeWithText("History").performClick()
+
+        composeRule.onNodeWithText("Saturday, November 28").performClick()
+        composeRule.onNodeWithText("Copy sets").performClick()
+
+        composeRule.onNodeWithText("Save").assertIsDisplayed()
+        composeRule.onNodeWithText("Felt easy").assertDoesNotExist()
+        val copies = runBlocking { workouts.observeSetsOn(today, bench.id).first() }
+        assertEquals(listOf(80.0, 82.5), copies.map { it.weightKg })
+        assertEquals(listOf("", ""), copies.map { it.comment })
+    }
+
+    @Test
+    fun `Copy in a set's details copies that one set next to Edit set`() {
+        logBench()
+        setContent()
+        composeRule.onNodeWithText("History").performClick()
+
+        row("2, 82.5 kg, 6 reps").performClick()
+        composeRule.onNodeWithText("Edit set").assertIsDisplayed()
+        composeRule.onNodeWithText("Copy").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText("Copy").performClick()
+
+        composeRule.onNodeWithText("Save").assertIsDisplayed()
+        val copies = runBlocking { workouts.observeSetsOn(today, bench.id).first() }
+        assertEquals(listOf(82.5), copies.map { it.weightKg })
+        assertEquals(listOf(""), copies.map { it.comment })
     }
 }

@@ -14,6 +14,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTotals
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWorkout
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
@@ -240,20 +241,43 @@ class HistoryViewModel
          * While a copy is running a second tap does nothing, so the sets are never copied twice.
          */
         fun onCopyClick() {
-            val target = copyDate ?: return
             val ids = selectedIds.value.toSet()
+            copy(allSets().filter { it.id in ids }) {
+                savedState[KEY_SELECTING] = false
+                savedState[KEY_SELECTED] = arrayListOf<Long>()
+            }
+        }
+
+        /** "Copy sets" of a day's totals: copies all of that day's sets the same way as [onCopyClick]. */
+        fun onCopyDayClick(date: LocalDate) {
             val sets =
                 pages.value.days
-                    .flatMap { it.sets }
-                    .filter { it.id in ids }
+                    .firstOrNull { it.date == date }
+                    ?.sets
+                    .orEmpty()
+            copy(sets) { savedState[KEY_TOTALS_DATE] = null }
+        }
+
+        /** "Copy" of a set's details: copies that one set the same way as [onCopyClick]. */
+        fun onCopySetClick(setId: Long) {
+            copy(allSets().filter { it.id == setId }) { savedState[KEY_DETAILS_SET] = null }
+        }
+
+        private fun allSets() = pages.value.days.flatMap { it.sets }
+
+        // The one copy of this tab: the same use case, target and result for a selection, a day and a set.
+        private fun copy(
+            sets: List<WorkoutSet>,
+            onCopied: () -> Unit,
+        ) {
+            val target = copyDate ?: return
             if (sets.isEmpty() || isCopying) return
             isCopying = true
             viewModelScope.launch {
                 try {
                     val exercise = exercises.getExercise(exerciseId) ?: return@launch
                     copySets(exercise, sets, target)
-                    savedState[KEY_SELECTING] = false
-                    savedState[KEY_SELECTED] = arrayListOf<Long>()
+                    onCopied()
                     exit.value = HistoryExit.ShowTrack
                 } finally {
                     isCopying = false

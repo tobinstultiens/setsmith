@@ -7,8 +7,8 @@ import kotlinx.serialization.Serializable
 /*
  * Keys of the calculators. The 1RM and set calculators (TLS-02) are opened from the menu of the training screen of a
  * weight-and-reps exercise; both work for one exercise and add their sets to the workout of one day. The plate
- * calculator (TLS-03) is opened from the training screen of any exercise that records weight, or from the Tools
- * screen without an exercise.
+ * calculator (TLS-03) is opened from the training screen of any exercise that records weight, or from the drawer of
+ * the home screen without an exercise.
  */
 
 /**
@@ -32,7 +32,7 @@ data class SetCalculatorKey(
 
 /**
  * The plate calculator (TLS-03). From the training screen it is opened for [exerciseId] with its current weight as
- * [target] (a number in the exercise's weight unit); from the Tools screen both are null and it works in the app's
+ * [target] (a number in the exercise's weight unit); from the drawer both are null and it works in the app's
  * unit system with the default bar.
  */
 @Serializable

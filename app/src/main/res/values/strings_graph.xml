@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Graph tab of the training screen (PRG-03). The names of the metrics are in strings_exercise_extras.xml. -->
 <resources>
-    <string name="graph_section_metric">Metric</string>
     <string name="graph_section_range">Range</string>
     <string name="graph_section_rep_count">Rep count</string>
     <string name="graph_range_1_month">1 month</string>
@@ -9,24 +8,34 @@
     <string name="graph_range_6_months">6 months</string>
     <string name="graph_range_1_year">1 year</string>
     <string name="graph_range_all">All</string>
-    <string name="graph_range_custom">Custom</string>
-    <string name="graph_range_from">From</string>
-    <string name="graph_range_to">To</string>
+    <string name="graph_range_custom">Custom range</string>
+    <string name="graph_range_1m">1m</string>
+    <string name="graph_range_3m">3m</string>
+    <string name="graph_range_6m">6m</string>
+    <string name="graph_range_1y">1y</string>
+    <string name="graph_range_until">–</string>
+    <string name="graph_range_start_description">Start date %1$s, change</string>
+    <string name="graph_range_end_description">End date %1$s, change</string>
     <string name="graph_range_any">Any date</string>
     <string name="graph_date_ok">OK</string>
-    <string name="graph_option_points">Show points</string>
+    <string name="graph_field_label">Graph</string>
+    <string name="graph_field_description">Graph: %1$s, change</string>
+    <string name="graph_rep_count_description">Rep count: %1$s, change</string>
+    <string name="graph_options_description">Graph options: points, trend line, start at zero, share</string>
+    <string name="graph_option_points">Points</string>
     <string name="graph_option_trend">Trend line</string>
-    <string name="graph_option_zero">Start the y-axis at zero</string>
-    <string name="graph_share">Share graph</string>
+    <string name="graph_option_zero">Start y axis at zero</string>
+    <string name="graph_share">Share</string>
     <string name="graph_share_chooser">Share graph</string>
     <string name="graph_share_subtitle">%1$s, %2$s</string>
     <string name="graph_previous_point">Previous point</string>
     <string name="graph_next_point">Next point</string>
     <string name="graph_previous_reps">Previous rep count</string>
     <string name="graph_next_reps">Next rep count</string>
-    <string name="graph_go_to_day">Go to day</string>
-    <string name="graph_go_to_day_description">Go to day %1$s on the home screen</string>
-    <string name="graph_hint_tap">Tap a point to see its value and date.</string>
+    <string name="graph_date_and_open_day">%1$s · Open day</string>
+    <string name="graph_point_value">%1$s (%2$s)</string>
+    <string name="graph_open_day_description">%1$s from %2$s on %3$s. Open that day</string>
+    <string name="graph_hint_tap">Tap a point on the chart to select it.</string>
     <string name="graph_selected">%1$s on %2$s</string>
     <string name="graph_selected_reps">%1$s for %2$s, lifted on %3$s</string>
     <string name="graph_point_description">%1$s, %2$s</string>

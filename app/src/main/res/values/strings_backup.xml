@@ -2,6 +2,9 @@
 <resources>
   <string name="backup_title">Backup and restore</string>
 
+  <string name="backup_section_export">Export</string>
+  <string name="backup_action_export_summary">Saves workouts or body measurements as CSV files to open in a spreadsheet.</string>
+
   <string name="backup_section_backup">Backup</string>
   <string name="backup_section_restore">Restore</string>
 

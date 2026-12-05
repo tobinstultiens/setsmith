@@ -22,19 +22,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.navigation.AddExerciseKey
-import io.github.tobinstultiens.setsmith.navigation.AnalysisKey
-import io.github.tobinstultiens.setsmith.navigation.BodyTrackerKey
 import io.github.tobinstultiens.setsmith.navigation.CalendarKey
 import io.github.tobinstultiens.setsmith.navigation.CopyWorkoutKey
-import io.github.tobinstultiens.setsmith.navigation.GoalsKey
 import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import io.github.tobinstultiens.setsmith.navigation.LocalDatePickResults
 import io.github.tobinstultiens.setsmith.navigation.LocalExercisePickResults
 import io.github.tobinstultiens.setsmith.navigation.PickExerciseKey
-import io.github.tobinstultiens.setsmith.navigation.RoutinesKey
-import io.github.tobinstultiens.setsmith.navigation.SettingsKey
-import io.github.tobinstultiens.setsmith.navigation.ToolsKey
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
+import io.github.tobinstultiens.setsmith.navigation.key
 
 /** The request name under which the exercise picker returns the exercise that replaces a selected one. */
 internal const val REPLACE_EXERCISE_REQUEST = "home-replace-exercise"
@@ -81,18 +76,7 @@ fun HomeRoute(
         onCalendarClick = { onNavigate(CalendarKey()) },
         onAddExerciseClick = { onNavigate(AddExerciseKey(state.date.toString())) },
         onExerciseClick = { exerciseId -> onNavigate(TrainingKey(exerciseId, state.date.toString())) },
-        onMenuItemClick = { item ->
-            onNavigate(
-                when (item) {
-                    HomeMenuItem.Routines -> RoutinesKey(state.date.toString())
-                    HomeMenuItem.BodyTracker -> BodyTrackerKey
-                    HomeMenuItem.Analysis -> AnalysisKey
-                    HomeMenuItem.Goals -> GoalsKey
-                    HomeMenuItem.Tools -> ToolsKey
-                    HomeMenuItem.Settings -> SettingsKey
-                },
-            )
-        },
+        onDrawerItemClick = { destination -> destination.key(state.date.toString())?.let(onNavigate) },
         onCommentWorkoutClick = viewModel::onCommentWorkoutClick,
         onCommentChange = viewModel::onCommentChange,
         onCommentSave = viewModel::onCommentSave,

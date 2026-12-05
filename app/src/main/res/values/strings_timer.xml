@@ -10,6 +10,9 @@
     <string name="timer_today_is_now">Today is now %1$s.</string>
     <string name="timer_today_go">Go to today</string>
     <string name="timer_today_dismiss">Dismiss</string>
+    <!-- The times of the workout at the top of the "Workout time" part of the overflow menu. -->
+    <string name="timer_running_since">Running since %1$s</string>
+    <string name="timer_finished_range">%1$s – %2$s</string>
 
     <!-- The timer row's menu, and the home screen's menu. -->
     <string name="timer_menu_enter">Enter times…</string>

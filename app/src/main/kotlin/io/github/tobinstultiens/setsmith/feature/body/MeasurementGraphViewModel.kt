@@ -192,6 +192,16 @@ class MeasurementGraphViewModel
                 }
         }
 
+        /**
+         * Selects the neighbouring point, [by] places further along (-1 the previous, 1 the next). Does nothing
+         * without a selected point or past either end.
+         */
+        fun onPointStep(by: Int) {
+            val state = uiState.value
+            val target = (state.selectedIndex ?: return) + by
+            if (target in state.points.indices) onPointSelect(target)
+        }
+
         private companion object {
             const val STOP_TIMEOUT_MILLIS = 5_000L
             const val KEY_RANGE = "bodyGraphRange"

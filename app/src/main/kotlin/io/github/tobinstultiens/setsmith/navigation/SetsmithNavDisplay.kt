@@ -45,7 +45,6 @@ import io.github.tobinstultiens.setsmith.feature.tools.OneRepMaxCalculatorRoute
 import io.github.tobinstultiens.setsmith.feature.tools.PlateCalculatorRoute
 import io.github.tobinstultiens.setsmith.feature.tools.PlatesRoute
 import io.github.tobinstultiens.setsmith.feature.tools.SetCalculatorRoute
-import io.github.tobinstultiens.setsmith.feature.tools.ToolsScreen
 import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
 
 /**
@@ -69,7 +68,7 @@ import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
  * opens a set on its own day).
  * [trainingViewModel] supplies the ViewModel of the real training screen, [recordHistoryViewModel] the one of its
  * record history panel.
- * [backup] is the content of the backup and restore screen.
+ * [backup] is the content of the backup and restore screen; its "Export to CSV" row opens the export screen.
  * [categories] supplies the ViewModels of category management.
  * [progress] is the content of the progress screen of one exercise (UI-07): its records (PRG-02), statistics (PRG-04)
  * and goals (PRG-07) as tabs; "Go to day" of the record history, of a statistic's set and of a goal's set is its
@@ -82,8 +81,8 @@ import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
  * [ExercisePickResults] under the key's request name and goes back.
  * [routines] supplies the ViewModels of the routine screens.
  * [oneRepMaxCalculator] and [setCalculator] are the content of the two calculators of one exercise (TLS-02).
- * [plateCalculator] is the content of the plate calculator (TLS-03), opened from the training screen or from the Tools
- * screen of the home menu; it opens the plate list, whose content is [plates] (also opened from Settings).
+ * [plateCalculator] is the content of the plate calculator (TLS-03), opened from the training screen or from the drawer
+ * of the home screen; it opens the plate list, whose content is [plates] (also opened from Settings).
  * [deleteHistory] is the content of the screen that deletes workout history in bulk (DAT-04); it opens the calendar
  * and the exercise picker in pick mode and the backup screen.
  * [copyWorkout] is the content of the screen that copies sets of another day to the selected one (LOG-08).
@@ -118,7 +117,8 @@ fun SetsmithNavDisplay(
         { key, onBack, onNavigate ->
             TrainingDestination(key, onBack, onNavigate, trainingViewModel(key)) { recordHistoryViewModel(key) }
         },
-    backup: @Composable (onBack: () -> Unit) -> Unit = { BackupRoute(onBack = it) },
+    backup: @Composable (onBack: () -> Unit, onNavigate: (NavKey) -> Unit) -> Unit =
+        { onBack, onNavigate -> BackupRoute(onBack = onBack, onExportClick = { onNavigate(ExportKey) }) },
     categories: CategoryViewModels = HiltCategoryViewModels,
     export: @Composable (onBack: () -> Unit) -> Unit = { ExportRoute(onBack = it) },
     exercises: ExerciseViewModels = HiltExerciseViewModels,
@@ -298,8 +298,7 @@ private fun EntryProviderScope<NavKey>.calculatorEntries(
 }
 
 /**
- * The plate calculator and the plate list (TLS-03), and the Tools screen of the home menu, which lists them as the
- * tools that work without an exercise.
+ * The plate calculator and the plate list (TLS-03).
  */
 private fun EntryProviderScope<NavKey>.plateEntries(
     plateCalculator: @Composable (PlateCalculatorKey, () -> Unit, (NavKey) -> Unit) -> Unit,
@@ -307,26 +306,19 @@ private fun EntryProviderScope<NavKey>.plateEntries(
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
 ) {
-    entry<ToolsKey> {
-        ToolsScreen(
-            onBackClick = onBack,
-            onPlateCalculatorClick = { onNavigate(PlateCalculatorKey()) },
-            onPlatesClick = { onNavigate(PlatesKey()) },
-        )
-    }
     entry<PlateCalculatorKey> { key -> plateCalculator(key, onBack, onNavigate) }
     entry<PlatesKey> { key -> plates(key, onBack) }
 }
 
 /** The data screens reached from Settings: backup and restore (DAT-01), export (DAT-03), delete history (DAT-04). */
 private fun EntryProviderScope<NavKey>.dataEntries(
-    backup: @Composable (() -> Unit) -> Unit,
+    backup: @Composable (() -> Unit, (NavKey) -> Unit) -> Unit,
     export: @Composable (() -> Unit) -> Unit,
     deleteHistory: @Composable ((NavKey) -> Unit, () -> Unit) -> Unit,
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
 ) {
-    entry<BackupKey> { backup(onBack) }
+    entry<BackupKey> { backup(onBack, onNavigate) }
     entry<ExportKey> { export(onBack) }
     entry<DeleteHistoryKey> { deleteHistory(onNavigate, onBack) }
 }

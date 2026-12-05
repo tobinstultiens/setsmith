@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
-import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RecordRepCap
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
@@ -82,7 +81,6 @@ class SettingsViewModel
             combine(
                 settings.showExerciseUsage,
                 settings.categoryOrder,
-                settings.graphOptions,
                 ::ExerciseSettingsUi,
             )
 
@@ -207,16 +205,6 @@ class SettingsViewModel
 
         fun onShowUsageChange(show: Boolean) {
             viewModelScope.launch { settings.setShowExerciseUsage(show) }
-        }
-
-        fun onGraphShowPointsChange(show: Boolean) = changeGraph { it.copy(showPoints = show) }
-
-        fun onGraphShowTrendLineChange(show: Boolean) = changeGraph { it.copy(showTrendLine = show) }
-
-        fun onGraphStartAtZeroChange(zero: Boolean) = changeGraph { it.copy(startAtZero = zero) }
-
-        private fun changeGraph(change: (GraphOptions) -> GraphOptions) {
-            viewModelScope.launch { settings.setGraphOptions(change(settings.graphOptions.first())) }
         }
 
         fun onShareIncludeVolumeChange(include: Boolean) = changeShare { it.copy(includeVolume = include) }

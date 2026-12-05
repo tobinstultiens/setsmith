@@ -245,23 +245,32 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun `graph and share options are rows, and a change made elsewhere shows on them`() {
+    fun `share options are rows, and a change made elsewhere shows on them`() {
         setContent()
 
-        text("Graphs: show trend line").performClick()
         text("Share workout: include total volume").performClick()
-        assertEquals(true, runBlocking { settings.graphOptions.first().showTrendLine })
         assertEquals(true, runBlocking { settings.workoutShareOptions.first().includeVolume })
 
-        // The Graph tab and the share dialog write the same stored options.
+        // The share dialog writes the same stored options.
         runBlocking {
-            settings.setGraphOptions(GraphOptions(showPoints = false, showTrendLine = true, startAtZero = false))
             settings.setWorkoutShareOptions(WorkoutShareOptions(includeVolume = true, includeSetCounts = true))
         }
         composeRule.waitForIdle()
-        text("Graphs: show points").performClick()
         text("Share workout: include set counts").performClick()
-        assertEquals(true, runBlocking { settings.graphOptions.first().showPoints })
         assertEquals(false, runBlocking { settings.workoutShareOptions.first().includeSetCounts })
+    }
+
+    @Test
+    fun `the graph switches are gone from Settings, whatever is stored, and the stored choice is left alone`() {
+        val stored = GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true)
+        runBlocking { settings.setGraphOptions(stored) }
+        setContent()
+
+        composeRule.onNodeWithText("Exercises").assertExists()
+        composeRule.onNodeWithText("Show usage in the exercise list").assertExists()
+        for (label in listOf("Graphs: show points", "Graphs: show trend line", "Graphs: start the y-axis at zero")) {
+            composeRule.onNodeWithText(label).assertDoesNotExist()
+        }
+        assertEquals(stored, runBlocking { settings.graphOptions.first() })
     }
 }

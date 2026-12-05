@@ -43,10 +43,13 @@ import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsFixture
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
+import io.github.tobinstultiens.setsmith.navigation.ExportKey
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import io.github.tobinstultiens.setsmith.navigation.openFromDrawer
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -101,8 +104,11 @@ class BackupScreenTest {
                         SettingsRoute(onNavigate, onBack, settingsViewModel)
                     },
                     training = { _, onBack, _ -> PlaceholderScreen("Training", onBack) },
-                    backup = { onBack ->
-                        BackupRoute(onBack = onBack, viewModel = backupViewModel, restartApp = { restarts++ })
+                    export = { onBack -> PlaceholderScreen("Export screen", onBack) },
+                    backup = { onBack, onNavigate ->
+                        BackupRoute(onBack = onBack, onExportClick = {
+                            onNavigate(ExportKey)
+                        }, viewModel = backupViewModel, restartApp = { restarts++ })
                     },
                 )
             }
@@ -110,8 +116,7 @@ class BackupScreenTest {
     }
 
     private fun openBackupScreen() {
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.openFromDrawer("Settings")
         composeRule.onNodeWithText("Backup and restore").performScrollTo().performClick()
         composeRule.onNodeWithText("Back up to file").assertIsDisplayed()
     }
@@ -158,6 +163,24 @@ class BackupScreenTest {
         assertEquals(1, backups.commits)
         assertEquals(1, restarts)
         composeRule.onNodeWithText("Restoring. The app restarts when it is done.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `an Export to CSV row after the restore row opens the export screen, and back returns`() {
+        setContent()
+        openBackupScreen()
+
+        val restore = composeRule.onNodeWithText("Restore from file").performScrollTo().fetchSemanticsNode()
+        composeRule.onNodeWithText("Export to CSV").performScrollTo().assertIsDisplayed()
+        val export = composeRule.onNodeWithText("Export to CSV").fetchSemanticsNode()
+        assertTrue("export row is after restore", export.positionInRoot.y > restore.positionInRoot.y)
+        composeRule.onNodeWithText("Delete workout history").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Export to CSV").performClick()
+
+        composeRule.onNodeWithText("Export screen").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Back up to file").performScrollTo().assertIsDisplayed()
     }
 
     @Test

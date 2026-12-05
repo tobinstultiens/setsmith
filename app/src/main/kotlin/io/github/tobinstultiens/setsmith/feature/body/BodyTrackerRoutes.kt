@@ -91,6 +91,7 @@ fun MeasurementGraphRoute(
                 onEndChange = viewModel::onEndChange,
                 onOptionsChange = viewModel::onOptionsChange,
                 onPointSelect = viewModel::onPointSelect,
+                onPointStep = viewModel::onPointStep,
                 onShowDate = { onNavigate(BodyHistoryKey(it.toEpochDay())) },
             ),
     )

@@ -58,6 +58,7 @@ import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsViewModel
 import io.github.tobinstultiens.setsmith.navigation.CalendarKey
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import io.github.tobinstultiens.setsmith.navigation.openFromDrawer
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -156,7 +157,7 @@ class DeleteHistoryFlowTest {
                                 },
                         )
                     },
-                    backup = {
+                    backup = { _, _ ->
                         backupOpened = true
                         Text("Backup screen")
                     },
@@ -244,8 +245,7 @@ class DeleteHistoryFlowTest {
     )
 
     private fun openDeleteHistory() {
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.openFromDrawer("Settings")
         composeRule.onNodeWithText("Delete workout history").performScrollTo().performClick()
         composeRule.onNodeWithText("Removes logged workouts in bulk. There is no undo.").assertIsDisplayed()
     }

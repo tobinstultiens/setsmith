@@ -1,7 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.settings
 
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
-import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
@@ -242,20 +241,6 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `the graph options are stored one at a time`() =
-        runTest {
-            val viewModel = viewModel()
-
-            viewModel.onGraphShowPointsChange(false)
-            viewModel.onGraphShowTrendLineChange(true)
-            viewModel.onGraphStartAtZeroChange(true)
-
-            val expected = GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true)
-            assertEquals(expected, viewModel.uiState.value.exercises.graph)
-            assertEquals(expected, settings.graphOptions.first())
-        }
-
-    @Test
     fun `the share options are stored one at a time`() =
         runTest {
             val viewModel = viewModel()
@@ -270,15 +255,13 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `graph and share options changed in the graph tab or the share dialog show here`() =
+    fun `share options changed in the share dialog show here`() =
         runTest {
             val viewModel = viewModel()
 
-            // What the Graph tab and the share dialog write.
-            settings.setGraphOptions(GraphOptions(showPoints = true, showTrendLine = true, startAtZero = false))
+            // What the share dialog writes.
             settings.setWorkoutShareOptions(WorkoutShareOptions(includeVolume = true, includeSetCounts = false))
 
-            assertEquals(true, viewModel.uiState.value.exercises.graph.showTrendLine)
             assertEquals(true, viewModel.uiState.value.share.includeVolume)
         }
 }

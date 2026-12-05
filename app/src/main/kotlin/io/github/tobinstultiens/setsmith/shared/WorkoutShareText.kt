@@ -1,13 +1,10 @@
-package io.github.tobinstultiens.setsmith.feature.log.home
+package io.github.tobinstultiens.setsmith.shared
 
 import android.content.res.Resources
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.SharedVolume
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutShare
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
-import io.github.tobinstultiens.setsmith.shared.SetFormatter
-import io.github.tobinstultiens.setsmith.shared.UnitLabels
-import io.github.tobinstultiens.setsmith.shared.unitLabels
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle

@@ -53,8 +53,10 @@ import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-import io.github.tobinstultiens.setsmith.shared.SetFormatter
-import io.github.tobinstultiens.setsmith.shared.unitLabels
+import io.github.tobinstultiens.setsmith.shared.TickExerciseUi
+import io.github.tobinstultiens.setsmith.shared.TickListActions
+import io.github.tobinstultiens.setsmith.shared.TickSetUi
+import io.github.tobinstultiens.setsmith.shared.WorkoutTickList
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -177,7 +179,7 @@ private fun CopyBody(
         }
 
         else -> {
-            CopyList(state, actions, locale)
+            CopyList(state, actions)
         }
     }
 }
@@ -186,84 +188,46 @@ private fun CopyBody(
 private fun CopyList(
     state: CopyWorkoutUiState,
     actions: CopyWorkoutActions,
-    locale: Locale,
 ) {
-    val labels = unitLabels()
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        item {
-            Text(
-                text = stringResource(R.string.copy_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Spacing.Lg).padding(bottom = Spacing.Sm),
-            )
-            HorizontalDivider()
-        }
-        for (exercise in state.exercises) {
-            item(key = "exercise-${exercise.exerciseId}") { ExerciseHeader(exercise, actions) }
-            val formatter = SetFormatter(exercise.weightUnits, locale, labels)
-            items(exercise.sets, key = { "set-${it.logged.id}" }) { set ->
-                CopySetRow(set, formatter.format(set.shown, exercise.type), actions)
+    val resources = LocalResources.current
+    val changed = stringResource(R.string.copy_set_changed)
+    val exercises =
+        remember(state.exercises, changed) {
+            state.exercises.map { exercise ->
+                TickExerciseUi(
+                    exerciseId = exercise.exerciseId,
+                    name = exercise.name,
+                    type = exercise.type,
+                    weightUnits = exercise.weightUnits,
+                    sets =
+                        exercise.sets.map { set ->
+                            TickSetUi(
+                                set.logged.id,
+                                set.number,
+                                set.shown,
+                                set.isTicked,
+                                changed.takeIf { set.isChanged },
+                            )
+                        },
+                )
             }
         }
+    val tickActions =
+        TickListActions(
+            onSetTickChange = actions.onSetTickChange,
+            onExerciseTickToggle = actions.onExerciseTickToggle,
+            setDescription = { resources.getString(R.string.copy_tick_set, it) },
+            exerciseDescription = { resources.getString(R.string.copy_tick_exercise, it) },
+            onSetClick = actions.onSetClick,
+        )
+    WorkoutTickList(exercises, tickActions) {
+        Text(
+            text = stringResource(R.string.copy_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = Spacing.Lg).padding(bottom = Spacing.Sm),
+        )
     }
-}
-
-/** The exercise's name with a check box that ticks or unticks all its sets; partly ticked shows as such. */
-@Composable
-private fun ExerciseHeader(
-    exercise: CopyExerciseUi,
-    actions: CopyWorkoutActions,
-) {
-    val state =
-        when {
-            exercise.isAllTicked -> ToggleableState.On
-            exercise.isNoneTicked -> ToggleableState.Off
-            else -> ToggleableState.Indeterminate
-        }
-    val description = stringResource(R.string.copy_tick_exercise, exercise.name)
-    SectionHeader(
-        title = exercise.name,
-        modifier =
-            Modifier
-                .triStateToggleable(
-                    state = state,
-                    role = Role.Checkbox,
-                    onClick = { actions.onExerciseTickToggle(exercise.exerciseId) },
-                ).semantics { contentDescription = description },
-        // The same 48 dp box and end padding as the sets' check boxes, so they line up.
-        action = {
-            Box(
-                modifier = Modifier.padding(end = Spacing.Sm).size(Spacing.MinTouchTarget),
-                contentAlignment = Alignment.Center,
-            ) {
-                TriStateCheckbox(state = state, onClick = null)
-            }
-        },
-    )
-}
-
-/** A set as its copy will be, with a check box; tapping the row opens the editor. */
-@Composable
-private fun CopySetRow(
-    set: CopySetUi,
-    summary: String,
-    actions: CopyWorkoutActions,
-) {
-    val tickDescription = stringResource(R.string.copy_tick_set, set.number)
-    SetRow(
-        number = set.number,
-        summary = summary,
-        onClick = { actions.onSetClick(set.logged.id) },
-        comment = if (set.isChanged) stringResource(R.string.copy_set_changed) else null,
-        trailing = {
-            Checkbox(
-                checked = set.isTicked,
-                onCheckedChange = { actions.onSetTickChange(set.logged.id, it) },
-                modifier = Modifier.padding(end = Spacing.Sm).semantics { contentDescription = tickDescription },
-            )
-        },
-    )
 }
 
 private fun day(

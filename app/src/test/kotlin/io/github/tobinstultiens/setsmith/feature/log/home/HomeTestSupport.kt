@@ -9,7 +9,6 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTrans
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
-import io.github.tobinstultiens.setsmith.core.domain.usecase.BuildWorkoutShareUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyPreviousWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySupersetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteExercisesFromWorkoutUseCase
@@ -55,7 +54,6 @@ internal fun workoutTransfersIn(
     repository = transfers,
     copyPrevious = CopyPreviousWorkoutUseCase(transfers),
     move = MoveWorkoutUseCase(workouts, transfers, supersets, timer.times),
-    share = BuildWorkoutShareUseCase(workouts, exercises, settings),
     supersets = HomeSupersetTools(supersets, CopySupersetUseCase(supersets)),
     timer = timer,
 )

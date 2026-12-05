@@ -1,9 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
-import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutShare
 import io.github.tobinstultiens.setsmith.core.domain.model.MoveRefusal
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMovePlan
-import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import java.time.LocalDate
 
 /**
@@ -20,8 +18,6 @@ data class HomeTransferUi(
     val message: HomeTransferMessage? = null,
     val copySource: LocalDate? = null,
     val move: HomeMoveUi? = null,
-    val share: HomeShareUi? = null,
-    val shareRequest: WorkoutShare? = null,
 ) {
     val hasPrevious: Boolean get() = previousWorkout != null
 }
@@ -71,11 +67,6 @@ data class HomeMoveUi(
     val joinsComments: Boolean get() = plan.moved.comment != null && plan.target.comment != null
 }
 
-/** The share dialog with the two remembered [options]. */
-data class HomeShareUi(
-    val options: WorkoutShareOptions,
-)
-
 /**
  * What copying, moving and sharing a workout (LOG-08) does on the home screen. [onCopyWorkoutClick] and
  * [onMoveWorkoutClick] open the calendar to pick a day; the other actions go to the ViewModel.
@@ -88,7 +79,4 @@ data class HomeTransferActions(
     val onMessageShown: () -> Unit = {},
     val onMoveConfirm: () -> Unit = {},
     val onMoveDismiss: () -> Unit = {},
-    val onShareOptionsChange: (WorkoutShareOptions) -> Unit = {},
-    val onShareConfirm: () -> Unit = {},
-    val onShareDismiss: () -> Unit = {},
 )

@@ -26,11 +26,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -92,7 +94,11 @@ fun OneLineTopBar(
 @Composable
 private fun ActionButton(action: TopBarAction) {
     if (action.text == null) {
-        IconButton(onClick = action.onClick, enabled = action.enabled) {
+        IconButton(
+            onClick = action.onClick,
+            enabled = action.enabled,
+            modifier = Modifier.semantics { action.stateDescription?.let { stateDescription = it } },
+        ) {
             Icon(
                 imageVector = action.icon,
                 contentDescription = action.description,
@@ -104,13 +110,24 @@ private fun ActionButton(action: TopBarAction) {
             modifier =
                 Modifier
                     .defaultMinSize(minWidth = Spacing.MinTouchTarget, minHeight = Spacing.MinTouchTarget)
-                    .clickable(role = Role.Button, onClick = action.onClick)
+                    .clickable(enabled = action.enabled, role = Role.Button, onClick = action.onClick)
                     .padding(horizontal = Spacing.Xs)
-                    .semantics { contentDescription = action.description },
+                    .semantics {
+                        contentDescription = action.description
+                        action.stateDescription?.let { stateDescription = it }
+                    },
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = action.text,
+                color =
+                    if (action.enabled) {
+                        Color.Unspecified
+                    } else {
+                        LocalContentColor.current.copy(
+                            alpha = DISABLED_ALPHA,
+                        )
+                    },
                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = TABULAR_FIGURES),
                 maxLines = 1,
                 softWrap = false,
@@ -119,6 +136,7 @@ private fun ActionButton(action: TopBarAction) {
     }
 }
 
+private const val DISABLED_ALPHA = 0.38f
 private const val TABULAR_FIGURES = "tnum"
 
 /** Three icons or a title button leave the title little width, so it uses the 16 sp title size, not 20 sp. */

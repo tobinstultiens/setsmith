@@ -12,6 +12,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTicks
 import io.github.tobinstultiens.setsmith.core.domain.model.CopyPick
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -134,18 +135,22 @@ class CopyWorkoutViewModel
             setId: Long,
             ticked: Boolean,
         ) {
-            val ids = unticked.value.toMutableSet()
-            if (ticked) ids -= setId else ids += setId
-            savedState[UNTICKED] = ids.toLongArray()
+            saveTicks(ticks().withSet(setId, ticked))
         }
 
         /** Ticks all sets of the exercise [exerciseId], or unticks them all when all are ticked. */
-        fun onExerciseTickToggle(exerciseId: Long) {
-            val exercise = uiState.value.exercises.firstOrNull { it.exerciseId == exerciseId } ?: return
-            val ids = unticked.value.toMutableSet()
-            val setIds = exercise.sets.map { it.logged.id }
-            if (exercise.isAllTicked) ids += setIds else ids -= setIds.toSet()
-            savedState[UNTICKED] = ids.toLongArray()
+        fun onExerciseTickToggle(exerciseId: Long) = saveTicks(ticks().toggleExercise(exerciseId))
+
+        private fun ticks() =
+            WorkoutTicks.of(
+                uiState.value.exercises.flatMap { exercise ->
+                    exercise.sets.map { it.logged }
+                },
+                unticked.value.toSet(),
+            )
+
+        private fun saveTicks(ticks: WorkoutTicks) {
+            savedState[UNTICKED] = ticks.unticked.toLongArray()
         }
 
         /** Opens the editor for the set [setId], filled with what its copy gets now. */

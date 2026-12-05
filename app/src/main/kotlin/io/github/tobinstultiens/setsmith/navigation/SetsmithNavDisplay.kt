@@ -30,6 +30,7 @@ import io.github.tobinstultiens.setsmith.feature.exercises.exerciseEntries
 import io.github.tobinstultiens.setsmith.feature.log.copy.CopyWorkoutRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
+import io.github.tobinstultiens.setsmith.feature.log.share.ShareWorkoutRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.ExerciseOverviewRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
@@ -87,7 +88,8 @@ import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
  * of the home screen; it opens the plate list, whose content is [plates] (also opened from Settings).
  * [deleteHistory] is the content of the screen that deletes workout history in bulk (DAT-04); it opens the calendar
  * and the exercise picker in pick mode and the backup screen.
- * [copyWorkout] is the content of the screen that copies sets of another day to the selected one (LOG-08).
+ * [copyWorkout] is the content of the screen that copies sets of another day to the selected one (LOG-08), and
+ * [shareWorkout] that of the review that picks what "Share workout" sends (GAP-01).
  * [analysis] is the content of the analysis screen (PRG-06), opened from the menu of the home screen.
  * [goals] is the content of the exercise goals (PRG-07), opened from the menu of the home screen; it opens the
  * exercise picker in pick mode and opens a day on the home screen through its `onGoToDay`.
@@ -188,6 +190,8 @@ fun SetsmithNavDisplay(
         { onNavigate, onBack -> DeleteHistoryRoute(onNavigate = onNavigate, onBack = onBack) },
     copyWorkout: @Composable (key: CopyWorkoutKey, onBack: () -> Unit) -> Unit =
         { key, onBack -> CopyWorkoutRoute(key = key, onBack = onBack) },
+    shareWorkout: @Composable (key: ShareWorkoutKey, onBack: () -> Unit) -> Unit =
+        { key, onBack -> ShareWorkoutRoute(key = key, onBack = onBack) },
     analysis: @Composable (onBack: () -> Unit) -> Unit = { AnalysisRoute(onBack = it) },
     goals: @Composable (onNavigate: (NavKey) -> Unit, onGoToDay: (String) -> Unit, onBack: () -> Unit) -> Unit =
         { onNavigate, onGoToDay, onBack ->
@@ -237,6 +241,7 @@ fun SetsmithNavDisplay(
                     entry<ExerciseOverviewKey> { key -> exerciseOverview(key, back, navigate, goToDay) }
                     entry<TrainingKey> { key -> training(key, back, trainingNavigation(key, navigate, replaceTop)) }
                     entry<CopyWorkoutKey> { key -> copyWorkout(key, back) }
+                    entry<ShareWorkoutKey> { key -> shareWorkout(key, back) }
                     entry<ProgressKey> { key -> progress(key, goToDay, back) }
                     calculatorEntries(oneRepMaxCalculator, setCalculator, back)
                     plateEntries(plateCalculator, plates, navigate, back)

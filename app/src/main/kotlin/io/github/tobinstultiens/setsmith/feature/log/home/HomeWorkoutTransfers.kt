@@ -2,7 +2,6 @@ package io.github.tobinstultiens.setsmith.feature.log.home
 
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
-import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutShare
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTransfer
 import io.github.tobinstultiens.setsmith.core.domain.model.MoveRefusal
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutCopyResult
@@ -11,13 +10,9 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMovePlan
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMoveResult
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutTransferRepository
-import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
-import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
-import io.github.tobinstultiens.setsmith.core.domain.usecase.BuildWorkoutShareUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyPreviousWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.MoveWorkoutUseCase
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -34,7 +29,6 @@ class HomeWorkoutTransfers
         internal val repository: WorkoutTransferRepository,
         internal val copyPrevious: CopyPreviousWorkoutUseCase,
         internal val move: MoveWorkoutUseCase,
-        internal val share: BuildWorkoutShareUseCase,
         internal val supersets: HomeSupersetTools,
         internal val timer: HomeTimerTools,
     )
@@ -59,13 +53,9 @@ internal class HomeTransfers(
     private val savedState: SavedStateHandle,
     private val transfers: HomeWorkoutTransfers,
     private val workouts: WorkoutRepository,
-    settings: SettingsRepository,
     private val host: HomeTransferHost,
 ) {
     private val question = MoveQuestion(savedState)
-
-    /** The share dialog and the share request. */
-    val share = HomeShare(savedState, settings, transfers.share, host)
 
     /** What the home screen shows of it while [date] is selected. */
     fun state(date: LocalDate): Flow<HomeTransferUi> =
@@ -79,15 +69,12 @@ internal class HomeTransfers(
                 ::Pair,
             ),
             question.state,
-            share.state,
-        ) { previous, (message, copySource), move, (shareDialog, request) ->
+        ) { previous, (message, copySource), move ->
             HomeTransferUi(
                 previousWorkout = previous,
                 message = message?.let(::decodeMessage),
                 copySource = copySource?.let(LocalDate::parse),
                 move = move,
-                share = shareDialog,
-                shareRequest = request,
             )
         }
 
@@ -306,59 +293,6 @@ internal class MoveQuestion(
                 TIME,
                 TARGET_TIME,
             )
-    }
-}
-
-/**
- * "Share workout" (LOG-08): the dialog with the remembered options (open or not is in the saved state) and the
- * workout to hand to the share sheet, which the screen takes at once.
- */
-internal class HomeShare(
-    private val savedState: SavedStateHandle,
-    private val settings: SettingsRepository,
-    private val build: BuildWorkoutShareUseCase,
-    private val host: HomeTransferHost,
-) {
-    private val requests = MutableStateFlow<WorkoutShare?>(null)
-
-    /** The open dialog, if any, and the workout waiting for the share sheet, if any. */
-    val state: Flow<Pair<HomeShareUi?, WorkoutShare?>> =
-        combine(
-            savedState.getStateFlow(OPEN, false),
-            settings.workoutShareOptions,
-            requests,
-        ) { open, options, request ->
-            (if (open) HomeShareUi(options) else null) to request
-        }
-
-    /** "Share workout": opens the dialog with the share options. */
-    fun onShareClick() {
-        savedState[OPEN] = true
-    }
-
-    /** An option in the dialog was switched; it is remembered for the next share. */
-    fun onOptionsChange(options: WorkoutShareOptions) {
-        host.launch { settings.setWorkoutShareOptions(options) }
-    }
-
-    fun onDismiss() {
-        savedState[OPEN] = false
-    }
-
-    /** "Share" in the dialog: the selected day's workout with the [options] the dialog showed, for the share sheet. */
-    fun onConfirm(options: WorkoutShareOptions) {
-        val date = host.selection()
-        savedState[OPEN] = false
-        host.launch { requests.value = build(date, options) }
-    }
-
-    /** The shared workout was handed to the share sheet. */
-    fun onRequestShown() {
-        requests.value = null
-    }
-
-    private companion object {
-        const val OPEN = "share_open"
     }
 }
 

@@ -37,7 +37,8 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * an ellipsis when too long), optionally [trailingText] at the end (the mark-complete count "2/3"), then a thin rule,
  * then the [content] (dense `SetColumnsRow`s).
  *
- * [categoryName] (the display option of the home screen) is written after the name in small type. With [onClick] the
+ * [headerAction] ends the header with a control of its own, 48 dp high (the tick box of a tick list), which brings
+ * its own padding. [categoryName] (the display option of the home screen) is written after the name in small type. With [onClick] the
  * whole block is the tap target and is read by TalkBack as one button with everything in it (name, category, then the
  * sets); [onLongClick] adds a press and hold (offered as [onLongClickLabel]), and [trailingDescription] is what
  * TalkBack reads with [trailingText] ("2 of 3 sets done" for "2/3");
@@ -56,6 +57,7 @@ fun ExerciseBlock(
     trailingText: String? = null,
     trailingDescription: String? = null,
     supersetColor: Color? = null,
+    headerAction: (@Composable () -> Unit)? = null,
     isSelected: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
@@ -92,7 +94,7 @@ fun ExerciseBlock(
                     .then(if (supersetColor != null) Modifier.supersetBar(supersetColor) else Modifier)
                     .padding(bottom = Spacing.Sm),
         ) {
-            BlockHeader(name, categoryColor, categoryName, trailingText, trailingDescription)
+            BlockHeader(name, categoryColor, categoryName, trailingText, trailingDescription, headerAction)
             content()
         }
     }
@@ -117,9 +119,14 @@ private fun BlockHeader(
     categoryName: String?,
     trailingText: String?,
     trailingDescription: String?,
+    action: (@Composable () -> Unit)?,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = Spacing.Lg, end = if (action != null) Spacing.Sm else Spacing.Lg)
+                .padding(vertical = if (action != null) 0.dp else Spacing.Sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
     ) {
@@ -162,6 +169,7 @@ private fun BlockHeader(
                     },
             )
         }
+        action?.invoke()
     }
     HorizontalDivider(
         modifier = Modifier.padding(bottom = Spacing.Xs),

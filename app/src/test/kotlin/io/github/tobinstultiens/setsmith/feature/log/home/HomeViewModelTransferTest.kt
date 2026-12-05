@@ -251,44 +251,6 @@ class HomeViewModelTransferTest {
         }
 
     @Test
-    fun `share opens the dialog with the remembered options, remembers a change, and is cleared once handed over`() =
-        runTest {
-            settings.setWorkoutShareOptions(WorkoutShareOptions(includeVolume = true))
-            val savedState = SavedStateHandle()
-            val viewModel = viewModel(savedState)
-
-            viewModel.onShareClick()
-            assertEquals(HomeShareUi(WorkoutShareOptions(includeVolume = true)), viewModel.transfer().share)
-            val restored = viewModel(copyOf(savedState))
-            assertEquals("the open dialog survives a restore", viewModel.transfer().share, restored.transfer().share)
-
-            restored.onShareOptionsChange(WorkoutShareOptions(includeVolume = true, includeSetCounts = true))
-            assertEquals(WorkoutShareOptions(true, true), settings.workoutShareOptions.first())
-            restored.onShareConfirm()
-
-            assertNull(restored.transfer().share)
-            val request = restored.transfer().shareRequest!!
-            assertEquals(today, request.date)
-            assertEquals("Heavy day", request.workoutComment)
-            assertEquals(listOf("Bench Press"), request.exercises.map { it.name })
-            assertEquals(2, request.totals?.setCount)
-            restored.onShareRequestShown()
-            assertNull(restored.transfer().shareRequest)
-        }
-
-    @Test
-    fun `dismissing the share dialog shares nothing`() =
-        runTest {
-            val viewModel = viewModel()
-            viewModel.onShareClick()
-            viewModel.onShareDismiss()
-
-            assertNull(viewModel.transfer().share)
-            viewModel.onShareConfirm()
-            assertNull(viewModel.transfer().shareRequest)
-        }
-
-    @Test
     fun `messages round-trip through the saved state and unknown ones are dropped`() {
         val messages =
             listOf(

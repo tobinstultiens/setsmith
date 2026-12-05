@@ -31,11 +31,16 @@
     <string name="move_confirm">Move</string>
     <string name="move_close">Close</string>
 
-    <!-- Share workout: the options dialog and the words of the shared text. -->
+    <!-- Share workout: the review with its options, and the words of the shared text. -->
     <string name="share_title">Share workout</string>
     <string name="share_include_volume">Include total volume</string>
     <string name="share_include_set_counts">Include set counts</string>
     <string name="share_confirm">Share</string>
+    <string name="share_hint">Untick what not to share.</string>
+    <string name="share_nothing_ticked">Nothing is ticked. Tick a set to share.</string>
+    <string name="share_tick_set">Share set %1$d</string>
+    <string name="share_tick_exercise">Share %1$s</string>
+    <string name="share_empty">Nothing is logged on %1$s. Go back and pick a day with sets.</string>
     <plurals name="share_set_count">
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d sets</item>
@@ -43,6 +48,10 @@
     <string name="share_volume">Volume: %1$s</string>
     <string name="share_day_set_count">Total: %1$s</string>
     <string name="share_day_volume">Total volume: %1$s</string>
+
+    <!-- The tick list that Copy workout and Share workout have in common. -->
+    <string name="tick_list_tick_all">Tick all</string>
+    <string name="tick_list_untick_all">Untick all</string>
 
     <!-- The copy screen. -->
     <string name="copy_title">Copy workout</string>

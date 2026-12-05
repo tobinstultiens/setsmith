@@ -28,12 +28,12 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import io.github.tobinstultiens.setsmith.core.ui.component.OneLineTopBar
-import io.github.tobinstultiens.setsmith.core.ui.component.TopBarAction
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.TickExerciseUi
 import io.github.tobinstultiens.setsmith.shared.TickListActions
+import io.github.tobinstultiens.setsmith.shared.TickListBottomBar
 import io.github.tobinstultiens.setsmith.shared.TickSetUi
 import io.github.tobinstultiens.setsmith.shared.WorkoutTickList
 import java.time.LocalDate
@@ -62,18 +62,17 @@ fun ShareWorkoutScreen(
                         Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
-                actions =
-                    listOf(
-                        TopBarAction(
-                            icon = SetsmithIcons.Check,
-                            description = stringResource(R.string.share_confirm),
-                            text = stringResource(R.string.share_confirm),
-                            enabled = state.canShare,
-                            stateDescription = nothingTicked.takeIf { !state.canShare && !state.isLoading },
-                            onClick = actions.onShareClick,
-                        ),
-                    ),
             )
+        },
+        bottomBar = {
+            if (!state.isDayEmpty) {
+                TickListBottomBar(
+                    text = stringResource(R.string.share_confirm),
+                    onClick = actions.onShareClick,
+                    enabled = state.canShare,
+                    disabledReason = nothingTicked.takeIf { !state.isLoading },
+                )
+            }
         },
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {

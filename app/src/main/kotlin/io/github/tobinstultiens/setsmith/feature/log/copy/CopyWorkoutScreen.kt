@@ -55,6 +55,7 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.TickExerciseUi
 import io.github.tobinstultiens.setsmith.shared.TickListActions
+import io.github.tobinstultiens.setsmith.shared.TickListBottomBar
 import io.github.tobinstultiens.setsmith.shared.TickSetUi
 import io.github.tobinstultiens.setsmith.shared.WorkoutTickList
 import java.time.LocalDate
@@ -88,7 +89,15 @@ fun CopyWorkoutScreen(
                 },
             )
         },
-        bottomBar = { if (!state.isSourceEmpty) CopyBar(state, actions.onCopyClick) },
+        bottomBar = {
+            if (!state.isSourceEmpty) {
+                TickListBottomBar(
+                    text = pluralStringResource(R.plurals.copy_action, state.tickedCount, state.tickedCount),
+                    onClick = actions.onCopyClick,
+                    enabled = state.canCopy,
+                )
+            }
+        },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
@@ -136,27 +145,6 @@ private fun rememberCopyMessages(
         currentOnShown()
     }
     return snackbar
-}
-
-/** "Copy N sets", at the bottom. */
-@Composable
-private fun CopyBar(
-    state: CopyWorkoutUiState,
-    onCopyClick: () -> Unit,
-) {
-    Surface(tonalElevation = Spacing.Xs) {
-        Button(
-            onClick = onCopyClick,
-            enabled = state.canCopy,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(Spacing.Lg)
-                    .heightIn(min = Spacing.MinTouchTarget),
-        ) {
-            Text(pluralStringResource(R.plurals.copy_action, state.tickedCount, state.tickedCount))
-        }
-    }
 }
 
 /** The source day's sets to tick, or what says it has none. */

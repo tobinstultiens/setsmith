@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
@@ -26,6 +28,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.ExerciseBlock
 import io.github.tobinstultiens.setsmith.core.ui.component.SetColumnWidths
 import io.github.tobinstultiens.setsmith.core.ui.component.SetColumnsRow
+import io.github.tobinstultiens.setsmith.core.ui.format.SetColumnTexts
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -101,31 +104,34 @@ private fun TickExerciseBlock(
         headerAction = { ExerciseTick(exercise, actions) },
     ) {
         for (set in exercise.sets) {
+            val texts = formatter.format(SetColumns.of(set.set, exercise.type))
+            val comment = set.note ?: set.set.comment.takeIf { it.isNotBlank() }
             val onClick = actions.onSetClick
-            SetColumnsRow(
-                texts = formatter.format(SetColumns.of(set.set, exercise.type)),
-                widths = widths,
-                number = set.number,
-                comment = set.note ?: set.set.comment.takeIf { it.isNotBlank() },
-                showComment = true,
-                isPersonalRecord = false,
-                onClick =
-                    if (onClick !=
-                        null
-                    ) {
-                        ({ onClick(set.id) })
-                    } else {
-                        ({ actions.onSetTickChange(set.id, !set.isTicked) })
+            if (onClick == null) {
+                ToggleSetRow(set, texts, widths, comment, actions)
+            } else {
+                // The row opens the editor and the box ticks: two actions, so two controls.
+                SetColumnsRow(
+                    texts = texts,
+                    widths = widths,
+                    number = set.number,
+                    comment = comment,
+                    showComment = true,
+                    onClick = { onClick(set.id) },
+                    trailing = {
+                        val description = actions.setDescription(set.number)
+                        Checkbox(
+                            checked = set.isTicked,
+                            onCheckedChange = { actions.onSetTickChange(set.id, it) },
+                            modifier =
+                                Modifier
+                                    .padding(
+                                        end = Spacing.Sm,
+                                    ).semantics { contentDescription = description },
+                        )
                     },
-                trailing = {
-                    val description = actions.setDescription(set.number)
-                    Checkbox(
-                        checked = set.isTicked,
-                        onCheckedChange = { actions.onSetTickChange(set.id, it) },
-                        modifier = Modifier.padding(end = Spacing.Sm).semantics { contentDescription = description },
-                    )
-                },
-            )
+                )
+            }
         }
     }
 }
@@ -158,5 +164,49 @@ private fun ExerciseTick(
         contentAlignment = Alignment.Center,
     ) {
         TriStateCheckbox(state = state, onClick = null)
+    }
+}
+
+/**
+ * A set whose row is its only control: the whole row, box included, is one checkbox for TalkBack and for touch
+ * ("Share set 2, 7.5 kg, 2 reps"), 48 dp high. The box inside only shows the state.
+ */
+@Composable
+private fun ToggleSetRow(
+    set: TickSetUi,
+    texts: SetColumnTexts,
+    widths: SetColumnWidths,
+    comment: String?,
+    actions: TickListActions,
+) {
+    val description =
+        listOfNotNull(actions.setDescription(set.number), texts.first?.spoken, texts.second.spoken, comment)
+            .joinToString(", ")
+    Box(
+        modifier =
+            Modifier
+                .toggleable(
+                    value = set.isTicked,
+                    role = Role.Checkbox,
+                    onValueChange = { actions.onSetTickChange(set.id, it) },
+                ).semantics { contentDescription = description },
+    ) {
+        Box(modifier = Modifier.clearAndSetSemantics { }) {
+            SetColumnsRow(
+                texts = texts,
+                widths = widths,
+                number = set.number,
+                comment = comment,
+                showComment = true,
+                trailing = {
+                    Box(
+                        modifier = Modifier.padding(end = Spacing.Sm).size(Spacing.MinTouchTarget),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Checkbox(checked = set.isTicked, onCheckedChange = null)
+                    }
+                },
+            )
+        }
     }
 }

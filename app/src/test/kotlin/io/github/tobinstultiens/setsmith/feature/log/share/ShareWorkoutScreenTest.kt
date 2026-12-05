@@ -10,15 +10,22 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
@@ -125,6 +132,20 @@ class ShareWorkoutScreenTest {
         tick("Share Bench Press").assertIsOn()
         composeRule.onAllNodesWithContentDescription("Share set 1", substring = true).assertCountEquals(2)
         composeRule.onNodeWithText("Share").assertIsEnabled()
+    }
+
+    @Test
+    fun `Share is the bottom bar button, not a top bar action, and a set row is one checkbox`() {
+        show(viewModel())
+
+        val button = composeRule.onNodeWithText("Share").getUnclippedBoundsInRoot()
+        val root = composeRule.onRoot().getUnclippedBoundsInRoot()
+        assertTrue("the button is in the bottom bar", button.top > root.height / 2)
+        // The row is the control: one node per set with the checkbox role, no separate box inside it.
+        composeRule
+            .onAllNodes(hasContentDescription("Share set", substring = true) and isToggleable())
+            .assertCountEquals(3)
+        composeRule.onAllNodesWithContentDescription("Share set 1", substring = true)[0].assertHeightIsAtLeast(48.dp)
     }
 
     @Test

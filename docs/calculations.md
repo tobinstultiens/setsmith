@@ -351,6 +351,22 @@ Implemented in `calc/GraphSeries.kt` (the series), `calc/GraphRange.kt` (the ran
 | Total Distance | the sum of the distances in metres (`WorkoutTotals.distanceMetres`) | distance unit |
 | Total Time | the sum of the times (`WorkoutTotals.durationSeconds`) | seconds, shown `h:mm:ss` |
 
+**The set behind a point** (UI-06b; `GraphPoint.source`, `calc/GraphPointSource.kt`). The value of a day and the set it comes from are found in the same pass over the day's sets (`bestOfDay`), so they cannot disagree. A point is either `SingleSet(set)` or `DaySets(count)`:
+
+| Metric | Source | What the brackets under the chart show |
+|---|---|---|
+| Estimated 1RM | the set with the best `OneRepMax.estimate` | that set, `67.5 kg × 5` |
+| Max Weight | the heaviest set | that set |
+| Max Reps | the set with the most reps | that set |
+| Weight for a chosen rep count | the heaviest set of exactly that many reps | that set |
+| Max Distance, Max Time | the set with the longest distance, the longest time | that set |
+| Max Speed | the set with the highest speed (`SetDetails.speedAndPaceIn`, speed rounded as there) | that set |
+| Max Pace | the set with the lowest pace (whole seconds as there) | that set |
+| Workout Volume, Workout Reps, Total Distance, Total Time | none: a total over the day | the day's number of sets, `4 sets` (`1 set`): every set of the exercise on that date inside the range, also one that did not add to the total |
+| Rep Maxes | the record set of that rep count | the rep count, `3 reps` (the set's own reps and weight are already the point) |
+
+**Tie rule.** When several sets of the day give the same value, the source is the **earliest** of them: lowest position in the day (`order`), then lowest id (`PersonalRecords.earliestFirst`, the order the top set and the records use, whatever order the sets are given in). For Max Weight this is exactly the day's top set (`PersonalRecords.topSet`: the heaviest weight, the earliest of ties) when the type has a weight; the other metrics have no top set of their own, so they use the same earliest-first order. Values are compared as plotted before display rounding (speed to its stored decimals, pace in whole seconds). The set text is the app's usual set text (`SetFormatter`) in the exercise's unit: `67.5 kg × 5`, `5 km · 25:00`, `25:00`. Tested in `GraphPointSourceTest`.
+
 **Which metrics per type** (the rows of `GraphMetric.needs`): weight and reps: Estimated 1RM, Max Weight, Workout Volume, Workout Reps, Max Reps, Weight for reps, Rep Maxes; distance and time: Max Distance, Max Time, Max Speed, Max Pace, Total Distance, Total Time; weight and distance: Max Weight, Max Distance, Total Distance; weight and time: Max Weight, Max Time, Total Time; reps and distance: Workout Reps, Max Reps, Max Distance, Total Distance; reps and time: Workout Reps, Max Reps, Max Time, Total Time; weight: Max Weight; reps: Workout Reps, Max Reps; distance: Max Distance, Total Distance; time: Max Time, Total Time. Estimated 1RM, Workout Volume, Weight for reps and Rep Maxes need both weight and reps, Max Speed and Max Pace need distance and time.
 
 **Units.** Weights are in the exercise's resolved weight unit (`WeightUnitRules.resolve`), so an exercise in pounds is drawn in pounds in a metric app; the axis names the unit. Distances, speeds and paces follow the rules of the statistics, with **one unit for the whole series**: the unit of the **most recent set inside the range** (latest date, then position in the day, then id), so that its points can be compared. A set entered in km or mi keeps that unit; a distance entered in m or ft is shown in m or ft, and its speed and pace use the app's unit system (`SetDetails.paceUnitFor`: km/h and min/km in metric, mph and min/mi in imperial). **Mixed distance units**: a day's sets are summed in metres whatever unit they were entered in (the `WorkoutTotals` rule) and converted to the series' unit; a series whose range holds sets entered in km and in mi is shown in the unit of the latest one, and the same range cut short can therefore show another unit. Without any set in the range the unit is the app's default (`DistanceUnit.defaultFor`).

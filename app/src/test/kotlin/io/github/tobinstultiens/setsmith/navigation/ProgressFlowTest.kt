@@ -212,7 +212,7 @@ class ProgressFlowTest {
         composeRule.onNode(hasText("Bench press") and hasAnyAncestor(isDialog())).assertIsDisplayed()
         composeRule.onNodeWithText("Max weight").performScrollTo().performClick()
         composeRule
-            .onNode(hasSetTextAction() and hasContentDescription("Target (kg)"))
+            .onNode(hasSetTextAction() and hasContentDescription("Target"))
             .performScrollTo()
             .performTextInput("100")
         composeRule.onNodeWithContentDescription("Save").performClick()
@@ -224,7 +224,7 @@ class ProgressFlowTest {
         composeRule.onNodeWithContentDescription("More options for the Max weight goal of Bench press").performClick()
         composeRule.onNodeWithText("Change").performClick()
         composeRule
-            .onNode(hasSetTextAction() and hasContentDescription("Target (kg)"))
+            .onNode(hasSetTextAction() and hasContentDescription("Target"))
             .performScrollTo()
             .performTextReplacement("120")
         composeRule.onNodeWithContentDescription("Save").performClick()

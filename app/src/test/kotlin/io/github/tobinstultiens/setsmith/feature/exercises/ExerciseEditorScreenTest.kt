@@ -196,7 +196,8 @@ class ExerciseEditorScreenTest {
         choose("Chest", "Legs")
         choose("Weight and reps", "Weight")
         composeRule.onNodeWithText("lb").performClick()
-        composeRule.onNodeWithText("Save and new").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Save and new").performClick()
         // The form is longer than the screen since EXR-03: the message is below the buttons.
         composeRule.onNodeWithText("Saved Goblet Squat.").performScrollTo().assertIsDisplayed()
         field("Name").assertTextEquals("Name", "")
@@ -232,6 +233,7 @@ class ExerciseEditorScreenTest {
         // Delete states how many logged sets go and asks.
         composeRule.onNodeWithText("Barbell Squat").performTouchInput { longClick() }
         composeRule.onNodeWithText("Edit exercise").performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Delete").performClick()
         composeRule.onNodeWithText("Delete Barbell Squat?").assertIsDisplayed()
         composeRule.onNodeWithText("1 logged set will be deleted with it", substring = true).assertIsDisplayed()

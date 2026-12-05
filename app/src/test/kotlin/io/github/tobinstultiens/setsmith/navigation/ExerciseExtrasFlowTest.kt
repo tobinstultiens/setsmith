@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -407,7 +408,9 @@ class ExerciseExtrasFlowTest {
         editThenTrain(press)
         // The field is in the exercise's unit, pounds, though the app is metric; empty means the app's 5 lb.
         composeRule.onNodeWithText("Empty: the app's increment, 5 lb.").performScrollTo().assertIsDisplayed()
-        field("Weight increment (lb)").performTextReplacement("2.5")
+        composeRule
+            .onNode(hasSetTextAction() and hasContentDescription("Weight increment"))
+            .performTextReplacement("2.5")
         composeRule.onNodeWithContentDescription("Save").performClick()
 
         composeRule.onNodeWithContentDescription("Increase Weight (lb)").performClick()

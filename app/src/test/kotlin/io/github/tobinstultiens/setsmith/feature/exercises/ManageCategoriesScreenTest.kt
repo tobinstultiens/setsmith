@@ -180,6 +180,7 @@ class ManageCategoriesScreenTest {
         // Delete: the confirmation states what goes with it; cancel keeps it, confirm removes it.
         categories.setContents(created.id, CategoryContents(exerciseCount = 2, setCount = 7))
         composeRule.onNodeWithText("Stretching").performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Delete").performClick()
         composeRule.onNodeWithText("Delete Stretching?").assertIsDisplayed()
         composeRule
@@ -187,6 +188,7 @@ class ManageCategoriesScreenTest {
             .assertIsDisplayed()
         composeRule.onNodeWithText("Cancel").performClick()
         composeRule.onNodeWithText("Delete Stretching?").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Delete").performClick()
         composeRule.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
 

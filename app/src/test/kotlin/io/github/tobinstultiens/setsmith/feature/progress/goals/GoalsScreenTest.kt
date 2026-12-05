@@ -6,8 +6,10 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -127,10 +129,10 @@ class GoalsScreenTest {
         composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("Enter a target above zero.").performScrollTo().assertIsDisplayed()
         assertEquals(0, goals.all.size)
-        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNode(hasContentDescription("Back") and hasAnyAncestor(isDialog())).performClick()
 
-        addGoal("Bench press", "Max weight", "100", "Target (kg)")
-        addGoal("Bench press", "Workout reps", "10", "Target (reps)")
+        addGoal("Bench press", "Max weight", "100", "Target")
+        addGoal("Bench press", "Workout reps", "10", "Target")
         assertEquals(listOf(GoalType.MAX_WEIGHT, GoalType.WORKOUT_REPS), goals.all.map { it.type })
         val (weight, reps) = goals.all.map { it.id }
 

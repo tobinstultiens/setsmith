@@ -20,14 +20,6 @@ import io.github.tobinstultiens.setsmith.core.ui.R
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 
-/** One entry of the overflow menu of a [FormTopBar] ("Delete", "Save and new"); [destructive] colours it as an error. */
-data class FormMenuItem(
-    val label: String,
-    val onClick: () -> Unit,
-    val enabled: Boolean = true,
-    val destructive: Boolean = false,
-)
-
 /**
  * The top bar of every form editor: back at the start, the [title], Save as the check icon at the right (named
  * "Save" for TalkBack, dimmed while [saveEnabled] is false) and, when there are [menu] items, the overflow menu after

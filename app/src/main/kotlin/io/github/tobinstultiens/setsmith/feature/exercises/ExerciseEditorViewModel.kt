@@ -29,9 +29,9 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ExerciseDraft
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
-import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveExerciseResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveCategoryResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveCategoryUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveExerciseResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveExerciseUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.WeightUnitDecision
 import io.github.tobinstultiens.setsmith.navigation.ExerciseEditorKey
@@ -395,9 +395,13 @@ class ExerciseEditorViewModel
                         newCategory.close()
                     }
 
-                    is SaveCategoryResult.InvalidName -> newCategory.markEdited()
+                    is SaveCategoryResult.InvalidName -> {
+                        newCategory.markEdited()
+                    }
 
-                    SaveCategoryResult.InvalidColor, SaveCategoryResult.NotFound -> Unit
+                    SaveCategoryResult.InvalidColor, SaveCategoryResult.NotFound -> {
+                        Unit
+                    }
                 }
             }
         }

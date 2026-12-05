@@ -90,7 +90,10 @@ class ExerciseEditorNewCategoryViewModelTest {
             viewModel.onNewCategory()
             viewModel.onNewCategoryNameChange("  Core  ")
             viewModel.onNewCategoryColorChange(CategoryRules.palette[5])
-            assertTrue(viewModel.uiState.value.newCategory!!.canCreate)
+            assertTrue(
+                viewModel.uiState.value.newCategory!!
+                    .canCreate,
+            )
 
             viewModel.onNewCategoryCreate()
 
@@ -158,7 +161,11 @@ class ExerciseEditorNewCategoryViewModelTest {
 
             // Opening again starts empty.
             viewModel.onNewCategory()
-            assertEquals("", viewModel.uiState.value.newCategory?.name)
+            assertEquals(
+                "",
+                viewModel.uiState.value.newCategory
+                    ?.name,
+            )
         }
 
     @Test

@@ -121,19 +121,26 @@ internal class HomeTransfers(
         }
     }
 
+    /** The day [to] was picked to move the whole workout of the selected day to ([onMoveRequested]). */
+    fun onMoveTargetPicked(to: LocalDate) = onMoveRequested(host.selection(), to, emptySet())
+
     /**
-     * The day [to] was picked to move the selected day's workout to. An empty day takes it at once; a day with a
-     * workout or a comment is asked about first, and so is a day with a workout time when the moved day has one too
-     * (the target's is kept, `WorkoutMove.dropsMovedTime`).
+     * The review of "Move workout" (GAP-02) asks to move the workout of [from] to [to], except the sets [kept] the
+     * user unticked (none: the whole workout). An empty day takes it at once; a day with a workout or a comment is
+     * asked about first, and so is a day with a workout time when the whole workout moves and has one too (the
+     * target's is kept, `WorkoutMove.dropsMovedTime`).
      */
-    fun onMoveTargetPicked(to: LocalDate) {
-        val from = host.selection()
+    fun onMoveRequested(
+        from: LocalDate,
+        to: LocalDate,
+        kept: Set<Long>,
+    ) {
         if (to == from) {
             show(HomeTransferMessage.MoveToSameDay)
             return
         }
         host.launch {
-            val plan = transfers.move.plan(from, to)
+            val plan = transfers.move.plan(from, to, kept)
             when {
                 plan.moved.setIds.isEmpty() -> show(HomeTransferMessage.NothingToMove)
                 WorkoutMove.needsConfirmation(plan) -> question.ask(plan, changed = false)
@@ -159,7 +166,13 @@ internal class HomeTransfers(
             result is WorkoutMoveResult.Moved -> {
                 question.close()
                 host.selectDate(plan.to)
-                show(HomeTransferMessage.Moved(plan.from))
+                show(
+                    if (plan.isWholeWorkout) {
+                        HomeTransferMessage.Moved(plan.from)
+                    } else {
+                        HomeTransferMessage.MovedSets(plan.from, plan.moved.setCount)
+                    },
+                )
             }
 
             // Either day changed: ask again with what is there now, unless nothing is left to move.
@@ -221,6 +234,8 @@ internal class MoveQuestion(
         // The workout times of both days (LOG-10), which the move compares too.
         savedState[TIME] = plan.moved.time?.let(WorkoutTimeCodec::encode)
         savedState[TARGET_TIME] = plan.target.time?.let(WorkoutTimeCodec::encode)
+        // The sets that stay on the day (GAP-02); none for the whole workout, and for a question saved before.
+        savedState[KEPT] = plan.kept.toLongArray()
         savedState[CHANGED] = changed
         // The question is open once this is there, and then all of it is.
         savedState[FROM] = plan.from.toString()
@@ -256,6 +271,7 @@ internal class MoveQuestion(
                     supersets = savedState.get<String>(TARGET_SUPERSETS).orEmpty(),
                     time = WorkoutTimeCodec.decode(savedState.get<String>(TARGET_TIME)),
                 ),
+            kept = savedState.get<LongArray>(KEPT)?.toList().orEmpty(),
         )
     }
 
@@ -275,6 +291,7 @@ internal class MoveQuestion(
         const val TARGET_SUPERSETS = "move_target_supersets"
         const val TIME = "move_time"
         const val TARGET_TIME = "move_target_time"
+        const val KEPT = "move_kept_set_ids"
         const val CHANGED = "move_changed"
         const val REVISION = "move_revision"
 
@@ -292,6 +309,7 @@ internal class MoveQuestion(
                 TARGET_SUPERSETS,
                 TIME,
                 TARGET_TIME,
+                KEPT,
             )
     }
 }
@@ -311,6 +329,10 @@ internal fun encodeMessage(message: HomeTransferMessage): String =
 
         is HomeTransferMessage.Moved -> {
             "Moved$SEPARATOR${message.from}"
+        }
+
+        is HomeTransferMessage.MovedSets -> {
+            listOf("MovedSets", message.from, message.setCount).joinToString(SEPARATOR.toString())
         }
 
         HomeTransferMessage.SourceIsTarget -> {
@@ -339,6 +361,7 @@ internal fun decodeMessage(text: String): HomeTransferMessage? {
         "CopiedPrevious" -> if (date != null && count != null) HomeTransferMessage.CopiedPrevious(date, count) else null
         "SourceEmpty" -> date?.let(HomeTransferMessage::SourceEmpty)
         "Moved" -> date?.let(HomeTransferMessage::Moved)
+        "MovedSets" -> if (date != null && count != null) HomeTransferMessage.MovedSets(date, count) else null
         "SourceIsTarget" -> HomeTransferMessage.SourceIsTarget
         "NoPreviousWorkout" -> HomeTransferMessage.NoPreviousWorkout
         "MoveToSameDay" -> HomeTransferMessage.MoveToSameDay

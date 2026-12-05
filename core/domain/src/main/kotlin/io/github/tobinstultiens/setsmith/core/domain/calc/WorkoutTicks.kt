@@ -29,6 +29,12 @@ data class WorkoutTicks(
     /** Something is ticked: sharing, copying or moving is possible. */
     val hasTicked: Boolean get() = groups.any { group -> group.setIds.any { it !in unticked } }
 
+    /**
+     * Every set of the day is ticked (an id in [unticked] that is not on the day does not count): moving them is
+     * moving the whole workout, with its comment and time (GAP-02, `WorkoutMove.plan`).
+     */
+    val isAllTicked: Boolean get() = groups.all { group -> group.setIds.none { it in unticked } }
+
     fun isTicked(setId: Long): Boolean = setId !in unticked
 
     /** Every set of the exercise is ticked (an exercise that is not on the day counts as not). */

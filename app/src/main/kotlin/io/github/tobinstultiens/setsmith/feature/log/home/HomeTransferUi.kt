@@ -51,6 +51,12 @@ sealed interface HomeTransferMessage {
     data class Moved(
         val from: LocalDate,
     ) : HomeTransferMessage
+
+    /** [setCount] sets of [from], part of its workout (GAP-02), were moved to the day now selected. */
+    data class MovedSets(
+        val from: LocalDate,
+        val setCount: Int,
+    ) : HomeTransferMessage
 }
 
 /**
@@ -68,8 +74,9 @@ data class HomeMoveUi(
 }
 
 /**
- * What copying, moving and sharing a workout (LOG-08) does on the home screen. [onCopyWorkoutClick] and
- * [onMoveWorkoutClick] open the calendar to pick a day; the other actions go to the ViewModel.
+ * What copying, moving and sharing a workout (LOG-08) does on the home screen. [onCopyWorkoutClick] opens the calendar
+ * to pick a day, [onMoveWorkoutClick] the review of what moves (GAP-02) and [onShareWorkoutClick] the review of what
+ * is shared (GAP-01); the other actions go to the ViewModel.
  */
 data class HomeTransferActions(
     val onCopyWorkoutClick: () -> Unit = {},

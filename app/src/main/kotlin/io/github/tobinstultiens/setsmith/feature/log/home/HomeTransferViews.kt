@@ -115,6 +115,15 @@ internal fun transferMessageText(
         is HomeTransferMessage.Moved -> {
             resources.getString(R.string.transfer_moved, transferDate(message.from, locale))
         }
+
+        is HomeTransferMessage.MovedSets -> {
+            resources.getQuantityString(
+                R.plurals.transfer_moved_sets,
+                message.setCount,
+                message.setCount,
+                transferDate(message.from, locale),
+            )
+        }
     }
 
 /**
@@ -140,7 +149,10 @@ internal fun MoveWorkoutDialog(
             if (tooLong) {
                 append("\n\n").append(stringResource(R.string.move_comment_too_long, CommentText.MAX_LENGTH))
             } else {
-                if (there != null) append(stringResource(R.string.move_appended))
+                if (there != null) {
+                    val appended = if (move.plan.isWholeWorkout) R.string.move_appended else R.string.move_appended_sets
+                    append(stringResource(appended))
+                }
                 if (move.joinsComments) append(' ').append(stringResource(R.string.move_comments_joined))
                 if (dropsTime) {
                     if (there != null) append("\n\n")

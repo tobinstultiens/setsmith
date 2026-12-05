@@ -29,6 +29,7 @@ import io.github.tobinstultiens.setsmith.feature.exercises.categoryEntries
 import io.github.tobinstultiens.setsmith.feature.exercises.exerciseEntries
 import io.github.tobinstultiens.setsmith.feature.log.copy.CopyWorkoutRoute
 import io.github.tobinstultiens.setsmith.feature.log.home.HomeRoute
+import io.github.tobinstultiens.setsmith.feature.log.move.MoveWorkoutRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.hiltPickerRoutineViewModel
 import io.github.tobinstultiens.setsmith.feature.log.share.ShareWorkoutRoute
@@ -90,7 +91,9 @@ import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
  * [deleteHistory] is the content of the screen that deletes workout history in bulk (DAT-04); it opens the calendar
  * and the exercise picker in pick mode and the backup screen.
  * [copyWorkout] is the content of the screen that copies sets of another day to the selected one (LOG-08), and
- * [shareWorkout] that of the review that picks what "Share workout" sends (GAP-01).
+ * [shareWorkout] that of the review that picks what "Share workout" sends (GAP-01), and [moveWorkout] that of the review
+ * that picks what "Move workout" moves (GAP-02): it opens the calendar in pick mode for the date, and its `onMove`
+ * stores the [MoveRequest] in [MoveRequestResults] under the key's request and goes back to the home screen.
  * [analysis] is the content of the analysis screen (PRG-06), opened from the menu of the home screen.
  * [goals] is the content of the exercise goals (PRG-07), opened from the menu of the home screen; it opens the
  * exercise picker in pick mode and opens a day on the home screen through its `onGoToDay`.
@@ -98,7 +101,8 @@ import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
  * request number is applied once, also across recreation.
  * Tests replace [home], [picker], [exerciseOverview], [training], [bodyTracker], [backup], [categories], [export], [exercises],
  * [calendar], [settings], [exercisePicker], [routines], [progress], [oneRepMaxCalculator], [setCalculator],
- * [deleteHistory], [copyWorkout], [analysis], [goals], [plateCalculator] and [plates] to run the shell without Hilt.
+ * [deleteHistory], [copyWorkout], [shareWorkout], [moveWorkout], [analysis], [goals], [plateCalculator] and [plates] to
+ * run the shell without Hilt.
  */
 @Composable
 fun SetsmithNavDisplay(
@@ -195,6 +199,15 @@ fun SetsmithNavDisplay(
         { key, onBack -> CopyWorkoutRoute(key = key, onBack = onBack) },
     shareWorkout: @Composable (key: ShareWorkoutKey, onBack: () -> Unit) -> Unit =
         { key, onBack -> ShareWorkoutRoute(key = key, onBack = onBack) },
+    moveWorkout: @Composable (
+        key: MoveWorkoutKey,
+        onBack: () -> Unit,
+        onNavigate: (NavKey) -> Unit,
+        onMove: (MoveRequest) -> Unit,
+    ) -> Unit =
+        { key, onBack, onNavigate, onMove ->
+            MoveWorkoutRoute(key = key, onBack = onBack, onNavigate = onNavigate, onMove = onMove)
+        },
     analysis: @Composable (onBack: () -> Unit) -> Unit = { AnalysisRoute(onBack = it) },
     goals: @Composable (onNavigate: (NavKey) -> Unit, onGoToDay: (String) -> Unit, onBack: () -> Unit) -> Unit =
         { onNavigate, onGoToDay, onBack ->
@@ -213,10 +226,12 @@ fun SetsmithNavDisplay(
     }
     val pickResults = rememberDatePickResults()
     val exercisePickResults = rememberExercisePickResults()
+    val moveRequests = rememberMoveRequestResults()
     OpenDayEffect(openDay, goToDay)
     CompositionLocalProvider(
         LocalDatePickResults provides pickResults,
         LocalExercisePickResults provides exercisePickResults,
+        LocalMoveRequestResults provides moveRequests,
     ) {
         NavDisplay(
             backStack = backStack,
@@ -244,6 +259,7 @@ fun SetsmithNavDisplay(
                     entry<ExerciseOverviewKey> { key -> exerciseOverview(key, back, navigate, goToDay) }
                     entry<TrainingKey> { key -> training(key, back, trainingNavigation(key, navigate, replaceTop)) }
                     transferEntries(copyWorkout, shareWorkout, back)
+                    moveEntry(moveRequests, moveWorkout, back, navigate)
                     entry<ProgressKey> { key -> progress(key, goToDay, back) }
                     calculatorEntries(oneRepMaxCalculator, setCalculator, back)
                     plateEntries(plateCalculator, plates, navigate, back)
@@ -312,6 +328,24 @@ private fun EntryProviderScope<NavKey>.transferEntries(
 ) {
     entry<CopyWorkoutKey> { key -> copyWorkout(key, onBack) }
     entry<ShareWorkoutKey> { key -> shareWorkout(key, onBack) }
+}
+
+/**
+ * The review of "Move workout" (GAP-02): its `onMove` stores the move asked for in [results] under the key's request
+ * and goes back to the screen that opened it, which carries the move out.
+ */
+private fun EntryProviderScope<NavKey>.moveEntry(
+    results: MoveRequestResults,
+    content: @Composable (MoveWorkoutKey, () -> Unit, (NavKey) -> Unit, (MoveRequest) -> Unit) -> Unit,
+    onBack: () -> Unit,
+    onNavigate: (NavKey) -> Unit,
+) {
+    entry<MoveWorkoutKey> { key ->
+        content(key, onBack, onNavigate) { move ->
+            results.post(key.pickRequest, move)
+            onBack()
+        }
+    }
 }
 
 /** The two calculators of one exercise (TLS-02). */

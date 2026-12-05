@@ -1,4 +1,4 @@
-package io.github.tobinstultiens.setsmith.feature.log.home
+package io.github.tobinstultiens.setsmith.shared
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider

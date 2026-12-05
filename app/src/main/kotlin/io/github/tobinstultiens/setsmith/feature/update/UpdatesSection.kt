@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -221,7 +221,7 @@ private fun StatusAction(
     ) {
         when (status) {
             is UpdateStatus.Available -> {
-                FilledTonalButton(
+                Button(
                     onClick = actions.onDownload,
                 ) { Text(stringResource(R.string.update_action_download)) }
             }
@@ -232,7 +232,7 @@ private fun StatusAction(
                         Text(stringResource(R.string.update_action_open_settings))
                     }
                 }
-                FilledTonalButton(onClick = actions.onInstall) { Text(stringResource(R.string.update_action_install)) }
+                Button(onClick = actions.onInstall) { Text(stringResource(R.string.update_action_install)) }
             }
 
             else -> {}

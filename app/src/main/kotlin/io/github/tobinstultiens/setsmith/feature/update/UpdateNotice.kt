@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,7 +65,7 @@ fun UpdateNoticeContent(
     if (!state.showNotice || ready == null) return
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.Sm, vertical = Spacing.Xs),
-        color = MaterialTheme.colorScheme.secondaryContainer,
+        color = MaterialTheme.colorScheme.primaryContainer,
         shape = MaterialTheme.shapes.medium,
     ) {
         Column(
@@ -82,7 +82,7 @@ fun UpdateNoticeContent(
                 Text(
                     text = problemText(problem),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
             Row(
@@ -94,7 +94,7 @@ fun UpdateNoticeContent(
                 if (ready.problem == InstallProblem.PERMISSION_NEEDED) {
                     TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.update_action_open_settings)) }
                 }
-                FilledTonalButton(onClick = onInstall) { Text(stringResource(R.string.update_action_install)) }
+                Button(onClick = onInstall) { Text(stringResource(R.string.update_action_install)) }
             }
         }
     }

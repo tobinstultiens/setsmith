@@ -83,6 +83,13 @@ internal fun ColumnScope.MonthContent(
         onPrevious = actions.onPreviousMonth,
         onNext = actions.onNextMonth,
     )
+    // The first day of the week is known only once the settings are read; until then the state holds a placeholder
+    // (ISO) week, which must never be drawn: a Sunday-first phone would show a Monday-first grid for as long as the
+    // database takes to answer.
+    if (state.isLoading) {
+        Spacer(Modifier.weight(1f))
+        return
+    }
     WeekdayRow(state.weekStart)
     val pager = rememberPagerState(initialPage = pageOf(state.month)) { MONTH_COUNT }
     // The arrows, "Today" and a restored state move the pager; a swipe moves the month.

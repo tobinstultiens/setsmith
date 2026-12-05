@@ -10,7 +10,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 data class SettingsActions(
     val onThemeChange: (ThemeMode) -> Unit = {},
     val onUnitSystemChange: (UnitSystem) -> Unit = {},
-    val onWeekStartChange: (WeekStart) -> Unit = {},
+    val onWeekStartChange: (WeekStart?) -> Unit = {},
     val onWeightIncrementChange: (Double?) -> Unit = {},
     val onDefaultBarWeightChange: (Double?) -> Unit = {},
     val onPlatesClick: () -> Unit = {},

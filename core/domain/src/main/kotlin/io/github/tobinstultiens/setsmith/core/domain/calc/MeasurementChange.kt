@@ -49,6 +49,18 @@ object MeasurementChanges {
         }
 
     /**
+     * The change of the latest entry from the one before it, as the body tracker's list shows it (UI-10): the
+     * [GoalEntries.previous] to the [GoalEntries.latest], with the same rule as [between], so a row of the list and the
+     * history agree on whether it went towards the goal. Null with fewer than two entries.
+     */
+    fun latest(
+        entries: GoalEntries,
+        goal: MeasurementGoal,
+        unit: MeasurementUnit,
+        system: UnitSystem,
+    ): EntryChange? = entries.latest?.let { between(entries.previous?.value, it.value, goal, unit, system) }
+
+    /**
      * The change per entry id for all of one measurement's [entries], in any order: each entry against the one before
      * it by date and time (of two at the same time, the one added first comes first). The first entry has none, so it
      * is not in the map; several entries on one day each compare with the entry before them, not with the day before.

@@ -13,13 +13,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,7 +50,6 @@ internal const val BODY_HISTORY_FILTER_TAG = "body_history_filter"
 
 /** The callbacks of the combined history. */
 data class BodyHistoryActions(
-    val onBack: () -> Unit = {},
     val onEntryClick: (measurementId: Long, entryId: Long) -> Unit = { _, _ -> },
     val onMeasurementChange: (Long?) -> Unit = {},
     val onShowAllDates: () -> Unit = {},
@@ -61,34 +57,23 @@ data class BodyHistoryActions(
 )
 
 /**
- * The entries of all measurements under date headers, newest date first, each with its change; a filter narrows it to
- * one measurement, and a single date (from the graph) limits it to that day.
+ * The History tab: the entries of all measurements under date headers, newest date first, each with its change; a
+ * filter narrows it to one measurement, and a single date (from the graph) limits it to that day.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BodyHistoryScreen(
     state: BodyHistoryUiState,
     actions: BodyHistoryActions,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.body_history_title)) },
-                navigationIcon = { BackButton(actions.onBack) },
-            )
-        },
-    ) { padding ->
-        if (!state.isLoading) {
-            Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-                FilterRow(state, actions.onMeasurementChange)
-                state.date?.let { DateRow(it, actions.onShowAllDates) }
-                if (state.days.isEmpty()) {
-                    EmptyMessage(stringResource(R.string.body_history_empty))
-                } else {
-                    HistoryList(state, actions)
-                }
+    if (!state.isLoading) {
+        Column(modifier = modifier.fillMaxSize()) {
+            FilterRow(state, actions.onMeasurementChange)
+            state.date?.let { DateRow(it, actions.onShowAllDates) }
+            if (state.days.isEmpty()) {
+                EmptyMessage(stringResource(R.string.body_history_empty))
+            } else {
+                HistoryList(state, actions)
             }
         }
     }

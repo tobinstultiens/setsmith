@@ -1,7 +1,8 @@
 package io.github.tobinstultiens.setsmith.feature.body
 
-import io.github.tobinstultiens.setsmith.core.domain.calc.GoalArrow
-import io.github.tobinstultiens.setsmith.core.domain.calc.GoalRemaining
+import io.github.tobinstultiens.setsmith.core.domain.calc.EntryAge
+import io.github.tobinstultiens.setsmith.core.domain.calc.EntryChange
+import io.github.tobinstultiens.setsmith.core.domain.calc.GoalEffect
 import io.github.tobinstultiens.setsmith.core.domain.calc.ValueDirection
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementEntry
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
@@ -9,6 +10,8 @@ import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeMeasurementRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
+import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -32,6 +35,7 @@ class BodyTrackerViewModelTest {
     private val morning = LocalDateTime.of(2026, 12, 2, 7, 30)
     private val repository = FakeMeasurementRepository()
     private val settings = FakeSettingsRepository()
+    private val clock = fixedClock("2026-12-02T09:00:00Z")
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -40,7 +44,7 @@ class BodyTrackerViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.viewModel() =
-        BodyTrackerViewModel(repository, settings).also {
+        BodyTrackerViewModel(repository, settings, CurrentDate(clock)).also {
             it.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         }
 
@@ -117,7 +121,7 @@ class BodyTrackerViewModelTest {
         }
 
     @Test
-    fun `each row shows the goal arrow of its latest entry against the one before`() =
+    fun `each row shows the change of its latest entry from the one before, by its goal`() =
         runTest {
             repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = morning.minusDays(1), value = 82.0))
             repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = morning, value = 81.5))
@@ -128,23 +132,46 @@ class BodyTrackerViewModelTest {
 
             val (weight, fat) = viewModel().uiState.value.measurements
 
-            assertEquals(GoalStatus(arrow = GoalArrow(ValueDirection.DOWN, towardsGoal = true)), weight.status)
-            assertEquals(GoalStatus(arrow = GoalArrow(ValueDirection.DOWN, towardsGoal = false)), fat.status)
+            assertEquals(EntryChange(ValueDirection.DOWN, 0.5, GoalEffect.TOWARDS), weight.change)
+            assertEquals(EntryChange(ValueDirection.DOWN, 0.5, GoalEffect.AWAY), fat.change)
         }
 
     @Test
-    fun `a specific value shows what is left next to the latest value, and no arrow`() =
+    fun `a specific value judges the change by the distance to it, and no goal is neutral`() =
         runTest {
             repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = morning.minusDays(1), value = 82.0))
             repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = morning, value = 81.5))
+            repository.saveEntry(MeasurementEntry(measurementId = 2, dateTime = morning.minusDays(1), value = 18.0))
+            repository.saveEntry(MeasurementEntry(measurementId = 2, dateTime = morning, value = 18.5))
             repository.setGoal(1, MeasurementGoal.SpecificValue(80.0))
 
-            val weight =
-                viewModel()
-                    .uiState.value.measurements
-                    .first()
+            val (weight, fat) = viewModel().uiState.value.measurements
 
-            assertNull(weight.status.arrow)
-            assertEquals(GoalRemaining.ToGo(1.5, ValueDirection.DOWN), weight.status.remaining)
+            assertEquals(EntryChange(ValueDirection.DOWN, 0.5, GoalEffect.TOWARDS), weight.change)
+            assertEquals(EntryChange(ValueDirection.UP, 0.5, GoalEffect.NEUTRAL), fat.change)
+        }
+
+    @Test
+    fun `a row without an earlier entry has no change, and one without any entry has no age`() =
+        runTest {
+            repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = morning, value = 81.5))
+
+            val (weight, fat) = viewModel().uiState.value.measurements
+
+            assertNull(weight.change)
+            assertNull(fat.change)
+            assertNull(fat.age)
+        }
+
+    @Test
+    fun `each row says how many days ago its latest entry was`() =
+        runTest {
+            repository.saveEntry(MeasurementEntry(measurementId = 1, dateTime = morning, value = 81.5))
+            repository.saveEntry(MeasurementEntry(measurementId = 2, dateTime = morning.minusDays(3), value = 18.0))
+
+            val (weight, fat) = viewModel().uiState.value.measurements
+
+            assertEquals(EntryAge.Today, weight.age)
+            assertEquals(EntryAge.Days(3), fat.age)
         }
 }

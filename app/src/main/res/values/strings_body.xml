@@ -6,7 +6,6 @@
     <string name="body_no_entries_short">No entries</string>
     <string name="body_value_with_unit">%1$s %2$s</string>
 
-    <string name="body_add_entry">Add entry</string>
     <string name="body_new_entry">New entry</string>
     <string name="body_edit_entry">Edit entry</string>
     <string name="body_value">Value</string>
@@ -14,6 +13,9 @@
     <string name="body_time">Time</string>
     <string name="body_comment">Comment</string>
     <string name="body_save">Save</string>
+    <string name="body_update">Update</string>
+    <string name="body_clear">Clear</string>
+    <string name="body_value_labeled">Value (%1$s)</string>
     <string name="body_delete">Delete</string>
     <string name="body_cancel">Cancel</string>
     <string name="body_ok">OK</string>
@@ -35,7 +37,6 @@
     <string name="body_show_in_tracker">Show %1$s in the body tracker</string>
 
     <!-- Graphs and goals (BDY-02) -->
-    <string name="body_graph">Graph</string>
     <string name="body_goal">Goal</string>
     <string name="body_goal_none">No goal</string>
     <string name="body_goal_increase">Increase</string>
@@ -79,8 +80,6 @@
         <item quantity="other">%1$d months ago</item>
     </plurals>
     <string name="body_entry_last">Last: %1$s, %2$s</string>
-    <string name="body_history">History</string>
-    <string name="body_history_title">History</string>
     <string name="body_history_filter_label">Measurement</string>
     <string name="body_history_filter_all">All measurements</string>
     <string name="body_history_filter_hidden">%1$s (hidden)</string>
@@ -88,6 +87,11 @@
     <string name="body_history_all_dates">Show all dates</string>
     <string name="body_history_empty">No entries.</string>
     <string name="body_graph_field_label">Measurement</string>
+    <string name="body_graph_field_description">Measurement: %1$s, change</string>
+    <string name="body_tab_track">Track</string>
+    <string name="body_tab_history">History</string>
+    <string name="body_tab_graph">Graph</string>
+    <string name="body_track_hint">Tap a measurement to add an entry. The arrow shows the change from the entry before; green is towards your goal, red away from it.</string>
     <string name="body_graph_open_day_description">%1$s on %2$s. Show all measurements on that date</string>
 
     <string name="unit_centimetres">cm</string>

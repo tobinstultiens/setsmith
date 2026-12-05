@@ -46,7 +46,10 @@ import java.time.LocalDate
 /** How many rows before the end of the loaded list the next page is requested. */
 private const val LOAD_MORE_DISTANCE = 8
 
-/** What the History tab can ask for. [onGoToDayClick] and [onRecordClick] are null where there is no such action. */
+/**
+ * What the History tab can ask for. The actions with a nullable callback are null where there is no such action: the
+ * day's "View workout" ([onGoToDayClick]), "Edit sets" and "Copy sets", a set's "Copy", and the record history.
+ */
 class HistoryActions(
     val onDateClick: (LocalDate) -> Unit = {},
     val onSetClick: (Long) -> Unit = {},
@@ -57,14 +60,17 @@ class HistoryActions(
     val onCopyClick: () -> Unit = {},
     val onLoadMore: () -> Unit = {},
     val onGoToDayClick: ((LocalDate) -> Unit)? = null,
+    val onEditDayClick: ((LocalDate) -> Unit)? = null,
+    val onCopyDayClick: ((LocalDate) -> Unit)? = null,
+    val onCopySetClick: ((Long) -> Unit)? = null,
     val onRecordClick: ((reps: Int) -> Unit)? = null,
 )
 
 /**
  * The History tab: the past workouts of the exercise, newest first, in pages loaded as the list is scrolled. Each
- * day has a [DayHeader] (weekday and date, its totals, a tap opens all totals with "Go to day" when
- * [HistoryActions.onGoToDayClick] is set) and its sets as touch [SetColumnsRow]s like the Track tab's, a set's comment
- * under its row. Tapping a set shows its details with "Edit set"; pressing and holding one starts selecting sets to
+ * day has a [DayHeader] (weekday and date, its totals, a tap opens the day's totals and its actions
+ * in a panel under it: "View workout", "Edit sets" and "Copy sets" where [HistoryActions] has them) and its sets as touch [SetColumnsRow]s like the Track tab's, a set's comment
+ * under its row. Tapping a set shows its details with "Edit set" and "Copy"; pressing and holding one starts selecting sets to
  * copy (a [SelectionBar] with the count, "Copy" and a cancel; Back cancels; TalkBack has "Select" on a set). A
  * read-only state ([HistoryUiState.isReadOnly], the exercise overview) has no selecting, copying or editing. With
  * [HistoryActions.onRecordClick] the trophy of a record set of a weight-and-reps exercise is a button of its own that
@@ -137,6 +143,19 @@ private fun HistoryList(
                     onClick = { actions.onDateClick(day.date) },
                 )
             }
+            state.totals?.takeIf { it.date == day.date }?.let { open ->
+                item(key = "totals-${day.date}") {
+                    TotalsPanel(
+                        title = dayTitle(open.date, locale, state.currentYear),
+                        totals = open.totals,
+                        formatter = formatter,
+                        onViewClick = actions.onGoToDayClick?.let { view -> { view(open.date) } },
+                        onEditClick = actions.onEditDayClick?.let { edit -> { edit(open.date) } },
+                        onCopyClick = actions.onCopyDayClick?.let { copy -> { copy(open.date) } },
+                        onDismiss = { actions.onDateClick(open.date) },
+                    )
+                }
+            }
             items(day.sets, key = { it.set.id }) { numbered ->
                 SetItem(
                     numbered = numbered,
@@ -156,15 +175,6 @@ private fun HistoryList(
                 )
             }
         }
-    }
-    state.totals?.let { open ->
-        TotalsDialog(
-            title = dayTitle(open.date, locale, state.currentYear),
-            totals = open.totals,
-            formatter = formatter,
-            onGoToDayClick = actions.onGoToDayClick?.let { goToDay -> { goToDay(open.date) } },
-            onDismiss = { actions.onDateClick(open.date) },
-        )
     }
 }
 
@@ -221,6 +231,7 @@ private fun SetItem(
                 type = type,
                 formatter = formatter,
                 onEditClick = { actions.onEditClick(set.id) }.takeUnless { state.isReadOnly },
+                onCopyClick = actions.onCopySetClick?.takeUnless { state.isReadOnly }?.let { copy -> { copy(set.id) } },
                 onDismiss = actions.onDetailsDismiss,
             )
         }

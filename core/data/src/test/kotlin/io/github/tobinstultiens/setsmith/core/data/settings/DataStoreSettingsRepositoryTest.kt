@@ -179,6 +179,21 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
+    fun `the last routine is null until stored, then stored and still there after the store is reopened`() =
+        runBlocking {
+            val firstScope = newScope()
+            val first = DataStoreSettingsRepository(firstScope.dataStore())
+            assertEquals(null, first.lastRoutineId.first())
+            first.setLastRoutineId(7)
+            assertEquals(7L, first.lastRoutineId.first())
+            firstScope.coroutineContext[Job]!!.cancelAndJoin()
+
+            val secondScope = newScope()
+            assertEquals(7L, DataStoreSettingsRepository(secondScope.dataStore()).lastRoutineId.first())
+            secondScope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
     fun `an unusable stored bar weight falls back to the default`() =
         runBlocking {
             val scope = newScope()

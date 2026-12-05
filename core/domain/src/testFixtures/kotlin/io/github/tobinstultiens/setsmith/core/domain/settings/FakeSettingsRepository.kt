@@ -204,4 +204,12 @@ class FakeSettingsRepository(
         require(BarWeight.isValid(weight)) { "not a bar weight: $weight" }
         barWeights.update { it + (system to weight) }
     }
+
+    private val lastRoutine = MutableStateFlow<Long?>(null)
+
+    override val lastRoutineId: Flow<Long?> = lastRoutine
+
+    override suspend fun setLastRoutineId(id: Long) {
+        lastRoutine.value = id
+    }
 }

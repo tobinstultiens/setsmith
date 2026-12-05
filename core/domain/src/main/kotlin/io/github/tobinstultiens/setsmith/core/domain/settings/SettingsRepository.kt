@@ -16,7 +16,8 @@ interface SettingsRepository :
     WorkoutTimerSettings,
     RestTimerSettings,
     BehaviourSettings,
-    PlateSettings {
+    PlateSettings,
+    RoutineSettings {
     /** The stored theme choice; [ThemeMode.Default] until one is stored. */
     val themeMode: Flow<ThemeMode>
 

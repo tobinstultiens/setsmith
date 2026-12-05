@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -56,8 +57,14 @@ import kotlinx.coroutines.flow.first
  */
 @Stable
 class DragReorderState internal constructor(
-    private val listState: LazyListState,
+    private val listState: LazyListState?,
 ) {
+    /**
+     * The measured heights of the rows of a list that is not lazy (rows of a block that sit in a column), reported
+     * with [measuredItem]; a lazy list is asked for its sizes instead.
+     */
+    internal val measuredSizes = HashMap<Long, Int>()
+
     /** The order while a row is dragged, and after the drop until the stored order arrives. */
     private var draggedOrder by mutableStateOf<List<Long>?>(null)
 
@@ -119,10 +126,12 @@ class DragReorderState internal constructor(
             // A lazy list keeps its first visible item in place by key. When that item is one of the two that
             // swap, keep the position by index instead, or the list jumps and can take the dragged row off screen.
             val firstVisible =
-                listState.layoutInfo.visibleItemsInfo
-                    .firstOrNull()
+                listState
+                    ?.layoutInfo
+                    ?.visibleItemsInfo
+                    ?.firstOrNull()
                     ?.key
-            if (firstVisible == id || firstVisible == order[index + by]) {
+            if (listState != null && (firstVisible == id || firstVisible == order[index + by])) {
                 listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
             }
             offset -= by * size
@@ -141,6 +150,7 @@ class DragReorderState internal constructor(
         edge: Float,
         maxStep: Float,
     ) {
+        if (listState == null) return
         while (true) {
             val step = snapshotFlow { draggedId?.let { edgeScroll(edge, maxStep) } }.first { it != 0f } ?: return
             val scrolled = listState.scrollBy(step)
@@ -163,8 +173,9 @@ class DragReorderState internal constructor(
         edge: Float,
         maxStep: Float,
     ): Float {
-        val info = listState.layoutInfo
-        val item = info.visibleItemsInfo.firstOrNull { it.key == draggedId } ?: return 0f
+        val info = listState?.layoutInfo
+        val item = info?.visibleItemsInfo?.firstOrNull { it.key == draggedId }
+        if (info == null || item == null) return 0f
         val top = item.offset + offset
         val intoTop = info.viewportStartOffset + edge - top
         val intoBottom = top + item.size - (info.viewportEndOffset - edge)
@@ -194,9 +205,13 @@ class DragReorderState internal constructor(
     }
 
     private fun sizeOf(id: Long): Int? =
-        listState.layoutInfo.visibleItemsInfo
-            .firstOrNull { it.key == id }
-            ?.size
+        if (listState == null) {
+            measuredSizes[id]
+        } else {
+            listState.layoutInfo.visibleItemsInfo
+                .firstOrNull { it.key == id }
+                ?.size
+        }
 }
 
 /**
@@ -226,6 +241,30 @@ fun rememberDragReorderState(
     }
     return state
 }
+
+/**
+ * A [DragReorderState] for rows that sit in a plain column (the exercises inside one block of a screen that is itself
+ * a list), whose heights are reported by [measuredItem]. It does not scroll while a row is dragged.
+ */
+@Composable
+fun rememberColumnReorderState(
+    storedIds: List<Long>,
+    onReorder: (List<Long>) -> Unit,
+): DragReorderState {
+    val state = remember { DragReorderState(null) }
+    SideEffect {
+        state.storedIds = storedIds
+        state.onReorder = onReorder
+    }
+    LaunchedEffect(storedIds) { state.onStoredOrder() }
+    return state
+}
+
+/** Reports the height of the row [id] of a [rememberColumnReorderState] list, which it needs to swap rows. */
+fun Modifier.measuredItem(
+    state: DragReorderState,
+    id: Long,
+): Modifier = onSizeChanged { state.measuredSizes[id] = it.height }
 
 /** Draws the row [id] above the others and under the finger while it is dragged. */
 fun Modifier.reorderableItem(

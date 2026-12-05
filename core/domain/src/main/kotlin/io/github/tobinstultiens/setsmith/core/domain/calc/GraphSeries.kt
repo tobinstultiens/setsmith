@@ -166,63 +166,56 @@ data class GraphSeries(
         private fun value(
             metric: GraphMetric,
             day: List<WorkoutSet>,
-        ): SourcedValue? {
-            val totals = WorkoutTotals.of(type, day)
-            val total = { value: Double? -> value?.let { SourcedValue(it, GraphPointSource.DaySets(day.size)) } }
-            return when (metric) {
-                GraphMetric.ESTIMATED_ONE_REP_MAX -> {
-                    bestOfDay(day) { OneRepMax.estimate(it.weightKg, it.reps) }
-                }
-
-                GraphMetric.MAX_WEIGHT -> {
-                    bestOfDay(day) { it.weightKg }
-                }
-
-                GraphMetric.WORKOUT_VOLUME -> {
-                    total(totals.volumeKg)
-                }
-
-                GraphMetric.WORKOUT_REPS -> {
-                    total(totals.reps?.toDouble())
-                }
-
-                GraphMetric.MAX_REPS -> {
-                    bestOfDay(day) { it.reps }
-                }
-
-                GraphMetric.WEIGHT_FOR_REPS -> {
-                    bestOfDay(day) { set -> set.weightKg.takeIf { set.reps == repCount } }
+        ): SourcedValue? =
+            when (metric) {
+                GraphMetric.WORKOUT_VOLUME,
+                GraphMetric.WORKOUT_REPS,
+                GraphMetric.TOTAL_DISTANCE,
+                GraphMetric.TOTAL_TIME,
+                -> {
+                    total(metric, day)
                 }
 
                 GraphMetric.REP_MAXES -> {
                     null
                 }
 
-                GraphMetric.MAX_DISTANCE -> {
-                    bestOfDay(day) { it.distanceMetres }
-                }
-
-                GraphMetric.MAX_TIME -> {
-                    bestOfDay(day) { it.durationSeconds }
-                }
-
-                GraphMetric.MAX_SPEED -> {
-                    bestOfDay(day) { SetDetails.speedAndPaceIn(it, paceUnit)?.speed }
-                }
-
-                GraphMetric.MAX_PACE -> {
-                    bestOfDay(day, lowest = true) { SetDetails.speedAndPaceIn(it, paceUnit)?.paceSeconds }
-                }
-
-                GraphMetric.TOTAL_DISTANCE -> {
-                    total(totals.distanceMetres)
-                }
-
-                GraphMetric.TOTAL_TIME -> {
-                    total(totals.durationSeconds?.toDouble())
+                else -> {
+                    best(metric, day)
                 }
             }
+
+        // A total over the day: its source is the day's number of sets.
+        private fun total(
+            metric: GraphMetric,
+            day: List<WorkoutSet>,
+        ): SourcedValue? {
+            val totals = WorkoutTotals.of(type, day)
+            val value =
+                when (metric) {
+                    GraphMetric.WORKOUT_VOLUME -> totals.volumeKg
+                    GraphMetric.WORKOUT_REPS -> totals.reps?.toDouble()
+                    GraphMetric.TOTAL_DISTANCE -> totals.distanceMetres
+                    else -> totals.durationSeconds?.toDouble()
+                }
+            return value?.let { SourcedValue(it, GraphPointSource.DaySets(day.size)) }
         }
+
+        // The best set of the day: its source is that set (the earliest of equal ones).
+        private fun best(
+            metric: GraphMetric,
+            day: List<WorkoutSet>,
+        ): SourcedValue? =
+            when (metric) {
+                GraphMetric.ESTIMATED_ONE_REP_MAX -> bestOfDay(day) { OneRepMax.estimate(it.weightKg, it.reps) }
+                GraphMetric.MAX_WEIGHT -> bestOfDay(day) { it.weightKg }
+                GraphMetric.MAX_REPS -> bestOfDay(day) { it.reps }
+                GraphMetric.WEIGHT_FOR_REPS -> bestOfDay(day) { set -> set.weightKg.takeIf { set.reps == repCount } }
+                GraphMetric.MAX_DISTANCE -> bestOfDay(day) { it.distanceMetres }
+                GraphMetric.MAX_TIME -> bestOfDay(day) { it.durationSeconds }
+                GraphMetric.MAX_SPEED -> bestOfDay(day) { SetDetails.speedAndPaceIn(it, paceUnit)?.speed }
+                else -> bestOfDay(day, lowest = true) { SetDetails.speedAndPaceIn(it, paceUnit)?.paceSeconds }
+            }
 
         private fun shown(
             metric: GraphMetric,

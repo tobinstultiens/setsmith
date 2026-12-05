@@ -45,6 +45,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveCategoryUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveExerciseUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
@@ -127,6 +128,7 @@ class ExerciseExtrasFlowTest {
                 orderedCategories = ObserveCategoriesInOrderUseCase(categories, settings),
                 settings = settings,
                 saveExercise = SaveExerciseUseCase(exercises, categories, settings, FakeGoalRepository(exercises)),
+                saveCategory = SaveCategoryUseCase(categories),
                 savedState = SavedStateHandle(),
             )
         val key = TrainingKey(exercise.id, "2026-12-02")

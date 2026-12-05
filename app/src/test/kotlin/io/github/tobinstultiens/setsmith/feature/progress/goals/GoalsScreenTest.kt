@@ -169,4 +169,22 @@ class GoalsScreenTest {
         composeRule.waitForIdle()
         assertEquals(listOf(reps), goals.all.map { it.id })
     }
+
+    @Test
+    fun deleteAGoalFromTheOverflowMenuOfItsForm() {
+        setContent()
+        addGoal("Bench press", "Max weight", "100", "Target")
+        val id = goals.all.single().id
+
+        composeRule.onNodeWithTag(goalMenuTag(id)).performClick()
+        composeRule.onNodeWithText("Change").performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithText("Delete this goal?").assertIsDisplayed()
+        assertEquals(1, goals.all.size)
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(0, goals.all.size)
+    }
 }

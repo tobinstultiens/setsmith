@@ -72,6 +72,7 @@ private fun PlateEditorFields(
         onValueChange = { actions.onQuantityChange(it ?: 0.0) },
         label = stringResource(R.string.plates_editor_quantity),
         blankAllowed = false,
+        wholeNumber = true,
     )
     Text(stringResource(R.string.plates_editor_colour), style = MaterialTheme.typography.labelLarge)
     ColorChoices(colors = editor.colors, selected = editor.color, onSelect = actions.onColorChange)

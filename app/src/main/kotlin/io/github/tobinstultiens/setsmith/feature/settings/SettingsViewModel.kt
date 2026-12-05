@@ -32,8 +32,8 @@ import javax.inject.Inject
 
 /**
  * The settings screen (SET-01). Every change is written to the settings at once; the screen shows what is stored, so
- * an option that is changed elsewhere shows here without a reload. Numbers are checked by the domain's rules and ignored when they fail; the screen shows the error for the
- * field being typed in.
+ * an option that is changed elsewhere shows here without a reload. Numbers are checked by the domain's rules and
+ * ignored when they fail; the screen shows the error for the field being typed in.
  */
 @HiltViewModel
 class SettingsViewModel

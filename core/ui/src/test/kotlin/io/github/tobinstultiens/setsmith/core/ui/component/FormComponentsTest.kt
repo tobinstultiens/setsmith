@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -125,5 +126,21 @@ class FormComponentsTest {
         composeRule.waitForIdle()
 
         assertEquals(0.0, value!!, 0.0)
+    }
+
+    @Test
+    fun `a whole number field takes no decimal separator and rewrites nothing`() {
+        var value by mutableStateOf<Double?>(null)
+        composeRule.setContent {
+            SetsmithTheme {
+                NumberField(value = value, onValueChange = { value = it }, label = "Quantity", wholeNumber = true)
+            }
+        }
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("2.5")
+        composeRule.waitForIdle()
+
+        assertEquals(25.0, value!!, 0.0)
+        composeRule.onNode(hasText("25")).assertExists()
     }
 }

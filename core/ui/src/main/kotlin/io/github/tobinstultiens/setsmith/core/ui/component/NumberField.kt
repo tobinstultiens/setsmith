@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +30,8 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * A number typed into a form, the same in every editor outside the Track tab: [label] above, then the number,
  * left-aligned on a line, with the [unit] after it as a suffix. It takes the input rules of [NumberStepperLogic] (up
  * to two decimals, the locale's separator, "." or "," accepted) and is at least 48 dp high. A value that is nudged up
- * and down uses [LargeNumberStepper] instead. With [blankAllowed] an empty field is null, otherwise zero.
+ * and down uses [LargeNumberStepper] instead. With [blankAllowed] an empty field is null, otherwise zero. With [wholeNumber] (a quantity) only digits are accepted,
+ * no decimal separator, so nothing typed is rewritten.
  */
 @Composable
 fun NumberField(
@@ -39,6 +41,7 @@ fun NumberField(
     modifier: Modifier = Modifier,
     unit: String? = null,
     blankAllowed: Boolean = true,
+    wholeNumber: Boolean = false,
     isError: Boolean = false,
     supportingText: String? = null,
 ) {
@@ -56,7 +59,7 @@ fun NumberField(
             BasicTextField(
                 state = parts.state,
                 modifier = Modifier.weight(1f).semantics { contentDescription = label },
-                inputTransformation = parts.sanitizer,
+                inputTransformation = if (wholeNumber) DigitsOnly else parts.sanitizer,
                 lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle =
                     MaterialTheme.typography.bodyLarge.copy(
@@ -64,7 +67,10 @@ fun NumberField(
                         textAlign = TextAlign.Start,
                     ),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = if (wholeNumber) KeyboardType.Number else KeyboardType.Decimal,
+                    ),
             )
             if (unit != null) {
                 Text(
@@ -79,15 +85,27 @@ fun NumberField(
             thickness = if (isError) 2.dp else 1.dp,
             color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant,
         )
-        if (supportingText != null) {
-            Text(
-                text = supportingText,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = Spacing.Xs),
-            )
-        }
+        supportingText?.let { SupportingText(it, isError) }
     }
+}
+
+private val DigitsOnly =
+    InputTransformation {
+        val digits = asCharSequence().filter { it.isDigit() }.toString()
+        if (digits != asCharSequence().toString()) replace(0, length, digits)
+    }
+
+@Composable
+private fun SupportingText(
+    text: String,
+    isError: Boolean,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = Spacing.Xs),
+    )
 }
 
 @PreviewLightDark

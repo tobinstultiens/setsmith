@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,7 +84,7 @@ internal fun daySummary(
 
 /**
  * The header of a day: its weekday and full date at the start in the accent colour, its [summary] at the end in small
- * type, a rule under it. The whole header is one button of at least 48 dp that calls [onClick] (the totals dialog),
+ * type, a rule under it. The whole header is one button of at least 48 dp that calls [onClick] (the day's totals panel),
  * and TalkBack reads it as a heading with the totals.
  */
 @Composable
@@ -129,42 +127,4 @@ internal fun DayHeader(
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
-}
-
-/**
- * All the totals of one day in a dialog, opened by its header. With [onGoToDayClick] (the exercise overview) a
- * "Go to day" button, named with the date for TalkBack, opens that day; Close and tapping outside call [onDismiss].
- */
-@Composable
-internal fun TotalsDialog(
-    title: String,
-    totals: WorkoutTotals,
-    formatter: HistoryFormatter,
-    onGoToDayClick: (() -> Unit)?,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { TotalsLines(totals, formatter) },
-        confirmButton = {
-            if (onGoToDayClick != null) {
-                val description = stringResource(R.string.history_go_to_day_description, title)
-                TextButton(
-                    onClick = onGoToDayClick,
-                    modifier =
-                        Modifier
-                            .heightIn(min = Spacing.MinTouchTarget)
-                            .semantics { contentDescription = description },
-                ) {
-                    Text(stringResource(R.string.history_go_to_day))
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
-                Text(stringResource(R.string.history_close))
-            }
-        },
-    )
 }

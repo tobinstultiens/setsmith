@@ -347,6 +347,14 @@ object SetsmithIcons {
                 "c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83 3.75,3.75 1.83,-1.83z",
         )
 
+    /** Two overlapping sheets: copy. */
+    val ContentCopy: ImageVector =
+        materialIcon(
+            "ContentCopy",
+            "M16,1L4,1c-1.1,0 -2,0.9 -2,2v14h2L4,3h12L16,1zM19,5L8,5c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h11" +
+                "c1.1,0 2,-0.9 2,-2L21,7c0,-1.1 -0.9,-2 -2,-2zM19,21L8,21L8,7h11v14z",
+        )
+
     /** A small triangle pointing down: the caret of a title that opens a list. */
     val ArrowDropDown: ImageVector = materialIcon("ArrowDropDown", "M7,10l5,5 5,-5z")
 

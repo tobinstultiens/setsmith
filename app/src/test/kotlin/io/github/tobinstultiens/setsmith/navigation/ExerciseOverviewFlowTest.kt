@@ -310,15 +310,17 @@ class ExerciseOverviewFlowTest {
     }
 
     @Test
-    fun `Go to day opens the home screen on that day`() {
+    fun `View workout opens the home screen on that day, and it is the only action of a day`() {
         logWorkouts()
         setContent()
         openOverviewFromPicker("Chest", "Bench Press")
 
-        // Newest first: the 15th, then the 1st. The header of a day opens its totals with "Go to day".
+        // Newest first: the 15th, then the 1st. The header of a day opens its totals with "View workout".
         composeRule.onNodeWithText("Tuesday, December 1").performClick()
         composeRule.onNodeWithText("Volume: 640 kg").assertIsDisplayed()
-        composeRule.onNodeWithText("Go to day").performClick()
+        composeRule.onNodeWithText("Edit sets").assertDoesNotExist()
+        composeRule.onNodeWithText("Copy sets").assertDoesNotExist()
+        composeRule.onNodeWithText("View workout").performClick()
 
         composeRule.onNodeWithText("Home on 2026-12-01").assertIsDisplayed()
     }

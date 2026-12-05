@@ -48,8 +48,8 @@ fun TotalsLines(
 
 /**
  * The details of one set, shown under its row: the values the type records, then volume, or speed and pace, where
- * they apply, with the actions to edit the set and to close the details. Without [onEditClick] (the read-only
- * exercise overview) the set can only be looked at.
+ * they apply, with the actions to close the details, to edit the set and to copy it to the open day ([onCopyClick]).
+ * Without [onEditClick] and [onCopyClick] (the read-only exercise overview) the set can only be looked at.
  */
 @Composable
 fun DetailsPanel(
@@ -59,6 +59,7 @@ fun DetailsPanel(
     onEditClick: (() -> Unit)?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onCopyClick: (() -> Unit)? = null,
 ) {
     val set = details.set
     Panel(modifier) {
@@ -95,6 +96,11 @@ fun DetailsPanel(
                     Text(stringResource(R.string.history_edit))
                 }
             }
+            if (onCopyClick != null) {
+                TextButton(onClick = onCopyClick, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
+                    Text(stringResource(R.string.history_copy_set))
+                }
+            }
         }
     }
 }
@@ -120,7 +126,7 @@ private fun paceText(
     )
 
 @Composable
-private fun Panel(
+internal fun Panel(
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -137,7 +143,7 @@ private fun Panel(
 }
 
 @Composable
-private fun Line(text: String) {
+internal fun Line(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,

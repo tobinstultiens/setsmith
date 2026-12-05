@@ -3,18 +3,20 @@ package io.github.tobinstultiens.setsmith.shared
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -26,20 +28,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
-import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.ui.component.DragHandle
 import io.github.tobinstultiens.setsmith.core.ui.component.DragReorderState
 import io.github.tobinstultiens.setsmith.core.ui.component.moveActions
 import io.github.tobinstultiens.setsmith.core.ui.component.rememberDragReorderState
 import io.github.tobinstultiens.setsmith.core.ui.component.reorderableItem
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
+import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /** The test tag of the drag handle of the exercise [exerciseId] in a [WorkoutExerciseOrderList]. */
 fun workoutExerciseDragHandleTag(exerciseId: Long) = "workout-exercise-drag-$exerciseId"
+
+/** The test tag of the check mark of the current exercise [exerciseId] in a [WorkoutExerciseOrderList]. */
+fun workoutExerciseCheckTag(exerciseId: Long) = "workout-exercise-check-$exerciseId"
 
 /** The test tag of the drag handle of the whole superset [supersetId] in a [WorkoutExerciseOrderList]. */
 fun supersetDragHandleTag(supersetId: Long) = "superset-drag-$supersetId"
@@ -238,7 +240,7 @@ private fun Modifier.rowBackground(isCurrent: Boolean): Modifier {
     return background(if (isCurrent) colors.primaryContainer else colors.surface)
 }
 
-/** Name and progress of a row, read by TalkBack as one item (with the moves as its actions, added by the caller). */
+/** Check mark, name and set count of a row, read by TalkBack as one item (with the moves as its actions, added by the caller). */
 @Composable
 private fun OrderRow(
     item: WorkoutExerciseOrderItem,
@@ -261,29 +263,18 @@ private fun OrderRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
     ) {
-        Text(text = item.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        item.progress?.let { ProgressCount(it) }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun WorkoutExerciseOrderListPreview() {
-    val arms = SupersetLabel(1, "Arms", CategoryRules.palette[4], listOf(2, 3))
-    SetsmithTheme {
-        Surface {
-            WorkoutExerciseOrderList(
-                exercises =
-                    listOf(
-                        WorkoutExerciseOrderItem(1, "Barbell Squat", CompletionProgress(3, 3)),
-                        WorkoutExerciseOrderItem(2, "Barbell Curl", CompletionProgress(1, 3), true, superset = arms),
-                        WorkoutExerciseOrderItem(3, "Triceps Pushdown", CompletionProgress(0, 2), superset = arms),
-                        WorkoutExerciseOrderItem(4, "Barbell Row", CompletionProgress(0, 2)),
-                    ),
-                onReorder = {},
-                onMove = { _, _ -> },
-                onClick = {},
-            )
+        // The check keeps its room on every row, so the names stay aligned.
+        Box(Modifier.size(Spacing.Xl), contentAlignment = Alignment.Center) {
+            if (item.isCurrent) {
+                Icon(
+                    SetsmithIcons.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag(workoutExerciseCheckTag(item.exerciseId)),
+                )
+            }
         }
+        Text(text = item.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        item.count?.let { SetCountText(it) }
     }
 }

@@ -218,7 +218,7 @@ fun SetsmithNavDisplay(
     val backStack = rememberNavBackStack(HomeKey())
     val goToDay = goToDayOn(backStack)
     // The home screen is the root: opening it on a date from anywhere (a record history, a graph point) is "Go to day".
-    val navigate = navigateOn(backStack, goToDay)
+    val navigate = navigateOn(backStack)
     val back: () -> Unit = { popOnTop(backStack) }
     val replaceTop: (NavKey) -> Unit = {
         backStack.removeLastOrNull()
@@ -277,17 +277,6 @@ fun SetsmithNavDisplay(
         )
     }
 }
-
-/**
- * Opens the home screen on a date and drops everything above it; a new request number makes a new home screen that
- * starts on the date even when the one it replaces was opened on the same date.
- */
-private fun goToDayOn(backStack: MutableList<NavKey>): (String) -> Unit =
-    { date ->
-        val request = backStack.filterIsInstance<HomeKey>().firstOrNull()?.request ?: 0
-        backStack.clear()
-        backStack.add(HomeKey(date = date, request = request + 1))
-    }
 
 /** Opens the home screen on the day [request] names, once per request number (also across recreation). */
 @Composable

@@ -40,7 +40,15 @@ class BuildWorkoutShareUseCaseTest {
         FakeWorkoutRepository(
             initialSets =
                 listOf(
-                    WorkoutSet(id = 1, exerciseId = 1, date = day, order = 1, weightKg = 80.0, reps = 8, comment = "Paused"),
+                    WorkoutSet(
+                        id = 1,
+                        exerciseId = 1,
+                        date = day,
+                        order = 1,
+                        weightKg = 80.0,
+                        reps = 8,
+                        comment = "Paused",
+                    ),
                     WorkoutSet(id = 2, exerciseId = 1, date = day, order = 2, weightKg = 82.5, reps = 6),
                     WorkoutSet(id = 3, exerciseId = 1, date = day, order = 3, weightKg = 85.0, reps = 4),
                     WorkoutSet(
@@ -137,13 +145,13 @@ class BuildWorkoutShareUseCaseTest {
         runTest {
             // Row 45.3592 kg x 10 = 453.592 kg, which is 1000 lb in the exercise's own unit.
             val metric = build(day, WorkoutShareOptions(includeVolume = true), tickedSetIds = setOf(1, 4))
-            assertEquals(SharedVolume(800.0, UnitSystem.METRIC), metric.exercises[0].volume)
+            assertEquals(SharedVolume(640.0, UnitSystem.METRIC), metric.exercises[0].volume)
             assertEquals(SharedVolume(1000.0, UnitSystem.IMPERIAL), metric.exercises[1].volume)
-            assertEquals(SharedDayTotals(volume = SharedVolume(1253.59, UnitSystem.METRIC)), metric.totals)
+            assertEquals(SharedDayTotals(volume = SharedVolume(1093.59, UnitSystem.METRIC)), metric.totals)
 
             settings.setUnitSystem(UnitSystem.IMPERIAL)
             val imperial = build(day, WorkoutShareOptions(includeVolume = true), tickedSetIds = setOf(1, 4))
-            assertEquals(SharedDayTotals(volume = SharedVolume(2763.71, UnitSystem.IMPERIAL)), imperial.totals)
+            assertEquals(SharedDayTotals(volume = SharedVolume(2410.96, UnitSystem.IMPERIAL)), imperial.totals)
         }
 
     @Test

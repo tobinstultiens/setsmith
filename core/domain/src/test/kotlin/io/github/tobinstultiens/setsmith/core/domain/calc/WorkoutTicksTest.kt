@@ -82,7 +82,11 @@ class WorkoutTicksTest {
         val ticks = ticks(99, 10)
 
         assertEquals(listOf(20L, 11L, 12L), ticks.tickedIds)
-        val added = WorkoutTicks.of(sets + WorkoutSet(id = 30, exerciseId = 3, date = day), setOf(99, 10))
+        val added =
+            WorkoutTicks.of(
+                sets + WorkoutSet(id = 30, exerciseId = 3, date = day, exercisePosition = 2),
+                setOf(99, 10),
+            )
         assertEquals(listOf(20L, 11L, 12L, 30L), added.tickedIds)
         assertFalse(ticks.isAllTicked(7))
         assertTrue(ticks.isNoneTicked(7))

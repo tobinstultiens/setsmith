@@ -83,7 +83,7 @@ fun RoutineDayBlockView(
             )
         }
         RoutineBlockRule()
-        if (day.exercises.isEmpty()) RoutineDayEmptyText()
+        if (day.exercises.isEmpty()) RoutineDayEmptyText(stringResource(R.string.picker_routine_day_empty))
         for (exercise in day.exercises) {
             Row(
                 modifier =

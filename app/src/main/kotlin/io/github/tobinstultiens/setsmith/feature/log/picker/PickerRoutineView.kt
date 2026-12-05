@@ -119,7 +119,9 @@ internal fun PickerRoutineList(
         if (state.days.isEmpty() && !state.isLoading) {
             item(key = "empty") {
                 Text(
-                    stringResource(if (state.isSearching) R.string.picker_no_results else R.string.routine_no_days),
+                    stringResource(
+                        if (state.isSearching) R.string.picker_no_results else R.string.picker_routine_no_days,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

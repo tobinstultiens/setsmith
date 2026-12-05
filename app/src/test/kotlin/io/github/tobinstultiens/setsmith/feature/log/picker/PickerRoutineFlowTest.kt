@@ -294,7 +294,7 @@ class PickerRoutineFlowTest {
 
         chooseRoutine("Push Pull")
 
-        composeRule.onNodeWithText("No days yet.", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("This routine has no days yet.").assertIsDisplayed()
     }
 
     @Test

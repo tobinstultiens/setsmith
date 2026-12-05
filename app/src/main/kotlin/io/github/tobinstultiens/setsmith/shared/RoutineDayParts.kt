@@ -78,9 +78,9 @@ internal fun RoutineBlockRule() {
 
 /** The line of a day without exercises. */
 @Composable
-internal fun RoutineDayEmptyText() {
+internal fun RoutineDayEmptyText(text: String = stringResource(R.string.routine_day_no_exercises_short)) {
     Text(
-        stringResource(R.string.routine_day_no_exercises_short),
+        text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier =

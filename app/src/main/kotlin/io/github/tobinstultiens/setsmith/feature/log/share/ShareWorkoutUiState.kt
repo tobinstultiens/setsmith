@@ -1,0 +1,39 @@
+package io.github.tobinstultiens.setsmith.feature.log.share
+
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutShare
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTicks
+import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
+import io.github.tobinstultiens.setsmith.shared.TickExerciseUi
+import java.time.LocalDate
+
+/**
+ * The share review (GAP-01): the day's exercises and sets of [date] with their ticks, all ticked at first, and the two
+ * remembered [options]. [isLoading] is true until the day was read. [request] is the workout to hand to the share
+ * sheet, until it was handed over.
+ */
+data class ShareWorkoutUiState(
+    val date: LocalDate,
+    val isLoading: Boolean = true,
+    val exercises: List<TickExerciseUi> = emptyList(),
+    val ticks: WorkoutTicks = WorkoutTicks(emptyList()),
+    val options: WorkoutShareOptions = WorkoutShareOptions.Default,
+    val request: WorkoutShare? = null,
+) {
+    /** How many sets are ticked to be shared. */
+    val tickedCount: Int get() = ticks.tickedIds.size
+
+    /** Sharing is possible only with something ticked. */
+    val canShare: Boolean get() = !isLoading && ticks.hasTicked
+
+    /** The day has no sets (any more); there is nothing to share. */
+    val isDayEmpty: Boolean get() = !isLoading && exercises.isEmpty()
+}
+
+/** What the share review does: everything but back goes to the ViewModel. */
+data class ShareWorkoutActions(
+    val onBack: () -> Unit = {},
+    val onSetTickChange: (setId: Long, ticked: Boolean) -> Unit = { _, _ -> },
+    val onExerciseTickToggle: (exerciseId: Long) -> Unit = {},
+    val onOptionsChange: (WorkoutShareOptions) -> Unit = {},
+    val onShareClick: () -> Unit = {},
+)

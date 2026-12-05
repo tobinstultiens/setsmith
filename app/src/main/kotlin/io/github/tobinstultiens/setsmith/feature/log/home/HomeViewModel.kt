@@ -144,7 +144,6 @@ class HomeViewModel
                 savedState = savedStateHandle,
                 transfers = transfers,
                 workouts = workouts,
-                settings = settings,
                 host = HomeTransferHost(::currentSelection, ::selectDate, ::write),
             )
 
@@ -442,22 +441,6 @@ class HomeViewModel
         fun onMoveConfirm() = transfer.onMoveConfirm()
 
         fun onMoveDismiss() = transfer.onMoveDismiss()
-
-        /** "Share workout": opens the share dialog. */
-        fun onShareClick() = transfer.share.onShareClick()
-
-        fun onShareOptionsChange(options: WorkoutShareOptions) = transfer.share.onOptionsChange(options)
-
-        fun onShareDismiss() = transfer.share.onDismiss()
-
-        /** "Share" in the dialog, with the options the dialog shows. */
-        fun onShareConfirm() {
-            uiState.value.transfer.share
-                ?.let { transfer.share.onConfirm(it.options) }
-        }
-
-        /** The workout to share was handed to the share sheet. */
-        fun onShareRequestShown() = transfer.share.onRequestShown()
 
         private fun write(block: suspend () -> Unit) {
             viewModelScope.launch { workoutWrites.withLock { block() } }

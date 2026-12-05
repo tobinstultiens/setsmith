@@ -28,6 +28,7 @@ import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import io.github.tobinstultiens.setsmith.navigation.LocalDatePickResults
 import io.github.tobinstultiens.setsmith.navigation.LocalExercisePickResults
 import io.github.tobinstultiens.setsmith.navigation.PickExerciseKey
+import io.github.tobinstultiens.setsmith.navigation.ShareWorkoutKey
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 import io.github.tobinstultiens.setsmith.navigation.key
 
@@ -43,8 +44,7 @@ internal const val MOVE_TARGET_REQUEST = "home-move-target"
  * carry the day to open on (the calendar's "Go to day"); the ViewModel starts on it. "Replace" in selection mode
  * opens the exercise picker limited to the selected exercise's type, and the exercise chosen there replaces it.
  * "Copy workout" and "Move workout" open the calendar to pick a day, which goes to the ViewModel; the copy screen
- * opens when the state asks for it, and a workout to share is turned into text here and handed to the system share
- * sheet (LOG-08).
+ * opens when the state asks for it, and "Share workout" opens the share review (LOG-08, GAP-01).
  */
 @Composable
 fun HomeRoute(
@@ -195,7 +195,7 @@ private fun selectionActions(
     onSupersetMove = viewModel::onSupersetMove,
 )
 
-/** Copy and move open the calendar to pick a day; the rest goes to the ViewModel. */
+/** Copy and move open the calendar to pick a day, share opens its review; the rest goes to the ViewModel. */
 private fun transferActions(
     state: HomeUiState,
     viewModel: HomeViewModel,
@@ -208,18 +208,15 @@ private fun transferActions(
     onMoveWorkoutClick = {
         onNavigate(CalendarKey(pickRequest = MOVE_TARGET_REQUEST, date = state.date.toString()))
     },
-    onShareWorkoutClick = viewModel::onShareClick,
+    onShareWorkoutClick = { onNavigate(ShareWorkoutKey(state.date.toString())) },
     onMessageShown = viewModel::onTransferMessageShown,
     onMoveConfirm = viewModel::onMoveConfirm,
     onMoveDismiss = viewModel::onMoveDismiss,
-    onShareOptionsChange = viewModel::onShareOptionsChange,
-    onShareConfirm = viewModel::onShareConfirm,
-    onShareDismiss = viewModel::onShareDismiss,
 )
 
 /**
- * Takes the days picked in the calendar to copy from and move to, opens the copy screen when the state asks for it,
- * and hands a workout to share to the system share sheet as plain text, then tells the ViewModel it was handed over.
+ * Takes the days picked in the calendar to copy from and move to, and opens the copy screen when the state asks for
+ * it.
  */
 @Composable
 private fun WorkoutTransferEffects(
@@ -246,22 +243,6 @@ private fun WorkoutTransferEffects(
         state.transfer.copySource?.let { source ->
             viewModel.onCopyScreenOpened()
             onNavigate(CopyWorkoutKey(sourceDate = source.toString(), targetDate = state.date.toString()))
-        }
-    }
-    val context = LocalContext.current
-    val resources = LocalResources.current
-    val locale = LocalConfiguration.current.locales[0]
-    val title = stringResource(R.string.share_title)
-    LaunchedEffect(state.transfer.shareRequest) {
-        state.transfer.shareRequest?.let { share ->
-            val text = WorkoutShareText(workoutShareLabels(resources), locale).format(share)
-            viewModel.onShareRequestShown()
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-            try {
-                context.startActivity(Intent.createChooser(send, title))
-            } catch (_: ActivityNotFoundException) {
-                // No app to share with: nothing opens and the screen stays as it is.
-            }
         }
     }
 }

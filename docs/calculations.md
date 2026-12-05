@@ -206,12 +206,14 @@ Implemented in `calc/RestTimerRules.kt` and `calc/SupersetRounds.kt` (TLS-01); t
 
 ## Sharing a workout
 
-Implemented in `calc/WorkoutSharing.kt` (what is shared) and `WorkoutShareText` in `:app` (the words and layout, from string resources). The text is plain, handed to the system share sheet, and has no app name, advertising line or emoji:
+Implemented in `calc/WorkoutSharing.kt` (what is shared), `calc/WorkoutTicks.kt` (which sets of the day are ticked in the review, GAP-01) and `WorkoutShareText` in `:app` (the words and layout, from string resources). The text is plain, handed to the system share sheet, and has no app name, advertising line or emoji:
 
 - the date written out in full, then the workout comment;
 - every exercise in the day's order after an empty line: its name, then its sets numbered from 1 in the units the screens show (weights in the exercise's unit, distances in the unit they were entered in, at most 2 decimals), each set comment indented below its set;
 - with "Include set counts": the number of sets under each exercise, and the day's total at the end;
 - with "Include total volume": the volume (weight x reps) of each weight-and-reps exercise in its own unit, and the day's volume at the end in the app's unit system, converted once from the exact kilograms.
+
+The review lists the day with every set ticked; the text is built from the ticked sets only, in the day's order: an exercise with no ticked set is left out (so is a superset member, the other members stay), sets are numbered from 1 among the ticked ones, and the set counts and volumes are over what is ticked. The workout comment is always shared. Nothing ticked cannot be shared.
 
 Both options are remembered in the settings (and in a backup). `WorkoutShareTextTest` pins the exact text.
 

@@ -96,7 +96,6 @@ class HomeTimerScreenTest {
                 workoutTransfersIn(
                     workouts,
                     exercises,
-                    settings,
                     FakeWorkoutTransferRepository(workouts),
                     timer = homeTimerIn(workouts, clock, FakeNotificationPermissionPrompt(), times),
                 ),

@@ -78,6 +78,7 @@ app/
   feature/log/home/         HomeRoute, HomeScreen, HomeViewModel, HomeUiState
   feature/log/training/
   feature/log/copy/         the copy screen of "Copy workout"
+  feature/log/share/        the review of "Share workout" (GAP-01): the tick list, then the share sheet
   feature/exercises/
   feature/routines/
   feature/progress/

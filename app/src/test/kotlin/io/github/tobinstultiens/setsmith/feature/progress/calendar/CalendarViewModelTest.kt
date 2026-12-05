@@ -226,6 +226,17 @@ class CalendarViewModelTest {
         }
 
     @Test
+    fun `without a choice the week starts on the phone's default, and a choice wins`() =
+        runTest {
+            val viewModel = viewModel()
+            settings.setDeviceWeekStart(WeekStart.SUNDAY)
+            assertEquals(WeekStart.SUNDAY, viewModel.uiState.value.weekStart)
+
+            settings.setWeekStart(WeekStart.MONDAY)
+            assertEquals(WeekStart.MONDAY, viewModel.uiState.value.weekStart)
+        }
+
+    @Test
     fun `tapping a day selects it and shows its exercises, sets and comment`() =
         runTest {
             log(bench, today, weightKg = 80.0, reps = 8)

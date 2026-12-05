@@ -40,6 +40,7 @@ import io.github.tobinstultiens.setsmith.core.ui.component.FormMenuItem
 import io.github.tobinstultiens.setsmith.core.ui.component.NumberField
 import io.github.tobinstultiens.setsmith.core.ui.component.OptionalNumberStepper
 import io.github.tobinstultiens.setsmith.core.ui.component.OptionalTimeEntry
+import io.github.tobinstultiens.setsmith.core.ui.component.WithAppFirstDayOfWeek
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.unitLabels
@@ -237,9 +238,18 @@ private fun ErrorText(
 }
 
 /** Material's date picker works in UTC milliseconds; this converts to and from a plain date. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GoalDatePicker(
+    initial: LocalDate?,
+    onPicked: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    WithAppFirstDayOfWeek { GoalDatePickerContent(initial = initial, onPicked = onPicked, onDismiss = onDismiss) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GoalDatePickerContent(
     initial: LocalDate?,
     onPicked: (LocalDate) -> Unit,
     onDismiss: () -> Unit,

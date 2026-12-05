@@ -25,13 +25,15 @@ sealed interface Recalculation {
 
 /**
  * The section "General": the colour scheme, the unit system, the first day of the week, the default weight increment
+ * ([weekStartChoice] null is "Phone default", which currently means [phoneWeekStart]), the default weight increment
  * and the default bar weight of the plate calculator (TLS-03), both in the weight unit of [unitSystem], and the two
  * behaviour switches.
  */
 data class GeneralSettingsUi(
     val themeMode: ThemeMode = ThemeMode.Default,
     val unitSystem: UnitSystem = UnitSystem.Default,
-    val weekStart: WeekStart = WeekStart.Default,
+    val weekStartChoice: WeekStart? = null,
+    val phoneWeekStart: WeekStart = WeekStart.Default,
     val weightIncrement: Double = WeightIncrement.default(UnitSystem.Default),
     val keepScreenOn: Boolean = false,
     val confirmBeforeExit: Boolean = false,

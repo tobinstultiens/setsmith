@@ -41,6 +41,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.export.ExportKind
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
+import io.github.tobinstultiens.setsmith.core.ui.component.WithAppFirstDayOfWeek
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
@@ -289,9 +290,18 @@ private fun Status(state: ExportUiState) {
 }
 
 /** Material's date picker works in UTC milliseconds; this converts to and from a plain date. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RangeDatePicker(
+    initial: LocalDate?,
+    onPicked: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    WithAppFirstDayOfWeek { RangeDatePickerContent(initial = initial, onPicked = onPicked, onDismiss = onDismiss) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RangeDatePickerContent(
     initial: LocalDate?,
     onPicked: (LocalDate) -> Unit,
     onDismiss: () -> Unit,

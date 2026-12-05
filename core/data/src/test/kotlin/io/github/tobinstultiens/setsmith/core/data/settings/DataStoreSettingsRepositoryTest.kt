@@ -1,6 +1,8 @@
 package io.github.tobinstultiens.setsmith.core.data.settings
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -10,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
+import io.github.tobinstultiens.setsmith.core.domain.settings.FakeDeviceWeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
@@ -41,6 +44,11 @@ class DataStoreSettingsRepositoryTest {
         PreferenceDataStoreFactory.create(scope = this) {
             folder.root.resolve("settings.preferences_pb")
         }
+
+    private fun settingsOn(
+        store: DataStore<Preferences>,
+        device: FakeDeviceWeekStart = FakeDeviceWeekStart(),
+    ) = DataStoreSettingsRepository(store, device)
 
     private fun newScope() = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -261,19 +269,44 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
-    fun `the week start is monday by default, each choice is stored and an unknown value falls back`() =
+    fun `no stored choice means the phone default, and a stored choice always wins`() =
         runBlocking {
             val scope = newScope()
-            val store = scope.dataStore()
-            val repository = settingsOn(store)
-            assertEquals(WeekStart.MONDAY, repository.weekStart.first())
+            val device = FakeDeviceWeekStart(WeekStart.SUNDAY)
+            val repository = settingsOn(scope.dataStore(), device)
+            assertEquals(null, repository.weekStartChoice.first())
+            assertEquals(WeekStart.SUNDAY, repository.weekStart.first())
 
             for (start in WeekStart.entries) {
                 repository.setWeekStart(start)
+                assertEquals(start, repository.weekStartChoice.first())
                 assertEquals(start, repository.weekStart.first())
             }
-            store.edit { it[stringPreferencesKey("week_start")] = "WEDNESDAY" }
-            assertEquals(WeekStart.MONDAY, repository.weekStart.first())
+            repository.setWeekStart(null)
+            assertEquals(null, repository.weekStartChoice.first())
+            device.set(WeekStart.SATURDAY)
+            assertEquals("follows the phone without a restart", WeekStart.SATURDAY, repository.weekStart.first())
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `a week start stored by an earlier version stays the choice and an unknown value is the phone default`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            val device = FakeDeviceWeekStart(WeekStart.SUNDAY)
+            val repository = settingsOn(store, device)
+            // Earlier versions wrote the key only when a day was picked, as the enum's name.
+            store.edit { it[stringPreferencesKey("week_start")] = "MONDAY" }
+            assertEquals(WeekStart.MONDAY, repository.weekStartChoice.first())
+            assertEquals(
+                "a Monday that was picked is kept on a Sunday-first phone",
+                WeekStart.MONDAY,
+                repository.weekStart.first(),
+            )
+            store.edit { it[stringPreferencesKey("week_start")] = "NOT_A_DAY" }
+            assertEquals(null, repository.weekStartChoice.first())
+            assertEquals(WeekStart.SUNDAY, repository.weekStart.first())
             scope.coroutineContext[Job]!!.cancelAndJoin()
         }
 

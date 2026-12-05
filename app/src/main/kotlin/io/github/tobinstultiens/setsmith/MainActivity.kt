@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.tobinstultiens.setsmith.core.domain.update.UpdateManager
+import io.github.tobinstultiens.setsmith.core.ui.component.LocalFirstDayOfWeek
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.isDark
 import io.github.tobinstultiens.setsmith.feature.log.timer.RestTimerSync
@@ -110,7 +111,10 @@ class MainActivity : ComponentActivity() {
                     onDispose {}
                 }
                 SetsmithTheme(themeMode = ready.themeMode) {
-                    CompositionLocalProvider(LocalClock provides clock) {
+                    CompositionLocalProvider(
+                        LocalClock provides clock,
+                        LocalFirstDayOfWeek provides ready.weekStart.firstDay,
+                    ) {
                         SetsmithNavDisplay(openDay = openDay)
                     }
                     if (ready.restoreFailed) RestoreFailedDialog(onDismiss = viewModel::onRestoreFailureShown)

@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.ui.component.WithAppFirstDayOfWeek
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.time.Instant
 import java.time.LocalDate
@@ -151,9 +152,18 @@ private fun DateField(
 }
 
 /** Material's date picker works in UTC milliseconds; this converts to and from a plain date. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RangeDatePicker(
+    initial: LocalDate?,
+    onPicked: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    WithAppFirstDayOfWeek { RangeDatePickerContent(initial = initial, onPicked = onPicked, onDismiss = onDismiss) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RangeDatePickerContent(
     initial: LocalDate?,
     onPicked: (LocalDate) -> Unit,
     onDismiss: () -> Unit,

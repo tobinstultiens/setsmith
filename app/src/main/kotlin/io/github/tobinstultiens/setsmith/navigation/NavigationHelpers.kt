@@ -10,11 +10,17 @@ import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
 /** Opens a key on top of the stack; the home screen on a date is "Go to day" instead ([goToHome]). */
 internal fun navigateOn(
     backStack: MutableList<NavKey>,
-    goToHome: (HomeKey) -> Unit,
+    goToHome: (HomeKey) -> Unit = goToHomeOn(backStack),
 ): (NavKey) -> Unit =
     { key ->
         if (key is HomeKey && key.date != null) goToHome(key) else backStack.add(key)
     }
+
+/** Opens the home screen on [date] ("Go to day"): [goToHomeOn] with nothing selected. */
+internal fun goToDayOn(backStack: MutableList<NavKey>): (String) -> Unit {
+    val goToHome = goToHomeOn(backStack)
+    return { date -> goToHome(HomeKey(date = date)) }
+}
 
 /**
  * Opens the home screen as [home] says (its date, and the exercise to select) and drops everything above it; a new

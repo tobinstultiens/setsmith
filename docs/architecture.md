@@ -34,6 +34,8 @@ domain/
   repository/   interface ExerciseRepository, interface WorkoutRepository, ...
   calc/         OneRepMax, PersonalRecords, PlateCalculator, GraphMetrics, UnitConverter, ...
   usecase/      SaveSetUseCase, LogRoutineDayUseCase, CopyWorkoutUseCase, ...
+  update/       the in-app update (UPD-01): version rules, the verification decision, the state machine,
+                UpdateManager, and the interfaces data implements
 ```
 
 - **Models** are immutable data classes. Weights are in kilograms, distances in metres, durations in seconds; `UnitConverter` converts for display.
@@ -43,6 +45,8 @@ domain/
 - Anything that depends on the current time takes a `java.time.Clock`, so tests can fix the date.
 
 A use case is added only where there is a rule. A ViewModel that only displays data reads from a repository directly; there are no use cases that merely forward a call.
+
+The in-app update (`update/`) is the one place in domain that holds state. `UpdateManager`, a process-wide singleton and the only public entry point, owns it and runs everything in an injected `@UpdateScope`; the stateful parts are internal classes it creates: `UpdateMachine` holds the update's state (a `StateFlow` that every screen shares and that survives rotation), `UpdateSteps` the verified download behind "ready", `SingleStep` the turn that lets one step run at a time, and `InstallWatch` whether a stalled install is being watched. Every change of the update's state goes through the pure `UpdateState.reduce`.
 
 ### Data (`:core:data`)
 
@@ -55,6 +59,8 @@ data/
   backup/       backup and restore file handling
   export/       writing the CSV export files to a picked document or the share folder
   log/          DataLog, the module's only logcat writer; R8 removes its calls from release builds
+  update/       the in-app update (UPD-01): GitHub client, downloads, APK verifier, package installer;
+                the app's only network code (see "Network" below)
   di/           Hilt modules binding the implementations to the domain interfaces
 ```
 
@@ -79,6 +85,7 @@ app/
   feature/body/
   feature/data/
   feature/settings/
+  feature/update/           the Home notice and the Settings section "Updates" (UPD-01)
 ```
 
 - One activity, Jetpack Compose, Navigation 3.
@@ -89,6 +96,7 @@ app/
 - Formatting for the user (strings, locale, number formats) is UI work; the numbers being formatted come from domain.
 - Feature packages do not import each other. A screen reaches another feature through a navigation key.
 - `:core:ui` holds the theme and the shared components from the style guide. It has no ViewModels and no navigation.
+- A feature that shows inside another feature's screen does so through a composable slot parameter, filled in by `navigation/`: the Home notice and the Settings section of `feature/update` are `updateNotice` of `HomeRoute` and `updatesSection` of `SettingsRoute`.
 - Android-bound mechanisms that are not storage (timer service, notifications, share sheet) live in `:app`. Where a use case needs one, domain declares a small interface and `:app` implements it.
 
 ## Three kinds of model
@@ -119,6 +127,16 @@ Mapping happens at the boundary: entity to domain model in the repository, domai
 - Coroutines and `Flow` between all layers. Dispatchers and the `Clock` are injected, never referenced directly.
 - WorkManager for deferred work (automatic backup); a foreground service for running timers.
 - The `Application` does nothing when it is created: Android also creates it in the `:restart` process of the restore restart (DAT-01). It injects nothing; WorkManager is initialised on demand (its startup provider is removed in the manifest) and only in the main process, and the providers of the database and the DataStores refuse to run in `:restart`.
+
+## Network
+
+The app is offline except for the in-app update (UPD-01), which asks this repository's GitHub releases for a newer version. The rules:
+
+- All network code is in `core/data/.../update/` and uses only `HttpURLConnection`; no other code opens a connection, and no HTTP library is added.
+- HTTPS only: `android:usesCleartextTraffic="false"` and a network security configuration without cleartext. The release build checks its merged manifest and configuration (`verifyReleaseNetworkPolicy`, run by `assembleRelease`). The debug configuration allows cleartext to `localhost` only, for a test endpoint.
+- The endpoint and its hosts are a build constant (`UpdateEndpoint`). Redirects are followed by hand and only to GitHub's hosts; each request has connect and read time-outs and a size limit enforced while reading.
+- The release build has no way to change the endpoint (`src/release/.../BuildEndpoint.kt`, tested by `BuildEndpointReleaseTest`). A debug build checks nothing unless a test endpoint is set in the file `update_endpoint_override` of its private files.
+- Nothing runs in the background: one check at a cold start (at most once every 24 hours, when the switch is on) and when the user taps "Check now". No WorkManager job, no notification.
 
 ## Testing
 

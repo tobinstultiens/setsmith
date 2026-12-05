@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -79,6 +81,42 @@ android {
     }
 }
 
+/**
+ * The in-app update (UPD-01) is the app's only network use, over HTTPS. This fails the release build when its merged
+ * manifest allows cleartext traffic or does not use the network security configuration, or when a network security
+ * configuration the release build uses (`src/main`, or an overlay in `src/release`) permits cleartext anywhere.
+ */
+abstract class VerifyReleaseNetworkPolicy : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val mergedManifest: RegularFileProperty
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val networkConfigs: ConfigurableFileCollection
+
+    @get:OutputFile
+    abstract val report: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val manifest = mergedManifest.get().asFile.readText()
+        check(manifest.contains("android:usesCleartextTraffic=\"false\"")) {
+            "The release manifest must set android:usesCleartextTraffic=\"false\" (UPD-01)."
+        }
+        check(manifest.contains("android:networkSecurityConfig=\"@xml/network_security_config\"")) {
+            "The release manifest must use @xml/network_security_config (UPD-01)."
+        }
+        check(!networkConfigs.isEmpty) { "No network security configuration found for the release build." }
+        networkConfigs.files.forEach { config ->
+            check(!config.readText().contains("cleartextTrafficPermitted=\"true\"")) {
+                "$config permits cleartext traffic, which the release build must not (UPD-01)."
+            }
+        }
+        report.get().asFile.writeText("Release network policy: no cleartext traffic.\n")
+    }
+}
+
 androidComponents {
     // The release version comes from the git tag: -PreleaseTag=v1.2.3 (the release workflow), else `git describe`
     // (rules and limits in build-logic/.../ReleaseVersion.kt). Evaluated only when a release task runs.
@@ -87,6 +125,17 @@ androidComponents {
             output.versionName.set(setsmithRelease.versionName)
             output.versionCode.set(setsmithRelease.versionCode)
         }
+        val verify =
+            tasks.register<VerifyReleaseNetworkPolicy>("verifyReleaseNetworkPolicy") {
+                mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+                networkConfigs.from(
+                    fileTree("src") {
+                        include("main/res/xml/network_security_config.xml", "release/**/network_security_config.xml")
+                    },
+                )
+                report.set(layout.buildDirectory.file("reports/verifyReleaseNetworkPolicy.txt"))
+            }
+        tasks.matching { it.name == "assembleRelease" }.configureEach { dependsOn(verify) }
     }
 }
 

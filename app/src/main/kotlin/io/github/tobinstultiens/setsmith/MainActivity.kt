@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.tobinstultiens.setsmith.core.domain.update.UpdateManager
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.isDark
 import io.github.tobinstultiens.setsmith.feature.log.timer.RestTimerSync
@@ -65,6 +66,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var restTimer: RestTimerSync
 
+    @Inject
+    lateinit var updates: UpdateManager
+
     // The number of the last "open on today" request (the timer notification's tap), kept across recreation, and
     // that request while it is not applied; numbered, so each one is applied once.
     private var lastRequest = 0
@@ -80,6 +84,9 @@ class MainActivity : ComponentActivity() {
         }
         timerNotification.follow(this)
         restTimer.follow(this)
+        // The in-app update (UPD-01): once per process, on the update's own background scope, so the first frame
+        // never waits for it; a recreated activity calls it again and nothing happens.
+        updates.onAppStart()
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             (state as? MainUiState.Ready)?.let { ready ->
@@ -110,6 +117,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from the system's install confirmation (or from anywhere): an install that sent no result is looked
+        // at, so it does not stay "Installing" (UPD-01). Does nothing unless an install waits for its result.
+        updates.onForeground()
     }
 
     override fun onNewIntent(intent: Intent) {

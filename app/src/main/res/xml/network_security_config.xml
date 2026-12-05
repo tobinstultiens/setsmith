@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  UPD-01: no cleartext traffic, to any host, and only the system's certificate authorities. The only network use is
+  the update check against this repository's GitHub releases, over HTTPS. The debug build replaces this file
+  (src/debug/res/xml) to allow a test endpoint on the device itself; the release build has only this one.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

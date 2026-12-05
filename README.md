@@ -1,6 +1,6 @@
 # Setsmith
 
-A simple, offline workout tracker for Android, written in Kotlin with Jetpack Compose and Room.
+A simple, offline workout tracker for Android, written in Kotlin with Jetpack Compose and Room. Its only network use is the check for a newer release of this repository on GitHub (see [Updates](#updates)), which can be switched off.
 
 The goal is a log that stays out of the way: pick an exercise, enter weight and reps, save. On top of that it adds what is missing elsewhere: set types such as drop sets, and a real set schedule with planned sets, progression and a weekly plan.
 
@@ -13,6 +13,8 @@ A day's workout can be copied, moved and shared from the home menu (LOG-08): "Co
 Supersets (LOG-11): in the home screen's selection mode "Superset" groups two or more exercises of the day under a name and a colour (or adds free exercises to a selected superset). Their exercises stay together in the day's order, with a bar in the superset's colour and its name on the home screen and in the training screen's "Exercises" panel; tapping the name opens its editor (rename, recolour, "Jump between exercises", remove an exercise, dissolve). With the jump option on, saving a set of a member opens the next one. "Copy superset" in the home menu copies a superset of a recent workout with its sets, and copying or moving a workout keeps its supersets (rules in [docs/calculations.md](docs/calculations.md)).
 
 Sets can be ticked off (LOG-09): with "Mark sets complete" on in Settings every set on the Track tab has a checkbox, the home screen and the exercise list of the training screen show completed and total sets per exercise, "Auto-select next set" selects the next incomplete set after a tick, and ticking the last set asks whether to go to the next exercise that still has incomplete sets (rules in `core/domain/.../calc/SetCompletion.kt`).
+
+In-app update (UPD-01): the app checks this repository's latest GitHub release at a cold start (at most once every 24 hours, when "Check for updates automatically" is on in Settings) or when the user taps "Check now" in the section Updates of Settings; it downloads a newer version on an unmetered network (on a metered one it offers a Download button with the size), verifies it, and shows "Version X is ready" with Install and Later under the date bar of the home screen. How it works and what it sends: [Updates](#updates).
 
 Automatic backup (DAT-02) is set up on the same screen: the user picks a folder with the system folder picker (it may belong to a cloud storage app), and about an hour after the last change to the workout log (sets, comments, exercises created, changed or deleted, which can rewrite or remove logged sets, and a bulk delete of workout history) a `setsmith_autobackup_<date>_<time>.setsmith` file is written there by WorkManager, without the app being open; the five newest automatic backups are kept and nothing else in the folder is touched (rules in `core/domain/.../backup/AutomaticBackupRules.kt`). A lost folder or permission is shown on the screen and by a notification. Android's own backup is on for the database and the settings only (`app/src/main/res/xml/backup_rules.xml`, `data_extraction_rules.xml`).
 
@@ -106,12 +108,14 @@ A release (REL-01) is an APK signed with the release key, built with R8 (code sh
 3. `.github/workflows/release.yml` runs (Actions, Release): it checks the tag and that the four secrets are set, runs the checks of CI (all but its unsigned release build, since the next step builds the release variant), builds the release APK with the key and `-PreleaseTag=v1.2.3`, verifies it with `apksigner verify` and checks that its version is the tag's, and creates the GitHub release **Setsmith 1.2.3** for the tag with `setsmith-1.2.3.apk`, its SHA-256 checksum and the R8 mapping file `setsmith-1.2.3-mapping.txt` (to read the stack trace of a crash in this version, `retrace` from the Android SDK's command-line tools).
 4. The APK appears on the repository's Releases page.
 
+**The in-app update depends on this.** It looks only at the latest release (not a draft or pre-release) and needs its assets to be named exactly `setsmith-<version>.apk` and `setsmith-<version>.apk.sha256` (the checksum file's first word is the APK's SHA-256), with `<version>` the tag without its `v`. It installs only a higher version code than the installed one, which the tag scheme gives as long as every release has a higher tag. A release without both assets is ignored, with "unexpected answer" after Check now.
+
 If the workflow fails before it publishes, fix the cause on `main`, delete the tag (`git push --delete origin v1.2.3`, `git tag -d v1.2.3`) and tag again; or tag the fix as the next patch version. Never publish two different APKs with the same version.
 
 ### Install and update
 
 - On the phone: download `setsmith-<version>.apk` from the release page and open it; Android asks once to allow installing apps from the browser or file manager that opened it. From a computer: `adb install setsmith-<version>.apk`.
-- **Update:** install the newer APK over the installed one (`adb install -r` from a computer). All data stays. Android refuses an older version over a newer one.
+- **Update:** the app does it itself (see [Updates](#updates)), or install the newer APK over the installed one (`adb install -r` from a computer). All data stays. Android refuses an older version over a newer one.
 - **A release cannot be installed over a debug build, or the other way round:** they are signed with different keys (and the debug build has version code 1). To switch, keep the data: in the app, Settings, Backup and restore, Back up to file; uninstall the app; install the other build; restore the file the same way.
 
 ### Build a signed release locally
@@ -126,6 +130,31 @@ keyPassword=...
 ```
 
 A relative `storeFile` is relative to the project root. Then `./gradlew assembleRelease` writes `app/build/outputs/apk/release/app-release.apk`, signed, with the version of `git describe`, or of an explicit tag with `./gradlew assembleRelease -PreleaseTag=v1.2.3`. The environment variables `RELEASE_KEYSTORE_FILE`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` do the same and take precedence over the file. Check the result with `$ANDROID_HOME/build-tools/<version>/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk`.
+
+## Updates
+
+The app can update itself from this repository's GitHub releases (UPD-01). The code is in `core/domain/.../update/` (rules, verification decision, state) and `core/data/.../update/` (network, files, installer).
+
+**What is sent, and to whom.** Only to GitHub, over HTTPS:
+
+- `GET https://api.github.com/repos/tobinstultiens/setsmith/releases/latest`, with the headers `Accept: application/vnd.github+json`, `User-Agent: Setsmith/<installed version>` and `Accept-Encoding: identity`. No token, no account, no cookie, no device or user identifier, no data of the app.
+- When a newer release is found: the same headers to download its `.apk.sha256` and `.apk` from `github.com`, which redirects to GitHub's file hosts. Redirects are followed only to `github.com`, `api.github.com`, `objects.githubusercontent.com` and `release-assets.githubusercontent.com`, over HTTPS.
+- GitHub sees the phone's IP address and the version in the User-Agent, as for any download from the release page. Nothing else is contacted, there is no analytics.
+
+**When.** At a cold start of the app, at most once every 24 hours, and only when "Check for updates automatically" is on (Settings, Updates; on by default); and when "Check now" is tapped. Never in the background: no scheduled job, no notification. On a metered network (mobile data) the app stops at "Version X is available (size)" with a Download button. Unanswered checks and failures of an automatic check stay silent.
+
+**How a download is verified.** The answer of the GitHub API is not trusted; it only says where to look. The APK is downloaded (limit 100 MB, checked while streaming) to the app's private cache under a temporary name and renamed when complete, then:
+
+1. its SHA-256 must equal the first word of the release's `.apk.sha256` file;
+2. the package name inside it must be this app's;
+3. its version code must be higher than the installed one;
+4. its signing certificates must be exactly the installed app's (Android 9 and later: the current signers, `GET_SIGNING_CERTIFICATES`; Android 8: `GET_SIGNATURES`, the same set for an app without key rotation, which Android 8 does not support).
+
+A file that fails any check is deleted and the reason is shown in Settings. Only a verified file is offered ("Version X is ready" on the home screen, with Install and Later; Later hides it until the app is started again). Install streams it into a `PackageInstaller` session, hashing it again on the way, so a file changed after the check is refused. Android then checks the signature itself and refuses anything that is not signed with the installed app's key. A session that is not committed, whatever stopped it, is abandoned. An install that never sends a result (the system's confirmation was not shown, or was left) does not stay "Installing": when the app comes to the front again, or on Check now, the updater looks at the session, and if it is gone or has not moved for 60 seconds it abandons it and offers the verified file again. A result that comes during that wait ends it at once, and Install and Check now work straight away; Check now during an install checks nothing and only starts this look, so an install that is moving goes on. An unfinished download left by a killed app is deleted at the next start. An unexpected error in any step never crashes the app: it ends as "Something went wrong in the updater" after Check now (the automatic check stays silent), and a file being downloaded or checked is deleted.
+
+**Permissions.** `INTERNET` and `ACCESS_NETWORK_STATE` (metered or not); `REQUEST_INSTALL_PACKAGES`, which shows Setsmith in the system setting "Install unknown apps" (the app asks the user to allow it there the first time, and opens that setting); `UPDATE_PACKAGES_WITHOUT_USER_ACTION`, so that on Android 12 and later the system can skip its confirmation dialog when Setsmith updates itself and the app targets a recent enough API level. Otherwise the system shows its own confirmation.
+
+**Debug builds** check nothing by default. For a test, put a URL of a test endpoint (HTTPS, or `http://localhost:<port>/...`) in the file `update_endpoint_override` of the app's private files (`adb shell run-as io.github.tobinstultiens.setsmith`); the release build has no such override (`BuildEndpointReleaseTest`).
 
 ## Milestones
 

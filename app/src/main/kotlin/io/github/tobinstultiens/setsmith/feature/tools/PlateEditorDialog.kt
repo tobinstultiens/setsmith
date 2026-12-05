@@ -18,17 +18,16 @@ import androidx.compose.ui.semantics.semantics
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.PlateError
 import io.github.tobinstultiens.setsmith.core.domain.calc.PlateRules
-import io.github.tobinstultiens.setsmith.core.domain.calc.Stepping
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
-import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.core.ui.component.FormDialog
+import io.github.tobinstultiens.setsmith.core.ui.component.FormMenuItem
+import io.github.tobinstultiens.setsmith.core.ui.component.NumberField
 import io.github.tobinstultiens.setsmith.shared.ColorChoices
-
-/** The step of the weight field of the editor: the lightest default plate. */
-private const val WEIGHT_STEP = 0.25
 
 /**
  * Adds a plate or changes one (TLS-03): its weight in the unit of the list, how many are owned and its colour from the
- * palette. Saving shows the reason when `PlateRules` refuses the plate; an own plate can also be deleted here.
+ * palette. Saving shows the reason when `PlateRules` refuses the plate; an own plate can also be deleted here, from
+ * the overflow menu.
  */
 @Composable
 internal fun PlateEditorDialog(
@@ -37,24 +36,21 @@ internal fun PlateEditorDialog(
     actions: PlateEditorActions,
 ) {
     val title = if (editor.plateId == null) R.string.plates_editor_new else R.string.plates_editor_edit
-    AlertDialog(
-        onDismissRequest = actions.onDismiss,
-        title = { Text(stringResource(title)) },
-        text = { PlateEditorFields(editor, unit, actions) },
-        confirmButton = {
-            TextButton(onClick = actions.onSave) { Text(stringResource(R.string.plates_editor_save)) }
-        },
-        dismissButton = {
-            Row {
-                if (editor.canDelete) {
-                    TextButton(onClick = actions.onDelete) {
-                        Text(stringResource(R.string.plates_editor_delete), color = MaterialTheme.colorScheme.error)
-                    }
-                }
-                TextButton(onClick = actions.onDismiss) { Text(stringResource(R.string.action_cancel)) }
-            }
-        },
-    )
+    FormDialog(
+        title = stringResource(title),
+        onDismiss = actions.onDismiss,
+        onSave = actions.onSave,
+        menu =
+            if (editor.canDelete) {
+                listOf(
+                    FormMenuItem(stringResource(R.string.plates_editor_delete), actions.onDelete, destructive = true),
+                )
+            } else {
+                emptyList()
+            },
+    ) {
+        PlateEditorFields(editor, unit, actions)
+    }
 }
 
 /** The fields of the editor: weight, quantity, colour, and the reason a save was refused. */
@@ -64,35 +60,28 @@ private fun PlateEditorFields(
     unit: UnitSystem,
     actions: PlateEditorActions,
 ) {
-    val unitLabel = weightUnitLabel(unit)
-    Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
-    ) {
-        LabelledStepper(
-            value = editor.weight,
-            onValueChange = actions.onWeightChange,
-            increment = WEIGHT_STEP,
-            label = stringResource(R.string.plates_editor_weight, unitLabel),
-            unit = null,
+    NumberField(
+        value = editor.weight,
+        onValueChange = { actions.onWeightChange(it ?: 0.0) },
+        label = stringResource(R.string.plates_editor_weight),
+        unit = weightUnitLabel(unit),
+        blankAllowed = false,
+    )
+    NumberField(
+        value = editor.quantity.toDouble(),
+        onValueChange = { actions.onQuantityChange(it ?: 0.0) },
+        label = stringResource(R.string.plates_editor_quantity),
+        blankAllowed = false,
+    )
+    Text(stringResource(R.string.plates_editor_colour), style = MaterialTheme.typography.labelLarge)
+    ColorChoices(colors = editor.colors, selected = editor.color, onSelect = actions.onColorChange)
+    editor.error?.let { error ->
+        Text(
+            text = errorText(error, editor, unit),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        LabelledStepper(
-            value = editor.quantity.toDouble(),
-            onValueChange = actions.onQuantityChange,
-            increment = Stepping.REPS_INCREMENT,
-            label = stringResource(R.string.plates_editor_quantity),
-            unit = null,
-        )
-        Text(stringResource(R.string.plates_editor_colour), style = MaterialTheme.typography.labelLarge)
-        ColorChoices(colors = editor.colors, selected = editor.color, onSelect = actions.onColorChange)
-        editor.error?.let { error ->
-            Text(
-                text = errorText(error, editor, unit),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
     }
 }
 

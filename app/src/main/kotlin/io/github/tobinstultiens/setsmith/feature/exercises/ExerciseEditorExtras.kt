@@ -31,6 +31,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.IncrementError
 import io.github.tobinstultiens.setsmith.core.domain.calc.LinkError
 import io.github.tobinstultiens.setsmith.core.domain.calc.RestTime
 import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimeError
+import io.github.tobinstultiens.setsmith.core.ui.component.NumberField
 import io.github.tobinstultiens.setsmith.core.ui.component.NumberStepperLogic
 import io.github.tobinstultiens.setsmith.core.ui.component.TimeEntry
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
@@ -77,41 +78,24 @@ internal fun IncrementField(
     onIncrementChange: (Double?) -> Unit,
 ) {
     val locale = currentLocale()
-    val text = rememberTextFieldState(state.weightIncrement?.let { NumberStepperLogic.format(it, locale) }.orEmpty())
-    val currentOnChange by rememberUpdatedState(onIncrementChange)
-    LaunchedEffect(text, locale) {
-        snapshotFlow { text.text.toString() }
-            .drop(1)
-            .collect { currentOnChange(NumberStepperLogic.parse(it, locale)) }
-    }
-    val sanitizer =
-        InputTransformation {
-            val clean = NumberStepperLogic.sanitize(asCharSequence().toString(), locale)
-            if (clean != asCharSequence().toString()) replace(0, length, clean)
-        }
     val unit = stringResource(state.incrementUnit.weightLabel())
-    TextField(
-        state = text,
-        label = { Text(stringResource(R.string.exercise_increment, unit)) },
+    NumberField(
+        value = state.weightIncrement,
+        onValueChange = onIncrementChange,
+        label = stringResource(R.string.exercise_increment),
+        unit = unit,
         isError = state.incrementError != null,
-        supportingText = {
-            Text(
-                when (state.incrementError) {
-                    IncrementError.NOT_ABOVE_ZERO -> {
-                        stringResource(R.string.exercise_increment_not_above_zero)
-                    }
+        supportingText =
+            when (state.incrementError) {
+                IncrementError.NOT_ABOVE_ZERO -> {
+                    stringResource(R.string.exercise_increment_not_above_zero)
+                }
 
-                    null -> {
-                        val app = NumberStepperLogic.format(state.appIncrement, locale) + " " + unit
-                        stringResource(R.string.exercise_increment_default, app)
-                    }
-                },
-            )
-        },
-        inputTransformation = sanitizer,
-        lineLimits = TextFieldLineLimits.SingleLine,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.fillMaxWidth(),
+                null -> {
+                    val app = NumberStepperLogic.format(state.appIncrement, locale) + " " + unit
+                    stringResource(R.string.exercise_increment_default, app)
+                }
+            },
     )
 }
 

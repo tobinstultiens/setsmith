@@ -35,6 +35,9 @@ import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.EntryContext
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
+import io.github.tobinstultiens.setsmith.core.ui.component.FormMenuItem
+import io.github.tobinstultiens.setsmith.core.ui.component.FormTopBar
+import io.github.tobinstultiens.setsmith.core.ui.component.NumberField
 import io.github.tobinstultiens.setsmith.core.ui.component.NumberStepper
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
@@ -46,9 +49,6 @@ import java.time.format.FormatStyle
 
 /** Test tag of the line with the last value, how long ago it was and the difference from the typed value. */
 internal const val BODY_ENTRY_CONTEXT_TAG = "body_entry_context"
-
-/** Step of the plus and minus buttons, in the shown unit. */
-private const val VALUE_INCREMENT = 0.1
 
 /** The callbacks of the entry editor, grouped so the screen's signature stays readable. */
 data class EntryEditorActions(
@@ -62,7 +62,6 @@ data class EntryEditorActions(
 )
 
 /** Adds or changes one entry: its value, date and time, and comment. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntryEditorScreen(
     state: EntryEditorUiState,
@@ -73,16 +72,23 @@ fun EntryEditorScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(stringResource(if (state.isNew) R.string.body_new_entry else R.string.body_edit_entry))
-                },
-                navigationIcon = { BackButton(actions.onBack) },
-                actions = {
-                    if (!state.isNew) {
-                        TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.body_delete)) }
-                    }
-                },
+            FormTopBar(
+                title = stringResource(if (state.isNew) R.string.body_new_entry else R.string.body_edit_entry),
+                onBack = actions.onBack,
+                onSave = actions.onSave,
+                saveEnabled = state.canSave,
+                menu =
+                    if (state.isNew) {
+                        emptyList()
+                    } else {
+                        listOf(
+                            FormMenuItem(
+                                stringResource(R.string.body_delete),
+                                { confirmDelete = true },
+                                destructive = true,
+                            ),
+                        )
+                    },
             )
         },
     ) { padding ->
@@ -121,20 +127,15 @@ private fun EntryForm(
     ) {
         Text(text = state.measurementName, style = MaterialTheme.typography.titleMedium)
         state.context?.let { EntryContextLine(it, unit) }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
-            NumberStepper(
-                value = state.value,
-                onValueChange = actions.onValueChange,
-                increment = VALUE_INCREMENT,
-                label = stringResource(R.string.body_value),
-            )
-            Text(text = unitLabel(unit), style = MaterialTheme.typography.bodyLarge)
-        }
+        NumberField(
+            value = state.value,
+            onValueChange = { actions.onValueChange(it ?: 0.0) },
+            label = stringResource(R.string.body_value),
+            unit = unitLabel(unit),
+            blankAllowed = false,
+        )
         DateTimeFields(dateTime, actions.onDateChange, actions.onTimeChange)
         CommentField(state.comment, actions.onCommentChange)
-        Button(onClick = actions.onSave, enabled = state.canSave, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.body_save))
-        }
     }
 }
 

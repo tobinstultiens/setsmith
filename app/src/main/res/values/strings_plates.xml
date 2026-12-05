@@ -40,7 +40,7 @@
   <string name="plates_list_note">Half of the plates owned, rounded down, go on each side. A plate that is off is not used.</string>
   <string name="plates_editor_new">New plate</string>
   <string name="plates_editor_edit">Edit plate</string>
-  <string name="plates_editor_weight">Weight (%1$s)</string>
+  <string name="plates_editor_weight">Weight</string>
   <string name="plates_editor_quantity">Quantity owned</string>
   <string name="plates_editor_colour">Colour</string>
   <string name="plates_editor_save">Save</string>
@@ -57,7 +57,7 @@
   <string name="tools_exercise_calculators_note">The 1RM calculator and the set calculator work for one exercise: open them from the menu of its training screen.</string>
 
   <!-- Settings -->
-  <string name="settings_bar_weight">Default bar weight (%1$s)</string>
+  <string name="settings_bar_weight">Default bar weight</string>
   <string name="settings_bar_weight_summary">Used by the plate calculator for exercises without a bar of their own.</string>
   <string name="settings_bar_weight_error">Enter a number above zero, up to %1$s.</string>
   <string name="settings_plates">Plates</string>

@@ -92,7 +92,7 @@ fun OneLineTopBar(
 @Composable
 private fun ActionButton(action: TopBarAction) {
     if (action.text == null) {
-        IconButton(onClick = action.onClick) {
+        IconButton(onClick = action.onClick, enabled = action.enabled) {
             Icon(
                 imageVector = action.icon,
                 contentDescription = action.description,

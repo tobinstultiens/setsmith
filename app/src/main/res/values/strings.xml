@@ -5,6 +5,7 @@
     <string name="placeholder_coming_soon">Coming soon.</string>
 
     <string name="action_back">Back</string>
+    <string name="action_ok">OK</string>
     <string name="action_calendar">Calendar</string>
     <string name="action_add_exercise">Add exercise</string>
     <string name="action_more_options">More options</string>

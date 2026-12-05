@@ -9,12 +9,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +27,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementRules
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
+import io.github.tobinstultiens.setsmith.core.ui.component.FormDialog
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
@@ -44,41 +43,30 @@ internal fun AddMeasurementDialog(
     var name by rememberSaveable { mutableStateOf("") }
     var unit by rememberSaveable { mutableStateOf(MeasurementUnit.KILOGRAMS) }
     var customUnit by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.body_add_measurement)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
-            ) {
-                TextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(R.string.body_measurement_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                UnitChoices(selected = unit, onSelect = { unit = it })
-                if (unit == MeasurementUnit.CUSTOM) {
-                    TextField(
-                        value = customUnit,
-                        onValueChange = { customUnit = it },
-                        label = { Text(stringResource(R.string.body_custom_unit_text)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onAdd(name, unit, customUnit) },
-                enabled = MeasurementRules.isValidNewMeasurement(name, unit, customUnit),
-            ) { Text(stringResource(R.string.body_add)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.body_cancel)) } },
-    )
+    FormDialog(
+        title = stringResource(R.string.body_add_measurement),
+        onDismiss = onDismiss,
+        onSave = { onAdd(name, unit, customUnit) },
+        saveEnabled = MeasurementRules.isValidNewMeasurement(name, unit, customUnit),
+    ) {
+        TextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text(stringResource(R.string.body_measurement_name)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        UnitChoices(selected = unit, onSelect = { unit = it })
+        if (unit == MeasurementUnit.CUSTOM) {
+            TextField(
+                value = customUnit,
+                onValueChange = { customUnit = it },
+                label = { Text(stringResource(R.string.body_custom_unit_text)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
 }
 
 @Composable

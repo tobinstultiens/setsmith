@@ -38,7 +38,7 @@ private const val DISABLED_ALPHA = 0.38f
 
 /** The text of a row: its title and one line under it, which is the reason while the option is disabled. */
 @Composable
-private fun RowText(
+internal fun RowText(
     title: String,
     summary: String?,
     enabled: Boolean,

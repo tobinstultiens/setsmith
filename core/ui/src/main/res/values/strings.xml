@@ -13,4 +13,7 @@
     <string name="set_row_comment_edit">Edit comment</string>
     <string name="set_row_complete">Mark set %1$d complete</string>
     <string name="set_row_complete_unnumbered">Mark set complete</string>
+    <string name="form_back">Back</string>
+    <string name="form_save">Save</string>
+    <string name="form_more">More options</string>
 </resources>

@@ -19,8 +19,9 @@ internal fun navigateOn(
 
 /**
  * Closes the screen on top, but never the last one: an empty stack crashes `NavDisplay` ("backstack cannot be
- * empty"), which a second back event arriving before the first one is drawn (seen on a device after a night mode
- * or font size change) would otherwise cause. The home screen stays; the system leaves the app from there.
+ * empty"). This is a last resort, not the fix: the crash was seen twice on a device after a night mode or font size
+ * change and has not been reproduced, so its cause is unknown (#151). The home screen stays; the system leaves the
+ * app from there.
  */
 internal fun popOnTop(backStack: MutableList<NavKey>) {
     if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)

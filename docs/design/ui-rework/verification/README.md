@@ -17,6 +17,8 @@ were not committed.
 | Before | the build before UI-1 (`ui-current` set, API 37, light, 1.0, 35 screens) |
 | After | this branch (debug build) |
 
+Settings was not recaptured with the updater's section: PR #142 was still open.
+
 Not captured: notes editing (15b), the "review" of a routine day (it is an "Already
 logged" dialog, 22), the drawer from another area (it opens only from Home, 46), and
 dark sets at 360 dp. The 360 dp set at font scale 1.3 has 12 screens (Home, drawer,
@@ -66,9 +68,11 @@ chart is 335 dp at 1.0 and 315 dp at 1.3, the drawer fits.
 
 TalkBack was installed and switched on in the API 37 emulator, and its focus ring and
 TAB navigation worked. Its spoken output could not be read (no log tags, no speech in
-logcat). So this is **not a TalkBack listening pass**: the "announced text" below comes from
-uiautomator dumps (content descriptions and merged text), and roles (tab, heading,
-switch) cannot be confirmed. Focus order was checked with TAB on Home (menu, calendar, add,
+logcat). So this is **not a TalkBack listening pass**: it is an accessibility-tree walk with
+TalkBack running but its speech not readable. The owner accepted it for this criterion on
+2026-12-05 (comment on #117); #146 keeps the findings for later. The "announced text" below
+comes from uiautomator dumps (content descriptions and merged text), and roles (tab,
+heading, switch) are unconfirmed. Focus order was checked with TAB on Home (menu, calendar, add,
 more options, previous day, date, next day) and matches the visual order.
 
 - Home: menu icon is the first stop, the title is not a stop; set rows read "62.5 kg,
@@ -76,7 +80,8 @@ more options, previous day, date, next day) and matches the visual order.
 - Drawer: focus lands on "Workout log" (selected); 9 items, all 137 px high.
 - Track: Back, exercise dropdown, Rest timer, Records, Notes, Calculators, three tabs, the
   steppers (Decrease / value / Increase with the field name), Save, Clear, set rows.
-- Records: Back, title, category, Date range, three tabs, Actual / Estimated, rep maxes.
+- Records (the Records tab of the exercise progress screen, opened with the trophy icon of the
+  training top bar): Back, title, category, Date range, three tabs, Actual / Estimated, rep maxes.
 - No touch target on those four screens is below 48 dp (126 px).
 
 Findings (filed as #146): the comment button is not named per set; a record set may be
@@ -108,7 +113,8 @@ title and its category are two stops.
 - Back never empties the navigation stack (`PopOnTopTest`). The device logged two
   `NavDisplay backstack cannot be empty` crashes after system Back on the body Graph tab
   and on the plate calculator following night mode and font changes; not reproduced with
-  plain Back, so the guard is a safety net.
+  plain Back, so the guard is a last resort, not the fix. Filed as #151 with the odd Back
+  then Calendar run that ended on Records (see API 26 below).
 - One sibling tab row: `ExerciseTabs` merged into `SiblingTabs`.
 - Home in pounds, long press and Delete on Track, tab rows at 360 dp: tests only.
 - Docs say "navigation drawer" where they said "home menu" (`README.md`,
@@ -123,11 +129,11 @@ title and its category are two stops.
 
 #144 set rows as running text, #145 compact stepper in dense forms, #146 accessibility
 labels, #147 calendar panel at six rows, #148 date pickers start on Sunday, #149 small
-visual items.
+visual items, #151 the unreproduced `NavDisplay` empty back stack crash.
 
 ## API 26
 
 Every captured screen rendered correctly; no clipping or missing icons; the crash log was
 empty. The emulator is slow, so some screenshots show transitions. A Back from the Graph tab
 followed by a tap on Calendar once ended on Records; it may have been a tap during a
-transition and was not reproduced.
+transition and was not reproduced; it is added to #151.

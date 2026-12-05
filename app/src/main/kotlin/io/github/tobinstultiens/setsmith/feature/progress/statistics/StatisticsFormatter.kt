@@ -9,7 +9,7 @@ import java.text.NumberFormat
 import java.util.Locale
 
 /**
- * Formats the numbers of the statistics screen. Weights in the weight unit of [weightSystem] and distances in the
+ * Formats the numbers of the Statistics tab. Weights in the weight unit of [weightSystem] and distances in the
  * unit given, both with the display rounding of the rest of the app (at most 2 decimals); times as `m:ss` or
  * `h:mm:ss`, a pace as `m:ss`.
  */

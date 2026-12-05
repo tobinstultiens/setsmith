@@ -57,22 +57,7 @@ fun LargeNumberStepper(
     label: String,
     modifier: Modifier = Modifier,
 ) {
-    LargeStepper(value, { onValueChange(it ?: 0.0) }, increment, label, blankAllowed = false, modifier)
-}
-
-/**
- * A [LargeNumberStepper] that may be left empty (a blank field of a routine's predefined set): a null [value] shows an
- * empty field and emptying the field reports null. Plus and minus step an empty field from zero.
- */
-@Composable
-fun LargeOptionalNumberStepper(
-    value: Double?,
-    onValueChange: (Double?) -> Unit,
-    increment: Double,
-    label: String,
-    modifier: Modifier = Modifier,
-) {
-    LargeStepper(value, onValueChange, increment, label, blankAllowed = true, modifier)
+    LargeStepper(value, { onValueChange(it ?: 0.0) }, increment, label, modifier)
 }
 
 /**
@@ -90,28 +75,15 @@ fun LargeTimeEntry(
     StepperFrame(label, modifier) { TimeEntry(seconds, onSecondsChange, showHours = showHours) }
 }
 
-/** A [LargeTimeEntry] that may be left empty; see [OptionalTimeEntry]. */
-@Composable
-fun LargeOptionalTimeEntry(
-    seconds: Long?,
-    onSecondsChange: (Long?) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
-    showHours: Boolean = true,
-) {
-    StepperFrame(label, modifier) { OptionalTimeEntry(seconds, onSecondsChange, showHours = showHours) }
-}
-
 @Composable
 private fun LargeStepper(
     value: Double?,
     onValueChange: (Double?) -> Unit,
     increment: Double,
     label: String,
-    blankAllowed: Boolean,
     modifier: Modifier,
 ) {
-    val parts = rememberStepperParts(value, onValueChange, blankAllowed)
+    val parts = rememberStepperParts(value, onValueChange, blankAllowed = false)
     StepperFrame(label, modifier) {
         StepButton(SetsmithIcons.Remove, stringResource(R.string.stepper_decrease, label)) { parts.stepBy(-increment) }
         LargeValueField(parts, label, Modifier.weight(1f, fill = false))
@@ -212,7 +184,6 @@ private fun LargeStepperPreview() {
         Surface {
             Column {
                 LargeNumberStepper(value = 67.5, onValueChange = {}, increment = 2.5, label = "Weight (kg)")
-                LargeOptionalNumberStepper(value = null, onValueChange = {}, increment = 1.0, label = "Reps")
                 LargeTimeEntry(seconds = 1500, onSecondsChange = {}, label = "Time")
             }
         }

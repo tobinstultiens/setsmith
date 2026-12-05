@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,15 +20,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -45,13 +41,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Dp
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
@@ -62,11 +56,11 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.NumberStepper
+import io.github.tobinstultiens.setsmith.core.ui.component.SiblingTabs
 import io.github.tobinstultiens.setsmith.core.ui.component.TimeEntry
 import io.github.tobinstultiens.setsmith.core.ui.component.rememberDragReorderState
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
-import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.rememberColumnFormatter
 import io.github.tobinstultiens.setsmith.shared.unitLabels
@@ -358,36 +352,7 @@ private fun TrainingTabs(
     selectedTab: Int,
     onTabClick: (Int) -> Unit,
 ) {
-    ExerciseTabs(TrainingTab.entries.map { it.title }, selectedTab, onTabClick)
-}
-
-/** The tab row of the training screen and the exercise overview: one tab per title. */
-@Composable
-internal fun ExerciseTabs(
-    titles: List<Int>,
-    selectedTab: Int,
-    onTabClick: (Int) -> Unit,
-) {
-    // The indicator is as wide as its tab, a line under the whole tab as in the mock-up.
-    PrimaryTabRow(
-        selectedTabIndex = selectedTab,
-        indicator = {
-            TabRowDefaults.PrimaryIndicator(
-                modifier = Modifier.tabIndicatorOffset(selectedTab, matchContentSize = false),
-                width = Dp.Unspecified,
-                shape = RectangleShape,
-            )
-        },
-    ) {
-        titles.forEachIndexed { index, title ->
-            Tab(
-                selected = selectedTab == index,
-                onClick = { onTabClick(index) },
-                modifier = Modifier.heightIn(min = Spacing.MinTouchTarget),
-                text = { Text(stringResource(title)) },
-            )
-        }
-    }
+    SiblingTabs(TrainingTab.entries.map { stringResource(it.title) }, selectedTab, onTabClick)
 }
 
 @Composable

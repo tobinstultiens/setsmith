@@ -17,7 +17,6 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.SegmentedChoice
 import io.github.tobinstultiens.setsmith.core.ui.component.SiblingTabs
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
-import io.github.tobinstultiens.setsmith.feature.log.training.ExerciseTabs
 import io.github.tobinstultiens.setsmith.feature.progress.analysis.AnalysisView
 import io.github.tobinstultiens.setsmith.feature.progress.analysis.ViewTabs
 import io.github.tobinstultiens.setsmith.feature.tools.UnitTabs
@@ -64,8 +63,12 @@ class TabRowsAt360dpTest {
     @Test
     fun `training and overview tabs, Track History Graph`() {
         show {
-            ExerciseTabs(
-                listOf(R.string.training_tab_track, R.string.training_tab_history, R.string.training_tab_graph),
+            SiblingTabs(
+                listOf(
+                    stringResource(R.string.training_tab_track),
+                    stringResource(R.string.training_tab_history),
+                    stringResource(R.string.training_tab_graph),
+                ),
                 selectedTab = 0,
                 onTabClick = {},
             )

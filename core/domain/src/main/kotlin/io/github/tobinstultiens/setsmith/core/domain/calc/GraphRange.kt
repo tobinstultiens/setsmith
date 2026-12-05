@@ -31,7 +31,7 @@ object GraphRanges {
      * back, both included; a month without that day gives its last day (3 months before 31 May is 28 February, one
      * year before 29 February 2028 is 28 February 2027). All is open on both sides. Custom is [custom] as it is: a
      * span whose start is after its end holds no date ([DateSpan.isInverted]) and a null side is open, as on the
-     * statistics screen.
+     * Statistics tab.
      */
     fun span(
         range: GraphRange,

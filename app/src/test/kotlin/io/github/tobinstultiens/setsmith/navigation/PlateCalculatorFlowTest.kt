@@ -13,7 +13,9 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -286,6 +288,37 @@ class PlateCalculatorFlowTest {
         composeRule.onNodeWithContentDescription("Back").performClick()
         drawing().assertContentDescriptionEquals("Bar with, on each side: 1 × 40 kg")
         assertEquals(UnitSystem.METRIC, plates.all.single { it.weight == 40.0 }.unit)
+    }
+
+    // The editor is a full-screen dialog over the Plates screen: its overflow is the last of the two.
+    private fun editorMenu() = composeRule.onAllNodesWithContentDescription("More options").onLast()
+
+    @Test
+    fun `deleting an own plate asks first, Cancel keeps it and Delete removes it`() {
+        setContent()
+        composeRule.onNodeWithText("Open plate calculator").performClick()
+        composeRule.onNodeWithText("Plates").performClick()
+        composeRule.onNodeWithText("Add plate").performClick()
+        composeRule.onNodeWithContentDescription("Weight").performTextReplacement("40")
+        composeRule.onNodeWithContentDescription("Save").performClick()
+        composeRule.onNodeWithText("40 kg").performClick()
+
+        editorMenu().performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithText("Delete this plate?").assertIsDisplayed()
+        assertEquals(1, plates.all.count { it.weight == 40.0 })
+
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithText("Delete this plate?").assertDoesNotExist()
+        composeRule.onNodeWithText("Edit plate").assertIsDisplayed()
+        assertEquals(1, plates.all.count { it.weight == 40.0 })
+
+        editorMenu().performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.waitForIdle()
+        assertEquals(0, plates.all.count { it.weight == 40.0 })
     }
 
     @Test

@@ -31,8 +31,8 @@ import java.time.LocalDate
 /**
  * Drives the goals screen (PRG-07) and the goals tab of an exercise's progress screen (UI-07), which is the same with
  * an [exerciseId]: only that exercise's goals are listed, and a new goal is for it. The goals with their current
- * values and progress, and adding, changing, deleting and reordering them. The current values, units, progress and states come from the domain ([GoalsState]); this
- * class keeps what the user is doing.
+ * values and progress, and adding, changing, deleting and reordering them. The current values, units, progress and
+ * states come from the domain ([GoalsState]); this class keeps what the user is doing.
  *
  * The open form (every field of it), the open panel and the open delete confirmation are kept in [SavedStateHandle],
  * so they survive rotation and the app being killed. The form's target is kept in the stored unit (kilograms,

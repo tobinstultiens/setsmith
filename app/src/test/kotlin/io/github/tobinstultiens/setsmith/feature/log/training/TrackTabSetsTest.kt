@@ -129,6 +129,21 @@ class TrackTabSetsTest {
     }
 
     @Test
+    fun `pressing and holding a set without moving is neither a tap nor a drag, so it selects and reorders nothing`() {
+        show()
+
+        row(2).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            up()
+        }
+        composeRule.waitForIdle()
+
+        assertTrue("a long press is not a tap", calls.taps.isEmpty())
+        assertTrue(calls.reorders.isEmpty())
+    }
+
+    @Test
     fun `a short press and a swipe do not reorder`() {
         show()
 
@@ -209,6 +224,20 @@ class TrackTabSetsTest {
 
         assertEquals(0, keyboard.hides)
         assertFalse(calls.saves.contains("save"))
+    }
+
+    @Test
+    fun `delete, like clear, leaves the keyboard and the focus alone`() {
+        selected = 2
+        show()
+        composeRule.onNodeWithContentDescription("Reps").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onNodeWithContentDescription("Reps").assertIsFocused()
+
+        composeRule.onNodeWithText("Delete").performClick()
+
+        composeRule.onNodeWithContentDescription("Reps").assertIsFocused()
+        assertEquals(0, keyboard.hides)
+        assertEquals(listOf("delete"), calls.saves)
     }
 
     @Test

@@ -50,7 +50,7 @@ import java.time.LocalDate
 
 /**
  * The main flow of PRG-02 across screens: log a set that is a record, see the trophy and the notice, open the
- * records screen from the training screen, read the actual view (with a faded record) and the estimated view, and
+ * Records tab from the training screen, read the actual view (with a faded record) and the estimated view, and
  * limit the date range. With the setting off there are no trophies and no notice.
  */
 @Config(qualifiers = "w400dp-h900dp")

@@ -36,7 +36,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** The statistics screen's state over the fixture dataset, whose statistics were worked out by hand. */
+/** The Statistics tab's state over the fixture dataset, whose statistics were worked out by hand. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class StatisticsViewModelTest {
     private val settings = FakeSettingsRepository()

@@ -17,8 +17,9 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
  * The tab row of the sibling views of one subject (the layout rule "Sibling tabs"): equal-width tabs of at least 48 dp,
- * the selected one with an accent line under the whole tab. The training screen's Track, History and Graph look the
- * same; the exercise progress screen uses this for Records, Statistics and Goals.
+ * the selected one with an accent line under the whole tab. The training screen and the exercise overview use it for
+ * Track, History and Graph, the exercise progress screen for Records, Statistics and Goals and the body tracker for
+ * its Track, History and Graph.
  */
 @Composable
 fun SiblingTabs(

@@ -34,6 +34,7 @@
   <string name="update_failure_too_large">The update is larger than 100 MB and was not downloaded.</string>
   <string name="update_failure_storage">The update could not be saved. Is the storage full?</string>
   <string name="update_failure_not_verified">The update could not be verified and was deleted. %1$s</string>
+  <string name="update_failure_internal">Something went wrong in the updater. Any partly downloaded file was deleted; try Check now again.</string>
   <string name="update_failure_install_rejected">Android refused to install the update. The installed version and your data are unchanged.</string>
 
   <string name="update_verification_checksum">Its checksum differs from the published one.</string>
@@ -47,4 +48,5 @@
   <string name="update_problem_blocked">The system blocked the install. The installed version and your data are unchanged.</string>
   <string name="update_problem_storage">Not enough storage to install the update. Free some space and try again.</string>
   <string name="update_problem_failed">The install did not finish. The installed version and your data are unchanged.</string>
+  <string name="update_problem_interrupted">The install was not completed: Android did not finish or confirm it. The installed version and your data are unchanged; tap Install to try again.</string>
 </resources>

@@ -119,6 +119,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Back from the system's install confirmation (or from anywhere): an install that sent no result is looked
+        // at, so it does not stay "Installing" (UPD-01). Does nothing unless an install waits for its result.
+        updates.onForeground()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

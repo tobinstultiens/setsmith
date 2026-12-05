@@ -4,14 +4,18 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -79,7 +83,7 @@ class UpdateManagerTest {
         }
 
     @Test
-    fun `no check within 24 hours of the last attempt, with the switch off, or in a build without updates`() =
+    fun `no check within 24 hours of the last attempt`() =
         runTest {
             preferences.lastCheck.value = now - Duration.ofHours(23)
             assertEquals(UpdateStatus.Idle, started().status())
@@ -298,6 +302,164 @@ class UpdateManagerTest {
             gate.complete(Unit)
             advanceUntilIdle()
             assertEquals(1, source.calls)
+            assertEquals(UpdateStatus.Ready(update), manager.status())
+        }
+
+    // An unexpected error in any step ends in a state, never in a crash (review of PR 142).
+
+    @Test
+    fun `an unexpected error in the automatic check is silent, in Check now it is shown`() =
+        runTest {
+            source.error = IllegalStateException("parser bug")
+            val manager = started()
+            assertEquals(UpdateStatus.Idle, manager.status())
+            manager.checkNow()
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Failed(UpdateFailure.INTERNAL), manager.status())
+            source.error = null
+            manager.checkNow()
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Ready(update), manager.status())
+        }
+
+    @Test
+    fun `a time of the last check that cannot be stored does not stop the check at start`() =
+        runTest {
+            preferences.writeError = IOException("settings cannot be written")
+            val manager = started()
+            assertEquals(UpdateStatus.Ready(update), manager.status())
+            assertEquals(null, preferences.lastCheck.value)
+        }
+
+    @Test
+    fun `an unexpected error while downloading is a failure and the file is deleted`() =
+        runTest {
+            downloads.error = IllegalStateException("disk gone")
+            val manager = started()
+            assertEquals(UpdateStatus.Failed(UpdateFailure.INTERNAL), manager.status())
+            assertEquals(listOf(update.version), downloads.deleted)
+        }
+
+    @Test
+    fun `an unexpected error while verifying is a failure, the file is deleted and never offered`() =
+        runTest {
+            verifier.error = SecurityException("package manager")
+            val manager = started()
+            assertEquals(UpdateStatus.Failed(UpdateFailure.INTERNAL), manager.status())
+            assertEquals(listOf(update.version), downloads.deleted)
+            manager.install()
+            advanceUntilIdle()
+            assertTrue(installer.installed.isEmpty())
+        }
+
+    @Test
+    fun `an unexpected error of the installer leaves the update ready to try again`() =
+        runTest {
+            installer.error = IllegalStateException("session could not be opened")
+            val manager = started()
+            manager.install()
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Ready(update, InstallProblem.FAILED), manager.status())
+            installer.error = null
+            manager.install()
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Installing(update), manager.status())
+        }
+
+    @Test
+    fun `a cancelled step is not turned into a failure`() =
+        runTest {
+            source.gate = CompletableDeferred()
+            val scope = updateScope()
+            val manager = manager(scope)
+            manager.onAppStart()
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Checking, manager.status())
+            scope.cancel()
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Checking, manager.status())
+        }
+
+    // An install that never sends a result does not stay "Installing" (review of PR 142).
+
+    private fun TestScope.installing(): UpdateManager =
+        started().also {
+            it.install()
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Installing(update), it.status())
+        }
+
+    @Test
+    fun `back in front, an install whose session stopped moving is abandoned and ready again`() =
+        runTest {
+            val manager = installing()
+            val session = InstallSession(7, 0.8f)
+            installer.sessions = listOf(session, session)
+            manager.onForeground()
+            advanceTimeBy(UpdateRules.INSTALL_STALL_WINDOW.toMillis() - 1)
+            runCurrent()
+            assertEquals(UpdateStatus.Installing(update), manager.status())
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Ready(update, InstallProblem.INTERRUPTED), manager.status())
+            assertEquals(listOf(session), installer.abandoned)
+            manager.install()
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Installing(update), manager.status())
+        }
+
+    @Test
+    fun `an install whose session is gone without a result is ready again`() =
+        runTest {
+            val manager = installing()
+            installer.sessions = listOf(null)
+            manager.onForeground()
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Ready(update, InstallProblem.INTERRUPTED), manager.status())
+            assertTrue(installer.abandoned.isEmpty())
+        }
+
+    @Test
+    fun `an install that is moving is left alone`() =
+        runTest {
+            val manager = installing()
+            installer.sessions = listOf(InstallSession(7, 0.5f), InstallSession(7, 0.9f))
+            manager.onForeground()
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Installing(update), manager.status())
+            assertTrue(installer.abandoned.isEmpty())
+        }
+
+    @Test
+    fun `a result that comes while waiting settles the install`() =
+        runTest {
+            val manager = installing()
+            installer.sessions = listOf(InstallSession(7, 0.8f))
+            manager.onForeground()
+            advanceTimeBy(UpdateRules.INSTALL_STALL_WINDOW.toMillis() / 2)
+            installer.report(InstallOutcome.CANCELLED)
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Ready(update, InstallProblem.CANCELLED), manager.status())
+            assertTrue(installer.abandoned.isEmpty())
+        }
+
+    @Test
+    fun `Check now during a stalled install makes it ready and checks again`() =
+        runTest {
+            val manager = installing()
+            installer.sessions = listOf(InstallSession(7, 0.8f))
+            manager.checkNow()
+            advanceUntilIdle()
+            assertEquals(2, source.calls)
+            assertEquals(UpdateStatus.Ready(update), manager.status())
+        }
+
+    @Test
+    fun `coming to the front without an install asks nothing`() =
+        runTest {
+            val manager = started()
+            manager.onForeground()
+            advanceUntilIdle()
+            assertEquals(0, installer.sessionQueries)
             assertEquals(UpdateStatus.Ready(update), manager.status())
         }
 }

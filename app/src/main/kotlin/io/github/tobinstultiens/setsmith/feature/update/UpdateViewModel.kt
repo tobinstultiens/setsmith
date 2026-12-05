@@ -27,14 +27,16 @@ data class UpdateUiState(
     val status: UpdateStatus = UpdateStatus.Idle,
     val showNotice: Boolean = false,
 ) {
-    /** Whether "Check now" can be tapped: the updater is on and nothing runs. */
+    /**
+     * Whether "Check now" can be tapped: the updater is on and no check, download or verification runs. It stays
+     * usable while installing, where it first looks whether the install stalled (it may have sent no result).
+     */
     val canCheck: Boolean
         get() =
             status != UpdateStatus.Unavailable &&
                 status !is UpdateStatus.Checking &&
                 status !is UpdateStatus.Downloading &&
-                status !is UpdateStatus.Verifying &&
-                status !is UpdateStatus.Installing
+                status !is UpdateStatus.Verifying
 }
 
 /**

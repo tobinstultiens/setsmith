@@ -13,21 +13,26 @@ class FakeUpdateEnvironment(
     override var installedVersionCode: Long = AppVersion(1, 0, 0).versionCode,
 ) : UpdateEnvironment
 
-/** Answers with [answer]; [calls] counts the requests. [gate], when set, holds the answer until it completes. */
+/**
+ * Answers with [answer], or throws [error]; [calls] counts the requests. [gate], when set, holds the answer until it
+ * completes.
+ */
 class FakeReleaseSource(
     var answer: Fetched<ReleaseInfo> = Fetched.Failure(UpdateFailure.OFFLINE),
 ) : ReleaseSource {
     var calls = 0
     var gate: CompletableDeferred<Unit>? = null
+    var error: Exception? = null
 
     override suspend fun latestRelease(): Fetched<ReleaseInfo> {
         calls++
         gate?.await()
+        error?.let { throw it }
         return answer
     }
 }
 
-/** Keeps "downloaded" updates in memory; [result] decides what a download returns. */
+/** Keeps "downloaded" updates in memory; [result] decides what a download returns, [error] is thrown by it. */
 class FakeUpdateDownloads : UpdateDownloads {
     val files = mutableMapOf<AppVersion, StoredUpdate>()
     var result: ((AvailableUpdate) -> Fetched<StoredUpdate>)? = null
@@ -35,6 +40,7 @@ class FakeUpdateDownloads : UpdateDownloads {
     var cleanUps = 0
     var progress: List<Long> = listOf()
     val deleted = mutableListOf<AppVersion>()
+    var error: Exception? = null
 
     override suspend fun cleanUp(
         installedVersionCode: Long,
@@ -53,6 +59,7 @@ class FakeUpdateDownloads : UpdateDownloads {
     ): Fetched<StoredUpdate> {
         downloads++
         progress.forEach(onProgress)
+        error?.let { throw it }
         val outcome = result?.invoke(update) ?: Fetched.Success(StoredUpdate(update, "ab".repeat(32)))
         if (outcome is Fetched.Success) files[update.version] = outcome.value
         return outcome
@@ -64,32 +71,51 @@ class FakeUpdateDownloads : UpdateDownloads {
     }
 }
 
+/** Answers [failure], or throws [error]. */
 class FakeUpdateVerifier(
     var failure: VerificationFailure? = null,
 ) : UpdateVerifier {
     val verified = mutableListOf<StoredUpdate>()
+    var error: Exception? = null
 
     override suspend fun verify(stored: StoredUpdate): VerificationFailure? {
         verified += stored
+        error?.let { throw it }
         return failure
     }
 }
 
+/**
+ * [immediate] is what [install] returns; [error] is thrown by it. [sessions] are what [committedSession] answers,
+ * one per call (the last one repeats); [abandoned] records what was given up.
+ */
 class FakeUpdateInstaller(
     var allowed: Boolean = true,
     var immediate: InstallOutcome? = null,
 ) : UpdateInstaller {
     val installed = mutableListOf<StoredUpdate>()
+    var error: Exception? = null
+    var sessions: List<InstallSession?> = listOf()
+    var sessionQueries = 0
+    val abandoned = mutableListOf<InstallSession>()
     private val results = MutableSharedFlow<InstallOutcome>(extraBufferCapacity = 8)
 
     override fun canInstall(): Boolean = allowed
 
     override suspend fun install(stored: StoredUpdate): InstallOutcome? {
         installed += stored
+        error?.let { throw it }
         return immediate
     }
 
     override val outcomes: Flow<InstallOutcome> = results
+
+    override suspend fun committedSession(): InstallSession? =
+        sessions.getOrNull(sessionQueries++.coerceAtMost(sessions.lastIndex.coerceAtLeast(0)))
+
+    override suspend fun abandon(session: InstallSession) {
+        abandoned += session
+    }
 
     /** The system reports the end of a committed session. */
     fun report(outcome: InstallOutcome) {
@@ -103,18 +129,21 @@ class FakeNetworkMonitor(
     override fun isUnmetered(): Boolean = unmetered
 }
 
+/** Kept in memory; [writeError] is thrown when the time of the last check is stored. */
 class FakeUpdatePreferences(
     autoCheck: Boolean = true,
     lastCheck: Instant? = null,
 ) : UpdatePreferences {
     override val autoCheck = MutableStateFlow(autoCheck)
     override val lastCheck = MutableStateFlow(lastCheck)
+    var writeError: Exception? = null
 
     override suspend fun setAutoCheck(enabled: Boolean) {
         autoCheck.value = enabled
     }
 
     override suspend fun setLastCheck(time: Instant) {
+        writeError?.let { throw it }
         lastCheck.value = time
     }
 }

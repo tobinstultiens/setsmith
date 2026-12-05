@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -96,6 +97,11 @@ class UpdatesSectionTest {
 
         state = state.copy(status = UpdateStatus.Installing(update))
         shows("Installing version 1.1.0…")
+        // An install may never send its result: Check now stays usable to get out of it.
+        composeRule.onNodeWithText("Check now").performScrollTo().assertIsEnabled()
+
+        state = state.copy(status = UpdateStatus.Ready(update, InstallProblem.INTERRUPTED))
+        shows("Android did not finish or confirm it")
 
         assertEquals(listOf("download", "install", "settings"), clicks)
     }
@@ -115,6 +121,8 @@ class UpdatesSectionTest {
         shows("not signed with the same key as the installed app")
         state = state.copy(status = UpdateStatus.Failed(UpdateFailure.INSTALL_REJECTED))
         shows("Android refused to install the update")
+        state = state.copy(status = UpdateStatus.Failed(UpdateFailure.INTERNAL))
+        shows("Something went wrong in the updater")
     }
 
     @Test

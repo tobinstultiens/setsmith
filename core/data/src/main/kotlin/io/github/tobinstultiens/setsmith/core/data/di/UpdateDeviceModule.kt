@@ -8,10 +8,12 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.tobinstultiens.setsmith.core.data.log.DataLog
 import io.github.tobinstultiens.setsmith.core.data.update.ApkUpdateVerifier
 import io.github.tobinstultiens.setsmith.core.data.update.ConnectivityNetworkMonitor
 import io.github.tobinstultiens.setsmith.core.data.update.DataStoreUpdatePreferences
 import io.github.tobinstultiens.setsmith.core.data.update.InstallResults
+import io.github.tobinstultiens.setsmith.core.data.update.PackageInstallerSessions
 import io.github.tobinstultiens.setsmith.core.data.update.PackageInstallerUpdateInstaller
 import io.github.tobinstultiens.setsmith.core.data.update.PackageManagerApkInspector
 import io.github.tobinstultiens.setsmith.core.data.update.UpdateFiles
@@ -22,6 +24,7 @@ import io.github.tobinstultiens.setsmith.core.domain.update.UpdatePreferences
 import io.github.tobinstultiens.setsmith.core.domain.update.UpdateScope
 import io.github.tobinstultiens.setsmith.core.domain.update.UpdateVerifier
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import javax.inject.Singleton
@@ -49,7 +52,8 @@ internal object UpdateDeviceModule {
         files: UpdateFiles,
         results: InstallResults,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
-    ): UpdateInstaller = PackageInstallerUpdateInstaller(context, files, results, ioDispatcher)
+    ): UpdateInstaller =
+        PackageInstallerUpdateInstaller(context, files, results, PackageInstallerSessions(context), ioDispatcher)
 
     @Provides
     fun provideNetworkMonitor(
@@ -61,11 +65,18 @@ internal object UpdateDeviceModule {
     @Singleton
     fun providePreferences(dataStore: DataStore<Preferences>): UpdatePreferences = DataStoreUpdatePreferences(dataStore)
 
-    /** Lives as long as the process; each step runs as a child job, cancelled with it. */
+    /**
+     * Lives as long as the process; each step runs as a child job, cancelled with it. The update handles every
+     * failure of its steps itself; anything that still escapes is logged here and never crashes the app.
+     */
     @Provides
     @Singleton
     @UpdateScope
     fun provideScope(
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
-    ): CoroutineScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    ): CoroutineScope =
+        CoroutineScope(
+            SupervisorJob() + ioDispatcher +
+                CoroutineExceptionHandler { _, failure -> DataLog.warn("Update", "An update step failed", failure) },
+        )
 }

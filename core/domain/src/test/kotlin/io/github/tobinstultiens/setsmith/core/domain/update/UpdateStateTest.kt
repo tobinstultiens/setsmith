@@ -148,7 +148,29 @@ class UpdateStateTest {
                 UpdateEvent.VerificationStarted(update),
                 UpdateEvent.Verified,
                 UpdateEvent.Later,
+                UpdateEvent.StepFailed(manual = true),
+                UpdateEvent.InstallStalled,
             )
         events.forEach { assertEquals(from(Unavailable), from(Unavailable).reduce(it)) }
+    }
+
+    @Test
+    fun `an unexpected error ends each busy step, silently only for the automatic check`() {
+        assertEquals(Idle, Checking.after(UpdateEvent.StepFailed(manual = false)))
+        assertEquals(Failed(UpdateFailure.INTERNAL), Checking.after(UpdateEvent.StepFailed(manual = true)))
+        assertEquals(Failed(UpdateFailure.INTERNAL), Downloading(update, 1, 2).after(UpdateEvent.StepFailed(false)))
+        assertEquals(Failed(UpdateFailure.INTERNAL), Verifying(update).after(UpdateEvent.StepFailed(false)))
+        assertEquals(Ready(update, InstallProblem.FAILED), Installing(update).after(UpdateEvent.StepFailed(true)))
+        listOf(Idle, UpToDate, Available(update), Ready(update), Failed(UpdateFailure.OFFLINE)).forEach {
+            assertEquals(it, it.after(UpdateEvent.StepFailed(manual = true)))
+        }
+    }
+
+    @Test
+    fun `an install that stalled is ready again, nothing else changes`() {
+        assertEquals(Ready(update, InstallProblem.INTERRUPTED), Installing(update).after(UpdateEvent.InstallStalled))
+        listOf(Idle, Checking, Ready(update), Failed(UpdateFailure.OFFLINE)).forEach {
+            assertEquals(it, it.after(UpdateEvent.InstallStalled))
+        }
     }
 }

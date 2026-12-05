@@ -66,6 +66,13 @@ fun interface UpdateVerifier {
     suspend fun verify(stored: StoredUpdate): VerificationFailure?
 }
 
+/** A session this app committed to the system installer, as the system reports it now. */
+data class InstallSession(
+    val id: Int,
+    /** 0 to 1; a session that waits for the user's confirmation does not move. */
+    val progress: Float,
+)
+
 /** The system's package installer. */
 interface UpdateInstaller {
     /** Whether the user allowed this app to install apps; without it the system setting must be opened first. */
@@ -79,6 +86,12 @@ interface UpdateInstaller {
 
     /** The outcome of each committed session. */
     val outcomes: Flow<InstallOutcome>
+
+    /** The session this process committed last, while the system still has it; null when it is gone or none was. */
+    suspend fun committedSession(): InstallSession?
+
+    /** Gives up [session], which has stopped; it never installs. */
+    suspend fun abandon(session: InstallSession)
 }
 
 /** The kind of connection the device has now. */

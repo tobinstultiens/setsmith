@@ -111,6 +111,10 @@ private fun failureText(
             stringResource(R.string.update_failure_install_rejected)
         }
 
+        UpdateFailure.INTERNAL -> {
+            stringResource(R.string.update_failure_internal)
+        }
+
         UpdateFailure.NOT_VERIFIED -> {
             stringResource(R.string.update_failure_not_verified, verification?.let { verificationText(it) }.orEmpty())
         }
@@ -138,6 +142,7 @@ internal fun problemText(problem: InstallProblem): String =
             InstallProblem.BLOCKED -> R.string.update_problem_blocked
             InstallProblem.STORAGE -> R.string.update_problem_storage
             InstallProblem.FAILED -> R.string.update_problem_failed
+            InstallProblem.INTERRUPTED -> R.string.update_problem_interrupted
         },
     )
 

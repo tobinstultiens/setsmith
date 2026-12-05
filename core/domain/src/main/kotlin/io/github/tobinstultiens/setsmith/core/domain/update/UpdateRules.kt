@@ -11,6 +11,13 @@ object UpdateRules {
     /** The automatic check runs at most once in this time; "Check now" ignores it. */
     val CHECK_INTERVAL: Duration = Duration.ofHours(24)
 
+    /**
+     * How long an install without a result may stand still before it counts as interrupted: its session is gone, or
+     * its progress has not moved (a confirmation the system never showed, or that the user left open and went away).
+     * Long enough for a confirmed install, which ends the process when it is done.
+     */
+    val INSTALL_STALL_WINDOW: Duration = Duration.ofSeconds(60)
+
     /** The largest APK the updater downloads; the download stops as soon as it gets past this. */
     const val MAX_APK_BYTES: Long = 100L * 1024 * 1024
 

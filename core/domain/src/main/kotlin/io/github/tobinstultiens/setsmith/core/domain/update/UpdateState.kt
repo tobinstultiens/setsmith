@@ -28,6 +28,9 @@ enum class UpdateFailure {
 
     /** The system refused the APK as an update of this app (conflict, incompatible or invalid); it was deleted. */
     INSTALL_REJECTED,
+
+    /** A step ended with an error the updater did not expect; a file it was working on was deleted. */
+    INTERNAL,
 }
 
 /** Why an install did not go ahead while the verified update stays ready to try again. */
@@ -46,6 +49,9 @@ enum class InstallProblem {
 
     /** The install failed for another reason, or took too long. */
     FAILED,
+
+    /** The system's install never finished and sent no result (its confirmation was not shown, or was left open). */
+    INTERRUPTED,
 }
 
 /** The result of an install session as the system reports it. */
@@ -152,6 +158,17 @@ sealed interface UpdateEvent {
 
     /** "Later" on the Home notice: hides it until the app is started again. */
     data object Later : UpdateEvent
+
+    /**
+     * A step ended with an unexpected error. A check is back to [UpdateStatus.Idle] when it was automatic, else
+     * [UpdateFailure.INTERNAL]; a download or verification is [UpdateFailure.INTERNAL]; an install is ready again.
+     */
+    data class StepFailed(
+        val manual: Boolean,
+    ) : UpdateEvent
+
+    /** The install session is gone or has not moved without a result: the verified update is ready again. */
+    data object InstallStalled : UpdateEvent
 }
 
 /**
@@ -182,7 +199,44 @@ data class UpdateState(
         fun next(
             status: UpdateStatus,
             event: UpdateEvent,
-        ): UpdateStatus? = nextInCheck(status, event) ?: nextInInstall(status, event)
+        ): UpdateStatus? = nextInCheck(status, event) ?: nextInInstall(status, event) ?: nextOnTrouble(status, event)
+
+        /** Unexpected errors and installs that never finished. */
+        fun nextOnTrouble(
+            status: UpdateStatus,
+            event: UpdateEvent,
+        ): UpdateStatus? =
+            when (event) {
+                is UpdateEvent.StepFailed -> {
+                    when (status) {
+                        UpdateStatus.Checking -> {
+                            if (event.manual) UpdateStatus.Failed(UpdateFailure.INTERNAL) else UpdateStatus.Idle
+                        }
+
+                        is UpdateStatus.Downloading, is UpdateStatus.Verifying -> {
+                            UpdateStatus.Failed(UpdateFailure.INTERNAL)
+                        }
+
+                        is UpdateStatus.Installing -> {
+                            UpdateStatus.Ready(status.update, InstallProblem.FAILED)
+                        }
+
+                        else -> {
+                            null
+                        }
+                    }
+                }
+
+                UpdateEvent.InstallStalled -> {
+                    whenIn<UpdateStatus.Installing>(
+                        status,
+                    ) { UpdateStatus.Ready(it.update, InstallProblem.INTERRUPTED) }
+                }
+
+                else -> {
+                    null
+                }
+            }
 
         /** Checking and downloading. */
         fun nextInCheck(

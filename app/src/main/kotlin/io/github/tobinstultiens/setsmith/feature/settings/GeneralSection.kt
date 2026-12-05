@@ -57,13 +57,7 @@ internal fun GeneralSection(
         selected = state.unitSystem,
         onSelect = actions.onUnitSystemChange,
     )
-    val locale = LocalConfiguration.current.locales[0]
-    ChoiceRow(
-        title = stringResource(R.string.settings_week_start),
-        choices = WeekStart.entries.map { Choice(it, it.firstDay.getDisplayName(TextStyle.FULL, locale)) },
-        selected = state.weekStart,
-        onSelect = actions.onWeekStartChange,
-    )
+    WeekStartRow(state.weekStartChoice, state.phoneWeekStart, actions.onWeekStartChange)
     WeightIncrementRow(state.unitSystem, state.weightIncrement, actions.onWeightIncrementChange)
     BarWeightRow(state.unitSystem, state.defaultBarWeight, actions.onDefaultBarWeightChange)
     LinkRow(
@@ -144,3 +138,39 @@ private fun UnitSystem.label(): Int =
         UnitSystem.METRIC -> R.string.settings_units_metric
         UnitSystem.IMPERIAL -> R.string.settings_units_imperial
     }
+
+/**
+ * The first day of the week: "Phone default" with the day it means now in brackets, then the seven days. The row
+ * shows the effective day and says when it is the phone's.
+ */
+@Composable
+private fun WeekStartRow(
+    choice: WeekStart?,
+    phoneDefault: WeekStart?,
+    onChange: (WeekStart?) -> Unit,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+
+    fun WeekStart.dayName() = firstDay.getDisplayName(TextStyle.FULL, locale)
+    val phoneDay = phoneDefault?.dayName()
+    ChoiceRow(
+        title = stringResource(R.string.settings_week_start),
+        choices =
+            listOf(
+                Choice<WeekStart?>(
+                    null,
+                    phoneDay?.let { stringResource(R.string.settings_week_start_phone_default, it) }
+                        ?: stringResource(R.string.settings_week_start_phone_default_unknown),
+                ),
+            ) +
+                WeekStart.entries.map { Choice<WeekStart?>(it, it.dayName()) },
+        selected = choice,
+        onSelect = onChange,
+        summary =
+            when {
+                choice != null -> choice.dayName()
+                phoneDay != null -> stringResource(R.string.settings_week_start_phone_summary, phoneDay)
+                else -> ""
+            },
+    )
+}

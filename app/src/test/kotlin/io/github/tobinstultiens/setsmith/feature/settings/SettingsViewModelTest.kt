@@ -46,10 +46,11 @@ class SettingsViewModelTest {
         runTest {
             val state = viewModel().uiState.value
 
-            assertEquals(SettingsUiState(), state)
+            assertEquals(SettingsUiState(general = GeneralSettingsUi(phoneWeekStart = WeekStart.MONDAY)), state)
             assertEquals(ThemeMode.SYSTEM, state.general.themeMode)
             assertEquals(UnitSystem.METRIC, state.general.unitSystem)
-            assertEquals(WeekStart.MONDAY, state.general.weekStart)
+            assertEquals(null, state.general.weekStartChoice)
+            assertEquals(WeekStart.MONDAY, state.general.phoneWeekStart)
             assertEquals(2.5, state.general.weightIncrement, 0.0)
             assertEquals(false, state.general.keepScreenOn)
             assertEquals(false, state.general.confirmBeforeExit)
@@ -67,13 +68,30 @@ class SettingsViewModelTest {
 
             val general = viewModel.uiState.value.general
             assertEquals(ThemeMode.DARK, general.themeMode)
-            assertEquals(WeekStart.SUNDAY, general.weekStart)
+            assertEquals(WeekStart.SUNDAY, general.weekStartChoice)
             assertEquals(true, general.keepScreenOn)
             assertEquals(true, general.confirmBeforeExit)
             assertEquals(ThemeMode.DARK, settings.themeMode.first())
             assertEquals(WeekStart.SUNDAY, settings.weekStart.first())
             assertEquals(true, settings.keepScreenOn.first())
             assertEquals(true, settings.confirmBeforeExit.first())
+        }
+
+    @Test
+    fun `phone default is a choice of its own that follows the phone, and can be returned to`() =
+        runTest {
+            val viewModel = viewModel()
+            settings.setDeviceWeekStart(WeekStart.SUNDAY)
+            assertEquals(WeekStart.SUNDAY, viewModel.uiState.value.general.phoneWeekStart)
+            assertEquals(null, viewModel.uiState.value.general.weekStartChoice)
+
+            viewModel.onWeekStartChange(WeekStart.FRIDAY)
+            assertEquals(WeekStart.FRIDAY, viewModel.uiState.value.general.weekStartChoice)
+            assertEquals(WeekStart.FRIDAY, settings.weekStart.first())
+
+            viewModel.onWeekStartChange(null)
+            assertEquals(null, viewModel.uiState.value.general.weekStartChoice)
+            assertEquals(WeekStart.SUNDAY, settings.weekStart.first())
         }
 
     @Test

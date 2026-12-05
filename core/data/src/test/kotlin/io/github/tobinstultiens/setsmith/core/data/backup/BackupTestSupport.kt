@@ -38,6 +38,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
+import io.github.tobinstultiens.setsmith.core.domain.settings.FakeDeviceWeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
@@ -90,7 +91,7 @@ internal class TestApp(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val database = fileDatabase(SetsmithDatabase.FILE_NAME)
     val dataStore = PreferenceDataStoreFactory.create(scope = scope) { locations.settingsFile }
-    val settings = DataStoreSettingsRepository(dataStore)
+    val settings = DataStoreSettingsRepository(dataStore, FakeDeviceWeekStart())
     val backups =
         FileBackupRepository(
             database = database,

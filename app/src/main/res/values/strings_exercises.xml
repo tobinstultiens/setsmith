@@ -20,6 +20,7 @@
     <string name="category_save">Save</string>
     <string name="category_delete">Delete</string>
     <string name="category_cancel">Cancel</string>
+    <string name="category_create">Create</string>
     <string name="category_delete_title">Delete %1$s?</string>
     <string name="category_delete_message">%1$s and %2$s are deleted with it. This cannot be undone.</string>
     <string name="category_delete_changed">The numbers changed since this was opened.</string>
@@ -43,6 +44,7 @@
     <string name="exercise_name_taken">An exercise with this name already exists.</string>
     <string name="exercise_notes">Notes</string>
     <string name="exercise_category">Category</string>
+    <string name="exercise_new_category">New category</string>
     <string name="exercise_no_categories">There are no categories. Add a category first.</string>
     <string name="exercise_type">Type</string>
     <string name="exercise_weight_unit">Weight unit</string>

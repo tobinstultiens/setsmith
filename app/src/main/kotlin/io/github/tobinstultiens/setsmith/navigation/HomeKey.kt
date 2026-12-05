@@ -9,11 +9,14 @@ import kotlinx.serialization.Serializable
  * [date] is an ISO date (`2026-12-02`) the screen should show when it is opened (the calendar's "Go to day"), or
  * null to open on today. [request] numbers such an opening: the screen applies a date once per [request], so a
  * rotation keeps the day the user moved on to, and opening the same date again shows it again.
+ * With [selectExerciseId] (and a [date]) the screen opens in selection mode with that exercise selected: the training
+ * screen's "Add to superset" starts the superset flow of the selection mode that way.
  */
 @Serializable
 data class HomeKey(
     val date: String? = null,
     val request: Int = 0,
+    val selectExerciseId: Long? = null,
 ) : NavKey
 
 /**

@@ -41,6 +41,8 @@ import io.github.tobinstultiens.setsmith.feature.routines.HiltRoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.RoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.routineEntries
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
+import io.github.tobinstultiens.setsmith.feature.update.UpdateNotice
+import io.github.tobinstultiens.setsmith.feature.update.UpdatesSection
 import io.github.tobinstultiens.setsmith.feature.tools.OneRepMaxCalculatorRoute
 import io.github.tobinstultiens.setsmith.feature.tools.PlateCalculatorRoute
 import io.github.tobinstultiens.setsmith.feature.tools.PlatesRoute
@@ -98,7 +100,7 @@ import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
 @Composable
 fun SetsmithNavDisplay(
     home: @Composable (key: HomeKey, onNavigate: (NavKey) -> Unit) -> Unit =
-        { key, onNavigate -> HomeRoute(key = key, onNavigate = onNavigate) },
+        { key, onNavigate -> HomeRoute(key = key, onNavigate = onNavigate, updateNotice = { UpdateNotice() }) },
     picker: @Composable (
         key: AddExerciseKey,
         onChoose: (NavKey) -> Unit,
@@ -148,7 +150,9 @@ fun SetsmithNavDisplay(
             ExerciseOverviewRoute(key = key, onBack = onBack, onNavigate = onNavigate, onGoToDay = onGoToDay)
         },
     settings: @Composable (onNavigate: (NavKey) -> Unit, onBack: () -> Unit) -> Unit =
-        { onNavigate, onBack -> SettingsRoute(onNavigate = onNavigate, onBack = onBack) },
+        { onNavigate, onBack ->
+            SettingsRoute(onNavigate = onNavigate, onBack = onBack, updatesSection = { UpdatesSection() })
+        },
     exercisePicker: @Composable (
         key: PickExerciseKey,
         onPicked: (Long) -> Unit,

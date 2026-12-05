@@ -50,6 +50,7 @@ internal const val MOVE_TARGET_REQUEST = "home-move-target"
 fun HomeRoute(
     onNavigate: (NavKey) -> Unit,
     key: HomeKey = HomeKey(),
+    updateNotice: @Composable () -> Unit = {},
     viewModel: HomeViewModel =
         hiltViewModel<HomeViewModel, HomeViewModel.Factory>(creationCallback = { factory -> factory.create(key) }),
 ) {
@@ -86,6 +87,7 @@ fun HomeRoute(
         transfer = transferActions(state, viewModel, onNavigate),
         supersets = supersetActions(viewModel.supersets),
         timer = timerActions(viewModel),
+        updateNotice = updateNotice,
     )
     TimerPermissionRequest(state.timer?.permission, viewModel.timer.permission::onRequestShown)
 }

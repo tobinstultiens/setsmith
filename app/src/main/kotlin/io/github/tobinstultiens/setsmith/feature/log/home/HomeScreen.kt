@@ -102,6 +102,7 @@ fun HomeScreen(
     transfer: HomeTransferActions = HomeTransferActions(),
     supersets: HomeSupersetActions = HomeSupersetActions(),
     timer: HomeTimerActions = HomeTimerActions(),
+    updateNotice: @Composable () -> Unit = {},
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val snackbar = rememberHomeMessages(state, transfer, supersets, timer)
@@ -141,6 +142,7 @@ fun HomeScreen(
                         if (state.isSelecting) it else it.swipeBetweenDays(onPreviousDayClick, onNextDayClick)
                     },
             ) {
+                updateNotice()
                 DayBody(
                     state = state,
                     onAddExerciseClick = onAddExerciseClick,

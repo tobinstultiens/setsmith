@@ -37,6 +37,7 @@ fun SettingsRoute(
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
+    updatesSection: @Composable () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     SettingsScreen(
@@ -50,6 +51,7 @@ fun SettingsRoute(
                 onPlatesClick = { onNavigate(PlatesKey()) },
             ),
         onBack = onBack,
+        updatesSection = updatesSection,
     )
 }
 
@@ -61,6 +63,7 @@ fun SettingsScreen(
     actions: SettingsActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    updatesSection: @Composable () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -82,6 +85,7 @@ fun SettingsScreen(
             RestTimerSection(state.restTimer, actions)
             ExercisesSection(state.exercises, actions)
             DataSection(actions)
+            updatesSection()
         }
     }
 }

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The in-app update (UPD-01): the notice on Home and the section "Updates" in Settings. -->
+  <string name="update_notice_ready">Version %1$s is ready</string>
+  <string name="update_action_install">Install</string>
+  <string name="update_action_later">Later</string>
+  <string name="update_action_download">Download</string>
+  <string name="update_action_open_settings">Open settings</string>
+
+  <string name="update_section_header">Updates</string>
+  <string name="update_installed_version">Installed version</string>
+  <string name="update_auto_check">Check for updates automatically</string>
+  <string name="update_auto_check_summary">When the app starts, at most once a day, from this app\'s GitHub releases</string>
+  <string name="update_check_now">Check now</string>
+  <string name="update_last_checked">Last checked %1$s</string>
+  <string name="update_never_checked">Not checked yet</string>
+  <string name="update_whats_new">What\'s new in version %1$s</string>
+
+  <string name="update_status_unavailable">Updates are off in this build. Only the release build from GitHub updates itself.</string>
+  <string name="update_status_checking">Checking for updates…</string>
+  <string name="update_status_up_to_date">Setsmith is up to date.</string>
+  <string name="update_status_available">Version %1$s is available (%2$s).</string>
+  <string name="update_status_downloading">Downloading version %1$s: %2$s of %3$s</string>
+  <string name="update_status_verifying">Checking the download of version %1$s…</string>
+  <string name="update_status_ready">Version %1$s is downloaded, checked and ready to install.</string>
+  <string name="update_status_installing">Installing version %1$s…</string>
+  <string name="update_download_progress">Download progress</string>
+
+  <string name="update_failure_offline">Could not check for updates: no connection.</string>
+  <string name="update_failure_timeout">GitHub did not answer in time. Try again later.</string>
+  <string name="update_failure_rate_limited">GitHub refuses more requests for now. Try again in an hour.</string>
+  <string name="update_failure_not_found">No release was found on GitHub.</string>
+  <string name="update_failure_unexpected">GitHub\'s answer could not be used. Try again later.</string>
+  <string name="update_failure_too_large">The update is larger than 100 MB and was not downloaded.</string>
+  <string name="update_failure_storage">The update could not be saved. Is the storage full?</string>
+  <string name="update_failure_not_verified">The update could not be verified and was deleted. %1$s</string>
+  <string name="update_failure_install_rejected">Android refused to install the update. The installed version and your data are unchanged.</string>
+
+  <string name="update_verification_checksum">Its checksum differs from the published one.</string>
+  <string name="update_verification_not_apk">It is not a valid app file.</string>
+  <string name="update_verification_wrong_package">It is a different app.</string>
+  <string name="update_verification_not_newer">It is not newer than the installed version.</string>
+  <string name="update_verification_signature">It is not signed with the same key as the installed app.</string>
+
+  <string name="update_problem_permission">To install the update, allow Setsmith to install apps in the system setting that opens, then come back and tap Install.</string>
+  <string name="update_problem_cancelled">Install cancelled. The installed version and your data are unchanged.</string>
+  <string name="update_problem_blocked">The system blocked the install. The installed version and your data are unchanged.</string>
+  <string name="update_problem_storage">Not enough storage to install the update. Free some space and try again.</string>
+  <string name="update_problem_failed">The install did not finish. The installed version and your data are unchanged.</string>
+</resources>

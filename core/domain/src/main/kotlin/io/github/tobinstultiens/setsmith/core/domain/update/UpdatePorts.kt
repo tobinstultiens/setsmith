@@ -96,7 +96,11 @@ interface UpdateInstaller {
     /** The result of each committed session. */
     val outcomes: Flow<InstallResult>
 
-    /** The id of the session the last install committed, also after it is gone; null when none was. */
+    /**
+     * The id of the session the install attempt in progress has committed, also after the system has finished it.
+     * Null when no attempt has committed one: before the first install, from the start of each new [install] until
+     * its own commit, and after that session was abandoned. Only a result of this session counts for the attempt.
+     */
     fun committedSessionId(): Int?
 
     /** The session this process committed last, while the system still has it; null when it is gone or none was. */

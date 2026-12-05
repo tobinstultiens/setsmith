@@ -86,9 +86,10 @@ class FakeUpdateVerifier(
 }
 
 /**
- * [immediate] is what [install] returns; [error] is thrown by it. An install that commits gets the next session id
- * (1, 2, ...), which [committedSessionId] answers. [sessions] are what [committedSession] answers, one per call (the
- * last one repeats); [abandoned] records what was given up.
+ * [immediate] is what [install] returns; [error] is thrown by it. Like the real installer, an install forgets the
+ * committed session at its start, and one that commits gets the next session id (1, 2, ...), which
+ * [committedSessionId] answers until a new install starts or the session is abandoned. [sessions] are what
+ * [committedSession] answers, one per call (the last one repeats); [abandoned] records what was given up.
  */
 class FakeUpdateInstaller(
     var allowed: Boolean = true,
@@ -105,10 +106,11 @@ class FakeUpdateInstaller(
 
     override fun canInstall(): Boolean = allowed
 
-    /** When set, [install] holds the step turn until it completes. */
+    /** When set, [install] holds the step turn until it completes, as while it writes the file into its session. */
     var gate: CompletableDeferred<Unit>? = null
 
     override suspend fun install(stored: StoredUpdate): InstallOutcome? {
+        committedId = null
         installed += stored
         gate?.await()
         error?.let { throw it }
@@ -124,6 +126,7 @@ class FakeUpdateInstaller(
         sessions.getOrNull(sessionQueries++.coerceAtMost(sessions.lastIndex.coerceAtLeast(0)))
 
     override suspend fun abandon(session: InstallSession) {
+        if (committedId == session.id) committedId = null
         abandoned += session
     }
 

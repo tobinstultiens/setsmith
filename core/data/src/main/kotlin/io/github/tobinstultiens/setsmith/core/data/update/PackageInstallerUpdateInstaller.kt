@@ -74,7 +74,10 @@ internal class PackageInstallerUpdateInstaller(
     private val sessions: InstallSessions,
     private val ioDispatcher: CoroutineDispatcher,
 ) : UpdateInstaller {
-    /** The session this process committed last. */
+    /**
+     * The committed session of the install attempt in progress. Cleared when a new attempt starts and when the
+     * session is abandoned, so no earlier session's result can count for a later attempt.
+     */
     @Volatile
     private var committed: Int? = null
 
@@ -84,8 +87,10 @@ internal class PackageInstallerUpdateInstaller(
 
     override fun committedSessionId(): Int? = committed
 
-    override suspend fun install(stored: StoredUpdate): InstallOutcome? =
-        withContext(ioDispatcher) {
+    override suspend fun install(stored: StoredUpdate): InstallOutcome? {
+        // A new attempt: until its own session is committed, no session's result belongs to it.
+        committed = null
+        return withContext(ioDispatcher) {
             val apk = files.apk(stored.update.version)
             if (!apk.isFile) return@withContext InstallOutcome.INVALID
             val id =
@@ -100,9 +105,10 @@ internal class PackageInstallerUpdateInstaller(
             try {
                 writeAndCommit(id, apk, stored.expectedSha256).also { handedOver = it == null }
             } finally {
-                if (!handedOver) sessions.abandon(id)
+                if (!handedOver) abandonSession(id)
             }
         }
+    }
 
     /** Null once session [id] is committed; the outcome when it cannot be. */
     private fun writeAndCommit(
@@ -131,6 +137,12 @@ internal class PackageInstallerUpdateInstaller(
         }
 
     override suspend fun abandon(session: InstallSession) {
-        withContext(ioDispatcher) { sessions.abandon(session.id) }
+        withContext(ioDispatcher) { abandonSession(session.id) }
+    }
+
+    /** Gives up session [id]; when it is the attempt's committed one, the attempt no longer has one. */
+    private fun abandonSession(id: Int) {
+        if (committed == id) committed = null
+        sessions.abandon(id)
     }
 }

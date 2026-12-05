@@ -30,9 +30,14 @@ class PackageInstallerUpdateInstallerTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    /** Throws at the step named in [failAt]; records what happens to sessions. */
+    /**
+     * Throws at the step named in [failAt]; records what happens to sessions, and at each step what [observe]
+     * answers (the installer's committed session at that moment) in [seen].
+     */
     private class FakeSessions : InstallSessions {
         var failAt: String? = null
+        var observe: (() -> Int?)? = null
+        val seen = mutableListOf<Pair<String, Int?>>()
         var failure: Exception = IllegalStateException("unexpected")
         var progress: Float? = 0.8f
         val created = mutableListOf<Int>()
@@ -40,6 +45,7 @@ class PackageInstallerUpdateInstallerTest {
         val abandoned = mutableListOf<Int>()
 
         private fun step(name: String) {
+            observe?.let { seen += name to it() }
             if (failAt == name) throw failure
         }
 
@@ -149,5 +155,43 @@ class PackageInstallerUpdateInstallerTest {
     fun `abandoning a stalled session gives it up`() {
         runBlocking { installer().abandon(InstallSession(5, 0.8f)) }
         assertEquals(listOf(5), sessions.abandoned)
+    }
+
+    // Only the session of the attempt in progress counts (fourth review of PR 142).
+
+    @Test
+    fun `a second install forgets the first session from its start until its own commit`() {
+        val installer = installer()
+        val stored = StoredUpdate(update, sha)
+        assertNull(runBlocking { installer.install(stored) })
+        assertEquals(1, installer.committedSessionId())
+        sessions.observe = { installer.committedSessionId() }
+        assertNull(runBlocking { installer.install(stored) })
+        // Creating, writing (copy and hash), and the moment of the commit: never session 1.
+        assertEquals(listOf("create" to null, "write" to null, "commit" to 2), sessions.seen)
+        assertEquals(2, installer.committedSessionId())
+    }
+
+    @Test
+    fun `an abandoned session is forgotten, the abandon of another one is not`() {
+        val installer = installer()
+        assertNull(runBlocking { installer.install(StoredUpdate(update, sha)) })
+        runBlocking { installer.abandon(InstallSession(5, 0.1f)) }
+        assertEquals(1, installer.committedSessionId())
+        runBlocking { installer.abandon(InstallSession(1, 0.8f)) }
+        assertNull(installer.committedSessionId())
+    }
+
+    @Test
+    fun `a second install that fails leaves no session that counts`() {
+        val installer = installer()
+        assertNull(runBlocking { installer.install(StoredUpdate(update, sha)) })
+        sessions.failAt = "write"
+        sessions.failure = IOException("no space")
+        assertEquals(InstallOutcome.STORAGE, runBlocking { installer.install(StoredUpdate(update, sha)) })
+        assertNull(installer.committedSessionId())
+        sessions.failAt = "create"
+        assertEquals(InstallOutcome.STORAGE, runBlocking { installer.install(StoredUpdate(update, sha)) })
+        assertNull(installer.committedSessionId())
     }
 }

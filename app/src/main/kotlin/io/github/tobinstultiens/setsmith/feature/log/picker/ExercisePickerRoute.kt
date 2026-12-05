@@ -22,7 +22,8 @@ import java.time.LocalDate
  * [onNavigate] opens category management, the exercise editor and an exercise's overview on top of the picker.
  * In [ExerciseListMode.MANAGE] (the drawer's "Exercises") a tap opens the exercise's editor and the training
  * key is never built, so nothing can be added to a day. Only when adding to a day can the picker list a routine's
- * days instead of all exercises (GAP-06, [routineViewModel]); its "Log all" opens the review for [date].
+ * days instead of all exercises (GAP-06): the caller gives a [routineViewModel] only in that mode, and its "Log all"
+ * opens the review for [date].
  */
 @Composable
 fun ExercisePickerRoute(
@@ -32,8 +33,7 @@ fun ExercisePickerRoute(
     onBack: () -> Unit,
     mode: ExerciseListMode = ExerciseListMode.ADD_TO_DAY,
     viewModel: ExercisePickerViewModel = pickerViewModel(ExerciseFilter()),
-    routineViewModel: PickerRoutineViewModel? =
-        if (mode == ExerciseListMode.ADD_TO_DAY) pickerRoutineViewModel(LocalDate.parse(date)) else null,
+    routineViewModel: PickerRoutineViewModel? = null,
 ) {
     ExercisePickerRoute(
         onExercisePicked = { exerciseId ->
@@ -122,11 +122,11 @@ private fun routineView(
     )
 }
 
-/** The picker's routine ViewModel of this navigation entry, adding to the workout of [date]. */
+/** The picker's routine ViewModel of this navigation entry, adding to the workout of [date] (an ISO date). */
 @Composable
-private fun pickerRoutineViewModel(date: LocalDate): PickerRoutineViewModel =
+fun hiltPickerRoutineViewModel(date: String): PickerRoutineViewModel =
     hiltViewModel<PickerRoutineViewModel, PickerRoutineViewModel.Factory>(
-        creationCallback = { factory -> factory.create(date) },
+        creationCallback = { factory -> factory.create(LocalDate.parse(date)) },
     )
 
 /** The picker's ViewModel of this navigation entry, listing what [filter] accepts. */

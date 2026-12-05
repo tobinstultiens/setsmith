@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.feature.log.training
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,7 +33,11 @@ internal fun DayExercisesSheet(
     reordering: TrainingReorderActions = TrainingReorderActions(),
     actions: DayExerciseActions = DayExerciseActions(),
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // Fully expanded at once (as high as its content, up to the screen): the actions must not start below the fold.
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
         SectionHeader(stringResource(R.string.training_exercises_title))
         WorkoutExerciseOrderList(
             exercises =

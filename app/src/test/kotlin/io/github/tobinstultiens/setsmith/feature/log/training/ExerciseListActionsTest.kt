@@ -146,8 +146,8 @@ class ExerciseListActionsTest {
     fun `the current exercise has a check and is read as the current exercise, the others have neither`() {
         show(state(mixed))
 
-        composeRule.onNodeWithTag(workoutExerciseCheckTag(1)).assertIsDisplayed()
-        composeRule.onNodeWithTag(workoutExerciseCheckTag(2)).assertDoesNotExist()
+        composeRule.onNodeWithTag(workoutExerciseCheckTag(1), useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(workoutExerciseCheckTag(2), useUnmergedTree = true).assertDoesNotExist()
         composeRule.onNode(hasText("Squat") and hasStateDescription("Current exercise")).assertExists()
         composeRule.onNode(hasText("Curl") and hasStateDescription("Current exercise")).assertDoesNotExist()
     }

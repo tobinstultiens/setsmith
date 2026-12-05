@@ -111,7 +111,7 @@ class GoalsScreenTest {
             .onNode(hasSetTextAction() and hasContentDescription(targetLabel))
             .performScrollTo()
             .performTextInput(target)
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.waitForIdle()
     }
 
@@ -124,7 +124,7 @@ class GoalsScreenTest {
         // Save without a target: the error is at the field and nothing is stored.
         composeRule.onNodeWithContentDescription("Add goal").performClick()
         composeRule.onNodeWithText("Bench press").performClick()
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("Enter a target above zero.").performScrollTo().assertIsDisplayed()
         assertEquals(0, goals.all.size)
         composeRule.onNodeWithText("Cancel").performClick()

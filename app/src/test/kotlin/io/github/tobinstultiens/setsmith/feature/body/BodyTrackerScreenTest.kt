@@ -46,10 +46,10 @@ class BodyTrackerScreenTest {
         composeRule.onNodeWithContentDescription("Add entry").performClick()
 
         composeRule.onNodeWithText("New entry").assertIsDisplayed()
-        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Save").assertIsNotEnabled()
         composeRule.onNodeWithContentDescription("Value").performTextReplacement("81.5")
         composeRule.onNode(hasSetTextAction() and hasText("Comment")).performTextInput("morning weigh-in")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
 
         composeRule.onNodeWithText("81.5 kg").assertIsDisplayed()
         composeRule.onNodeWithText("morning weigh-in").assertIsDisplayed()
@@ -69,7 +69,7 @@ class BodyTrackerScreenTest {
         composeRule.onNodeWithText("Body Weight").performClick()
         composeRule.onNodeWithContentDescription("Add entry").performClick()
         composeRule.onNodeWithContentDescription("Value").performTextReplacement("80")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("80 kg").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("More options").performClick()

@@ -215,7 +215,7 @@ class ProgressFlowTest {
             .onNode(hasSetTextAction() and hasContentDescription("Target (kg)"))
             .performScrollTo()
             .performTextInput("100")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.waitForIdle()
         assertEquals(listOf(run.id, bench.id), goals.all.map { it.exerciseId })
         composeRule.onNodeWithText("Max weight").assertIsDisplayed()
@@ -227,7 +227,7 @@ class ProgressFlowTest {
             .onNode(hasSetTextAction() and hasContentDescription("Target (kg)"))
             .performScrollTo()
             .performTextReplacement("120")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("90 kg → 120 kg · 75%").assertIsDisplayed()
 

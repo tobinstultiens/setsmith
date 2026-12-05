@@ -164,7 +164,7 @@ class ExerciseEditorScreenTest {
     /** Changes the squat to reps and saves: the question lists the field, sets, comments and goals that go. */
     private fun changeToRepsAndCheckTheQuestion() {
         choose("Weight and reps", "Reps")
-        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNode(isDialog()).assertIsDisplayed()
         composeRule.onNodeWithText("Change the type to Reps?").assertIsDisplayed()
         composeRule
@@ -188,7 +188,7 @@ class ExerciseEditorScreenTest {
         composeRule.onNodeWithText("New exercise").assertIsDisplayed()
         field("Name").performTextReplacement("barbell squat")
         composeRule.onNodeWithText("An exercise with this name already exists.").assertIsDisplayed()
-        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Save").assertIsNotEnabled()
 
         // Save and new: the form stays open with the same category and type and an empty name.
         field("Name").performTextReplacement("Goblet Squat")
@@ -210,7 +210,7 @@ class ExerciseEditorScreenTest {
         // A type the starter exercises lack, saved with Save: back to the picker.
         field("Name").performTextReplacement("Walking Lunge")
         choose("Weight", "Reps and distance")
-        composeRule.onNodeWithText("Save").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
         assertEquals(ExerciseType.REPS_AND_DISTANCE, stored("Walking Lunge")?.type)
 

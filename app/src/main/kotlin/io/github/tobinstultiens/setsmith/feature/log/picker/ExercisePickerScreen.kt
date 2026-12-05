@@ -67,7 +67,8 @@ fun ExercisePickerScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             OneLineTopBar(
-                title = state.category?.name
+                title =
+                    state.category?.name
                         ?: stringResource(if (isManaging) R.string.picker_title_manage else R.string.picker_title),
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {

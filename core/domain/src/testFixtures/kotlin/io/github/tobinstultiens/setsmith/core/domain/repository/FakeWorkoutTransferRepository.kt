@@ -142,10 +142,24 @@ class FakeWorkoutTransferRepository(
         workouts.relocate(writes.moves, confirmed.to) { stored ->
             stored.mapNotNull { superset ->
                 when (val step = steps[superset.id].takeIf { superset.date == confirmed.from }) {
-                    null -> superset
-                    is SupersetMoveStep.Moved -> superset.copy(date = confirmed.to, exerciseIds = without(superset, step.leaving))
-                    is SupersetMoveStep.Stays -> superset.copy(exerciseIds = without(superset, step.leaving))
-                    is SupersetMoveStep.Dissolved -> null
+                    null -> {
+                        superset
+                    }
+
+                    is SupersetMoveStep.Moved -> {
+                        superset.copy(
+                            date = confirmed.to,
+                            exerciseIds = without(superset, step.leaving),
+                        )
+                    }
+
+                    is SupersetMoveStep.Stays -> {
+                        superset.copy(exerciseIds = without(superset, step.leaving))
+                    }
+
+                    is SupersetMoveStep.Dissolved -> {
+                        null
+                    }
                 }
             }
         }

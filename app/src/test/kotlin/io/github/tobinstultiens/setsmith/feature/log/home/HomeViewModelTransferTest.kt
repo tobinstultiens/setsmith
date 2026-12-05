@@ -271,7 +271,7 @@ class HomeViewModelTransferTest {
     // GAP-02: the move review hands a move with the unticked sets kept.
 
     @Test
-    fun `a move of part of the workout onto an empty day happens at once, says how many sets, and leaves the comment`() =
+    fun `part of a workout moves onto an empty day at once, says how many sets, and leaves the comment`() =
         runTest {
             val viewModel = viewModel()
 
@@ -287,7 +287,7 @@ class HomeViewModelTransferTest {
         }
 
     @Test
-    fun `a move of part of the workout onto a day with one asks first, keeps the choice across a restore, moves it`() =
+    fun `a move of part of the workout onto a day with one asks first, survives a restore, then moves`() =
         runTest {
             workouts.saveWorkoutComment(WorkoutComment(earlier, "Legs too"))
             val savedState = SavedStateHandle()

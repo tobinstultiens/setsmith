@@ -251,7 +251,8 @@ class PartialWorkoutMoveTest {
         val arms = superset(10, 1, 2, 3)
         val there = superset(30, 2, 8, date = to, name = "There")
         val target = listOf(set(20, 2, 1, 0, to), set(21, 8, 1, 1, to))
-        val writes = writes(kept = emptySet(), toSets = target, fromSupersets = listOf(arms), toSupersets = listOf(there))
+        val writes =
+            writes(kept = emptySet(), toSets = target, fromSupersets = listOf(arms), toSupersets = listOf(there))
 
         assertEquals(listOf(SupersetMoveStep.Moved(10, leaving = listOf(2L))), writes.supersets)
     }

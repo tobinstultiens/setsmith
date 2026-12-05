@@ -69,7 +69,11 @@ class MoveWorkoutPartUseCaseTest {
 
     private suspend fun day(date: LocalDate) = workouts.observeSetsOn(date).first()
 
-    private fun marked() = workouts.allSets.filter { it.isPersonalRecord }.map { it.id }.toSet()
+    private fun marked() =
+        workouts.allSets
+            .filter { it.isPersonalRecord }
+            .map { it.id }
+            .toSet()
 
     @Test
     fun `the ticked sets move with their values, comments and ticks, the rest, the comment and time stay`() =
@@ -182,7 +186,11 @@ class MoveWorkoutPartUseCaseTest {
             val result = move(plan)
 
             assertTrue(result is WorkoutMoveResult.Changed)
-            assertEquals("the new set counts as ticked", 2, (result as WorkoutMoveResult.Changed).current.moved.setCount)
+            assertEquals(
+                "the new set counts as ticked",
+                2,
+                (result as WorkoutMoveResult.Changed).current.moved.setCount,
+            )
             assertEquals(before, workouts.allSets)
         }
 

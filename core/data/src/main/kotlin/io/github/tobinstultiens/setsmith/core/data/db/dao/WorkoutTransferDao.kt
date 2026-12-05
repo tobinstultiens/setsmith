@@ -262,7 +262,10 @@ internal abstract class WorkoutTransferDao {
     ): List<WorkoutSet> {
         val ids = insert(added.map { it.toEntity() })
         val targetSupersets = supersetsOn(target)
-        createSupersets(SupersetTransfer.carried(incoming, added.map { it.exerciseId }.toSet(), targetSupersets), target)
+        createSupersets(
+            SupersetTransfer.carried(incoming, added.map { it.exerciseId }.toSet(), targetSupersets),
+            target,
+        )
         keepSupersetsTogether(target)
         rebuildMarks(added.map { it.exerciseId }, rule)
         val stored = getByIds(ids).associateBy { it.id }

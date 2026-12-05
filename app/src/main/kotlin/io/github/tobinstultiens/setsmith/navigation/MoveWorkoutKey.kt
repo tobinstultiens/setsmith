@@ -31,7 +31,12 @@ data class MoveRequest(
             return MoveRequest(
                 from = LocalDate.parse(from),
                 to = LocalDate.parse(to),
-                kept = kept.split(',').filter { it.isNotEmpty() }.map(String::toLong).toSet(),
+                kept =
+                    kept
+                        .split(',')
+                        .filter { it.isNotEmpty() }
+                        .map(String::toLong)
+                        .toSet(),
             )
         }
     }

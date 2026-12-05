@@ -182,7 +182,12 @@ abstract class PartialMoveStorageTest {
     private fun setContents(dump: Map<String, List<List<String>>>): List<List<String>> {
         val table = dump.getValue("workout_set")
         val changing = setOf("date", "set_order", "exercise_position", "is_personal_record")
-        val kept = table.first().withIndex().filter { it.value !in changing }.map { it.index }
+        val kept =
+            table
+                .first()
+                .withIndex()
+                .filter { it.value !in changing }
+                .map { it.index }
         return table.drop(1).map { row -> kept.map { row[it] } }.sortedBy { it.joinToString("|") }
     }
 

@@ -79,6 +79,7 @@ app/
   feature/log/training/
   feature/log/copy/         the copy screen of "Copy workout"
   feature/log/share/        the review of "Share workout" (GAP-01): the tick list, then the share sheet
+  feature/log/move/         the review of "Move workout" (GAP-02): the tick list, then the date; Home moves
   feature/exercises/
   feature/routines/
   feature/progress/

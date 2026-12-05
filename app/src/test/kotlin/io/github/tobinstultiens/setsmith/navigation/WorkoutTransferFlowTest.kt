@@ -387,7 +387,14 @@ class WorkoutTransferFlowTest {
         val bench60 =
             runBlocking {
                 workouts.addSet(
-                    WorkoutSet(exerciseId = 1, date = today, order = 1, weightKg = 60.0, reps = 10, exercisePosition = 1),
+                    WorkoutSet(
+                        exerciseId = 1,
+                        date = today,
+                        order = 1,
+                        weightKg = 60.0,
+                        reps = 10,
+                        exercisePosition = 1,
+                    ),
                 )
             }
         setContent()

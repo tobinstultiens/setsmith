@@ -28,12 +28,14 @@ import io.github.tobinstultiens.setsmith.core.ui.component.DragReorderState
 import io.github.tobinstultiens.setsmith.core.ui.component.dragAfterLongPress
 import io.github.tobinstultiens.setsmith.core.ui.component.moveActions
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.shared.RoutineExerciseSummary
+import io.github.tobinstultiens.setsmith.shared.routineExerciseTag
 import io.github.tobinstultiens.setsmith.shared.supersetBar
 import io.github.tobinstultiens.setsmith.shared.supersetBarTag
 import io.github.tobinstultiens.setsmith.shared.supersetMembership
 
 /** The test tag of the row (the item that is pressed and held to move it) of the routine exercise [id]. */
-internal fun exerciseRowTag(id: Long) = "routine-exercise-$id"
+internal fun exerciseRowTag(id: Long) = routineExerciseTag(id)
 
 /** The test tag of the menu button of the routine exercise [id] in edit mode. */
 internal fun exerciseMenuTag(id: Long) = "routine-exercise-menu-$id"
@@ -129,30 +131,9 @@ private fun ExerciseItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
     ) {
-        CategoryMarker(color = Color(row.categoryColor))
-        Text(
-            row.name,
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            setCountText(row.setCount),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
+        RoutineExerciseSummary(row.categoryColor, row.name, row.setCount)
     }
 }
-
-@Composable
-private fun setCountText(count: Int): String =
-    if (count > 0) {
-        pluralStringResource(R.plurals.routine_exercise_sets, count, count)
-    } else {
-        stringResource(R.string.routine_exercise_no_sets)
-    }
 
 @Composable
 private fun ExerciseMenu(

@@ -1,9 +1,12 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.calc.GraphPoint
 import io.github.tobinstultiens.setsmith.core.domain.calc.GraphSeries
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.ui.chart.ChartPoint
 import io.github.tobinstultiens.setsmith.core.ui.chart.LineChartSpec
+import io.github.tobinstultiens.setsmith.shared.GraphPointLineState
 import java.time.LocalDate
 import kotlin.math.roundToLong
 
@@ -50,4 +53,36 @@ private fun xTicks(series: GraphSeries): List<Double> {
         series.byReps || xs.isEmpty() -> xs
         else -> (0..steps).map { xs.first() + ((xs.last() - xs.first()) * it / steps).roundToLong() }.distinct()
     }
+}
+
+/**
+ * The line under the chart for [point], the one at [index] of [series]: its value with what it came from (the
+ * metric, for Rep Maxes the rep count), its date, and the texts TalkBack reads.
+ */
+internal fun GraphFormatter.pointLine(
+    series: GraphSeries,
+    point: GraphPoint,
+    index: Int,
+    repCount: Int,
+): GraphPointLineState {
+    val shown = value(series.unit, point.value)
+    val source =
+        if (series.byReps) {
+            val reps = point.x.toInt()
+            resources.getQuantityString(R.plurals.graph_reps_count, reps, reps)
+        } else {
+            metricName(series.metric, repCount)
+        }
+    val date = date(point.date)
+    return GraphPointLineState(
+        value = resources.getString(R.string.graph_point_value, shown, source),
+        date = date,
+        index = index,
+        count = series.points.size,
+        previousDescription =
+            resources.getString(if (series.byReps) R.string.graph_previous_reps else R.string.graph_previous_point),
+        nextDescription =
+            resources.getString(if (series.byReps) R.string.graph_next_reps else R.string.graph_next_point),
+        openDescription = resources.getString(R.string.graph_open_day_description, shown, source, date),
+    )
 }

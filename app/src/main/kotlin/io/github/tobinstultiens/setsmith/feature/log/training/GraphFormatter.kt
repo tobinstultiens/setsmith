@@ -30,7 +30,7 @@ import kotlin.math.roundToLong
  * locale's medium format. Everything user-visible comes from string resources.
  */
 internal class GraphFormatter(
-    private val resources: Resources,
+    internal val resources: Resources,
     private val locale: Locale,
 ) {
     private val numberFormat =

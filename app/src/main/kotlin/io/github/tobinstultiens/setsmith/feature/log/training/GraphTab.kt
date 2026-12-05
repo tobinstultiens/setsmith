@@ -1,29 +1,17 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.GraphMetric
 import io.github.tobinstultiens.setsmith.core.domain.calc.GraphRange
@@ -31,17 +19,18 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.GraphRepCounts
 import io.github.tobinstultiens.setsmith.core.domain.calc.GraphSeries
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.ui.chart.LineChart
-import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
-import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-import io.github.tobinstultiens.setsmith.shared.ChoiceRow
-import io.github.tobinstultiens.setsmith.shared.GraphCustomRange
-import io.github.tobinstultiens.setsmith.shared.GraphOptionsSection
-import io.github.tobinstultiens.setsmith.shared.label
+import io.github.tobinstultiens.setsmith.shared.GRAPH_METRIC_TAG
+import io.github.tobinstultiens.setsmith.shared.GraphControlsRow
+import io.github.tobinstultiens.setsmith.shared.GraphDropdownField
+import io.github.tobinstultiens.setsmith.shared.GraphPage
+import io.github.tobinstultiens.setsmith.shared.GraphPointLine
+import io.github.tobinstultiens.setsmith.shared.GraphRangeRow
 import java.time.LocalDate
 
-/** Test tag of the chart. */
+/** Test tags of the chart and of the rep count field. */
 internal const val GRAPH_CHART_TAG = "graph_chart"
+internal const val GRAPH_REPS_TAG = "graph_reps"
 
 /** The callbacks of the Graph tab. */
 data class GraphActions(
@@ -58,10 +47,10 @@ data class GraphActions(
 )
 
 /**
- * The Graph tab of the training screen (PRG-03): the metric, the range, the rep count of "Weight for a rep count", the
- * chart with the value and date of the tapped point, the options and the share button. Under the chart a selected point
- * has previous and next controls (off at the ends; for Rep Maxes they step across rep counts) and "Go to day" for the
- * point's date. Stateless: [state] comes from [GraphViewModel].
+ * The Graph tab of the training screen (PRG-03, laid out by UI-06): the metric as one dropdown beside the options
+ * menu (points, trend line, y axis at zero, share), the range as one row of segments, the chart with all the height
+ * that is left, and under it the selected point with previous and next arrows and "Open day". The rep count of
+ * "Weight for a rep count" is a second dropdown under the first. Stateless: [state] comes from [GraphViewModel].
  */
 @Composable
 fun GraphTab(
@@ -72,104 +61,99 @@ fun GraphTab(
     if (state.isLoading) return
     val formatter = rememberGraphFormatter()
     if (state.metrics.isEmpty()) {
-        GraphMessage(stringResource(R.string.graph_empty_no_metrics), modifier)
+        GraphMessage(stringResource(R.string.graph_empty_no_metrics), modifier.fillMaxSize())
         return
     }
-    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        SectionHeader(stringResource(R.string.graph_section_metric))
-        ChoiceRow(
-            items = state.metrics,
-            selected = state.metric,
-            label = { formatter.metricLabel(it) },
-            onSelect = actions.onMetricChange,
-        )
-        if (state.metric == GraphMetric.WEIGHT_FOR_REPS) {
-            SectionHeader(stringResource(R.string.graph_section_rep_count))
-            ChoiceRow(
-                items = (GraphRepCounts.MIN..GraphRepCounts.MAX).toList(),
-                selected = state.repCount,
-                label = { it.toString() },
-                onSelect = actions.onRepCountChange,
-            )
-        }
-        SectionHeader(stringResource(R.string.graph_section_range))
-        ChoiceRow(
-            items = GraphRange.entries,
-            selected = state.range,
-            label = { stringResource(it.label()) },
-            onSelect = actions.onRangeChange,
-        )
-        if (state.range == GraphRange.CUSTOM) {
-            GraphCustomRange(
-                state.customStart,
-                state.customEnd,
-                formatter::date,
-                actions.onStartChange,
-                actions.onEndChange,
-            )
-        }
-        GraphBody(state, formatter, actions)
-        GraphOptionsSection(state.options, actions.onOptionsChange)
-        TextButton(
-            onClick = actions.onShareClick,
-            enabled = state.series?.points?.isNotEmpty() == true,
-            modifier = Modifier.padding(horizontal = Spacing.Sm).heightIn(min = Spacing.MinTouchTarget),
-        ) {
-            Text(stringResource(R.string.graph_share))
-        }
-    }
+    val series = state.series?.takeIf { it.points.isNotEmpty() && state.hasSets && !state.isRangeInverted }
+    GraphPage(
+        modifier = modifier,
+        controls = { GraphControls(state, formatter, actions, canShare = series != null) },
+        chart = {
+            if (series != null) {
+                GraphChart(state, series, formatter, actions)
+            } else {
+                GraphMessage(emptyText(state), Modifier.fillMaxSize())
+            }
+        },
+        footer = { if (series != null) GraphFooter(state, series, formatter, actions) },
+    )
 }
 
 @Composable
-private fun GraphBody(
+private fun emptyText(state: GraphUiState): String =
+    stringResource(
+        when {
+            !state.hasSets -> R.string.graph_empty_no_sets
+            state.isRangeInverted -> R.string.graph_empty_inverted
+            else -> R.string.graph_empty_no_points
+        },
+    )
+
+@Composable
+private fun GraphControls(
     state: GraphUiState,
     formatter: GraphFormatter,
     actions: GraphActions,
+    canShare: Boolean,
 ) {
-    val series = state.series
-    when {
-        !state.hasSets -> {
-            GraphMessage(stringResource(R.string.graph_empty_no_sets), Modifier.height(CHART_HEIGHT))
-        }
-
-        state.isRangeInverted -> {
-            GraphMessage(stringResource(R.string.graph_empty_inverted), Modifier.height(CHART_HEIGHT))
-        }
-
-        series == null || series.points.isEmpty() -> {
-            GraphMessage(stringResource(R.string.graph_empty_no_points), Modifier.height(CHART_HEIGHT))
-        }
-
-        else -> {
-            GraphPoints(state, series, formatter, actions)
-        }
+    GraphControlsRow(
+        options = state.options,
+        onOptionsChange = actions.onOptionsChange,
+        modifier = Modifier.padding(top = Spacing.Md, bottom = Spacing.Sm),
+        onShare = actions.onShareClick,
+        shareEnabled = canShare,
+    ) { fieldModifier ->
+        val name = state.metric?.let { formatter.metricLabel(it) }.orEmpty()
+        GraphDropdownField(
+            label = stringResource(R.string.graph_field_label),
+            description = stringResource(R.string.graph_field_description, name),
+            items = state.metrics,
+            selected = state.metric,
+            itemText = { formatter.metricLabel(it) },
+            onSelect = actions.onMetricChange,
+            tag = GRAPH_METRIC_TAG,
+            modifier = fieldModifier,
+        )
     }
+    if (state.metric == GraphMetric.WEIGHT_FOR_REPS) {
+        GraphControlsRepCount(state.repCount, actions.onRepCountChange)
+    }
+    GraphRangeRow(
+        range = state.range,
+        start = state.customStart,
+        end = state.customEnd,
+        formatDate = formatter::date,
+        onRangeChange = actions.onRangeChange,
+        onStartChange = actions.onStartChange,
+        onEndChange = actions.onEndChange,
+    )
 }
 
 @Composable
-private fun GraphPoints(
+private fun GraphControlsRepCount(
+    repCount: Int,
+    onChange: (Int) -> Unit,
+) {
+    val text = pluralStringResource(R.plurals.graph_reps_count, repCount, repCount)
+    GraphDropdownField(
+        label = stringResource(R.string.graph_section_rep_count),
+        description = stringResource(R.string.graph_rep_count_description, text),
+        items = (GraphRepCounts.MIN..GraphRepCounts.MAX).toList(),
+        selected = repCount,
+        itemText = { pluralStringResource(R.plurals.graph_reps_count, it, it) },
+        onSelect = onChange,
+        tag = GRAPH_REPS_TAG,
+        modifier = Modifier.padding(start = Spacing.Lg, end = Spacing.Lg, bottom = Spacing.Sm),
+    )
+}
+
+@Composable
+private fun GraphChart(
     state: GraphUiState,
     series: GraphSeries,
     formatter: GraphFormatter,
     actions: GraphActions,
 ) {
-    val selected = state.selected
-    Text(
-        text =
-            if (selected == null) {
-                stringResource(R.string.graph_hint_tap)
-            } else {
-                formatter.selected(series, selected)
-            },
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = Spacing.MinTouchTarget)
-                .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)
-                .testTag(GRAPH_SELECTION_TAG),
-    )
     LineChart(
         spec = formatter.chartSpec(series, state.repCount, state.options),
         selectedIndex = state.selectedIndex,
@@ -182,67 +166,28 @@ private fun GraphPoints(
         pointDescription = { formatter.pointDescription(series, it) },
         modifier =
             Modifier
-                .fillMaxWidth()
-                .height(CHART_HEIGHT)
-                .padding(horizontal = Spacing.Lg)
+                .fillMaxSize()
+                .padding(start = Spacing.Lg, end = Spacing.Lg, top = Spacing.Sm)
                 .testTag(GRAPH_CHART_TAG),
     )
-    if (selected != null) {
-        PointControls(
-            index = checkNotNull(state.selectedIndex),
-            count = series.points.size,
-            byReps = series.byReps,
-            dateText = formatter.date(selected.date),
-            onStep = actions.onPointStep,
-            onGoToDayClick = { actions.onGoToDayClick(selected.date) },
-        )
-    }
 }
 
-/**
- * Previous and next point and "Go to day" for the selected point at [index] of [count]; the controls are off at the ends.
- * [byReps] names them after rep counts (Rep Maxes). [dateText] names the day for TalkBack.
- */
+/** The selected point with previous and next (off at the ends; for Rep Maxes they step across rep counts). */
 @Composable
-private fun PointControls(
-    index: Int,
-    count: Int,
-    byReps: Boolean,
-    dateText: String,
-    onStep: (by: Int) -> Unit,
-    onGoToDayClick: () -> Unit,
+private fun GraphFooter(
+    state: GraphUiState,
+    series: GraphSeries,
+    formatter: GraphFormatter,
+    actions: GraphActions,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = { onStep(-1) }, enabled = index > 0, modifier = Modifier.testTag(GRAPH_PREVIOUS_TAG)) {
-            Icon(
-                SetsmithIcons.ChevronLeft,
-                contentDescription =
-                    stringResource(if (byReps) R.string.graph_previous_reps else R.string.graph_previous_point),
-            )
-        }
-        IconButton(
-            onClick = { onStep(1) },
-            enabled = index < count - 1,
-            modifier = Modifier.testTag(GRAPH_NEXT_TAG),
-        ) {
-            Icon(
-                SetsmithIcons.ChevronRight,
-                contentDescription =
-                    stringResource(if (byReps) R.string.graph_next_reps else R.string.graph_next_point),
-            )
-        }
-        Spacer(Modifier.weight(1f))
-        val description = stringResource(R.string.graph_go_to_day_description, dateText)
-        TextButton(
-            onClick = onGoToDayClick,
-            modifier = Modifier.heightIn(min = Spacing.MinTouchTarget).semantics { contentDescription = description },
-        ) {
-            Text(stringResource(R.string.graph_go_to_day))
-        }
-    }
+    val selected = state.selected
+    val line = selected?.let { formatter.pointLine(series, it, checkNotNull(state.selectedIndex), state.repCount) }
+    GraphPointLine(
+        point = line,
+        onStep = actions.onPointStep,
+        onOpenDay = { selected?.let { actions.onGoToDayClick(it.date) } },
+        modifier = Modifier.padding(top = Spacing.Xs),
+    )
 }
 
 @Composable
@@ -258,12 +203,3 @@ private fun GraphMessage(
         )
     }
 }
-
-/** Test tags of the controls of the selected point. */
-internal const val GRAPH_PREVIOUS_TAG = "graph_previous"
-internal const val GRAPH_NEXT_TAG = "graph_next"
-
-/** Test tag of the line that shows the tapped point. */
-internal const val GRAPH_SELECTION_TAG = "graph_selection"
-
-private val CHART_HEIGHT = 240.dp

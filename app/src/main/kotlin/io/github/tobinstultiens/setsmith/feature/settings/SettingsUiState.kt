@@ -3,7 +3,6 @@ package io.github.tobinstultiens.setsmith.feature.settings
 import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
-import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
@@ -50,11 +49,10 @@ data class WorkoutSettingsUi(
     val recalculation: Recalculation = Recalculation.Idle,
 )
 
-/** The section "Exercises": the picker's usage line, how categories are ordered and the options of the graphs. */
+/** The section "Exercises": the picker's usage line and how categories are ordered. */
 data class ExerciseSettingsUi(
     val showUsage: Boolean = false,
     val categoryOrder: CategoryOrder = CategoryOrder.Default,
-    val graph: GraphOptions = GraphOptions.Default,
 )
 
 /** What the settings screen shows: every option of the app, in the order of its sections (SET-01). */

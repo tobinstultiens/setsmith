@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementEntry
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
@@ -22,6 +23,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeMeasurementR
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.shared.GRAPH_OPEN_DAY_TAG
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -190,12 +192,12 @@ class BodyHistoryFlowTest {
         open()
         composeRule.onNodeWithText("Body Weight").performClick()
         composeRule.onNodeWithText("Graph").performClick()
-        composeRule.onNodeWithText("All measurements on this date").assertDoesNotExist()
+        composeRule.onNodeWithTag(GRAPH_OPEN_DAY_TAG).assertDoesNotExist()
 
         composeRule
             .onNodeWithTag(BODY_GRAPH_CHART_TAG)
             .performCustomAccessibilityActionWithLabel("81.5 kg on Dec 2, 2026")
-        composeRule.onNodeWithText("All measurements on this date").performClick()
+        composeRule.onNodeWithTag(GRAPH_OPEN_DAY_TAG).performScrollTo().performClick()
 
         composeRule.onNodeWithText("Date: Dec 2, 2026").assertIsDisplayed()
         composeRule.onNodeWithText("Body Weight").assertIsDisplayed()

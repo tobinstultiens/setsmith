@@ -7,16 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -27,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalRemaining
 import io.github.tobinstultiens.setsmith.core.domain.calc.GraphPoint
@@ -40,24 +35,23 @@ import io.github.tobinstultiens.setsmith.core.ui.chart.ChartPoint
 import io.github.tobinstultiens.setsmith.core.ui.chart.LineChart
 import io.github.tobinstultiens.setsmith.core.ui.chart.LineChartSpec
 import io.github.tobinstultiens.setsmith.core.ui.component.NumberStepperLogic
-import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-import io.github.tobinstultiens.setsmith.shared.ChoiceRow
-import io.github.tobinstultiens.setsmith.shared.GraphCustomRange
-import io.github.tobinstultiens.setsmith.shared.GraphOptionsSection
-import io.github.tobinstultiens.setsmith.shared.label
+import io.github.tobinstultiens.setsmith.shared.GraphControlsRow
+import io.github.tobinstultiens.setsmith.shared.GraphPage
+import io.github.tobinstultiens.setsmith.shared.GraphPointLine
+import io.github.tobinstultiens.setsmith.shared.GraphPointLineState
+import io.github.tobinstultiens.setsmith.shared.GraphRangeRow
+import io.github.tobinstultiens.setsmith.shared.GraphStaticField
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.roundToLong
 
-/** Test tags of the graph screen's chart, its tapped point and its goal line. */
+/** Test tags of the graph screen's chart and its goal line. */
 internal const val BODY_GRAPH_CHART_TAG = "body_graph_chart"
-internal const val BODY_GRAPH_SELECTION_TAG = "body_graph_selection"
 internal const val BODY_GRAPH_GOAL_TAG = "body_graph_goal"
 
-private val CHART_HEIGHT = 240.dp
 private const val DATE_TICKS = 4
 
 /** The callbacks of the graph screen. */
@@ -68,12 +62,15 @@ data class MeasurementGraphActions(
     val onEndChange: (LocalDate) -> Unit = {},
     val onOptionsChange: (GraphOptions) -> Unit = {},
     val onPointSelect: (Int?) -> Unit = {},
+    val onPointStep: (by: Int) -> Unit = {},
     val onShowDate: (LocalDate) -> Unit = {},
 )
 
 /**
- * The graph of one measurement (BDY-02): the range, the goal with its remaining difference, the chart with the value
- * and date of the tapped point (with an action to list all measurements recorded on that date) and the goal line of a specific value, and the options shared with the exercise graphs.
+ * The graph of one measurement (BDY-02, laid out by UI-06 like the exercise graph): the measurement beside the options
+ * menu, the range row, the goal with its remaining difference, the chart with the goal line of a specific value and
+ * all the height that is left, and under it the selected point with previous, next and the action that lists all
+ * measurements recorded on its date.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,29 +91,51 @@ fun MeasurementGraphScreen(
         val unit = state.unit
         if (!state.isLoading && unit != null) {
             val dates = rememberBodyDates()
-            Column(modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
-                SectionHeader(stringResource(R.string.graph_section_range))
-                ChoiceRow(
-                    items = GraphRange.entries,
-                    selected = state.range,
-                    label = { stringResource(it.label()) },
-                    onSelect = actions.onRangeChange,
-                )
-                if (state.range == GraphRange.CUSTOM) {
-                    GraphCustomRange(
-                        state.customStart,
-                        state.customEnd,
-                        dates::medium,
-                        actions.onStartChange,
-                        actions.onEndChange,
-                    )
-                }
-                GoalLine(state, unit)
-                GraphBody(state, unit, dates, actions.onPointSelect, actions.onShowDate)
-                GraphOptionsSection(state.options, actions.onOptionsChange)
-            }
+            GraphPage(
+                modifier = Modifier.padding(padding),
+                controls = { BodyGraphControls(state, unit, dates, actions) },
+                chart = { BodyChart(state, unit, dates, actions.onPointSelect) },
+                footer = {
+                    if (state.hasEntries &&
+                        state.points.isNotEmpty()
+                    ) {
+                        BodyPointLine(state, unit, dates, actions)
+                    }
+                },
+            )
         }
     }
+}
+
+/** The controls above the chart: the measurement and the options, the range, and the goal. */
+@Composable
+private fun BodyGraphControls(
+    state: MeasurementGraphUiState,
+    unit: ShownUnit,
+    dates: BodyDates,
+    actions: MeasurementGraphActions,
+) {
+    GraphControlsRow(
+        options = state.options,
+        onOptionsChange = actions.onOptionsChange,
+        modifier = Modifier.padding(top = Spacing.Md, bottom = Spacing.Sm),
+    ) { fieldModifier ->
+        GraphStaticField(
+            label = stringResource(R.string.body_graph_field_label),
+            value = state.name,
+            modifier = fieldModifier,
+        )
+    }
+    GraphRangeRow(
+        range = state.range,
+        start = state.customStart,
+        end = state.customEnd,
+        formatDate = dates::medium,
+        onRangeChange = actions.onRangeChange,
+        onStartChange = actions.onStartChange,
+        onEndChange = actions.onEndChange,
+    )
+    GoalLine(state, unit)
 }
 
 /** "Goal: 75 kg, 2.3 kg to go down", "Goal: Decrease" with the arrow, or "Goal: No goal". */
@@ -149,93 +168,80 @@ private fun GoalLine(
     }
 }
 
-/** The value and date of the tapped point (or the hint to tap one) and, for a tapped point, the action to list its date. */
+/** The selected point under the chart: previous and next, its value and date, and the action that lists its date. */
 @Composable
-private fun SelectedPoint(
+private fun BodyPointLine(
     state: MeasurementGraphUiState,
-    text: String?,
-    onShowDate: (LocalDate) -> Unit,
+    unit: ShownUnit,
+    dates: BodyDates,
+    actions: MeasurementGraphActions,
 ) {
-    // One row, so tapping a point does not move the chart under the finger.
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = Spacing.MinTouchTarget)
-                .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-    ) {
-        Text(
-            text = text ?: stringResource(R.string.graph_hint_tap),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f).testTag(BODY_GRAPH_SELECTION_TAG),
-        )
-        state.selected?.let { point ->
-            TextButton(onClick = { onShowDate(point.date) }) { Text(stringResource(R.string.body_graph_all_on_date)) }
+    val point = state.selected
+    val line =
+        point?.let {
+            val value = valueWithUnit(it.value, unit)
+            val date = dates.medium(it.date)
+            GraphPointLineState(
+                value = stringResource(R.string.graph_point_value, value, state.name),
+                date = date,
+                index = checkNotNull(state.selectedIndex),
+                count = state.points.size,
+                previousDescription = stringResource(R.string.graph_previous_point),
+                nextDescription = stringResource(R.string.graph_next_point),
+                openDescription = stringResource(R.string.body_graph_open_day_description, value, date),
+            )
         }
-    }
+    GraphPointLine(
+        point = line,
+        onStep = actions.onPointStep,
+        onOpenDay = { point?.let { actions.onShowDate(it.date) } },
+        modifier = Modifier.padding(top = Spacing.Xs),
+    )
 }
 
 @Composable
-private fun GraphBody(
+private fun BodyChart(
     state: MeasurementGraphUiState,
     unit: ShownUnit,
     dates: BodyDates,
     onPointSelect: (Int?) -> Unit,
-    onShowDate: (LocalDate) -> Unit,
 ) {
-    when {
-        !state.hasEntries -> {
-            GraphMessage(stringResource(R.string.body_graph_empty_no_entries))
+    val empty =
+        when {
+            !state.hasEntries -> R.string.body_graph_empty_no_entries
+            state.isRangeInverted -> R.string.graph_empty_inverted
+            state.points.isEmpty() -> R.string.body_graph_empty_no_points
+            else -> null
         }
-
-        state.isRangeInverted -> {
-            GraphMessage(stringResource(R.string.graph_empty_inverted))
-        }
-
-        state.points.isEmpty() -> {
-            GraphMessage(stringResource(R.string.body_graph_empty_no_points))
-        }
-
-        else -> {
-            val pointText = pointTexts(state.points, unit, dates)
-            SelectedPoint(state, pointText.getOrNull(state.selectedIndex ?: -1), onShowDate)
-            val unitText = unitLabel(unit)
-            val goalLabel =
-                state.goalLine?.let {
-                    stringResource(
-                        R.string.body_goal_line_label,
-                        valueWithUnit(it, unit),
-                    )
-                }
-            val locale = currentLocale()
-            LineChart(
-                spec =
-                    bodyChartSpec(
-                        state,
-                        yLabel = unitText,
-                        goalLabel = goalLabel,
-                        formatX = { dates.short(LocalDate.ofEpochDay(it.toLong())) },
-                        formatY = { NumberStepperLogic.format(it, locale) },
-                    ),
-                selectedIndex = state.selectedIndex,
-                onSelect = onPointSelect,
-                contentDescription =
-                    state.goalLine?.let {
-                        stringResource(R.string.body_graph_description_with_goal, state.name, valueWithUnit(it, unit))
-                    } ?: stringResource(R.string.graph_chart_description, state.name),
-                pointDescription = { pointText[it] },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(CHART_HEIGHT)
-                        .padding(horizontal = Spacing.Lg)
-                        .testTag(BODY_GRAPH_CHART_TAG),
-            )
-        }
+    if (empty != null) {
+        GraphMessage(stringResource(empty))
+        return
     }
+    val pointText = pointTexts(state.points, unit, dates)
+    val goalLabel = state.goalLine?.let { stringResource(R.string.body_goal_line_label, valueWithUnit(it, unit)) }
+    val locale = currentLocale()
+    LineChart(
+        spec =
+            bodyChartSpec(
+                state,
+                yLabel = unitLabel(unit),
+                goalLabel = goalLabel,
+                formatX = { dates.short(LocalDate.ofEpochDay(it.toLong())) },
+                formatY = { NumberStepperLogic.format(it, locale) },
+            ),
+        selectedIndex = state.selectedIndex,
+        onSelect = onPointSelect,
+        contentDescription =
+            state.goalLine?.let {
+                stringResource(R.string.body_graph_description_with_goal, state.name, valueWithUnit(it, unit))
+            } ?: stringResource(R.string.graph_chart_description, state.name),
+        pointDescription = { pointText[it] },
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(start = Spacing.Lg, end = Spacing.Lg, top = Spacing.Sm)
+                .testTag(BODY_GRAPH_CHART_TAG),
+    )
 }
 
 /** What tapping each point shows, and TalkBack reads for it: "81.5 kg on 2 Dec 2026". */
@@ -286,7 +292,7 @@ internal fun bodyChartSpec(
 @Composable
 private fun GraphMessage(text: String) {
     Box(
-        modifier = Modifier.fillMaxWidth().height(CHART_HEIGHT).padding(Spacing.Lg),
+        modifier = Modifier.fillMaxSize().padding(Spacing.Lg),
         contentAlignment = Alignment.Center,
     ) {
         Text(

@@ -216,24 +216,14 @@ class CalendarViewModelTest {
         }
 
     @Test
-    fun `the week start comes from the settings`() =
-        runTest {
-            val viewModel = viewModel()
-
-            settings.setWeekStart(WeekStart.SATURDAY)
-
-            assertEquals(WeekStart.SATURDAY, viewModel.uiState.value.weekStart)
-        }
-
-    @Test
-    fun `without a choice the week starts on the phone's default, and a choice wins`() =
+    fun `the week start is the phone's default until a day is chosen, and the choice wins`() =
         runTest {
             val viewModel = viewModel()
             settings.setDeviceWeekStart(WeekStart.SUNDAY)
             assertEquals(WeekStart.SUNDAY, viewModel.uiState.value.weekStart)
 
-            settings.setWeekStart(WeekStart.MONDAY)
-            assertEquals(WeekStart.MONDAY, viewModel.uiState.value.weekStart)
+            settings.setWeekStart(WeekStart.SATURDAY)
+            assertEquals(WeekStart.SATURDAY, viewModel.uiState.value.weekStart)
         }
 
     @Test

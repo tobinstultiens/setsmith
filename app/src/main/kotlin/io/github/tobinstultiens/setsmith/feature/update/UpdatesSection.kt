@@ -96,14 +96,22 @@ fun UpdatesSectionContent(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .toggleable(state.autoCheck, enabled = enabled, role = Role.Switch, onValueChange = actions.onAutoCheckChange)
-                .heightIn(min = Spacing.MinTouchTarget)
+                .toggleable(
+                    state.autoCheck,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = actions.onAutoCheckChange,
+                ).heightIn(min = Spacing.MinTouchTarget)
                 .padding(horizontal = Spacing.Lg, vertical = Spacing.Md)
                 .alpha(if (enabled) 1f else DISABLED_ALPHA),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
     ) {
-        RowText(stringResource(R.string.update_auto_check), stringResource(R.string.update_auto_check_summary), Modifier.weight(1f))
+        RowText(
+            stringResource(R.string.update_auto_check),
+            stringResource(R.string.update_auto_check_summary),
+            Modifier.weight(1f),
+        )
         Switch(checked = state.autoCheck, onCheckedChange = null, enabled = enabled)
     }
     HorizontalDivider()
@@ -212,8 +220,11 @@ private fun StatusAction(
         horizontalArrangement = Arrangement.spacedBy(Spacing.Sm, Alignment.End),
     ) {
         when (status) {
-            is UpdateStatus.Available ->
-                FilledTonalButton(onClick = actions.onDownload) { Text(stringResource(R.string.update_action_download)) }
+            is UpdateStatus.Available -> {
+                FilledTonalButton(
+                    onClick = actions.onDownload,
+                ) { Text(stringResource(R.string.update_action_download)) }
+            }
 
             is UpdateStatus.Ready -> {
                 if (status.problem == InstallProblem.PERMISSION_NEEDED) {
@@ -258,7 +269,7 @@ private fun WhatsNew(status: UpdateStatus) {
 }
 
 /** An update for the previews. */
-internal fun previewUpdate() =
+internal val previewUpdate =
     AvailableUpdate(
         version = AppVersion(0, 3, 0),
         notes = "What's Changed\n• Routines: one screen per routine\n• Navigation drawer",
@@ -277,7 +288,7 @@ private fun UpdatesSectionPreview() {
                         UpdateUiState(
                             installedVersion = "0.2.0",
                             lastCheck = Instant.parse("2026-12-05T09:30:00Z"),
-                            status = UpdateStatus.Downloading(previewUpdate(), 3_000_000, 8_579_029),
+                            status = UpdateStatus.Downloading(previewUpdate, 3_000_000, 8_579_029),
                         ),
                     actions = UpdatesActions(),
                 )

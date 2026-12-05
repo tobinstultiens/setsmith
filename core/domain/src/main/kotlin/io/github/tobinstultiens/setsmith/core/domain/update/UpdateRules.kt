@@ -42,11 +42,7 @@ object UpdateRules {
         autoCheck: Boolean,
         lastAttempt: Instant?,
         now: Instant,
-    ): Boolean {
-        if (!autoCheck) return false
-        if (lastAttempt == null) return true
-        return Duration.between(lastAttempt, now).abs() >= CHECK_INTERVAL
-    }
+    ): Boolean = autoCheck && (lastAttempt == null || Duration.between(lastAttempt, now).abs() >= CHECK_INTERVAL)
 
     /**
      * What to do with [release] when the installed app has [installedVersionCode]. A draft or pre-release is never
@@ -73,10 +69,17 @@ object UpdateRules {
         val apk = release.assets.singleOrNull { it.name == apkName(version) }
         val checksum = release.assets.singleOrNull { it.name == checksumName(version) }
         return when {
-            apk == null || checksum == null -> ReleaseDecision.Unusable(ReleaseDecision.Reason.MISSING_ASSET)
-            apk.sizeBytes > MAX_APK_BYTES || checksum.sizeBytes > MAX_CHECKSUM_BYTES ->
+            apk == null || checksum == null -> {
+                ReleaseDecision.Unusable(ReleaseDecision.Reason.MISSING_ASSET)
+            }
+
+            apk.sizeBytes > MAX_APK_BYTES || checksum.sizeBytes > MAX_CHECKSUM_BYTES -> {
                 ReleaseDecision.Unusable(ReleaseDecision.Reason.TOO_LARGE)
-            else -> ReleaseDecision.Newer(AvailableUpdate(version, shortenNotes(release.notes), apk, checksum))
+            }
+
+            else -> {
+                ReleaseDecision.Newer(AvailableUpdate(version, shortenNotes(release.notes), apk, checksum))
+            }
         }
     }
 

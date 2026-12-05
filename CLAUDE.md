@@ -1,6 +1,6 @@
 # Setsmith
 
-Native Android workout tracker: Kotlin, Jetpack Compose, Room, Hilt. Offline only.
+Native Android workout tracker: Kotlin, Jetpack Compose, Room, Hilt. Offline, except for the in-app update check against this repository's GitHub releases (UPD-01; see "Network" in `docs/architecture.md`).
 
 Read before changing code:
 

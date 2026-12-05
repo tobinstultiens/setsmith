@@ -105,7 +105,7 @@ fun UpdateNoticeContent(
 private fun UpdateNoticePreview() {
     SetsmithTheme {
         UpdateNoticeContent(
-            state = UpdateUiState(status = UpdateStatus.Ready(previewUpdate()), showNotice = true),
+            state = UpdateUiState(status = UpdateStatus.Ready(previewUpdate), showNotice = true),
             onInstall = {},
             onLater = {},
             onOpenSettings = {},

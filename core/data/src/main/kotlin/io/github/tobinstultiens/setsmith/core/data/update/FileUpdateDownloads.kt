@@ -33,11 +33,10 @@ internal class UpdateFiles(
     fun infoPart(version: AppVersion) = File(dir, "setsmith-$version.json$PART")
 
     /** The version a file of this directory belongs to, and whether it is unfinished; null for any other file. */
-    fun parse(file: File): Pair<AppVersion, Boolean>? {
-        val match = NAME.matchEntire(file.name) ?: return null
-        val version = AppVersion.parseTag("v${match.groupValues[1]}") ?: return null
-        return version to match.groupValues[3].isNotEmpty()
-    }
+    fun parse(file: File): Pair<AppVersion, Boolean>? =
+        NAME.matchEntire(file.name)?.destructured?.let { (version, _, part) ->
+            AppVersion.parseTag("v$version")?.let { it to part.isNotEmpty() }
+        }
 
     companion object {
         const val PART = ".part"
@@ -65,7 +64,8 @@ internal class FileUpdateDownloads(
     ) = withContext(ioDispatcher) {
         files.dir.listFiles().orEmpty().forEach { file ->
             val (version, unfinished) = files.parse(file) ?: (null to true)
-            val stale = version == null || version.versionCode <= installedVersionCode || (keep != null && version != keep)
+            val stale =
+                version == null || version.versionCode <= installedVersionCode || (keep != null && version != keep)
             if (unfinished || stale) file.deleteRecursively()
         }
     }
@@ -100,7 +100,11 @@ internal class FileUpdateDownloads(
             val version = update.version
             try {
                 delete(version)
-                if (!files.dir.isDirectory && !files.dir.mkdirs()) return@withContext Fetched.Failure(UpdateFailure.STORAGE)
+                if (!files.dir.isDirectory &&
+                    !files.dir.mkdirs()
+                ) {
+                    return@withContext Fetched.Failure(UpdateFailure.STORAGE)
+                }
                 val checksum =
                     when (val answer = fetchChecksum(update.checksum)) {
                         is Fetched.Failure -> return@withContext answer
@@ -132,10 +136,14 @@ internal class FileUpdateDownloads(
                     body.readBytes().decodeToString()
                 }
         ) {
-            is Fetched.Failure -> answer
-            is Fetched.Success ->
+            is Fetched.Failure -> {
+                answer
+            }
+
+            is Fetched.Success -> {
                 UpdateRules.parseChecksum(answer.value)?.let { Fetched.Success(it) }
                     ?: Fetched.Failure(UpdateFailure.UNEXPECTED_ANSWER)
+            }
         }
 
     private suspend fun fetchApk(
@@ -145,21 +153,11 @@ internal class FileUpdateDownloads(
     ): Fetched<Unit> {
         val context = coroutineContext
         return fetcher.get(asset.downloadUrl, ACCEPT_FILE, UpdateRules.MAX_APK_BYTES) { body, length ->
-            val output =
-                try {
-                    FileOutputStream(target)
-                } catch (e: IOException) {
-                    throw StorageException(e)
-                }
-            output.use { out ->
+            storage { FileOutputStream(target) }.use { out ->
                 val total = copy(body, out, onProgress) { context.ensureActive() }
                 // A connection that ends early is not a complete file, whatever the checksum would say later.
                 if (length >= 0 && total != length) throw IOException("Download ended after $total of $length bytes")
-                try {
-                    out.fd.sync()
-                } catch (e: IOException) {
-                    throw StorageException(e)
-                }
+                storage { out.fd.sync() }
             }
         }
     }
@@ -181,11 +179,7 @@ internal class FileUpdateDownloads(
             ensureActive()
             val n = body.read(buffer)
             if (n < 0) break
-            try {
-                out.write(buffer, 0, n)
-            } catch (e: IOException) {
-                throw StorageException(e)
-            }
+            storage { out.write(buffer, 0, n) }
             total += n
             if (total - reported >= PROGRESS_STEP) {
                 reported = total
@@ -264,5 +258,6 @@ internal object StoredInfo {
     private fun asset(asset: ReleaseAsset) =
         JSONObject().put("name", asset.name).put("size", asset.sizeBytes).put("url", asset.downloadUrl)
 
-    private fun asset(json: JSONObject) = ReleaseAsset(json.getString("name"), json.getLong("size"), json.getString("url"))
+    private fun asset(json: JSONObject) =
+        ReleaseAsset(json.getString("name"), json.getLong("size"), json.getString("url"))
 }

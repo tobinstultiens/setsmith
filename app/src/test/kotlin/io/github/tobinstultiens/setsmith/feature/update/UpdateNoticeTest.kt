@@ -84,10 +84,10 @@ class UpdateNoticeTest {
         rig.installer.allowed = false
         composeRule.setContent { SetsmithTheme { UpdateNotice(viewModel = rig.viewModel()) } }
         composeRule.onNodeWithText("Install").performClick()
-        composeRule.onNodeWithText(
-            "To install the update, allow Setsmith to install apps in the system setting that opens, then come back " +
-                "and tap Install.",
-        ).assertIsDisplayed()
+        val explanation =
+            "To install the update, allow Setsmith to install apps in the system setting that opens, " +
+                "then come back and tap Install."
+        composeRule.onNodeWithText(explanation).assertIsDisplayed()
         assertTrue(rig.installer.installed.isEmpty())
         composeRule.onNodeWithText("Open settings").performClick()
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()

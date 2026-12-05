@@ -60,7 +60,8 @@ class UpdatesSectionTest {
         }
     }
 
-    private fun shows(text: String) = composeRule.onNodeWithText(text, substring = true).performScrollTo().assertIsDisplayed()
+    private fun shows(text: String) =
+        composeRule.onNodeWithText(text, substring = true).performScrollTo().assertIsDisplayed()
 
     @Test
     fun `each state is said in plain words with its action`() {
@@ -106,7 +107,8 @@ class UpdatesSectionTest {
         shows("no connection")
         state = state.copy(status = UpdateStatus.Failed(UpdateFailure.RATE_LIMITED))
         shows("GitHub refuses more requests for now")
-        state = state.copy(status = UpdateStatus.Failed(UpdateFailure.NOT_VERIFIED, VerificationFailure.CHECKSUM_MISMATCH))
+        state =
+            state.copy(status = UpdateStatus.Failed(UpdateFailure.NOT_VERIFIED, VerificationFailure.CHECKSUM_MISMATCH))
         shows("could not be verified and was deleted. Its checksum differs from the published one.")
         state =
             state.copy(status = UpdateStatus.Failed(UpdateFailure.NOT_VERIFIED, VerificationFailure.SIGNATURE_MISMATCH))

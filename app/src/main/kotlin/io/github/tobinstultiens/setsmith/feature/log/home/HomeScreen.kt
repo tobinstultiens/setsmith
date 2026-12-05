@@ -104,7 +104,6 @@ fun HomeScreen(
     timer: HomeTimerActions = HomeTimerActions(),
     updateNotice: @Composable () -> Unit = {},
 ) {
-    val locale = LocalConfiguration.current.locales[0]
     val snackbar = rememberHomeMessages(state, transfer, supersets, timer)
     // Back leaves selection mode before it leaves the screen.
     BackHandler(enabled = state.isSelecting, onBack = selection.onClose)
@@ -115,7 +114,7 @@ fun HomeScreen(
             topBar = {
                 HomeTopBar(
                     state = state,
-                    dateText = dayTitle(state, locale),
+                    dateText = dayTitle(state, LocalConfiguration.current.locales[0]),
                     actions =
                         HomeTopBarActions(
                             onPreviousDayClick = onPreviousDayClick,

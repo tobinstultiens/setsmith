@@ -41,12 +41,12 @@ import io.github.tobinstultiens.setsmith.feature.routines.HiltRoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.RoutineViewModels
 import io.github.tobinstultiens.setsmith.feature.routines.routineEntries
 import io.github.tobinstultiens.setsmith.feature.settings.SettingsRoute
-import io.github.tobinstultiens.setsmith.feature.update.UpdateNotice
-import io.github.tobinstultiens.setsmith.feature.update.UpdatesSection
 import io.github.tobinstultiens.setsmith.feature.tools.OneRepMaxCalculatorRoute
 import io.github.tobinstultiens.setsmith.feature.tools.PlateCalculatorRoute
 import io.github.tobinstultiens.setsmith.feature.tools.PlatesRoute
 import io.github.tobinstultiens.setsmith.feature.tools.SetCalculatorRoute
+import io.github.tobinstultiens.setsmith.feature.update.UpdateNotice
+import io.github.tobinstultiens.setsmith.feature.update.UpdatesSection
 import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
 
 /**

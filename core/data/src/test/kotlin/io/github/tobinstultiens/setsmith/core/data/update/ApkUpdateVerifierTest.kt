@@ -60,7 +60,8 @@ class ApkUpdateVerifierTest {
     @Test
     fun `a missing file fails the checksum`() {
         val files = UpdateFiles(folder.root.resolve("empty"))
-        val result = runBlocking { ApkUpdateVerifier(files, inspector, Dispatchers.IO).verify(StoredUpdate(update, sha)) }
+        val result =
+            runBlocking { ApkUpdateVerifier(files, inspector, Dispatchers.IO).verify(StoredUpdate(update, sha)) }
         assertEquals(VerificationFailure.CHECKSUM_MISMATCH, result)
     }
 

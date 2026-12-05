@@ -32,7 +32,8 @@ class HttpFetcherTest {
         path: String,
         maxBytes: Long = 1_000,
         using: HttpFetcher = fetcher,
-    ): Fetched<String> = using.get(server.url(path), "text/plain", maxBytes) { body, _ -> body.readBytes().decodeToString() }
+    ): Fetched<String> =
+        using.get(server.url(path), "text/plain", maxBytes) { body, _ -> body.readBytes().decodeToString() }
 
     @Test
     fun `the latest release is read from GitHub's answer`() {
@@ -127,7 +128,8 @@ class HttpFetcherTest {
 
     @Test
     fun `a redirect to plain http on a GitHub host is refused`() {
-        val github = HttpFetcher(UrlPolicy(loopback.allowedHosts + "github.com", allowLoopbackHttp = true), "Setsmith/1")
+        val github =
+            HttpFetcher(UrlPolicy(loopback.allowedHosts + "github.com", allowLoopbackHttp = true), "Setsmith/1")
         server["/from"] = redirect("http://github.com/tobinstultiens/setsmith/releases/download/v1.0.0/a.apk")
         assertEquals(Fetched.Failure(UpdateFailure.UNEXPECTED_ANSWER), text("/from", using = github))
     }

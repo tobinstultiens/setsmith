@@ -22,8 +22,24 @@ class UpdateRulesTest {
     @Test
     fun `malformed tags are refused`() {
         listOf(
-            "", "1.2.3", "v1.2", "v1.2.3.4", "v1.2.3-rc1", "v01.2.3", "v1.02.3", "v1.2.03", "v1.2.1000",
-            "v2100.0.0", "V1.2.3", " v1.2.3", "v1.2.3 ", "v1.2.x", "v-1.2.3", "v1..3", "vv1.2.3", "v١.2.3",
+            "",
+            "1.2.3",
+            "v1.2",
+            "v1.2.3.4",
+            "v1.2.3-rc1",
+            "v01.2.3",
+            "v1.02.3",
+            "v1.2.03",
+            "v1.2.1000",
+            "v2100.0.0",
+            "V1.2.3",
+            " v1.2.3",
+            "v1.2.3 ",
+            "v1.2.x",
+            "v-1.2.3",
+            "v1..3",
+            "vv1.2.3",
+            "v١.2.3",
         ).forEach { assertNull(it, AppVersion.parseTag(it)) }
     }
 
@@ -61,7 +77,10 @@ class UpdateRulesTest {
 
     @Test
     fun `drafts and pre-releases are never newer`() {
-        assertEquals(ReleaseDecision.NotNewer, UpdateRules.evaluate(UpdateFixtures.release("v2.0.0", draft = true), v100))
+        assertEquals(
+            ReleaseDecision.NotNewer,
+            UpdateRules.evaluate(UpdateFixtures.release("v2.0.0", draft = true), v100),
+        )
         assertEquals(
             ReleaseDecision.NotNewer,
             UpdateRules.evaluate(UpdateFixtures.release("v2.0.0", prerelease = true), v100),
@@ -85,7 +104,10 @@ class UpdateRulesTest {
         assertEquals(missing, UpdateRules.evaluate(UpdateFixtures.release("v2.0.0", assets = listOf(sum)), v100))
         val wrong = apk.copy(name = "setsmith-1.9.0.apk")
         assertEquals(missing, UpdateRules.evaluate(UpdateFixtures.release("v2.0.0", assets = listOf(wrong, sum)), v100))
-        assertEquals(missing, UpdateRules.evaluate(UpdateFixtures.release("v2.0.0", assets = listOf(apk, apk, sum)), v100))
+        assertEquals(
+            missing,
+            UpdateRules.evaluate(UpdateFixtures.release("v2.0.0", assets = listOf(apk, apk, sum)), v100),
+        )
     }
 
     @Test

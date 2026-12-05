@@ -52,7 +52,10 @@ class UpdateStateTest {
 
     @Test
     fun `a download starts only for the available update and reports progress`() {
-        assertEquals(Downloading(update, 0, update.apk.sizeBytes), Available(update).after(UpdateEvent.DownloadStarted(update)))
+        assertEquals(
+            Downloading(update, 0, update.apk.sizeBytes),
+            Available(update).after(UpdateEvent.DownloadStarted(update)),
+        )
         assertEquals(Available(update), Available(update).after(UpdateEvent.DownloadStarted(other)))
         assertEquals(Idle, Idle.after(UpdateEvent.DownloadStarted(update)))
         assertEquals(
@@ -90,7 +93,10 @@ class UpdateStateTest {
             Ready(update, InstallProblem.PERMISSION_NEEDED),
             Ready(update).after(UpdateEvent.InstallPermissionNeeded),
         )
-        assertEquals(Installing(update), Ready(update, InstallProblem.PERMISSION_NEEDED).after(UpdateEvent.InstallStarted))
+        assertEquals(
+            Installing(update),
+            Ready(update, InstallProblem.PERMISSION_NEEDED).after(UpdateEvent.InstallStarted),
+        )
         assertEquals(Available(update), Available(update).after(UpdateEvent.InstallStarted))
     }
 
@@ -137,8 +143,11 @@ class UpdateStateTest {
     fun `an unavailable updater ignores every event`() {
         val events =
             listOf(
-                UpdateEvent.CheckStarted, UpdateEvent.Found(update), UpdateEvent.VerificationStarted(update),
-                UpdateEvent.Verified, UpdateEvent.Later,
+                UpdateEvent.CheckStarted,
+                UpdateEvent.Found(update),
+                UpdateEvent.VerificationStarted(update),
+                UpdateEvent.Verified,
+                UpdateEvent.Later,
             )
         events.forEach { assertEquals(from(Unavailable), from(Unavailable).reduce(it)) }
     }

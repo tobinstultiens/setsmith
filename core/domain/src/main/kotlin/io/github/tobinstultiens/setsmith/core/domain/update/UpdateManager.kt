@@ -19,6 +19,41 @@ import javax.inject.Singleton
 @Retention(AnnotationRetention.RUNTIME)
 annotation class UpdateScope
 
+/** The state of the update; every change goes through [UpdateState.reduce]. */
+internal class UpdateMachine(
+    initial: UpdateState,
+) {
+    private val flow = MutableStateFlow(initial)
+
+    val state: StateFlow<UpdateState> = flow.asStateFlow()
+
+    val status: UpdateStatus get() = flow.value.status
+
+    /** Applies [event]; returns whether the status changed. [UpdateState.reduce] is pure, so it can be asked again. */
+    fun send(event: UpdateEvent): Boolean {
+        val before = flow.getAndUpdate { it.reduce(event) }
+        return before.status != before.reduce(event).status
+    }
+}
+
+/** Runs one step at a time in [scope]; a step asked for while another runs is dropped. */
+internal class SingleStep(
+    private val scope: CoroutineScope,
+) {
+    private val running = Mutex()
+
+    fun launch(step: suspend () -> Unit) {
+        scope.launch {
+            if (!running.tryLock()) return@launch
+            try {
+                step()
+            } finally {
+                running.unlock()
+            }
+        }
+    }
+}
+
 /**
  * The in-app update (UPD-01): checks this repository's latest release, downloads and verifies it, and installs it
  * when the user taps Install. One per process; its [state] survives rotation and every screen sees the same one.
@@ -28,9 +63,9 @@ annotation class UpdateScope
  *   "Later" hides the notice only until the next start), and otherwise checks when [UpdateRules.isCheckDue] says so.
  * - A newer release is downloaded at once on an unmetered connection; on a metered one it stays
  *   [UpdateStatus.Available] until [download].
- * - Only one step runs at a time: a request while one runs is ignored. Every state change goes through
- *   [UpdateState.reduce].
+ * - Only one step runs at a time: a request while one runs is ignored ([SingleStep]).
  * - A file that fails verification, or that the system rejects, is deleted.
+ * - In a build without updates ([UpdateEnvironment.updatesEnabled] false) nothing ever runs.
  */
 @Singleton
 class UpdateManager
@@ -47,106 +82,85 @@ class UpdateManager
         @param:UpdateScope private val scope: CoroutineScope,
     ) {
         private val machine =
-            MutableStateFlow(
-                UpdateState(if (environment.updatesEnabled) UpdateStatus.Idle else UpdateStatus.Unavailable),
-            )
+            UpdateMachine(UpdateState(if (environment.updatesEnabled) UpdateStatus.Idle else UpdateStatus.Unavailable))
+        private val steps = SingleStep(scope)
         private val started = AtomicBoolean(false)
-        private val work = Mutex()
 
-        /** The verified download behind [UpdateStatus.Ready]; only changed while [work] is held. */
+        /** The verified download behind [UpdateStatus.Ready]; only changed by a step. */
         @Volatile
         private var verified: StoredUpdate? = null
 
-        val state: StateFlow<UpdateState> = machine.asStateFlow()
+        val state: StateFlow<UpdateState> = machine.state
 
         /** The start of the process: clean up, offer what is ready, check when due. Off the caller's thread. */
         fun onAppStart() {
             if (!environment.updatesEnabled || !started.compareAndSet(false, true)) return
             scope.launch { installer.outcomes.collect(::onInstallOutcome) }
-            exclusive { startUp() }
+            steps.launch {
+                val installed = environment.installedVersionCode
+                downloads.cleanUp(installed)
+                downloads.stored(installed)?.let { verify(it) }
+                val autoCheck = preferences.autoCheck.first()
+                val due = UpdateRules.isCheckDue(autoCheck, preferences.lastCheck.first(), clock.instant())
+                if (machine.status !is UpdateStatus.Ready && due) check(manual = false)
+            }
         }
 
-        /** "Check now": ignores the 24 hours, and its failures are shown. */
-        fun checkNow() = exclusive { check(manual = true) }
+        /** "Check now": ignores the 24 hours and the switch, and its failures are shown. */
+        fun checkNow() {
+            if (environment.updatesEnabled) steps.launch { check(manual = true) }
+        }
 
         /** "Download" of an update found on a metered connection. */
-        fun download() =
-            exclusive {
-                (machine.value.status as? UpdateStatus.Available)?.let { downloadAndVerify(it.update) }
-            }
+        fun download() {
+            steps.launch { (machine.status as? UpdateStatus.Available)?.let { downloadAndVerify(it.update) } }
+        }
 
         /** "Install": hands the verified update to the system installer, or asks for the permission first. */
-        fun install() = exclusive { installReady() }
+        fun install() {
+            steps.launch install@{
+                val stored = verified?.takeIf { machine.status is UpdateStatus.Ready } ?: return@install
+                if (!installer.canInstall()) {
+                    machine.send(UpdateEvent.InstallPermissionNeeded)
+                } else if (machine.send(UpdateEvent.InstallStarted)) {
+                    installer.install(stored)?.let { onInstallOutcome(it) }
+                }
+            }
+        }
 
         /** "Later" on the Home notice. */
         fun later() {
-            send(UpdateEvent.Later)
-        }
-
-        suspend fun setAutoCheck(enabled: Boolean) = preferences.setAutoCheck(enabled)
-
-        private fun exclusive(block: suspend () -> Unit) {
-            if (!environment.updatesEnabled) return
-            scope.launch {
-                if (!work.tryLock()) return@launch
-                try {
-                    block()
-                } finally {
-                    work.unlock()
-                }
-            }
-        }
-
-        /** Applies [event]; returns whether the status changed. [UpdateState.reduce] is pure, so it can be asked again. */
-        private fun send(event: UpdateEvent): Boolean {
-            val before = machine.getAndUpdate { it.reduce(event) }
-            return before.status != before.reduce(event).status
-        }
-
-        private suspend fun startUp() {
-            val installed = environment.installedVersionCode
-            downloads.cleanUp(installed)
-            downloads.stored(installed)?.let { stored ->
-                verify(stored)
-                if (machine.value.status is UpdateStatus.Ready) return
-            }
-            if (UpdateRules.isCheckDue(preferences.autoCheck.first(), preferences.lastCheck.first(), clock.instant())) {
-                check(manual = false)
-            }
+            machine.send(UpdateEvent.Later)
         }
 
         private suspend fun check(manual: Boolean) {
-            if (!send(UpdateEvent.CheckStarted)) return
+            if (!machine.send(UpdateEvent.CheckStarted)) return
             verified = null
             val result = source.latestRelease()
             preferences.setLastCheck(clock.instant())
-            val release =
-                when (result) {
-                    is Fetched.Failure -> {
-                        send(UpdateEvent.CheckFailed(result.reason, manual))
-                        return
-                    }
-
-                    is Fetched.Success -> result.value
-                }
             val installed = environment.installedVersionCode
-            when (val decision = UpdateRules.evaluate(release, installed)) {
+            val decision =
+                when (result) {
+                    is Fetched.Failure -> null.also { machine.send(UpdateEvent.CheckFailed(result.reason, manual)) }
+                    is Fetched.Success -> UpdateRules.evaluate(result.value, installed)
+                }
+            when (decision) {
+                null -> {}
+
                 ReleaseDecision.NotNewer -> {
                     downloads.cleanUp(installed)
-                    send(UpdateEvent.NoNewerRelease)
+                    machine.send(UpdateEvent.NoNewerRelease)
                 }
 
                 is ReleaseDecision.Unusable -> {
-                    val reason =
-                        if (decision.reason == ReleaseDecision.Reason.TOO_LARGE) {
-                            UpdateFailure.TOO_LARGE
-                        } else {
-                            UpdateFailure.UNEXPECTED_ANSWER
-                        }
-                    send(UpdateEvent.CheckFailed(reason, manual))
+                    val tooLarge = decision.reason == ReleaseDecision.Reason.TOO_LARGE
+                    val reason = if (tooLarge) UpdateFailure.TOO_LARGE else UpdateFailure.UNEXPECTED_ANSWER
+                    machine.send(UpdateEvent.CheckFailed(reason, manual))
                 }
 
-                is ReleaseDecision.Newer -> found(decision.update)
+                is ReleaseDecision.Newer -> {
+                    found(decision.update)
+                }
             }
         }
 
@@ -154,7 +168,7 @@ class UpdateManager
         private suspend fun found(update: AvailableUpdate) {
             val installed = environment.installedVersionCode
             downloads.cleanUp(installed, keep = update.version)
-            send(UpdateEvent.Found(update))
+            machine.send(UpdateEvent.Found(update))
             val stored = downloads.stored(installed)?.takeIf { it.update.version == update.version }
             when {
                 stored != null -> verify(stored.copy(update = update))
@@ -163,47 +177,38 @@ class UpdateManager
         }
 
         private suspend fun downloadAndVerify(update: AvailableUpdate) {
-            if (!send(UpdateEvent.DownloadStarted(update))) return
-            when (val result = downloads.download(update) { send(UpdateEvent.DownloadProgressed(it)) }) {
+            if (!machine.send(UpdateEvent.DownloadStarted(update))) return
+            when (val result = downloads.download(update) { machine.send(UpdateEvent.DownloadProgressed(it)) }) {
                 is Fetched.Failure -> {
                     downloads.delete(update.version)
-                    send(UpdateEvent.DownloadFailed(result.reason))
+                    machine.send(UpdateEvent.DownloadFailed(result.reason))
                 }
 
-                is Fetched.Success -> verify(result.value)
+                is Fetched.Success -> {
+                    verify(result.value)
+                }
             }
         }
 
         private suspend fun verify(stored: StoredUpdate) {
-            if (!send(UpdateEvent.VerificationStarted(stored.update))) return
+            if (!machine.send(UpdateEvent.VerificationStarted(stored.update))) return
             val failure = verifier.verify(stored)
             if (failure != null) {
                 downloads.delete(stored.update.version)
-                send(UpdateEvent.VerificationFailed(failure))
+                machine.send(UpdateEvent.VerificationFailed(failure))
             } else {
                 verified = stored
-                send(UpdateEvent.Verified)
+                machine.send(UpdateEvent.Verified)
             }
-        }
-
-        private suspend fun installReady() {
-            if (machine.value.status !is UpdateStatus.Ready) return
-            val stored = verified ?: return
-            if (!installer.canInstall()) {
-                send(UpdateEvent.InstallPermissionNeeded)
-                return
-            }
-            if (!send(UpdateEvent.InstallStarted)) return
-            installer.install(stored)?.let { onInstallOutcome(it) }
         }
 
         private suspend fun onInstallOutcome(outcome: InstallOutcome) {
-            val installing = machine.value.status as? UpdateStatus.Installing ?: return
+            val installing = machine.status as? UpdateStatus.Installing ?: return
             if (outcome in REJECTED) {
                 verified = null
                 downloads.delete(installing.update.version)
             }
-            send(UpdateEvent.InstallFinished(outcome))
+            machine.send(UpdateEvent.InstallFinished(outcome))
         }
 
         private companion object {

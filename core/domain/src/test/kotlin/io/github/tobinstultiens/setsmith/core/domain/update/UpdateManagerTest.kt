@@ -31,8 +31,15 @@ class UpdateManagerTest {
 
     private fun manager(scope: CoroutineScope) =
         UpdateManager(
-            environment, source, downloads, verifier, installer, preferences, network,
-            Clock.fixed(now, ZoneOffset.UTC), scope,
+            environment,
+            source,
+            downloads,
+            verifier,
+            installer,
+            preferences,
+            network,
+            Clock.fixed(now, ZoneOffset.UTC),
+            scope,
         )
 
     /**

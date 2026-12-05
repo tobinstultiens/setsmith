@@ -46,21 +46,30 @@ internal class HttpFetcher(
         maxBytes: Long,
         read: (body: InputStream, contentLength: Long) -> T,
     ): Fetched<T> {
-        var current =
-            try {
-                URL(url)
-            } catch (_: MalformedURLException) {
-                return Fetched.Failure(UpdateFailure.UNEXPECTED_ANSWER)
-            }
-        repeat(maxRedirects + 1) {
-            if (!policy.allows(current)) return Fetched.Failure(UpdateFailure.UNEXPECTED_ANSWER)
-            when (val step = request(current, accept, maxBytes, read)) {
-                is Step.Done -> return step.result
-                is Step.Redirect -> current = step.to
+        // Stays a failure unless a request is answered: a URL the policy refuses, or one redirect too many, ends it.
+        var result: Fetched<T> = Fetched.Failure(UpdateFailure.UNEXPECTED_ANSWER)
+        var next = urlOf(url)
+        var requests = 0
+        while (next != null && requests <= maxRedirects) {
+            val target: URL = next
+            next = null
+            requests++
+            if (policy.allows(target)) {
+                when (val step = request(target, accept, maxBytes, read)) {
+                    is Step.Done -> result = step.result
+                    is Step.Redirect -> next = step.to
+                }
             }
         }
-        return Fetched.Failure(UpdateFailure.UNEXPECTED_ANSWER)
+        return result
     }
+
+    private fun urlOf(url: String): URL? =
+        try {
+            URL(url)
+        } catch (_: MalformedURLException) {
+            null
+        }
 
     private sealed interface Step<out T> {
         data class Done<T>(
@@ -130,10 +139,21 @@ internal class HttpFetcher(
                 }
             }
 
-            code == HttpURLConnection.HTTP_NOT_FOUND -> failure(UpdateFailure.NOT_FOUND)
-            code == TOO_MANY_REQUESTS -> failure(UpdateFailure.RATE_LIMITED)
-            code == HttpURLConnection.HTTP_FORBIDDEN && isRateLimit(connection) -> failure(UpdateFailure.RATE_LIMITED)
-            else -> failure(UpdateFailure.UNEXPECTED_ANSWER)
+            code == HttpURLConnection.HTTP_NOT_FOUND -> {
+                failure(UpdateFailure.NOT_FOUND)
+            }
+
+            code == TOO_MANY_REQUESTS -> {
+                failure(UpdateFailure.RATE_LIMITED)
+            }
+
+            code == HttpURLConnection.HTTP_FORBIDDEN && isRateLimit(connection) -> {
+                failure(UpdateFailure.RATE_LIMITED)
+            }
+
+            else -> {
+                failure(UpdateFailure.UNEXPECTED_ANSWER)
+            }
         }
     }
 

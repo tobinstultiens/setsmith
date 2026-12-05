@@ -25,14 +25,7 @@ internal interface ApkInspector {
 internal fun sha256Of(file: File): String? =
     try {
         val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val n = input.read(buffer)
-                if (n < 0) break
-                digest.update(buffer, 0, n)
-            }
-        }
+        file.inputStream().use { input -> input.forEachChunk { buffer, n -> digest.update(buffer, 0, n) } }
         digest.digest().toHex()
     } catch (_: IOException) {
         null

@@ -53,10 +53,14 @@ internal class GitHubReleaseSource(
                     body.readBytes().decodeToString()
                 }
             when (answer) {
-                is Fetched.Failure -> answer
-                is Fetched.Success ->
+                is Fetched.Failure -> {
+                    answer
+                }
+
+                is Fetched.Success -> {
                     ReleaseJson.parse(answer.value)?.let { Fetched.Success(it) }
                         ?: Fetched.Failure(UpdateFailure.UNEXPECTED_ANSWER)
+                }
             }
         }
 

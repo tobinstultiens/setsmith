@@ -32,12 +32,19 @@ internal class InstallResults {
 internal fun installOutcomeOf(status: Int): InstallOutcome =
     when (status) {
         PackageInstaller.STATUS_SUCCESS -> InstallOutcome.SUCCESS
+
         PackageInstaller.STATUS_FAILURE_ABORTED -> InstallOutcome.CANCELLED
+
         PackageInstaller.STATUS_FAILURE_BLOCKED -> InstallOutcome.BLOCKED
+
         PackageInstaller.STATUS_FAILURE_CONFLICT -> InstallOutcome.CONFLICT
+
         PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> InstallOutcome.INCOMPATIBLE
+
         PackageInstaller.STATUS_FAILURE_INVALID -> InstallOutcome.INVALID
+
         PackageInstaller.STATUS_FAILURE_STORAGE -> InstallOutcome.STORAGE
+
         // STATUS_FAILURE, STATUS_FAILURE_TIMEOUT (Android 14) and anything newer.
         else -> InstallOutcome.FAILED
     }
@@ -118,10 +125,7 @@ internal class PackageInstallerUpdateInstaller(
         val digest = MessageDigest.getInstance("SHA-256")
         session.openWrite(SESSION_FILE, 0, apk.length()).use { out ->
             apk.inputStream().use { input ->
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    val n = input.read(buffer)
-                    if (n < 0) break
+                input.forEachChunk { buffer, n ->
                     digest.update(buffer, 0, n)
                     out.write(buffer, 0, n)
                 }

@@ -33,20 +33,30 @@ class NetworkPolicyTest {
         val domains = mutableListOf<String>()
         while (parser.next() != XmlPullParser.END_DOCUMENT) {
             when (parser.eventType) {
-                XmlPullParser.START_TAG ->
+                XmlPullParser.START_TAG -> {
                     when (parser.name) {
-                        "base-config" -> configs["base"] = parser.getAttributeValue(null, "cleartextTrafficPermitted") to listOf()
+                        "base-config" -> {
+                            configs["base"] =
+                                parser.getAttributeValue(null, "cleartextTrafficPermitted") to listOf()
+                        }
+
                         "domain-config" -> {
                             current = "domain-${configs.size}"
                             flag = parser.getAttributeValue(null, "cleartextTrafficPermitted")
                             domains.clear()
                         }
-                        "domain" -> domains += parser.nextText()
+
+                        "domain" -> {
+                            domains += parser.nextText()
+                        }
                     }
-                XmlPullParser.END_TAG ->
+                }
+
+                XmlPullParser.END_TAG -> {
                     if (parser.name == "domain-config") {
                         configs[current!!] = flag to domains.toList()
                     }
+                }
             }
         }
         return configs

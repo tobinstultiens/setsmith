@@ -182,33 +182,86 @@ data class UpdateState(
         fun next(
             status: UpdateStatus,
             event: UpdateEvent,
+        ): UpdateStatus? = nextInCheck(status, event) ?: nextInInstall(status, event)
+
+        /** Checking and downloading. */
+        fun nextInCheck(
+            status: UpdateStatus,
+            event: UpdateEvent,
         ): UpdateStatus? =
             when (event) {
-                UpdateEvent.CheckStarted -> UpdateStatus.Checking.takeUnless { isBusy(status) }
-                is UpdateEvent.CheckFailed ->
+                UpdateEvent.CheckStarted -> {
+                    UpdateStatus.Checking.takeUnless { isBusy(status) }
+                }
+
+                is UpdateEvent.CheckFailed -> {
                     whenIn<UpdateStatus.Checking>(status) {
                         if (event.manual) UpdateStatus.Failed(event.reason) else UpdateStatus.Idle
                     }
-                UpdateEvent.NoNewerRelease -> whenIn<UpdateStatus.Checking>(status) { UpdateStatus.UpToDate }
-                is UpdateEvent.Found -> whenIn<UpdateStatus.Checking>(status) { UpdateStatus.Available(event.update) }
-                is UpdateEvent.DownloadStarted ->
+                }
+
+                UpdateEvent.NoNewerRelease -> {
+                    whenIn<UpdateStatus.Checking>(status) { UpdateStatus.UpToDate }
+                }
+
+                is UpdateEvent.Found -> {
+                    whenIn<UpdateStatus.Checking>(status) { UpdateStatus.Available(event.update) }
+                }
+
+                is UpdateEvent.DownloadStarted -> {
                     UpdateStatus.Downloading(event.update, 0, event.update.apk.sizeBytes).takeIf {
                         status is UpdateStatus.Available && status.update == event.update
                     }
-                is UpdateEvent.DownloadProgressed ->
+                }
+
+                is UpdateEvent.DownloadProgressed -> {
                     whenIn<UpdateStatus.Downloading>(status) { it.copy(downloadedBytes = event.downloadedBytes) }
-                is UpdateEvent.DownloadFailed -> whenIn<UpdateStatus.Downloading>(status) { UpdateStatus.Failed(event.reason) }
-                is UpdateEvent.VerificationStarted -> UpdateStatus.Verifying(event.update).takeIf { mayVerify(status) }
-                is UpdateEvent.VerificationFailed ->
+                }
+
+                is UpdateEvent.DownloadFailed -> {
+                    whenIn<UpdateStatus.Downloading>(status) { UpdateStatus.Failed(event.reason) }
+                }
+
+                else -> {
+                    null
+                }
+            }
+
+        /** Verifying and installing. */
+        fun nextInInstall(
+            status: UpdateStatus,
+            event: UpdateEvent,
+        ): UpdateStatus? =
+            when (event) {
+                is UpdateEvent.VerificationStarted -> {
+                    UpdateStatus.Verifying(event.update).takeIf { mayVerify(status) }
+                }
+
+                is UpdateEvent.VerificationFailed -> {
                     whenIn<UpdateStatus.Verifying>(status) {
                         UpdateStatus.Failed(UpdateFailure.NOT_VERIFIED, event.failure)
                     }
-                UpdateEvent.Verified -> whenIn<UpdateStatus.Verifying>(status) { UpdateStatus.Ready(it.update) }
-                UpdateEvent.InstallPermissionNeeded ->
+                }
+
+                UpdateEvent.Verified -> {
+                    whenIn<UpdateStatus.Verifying>(status) { UpdateStatus.Ready(it.update) }
+                }
+
+                UpdateEvent.InstallPermissionNeeded -> {
                     whenIn<UpdateStatus.Ready>(status) { it.copy(problem = InstallProblem.PERMISSION_NEEDED) }
-                UpdateEvent.InstallStarted -> whenIn<UpdateStatus.Ready>(status) { UpdateStatus.Installing(it.update) }
-                is UpdateEvent.InstallFinished -> whenIn<UpdateStatus.Installing>(status) { finished(it, event.outcome) }
-                UpdateEvent.Later -> null
+                }
+
+                UpdateEvent.InstallStarted -> {
+                    whenIn<UpdateStatus.Ready>(status) { UpdateStatus.Installing(it.update) }
+                }
+
+                is UpdateEvent.InstallFinished -> {
+                    whenIn<UpdateStatus.Installing>(status) { finished(it, event.outcome) }
+                }
+
+                else -> {
+                    null
+                }
             }
 
         fun finished(
@@ -217,13 +270,29 @@ data class UpdateState(
         ): UpdateStatus =
             when (outcome) {
                 // A self-update ends the process; a success seen here leaves nothing to do.
-                InstallOutcome.SUCCESS -> UpdateStatus.UpToDate
-                InstallOutcome.CANCELLED -> UpdateStatus.Ready(installing.update, InstallProblem.CANCELLED)
-                InstallOutcome.BLOCKED -> UpdateStatus.Ready(installing.update, InstallProblem.BLOCKED)
-                InstallOutcome.STORAGE -> UpdateStatus.Ready(installing.update, InstallProblem.STORAGE)
-                InstallOutcome.FAILED -> UpdateStatus.Ready(installing.update, InstallProblem.FAILED)
-                InstallOutcome.CONFLICT, InstallOutcome.INCOMPATIBLE, InstallOutcome.INVALID ->
+                InstallOutcome.SUCCESS -> {
+                    UpdateStatus.UpToDate
+                }
+
+                InstallOutcome.CANCELLED -> {
+                    UpdateStatus.Ready(installing.update, InstallProblem.CANCELLED)
+                }
+
+                InstallOutcome.BLOCKED -> {
+                    UpdateStatus.Ready(installing.update, InstallProblem.BLOCKED)
+                }
+
+                InstallOutcome.STORAGE -> {
+                    UpdateStatus.Ready(installing.update, InstallProblem.STORAGE)
+                }
+
+                InstallOutcome.FAILED -> {
+                    UpdateStatus.Ready(installing.update, InstallProblem.FAILED)
+                }
+
+                InstallOutcome.CONFLICT, InstallOutcome.INCOMPATIBLE, InstallOutcome.INVALID -> {
                     UpdateStatus.Failed(UpdateFailure.INSTALL_REJECTED)
+                }
             }
 
         fun isBusy(status: UpdateStatus) =

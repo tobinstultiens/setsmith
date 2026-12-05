@@ -31,11 +31,10 @@ internal class PackageManagerApkInspector(
 ) : ApkInspector {
     private val packageManager: PackageManager get() = context.packageManager
 
-    override fun inspect(apk: File): ApkFacts? {
-        val info = archiveInfo(apk) ?: return null
-        val packageName = info.packageName ?: return null
-        return ApkFacts(packageName, PackageInfoCompat.getLongVersionCode(info), signersOf(info))
-    }
+    override fun inspect(apk: File): ApkFacts? =
+        archiveInfo(apk)?.let { info ->
+            info.packageName?.let { ApkFacts(it, PackageInfoCompat.getLongVersionCode(info), signersOf(info)) }
+        }
 
     override fun installed(): InstalledFacts {
         val info = installedInfo()

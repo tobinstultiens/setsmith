@@ -23,27 +23,54 @@ internal fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(Local
 @Composable
 internal fun statusText(status: UpdateStatus): String? =
     when (status) {
-        UpdateStatus.Unavailable -> stringResource(R.string.update_status_unavailable)
-        UpdateStatus.Idle -> null
-        UpdateStatus.Checking -> stringResource(R.string.update_status_checking)
-        UpdateStatus.UpToDate -> stringResource(R.string.update_status_up_to_date)
-        is UpdateStatus.Available ->
+        UpdateStatus.Unavailable -> {
+            stringResource(R.string.update_status_unavailable)
+        }
+
+        UpdateStatus.Idle -> {
+            null
+        }
+
+        UpdateStatus.Checking -> {
+            stringResource(R.string.update_status_checking)
+        }
+
+        UpdateStatus.UpToDate -> {
+            stringResource(R.string.update_status_up_to_date)
+        }
+
+        is UpdateStatus.Available -> {
             stringResource(
                 R.string.update_status_available,
                 status.update.version.toString(),
                 fileSize(status.update.apk.sizeBytes),
             )
-        is UpdateStatus.Downloading ->
+        }
+
+        is UpdateStatus.Downloading -> {
             stringResource(
                 R.string.update_status_downloading,
                 status.update.version.toString(),
                 fileSize(status.downloadedBytes),
                 fileSize(status.totalBytes),
             )
-        is UpdateStatus.Verifying -> stringResource(R.string.update_status_verifying, status.update.version.toString())
-        is UpdateStatus.Ready -> stringResource(R.string.update_status_ready, status.update.version.toString())
-        is UpdateStatus.Installing -> stringResource(R.string.update_status_installing, status.update.version.toString())
-        is UpdateStatus.Failed -> failureText(status.reason, status.verificationFailure)
+        }
+
+        is UpdateStatus.Verifying -> {
+            stringResource(R.string.update_status_verifying, status.update.version.toString())
+        }
+
+        is UpdateStatus.Ready -> {
+            stringResource(R.string.update_status_ready, status.update.version.toString())
+        }
+
+        is UpdateStatus.Installing -> {
+            stringResource(R.string.update_status_installing, status.update.version.toString())
+        }
+
+        is UpdateStatus.Failed -> {
+            failureText(status.reason, status.verificationFailure)
+        }
     }
 
 @Composable
@@ -52,16 +79,41 @@ private fun failureText(
     verification: VerificationFailure?,
 ): String =
     when (reason) {
-        UpdateFailure.OFFLINE -> stringResource(R.string.update_failure_offline)
-        UpdateFailure.TIMEOUT -> stringResource(R.string.update_failure_timeout)
-        UpdateFailure.RATE_LIMITED -> stringResource(R.string.update_failure_rate_limited)
-        UpdateFailure.NOT_FOUND -> stringResource(R.string.update_failure_not_found)
-        UpdateFailure.UNEXPECTED_ANSWER -> stringResource(R.string.update_failure_unexpected)
-        UpdateFailure.TOO_LARGE -> stringResource(R.string.update_failure_too_large)
-        UpdateFailure.STORAGE -> stringResource(R.string.update_failure_storage)
-        UpdateFailure.INSTALL_REJECTED -> stringResource(R.string.update_failure_install_rejected)
-        UpdateFailure.NOT_VERIFIED ->
+        UpdateFailure.OFFLINE -> {
+            stringResource(R.string.update_failure_offline)
+        }
+
+        UpdateFailure.TIMEOUT -> {
+            stringResource(R.string.update_failure_timeout)
+        }
+
+        UpdateFailure.RATE_LIMITED -> {
+            stringResource(R.string.update_failure_rate_limited)
+        }
+
+        UpdateFailure.NOT_FOUND -> {
+            stringResource(R.string.update_failure_not_found)
+        }
+
+        UpdateFailure.UNEXPECTED_ANSWER -> {
+            stringResource(R.string.update_failure_unexpected)
+        }
+
+        UpdateFailure.TOO_LARGE -> {
+            stringResource(R.string.update_failure_too_large)
+        }
+
+        UpdateFailure.STORAGE -> {
+            stringResource(R.string.update_failure_storage)
+        }
+
+        UpdateFailure.INSTALL_REJECTED -> {
+            stringResource(R.string.update_failure_install_rejected)
+        }
+
+        UpdateFailure.NOT_VERIFIED -> {
             stringResource(R.string.update_failure_not_verified, verification?.let { verificationText(it) }.orEmpty())
+        }
     }
 
 @Composable

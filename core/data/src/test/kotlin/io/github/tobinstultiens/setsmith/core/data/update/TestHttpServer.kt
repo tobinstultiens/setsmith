@@ -70,11 +70,19 @@ internal class TestHttpServer : Closeable {
             chunked: Boolean = false,
         ) {
             headers.forEach { (name, value) -> exchange.responseHeaders.add(name, value) }
-            exchange.sendResponseHeaders(code, if (chunked) 0 else if (body.isEmpty()) -1 else body.size.toLong())
+            exchange.sendResponseHeaders(
+                code,
+                if (chunked) {
+                    0
+                } else if (body.isEmpty()) {
+                    -1
+                } else {
+                    body.size.toLong()
+                },
+            )
             if (body.isNotEmpty()) exchange.responseBody.use { it.write(body) }
         }
 
-        fun redirect(to: String) =
-            Route { exchange -> respond(exchange, 302, "", mapOf("Location" to to)) }
+        fun redirect(to: String) = Route { exchange -> respond(exchange, 302, "", mapOf("Location" to to)) }
     }
 }

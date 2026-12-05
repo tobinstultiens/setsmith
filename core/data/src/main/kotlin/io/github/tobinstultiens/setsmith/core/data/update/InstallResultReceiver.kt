@@ -36,19 +36,24 @@ internal class InstallResultReceiver : BroadcastReceiver() {
             EntryPointAccessors
                 .fromApplication(context.applicationContext, InstallResultsEntryPoint::class.java)
                 .installResults()
-        if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            results.report(installOutcomeOf(status))
-            return
-        }
-        val confirmation = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
-        if (confirmation == null) {
-            results.report(InstallOutcome.FAILED)
-            return
-        }
-        try {
+        val pending = status == PackageInstaller.STATUS_PENDING_USER_ACTION
+        val outcome = if (pending) askUser(context, intent) else installOutcomeOf(status)
+        outcome?.let(results::report)
+    }
+
+    /** Opens the system's confirmation screen; null when it opened (the result comes with the next broadcast). */
+    private fun askUser(
+        context: Context,
+        intent: Intent,
+    ): InstallOutcome? {
+        val confirmation =
+            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
+                ?: return InstallOutcome.FAILED
+        return try {
             context.startActivity(confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            null
         } catch (_: ActivityNotFoundException) {
-            results.report(InstallOutcome.FAILED)
+            InstallOutcome.FAILED
         }
     }
 

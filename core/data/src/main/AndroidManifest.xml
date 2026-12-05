@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+  <!--
+    The in-app update (UPD-01), this module's update/ package: the release check and download, and whether the network
+    is metered. The app's manifest declares them too, with the install permissions.
+  -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
   <application>
     <!-- Hands a backup file to the share sheet with a temporary read grant; not exported. -->
     <provider

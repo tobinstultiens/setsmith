@@ -41,7 +41,13 @@ internal class UpdateTestRig(
 
     val manager =
         UpdateManager(
-            environment, source, downloads, verifier, installer, preferences, network,
+            environment,
+            source,
+            downloads,
+            verifier,
+            installer,
+            preferences,
+            network,
             Clock.fixed(Instant.parse("2026-12-05T10:00:00Z"), ZoneOffset.UTC),
             CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )

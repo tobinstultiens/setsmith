@@ -22,9 +22,9 @@ internal class ConnectivityNetworkMonitor(
     private val context: Context,
 ) : NetworkMonitor {
     override fun isUnmetered(): Boolean {
-        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
-        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
-        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val capabilities = connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
+        return capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
     }
 }
 
@@ -56,7 +56,10 @@ internal class DataStoreUpdatePreferences(
     }
 
     override val lastCheck: Flow<Instant?> =
-        dataStore.data.map { preferences -> preferences[LAST_CHECK_MS]?.let(Instant::ofEpochMilli) }.distinctUntilChanged()
+        dataStore.data
+            .map { preferences ->
+                preferences[LAST_CHECK_MS]?.let(Instant::ofEpochMilli)
+            }.distinctUntilChanged()
 
     override suspend fun setLastCheck(time: Instant) {
         dataStore.edit { it[LAST_CHECK_MS] = time.toEpochMilli() }

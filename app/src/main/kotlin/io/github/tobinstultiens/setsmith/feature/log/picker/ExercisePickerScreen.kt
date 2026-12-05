@@ -66,34 +66,9 @@ fun ExercisePickerScreen(
     val rowActions = PickerRowActions(onExerciseClick, onEditExerciseClick, onFavouriteChange, onViewHistoryClick)
     var titleMenuOpen by rememberSaveable { mutableStateOf(false) }
     val routineChosen = routine?.state?.routineId != null
+    val title = pickerTitle(state, routine, isManaging)
     // The title is a menu while the picker lists all categories or the routine; inside a category it names it.
     val hasTitleAction = routine != null && (routineChosen || state.category == null)
-    val title =
-        when {
-            routineChosen -> {
-                routine
-                    ?.state
-                    ?.routine
-                    ?.name
-                    .orEmpty()
-            }
-
-            state.category != null -> {
-                state.category.name
-            }
-
-            routine != null -> {
-                stringResource(R.string.picker_title_all)
-            }
-
-            isManaging -> {
-                stringResource(R.string.picker_title_manage)
-            }
-
-            else -> {
-                stringResource(R.string.picker_title)
-            }
-        }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -121,6 +96,23 @@ fun ExercisePickerScreen(
         }
     }
 }
+
+/** The title: the routine listed, else the open category, else what the picker is for. */
+@Composable
+private fun pickerTitle(
+    state: ExercisePickerUiState,
+    routine: PickerRoutine?,
+    isManaging: Boolean,
+): String =
+    routine?.state?.routine?.name
+        ?: state.category?.name
+        ?: stringResource(
+            when {
+                routine != null -> R.string.picker_title_all
+                isManaging -> R.string.picker_title_manage
+                else -> R.string.picker_title
+            },
+        )
 
 @Composable
 private fun PickerTopBar(

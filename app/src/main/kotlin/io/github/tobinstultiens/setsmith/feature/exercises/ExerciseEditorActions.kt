@@ -87,6 +87,7 @@ data class ExerciseEditorActions(
     val onConfirmDelete: () -> Unit,
     val onDismissDelete: () -> Unit,
     val extras: ExerciseExtrasActions = ExerciseExtrasActions(),
+    val newCategory: NewCategoryActions = NewCategoryActions(),
 )
 
 /** The callbacks of the editor's permanent extras (EXR-03): link, increment, rest time, default graph and star. */
@@ -96,6 +97,15 @@ data class ExerciseExtrasActions(
     val onRestChange: (Long) -> Unit = {},
     val onDefaultGraphChange: (GraphMetric?) -> Unit = {},
     val onFavouriteChange: (Boolean) -> Unit = {},
+)
+
+/** The callbacks of the "New category" entry of the category choice and its dialog (GAP-05). */
+data class NewCategoryActions(
+    val onOpen: () -> Unit = {},
+    val onNameChange: (String) -> Unit = {},
+    val onColorChange: (Int) -> Unit = {},
+    val onCreate: () -> Unit = {},
+    val onDismiss: () -> Unit = {},
 )
 
 /** Callbacks that do nothing, for previews. */

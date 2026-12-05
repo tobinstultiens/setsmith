@@ -72,7 +72,7 @@ class MoveWorkoutPartUseCaseTest {
     private fun marked() = workouts.allSets.filter { it.isPersonalRecord }.map { it.id }.toSet()
 
     @Test
-    fun `the ticked sets move with their values, comments and ticks; the rest, the comment and time stay`() =
+    fun `the ticked sets move with their values, comments and ticks, the rest, the comment and time stay`() =
         runTest {
             val b1 = log(bench, weightKg = 100.0, comment = "Belt", completed = true)
             val b2 = log(bench, weightKg = 105.0)
@@ -81,6 +81,7 @@ class MoveWorkoutPartUseCaseTest {
             val time = WorkoutTime(source, TimePoint(Instant.parse("2026-11-30T17:00:00Z"), ZoneOffset.UTC), null)
             times.saveWorkoutTime(time, seen = null)
 
+            val before = workouts.allSets.associateBy { it.id }
             val plan = move.plan(source, target, kept = setOf(b2.id))
             assertEquals(WorkoutMoveResult.Moved(plan), move(plan))
 
@@ -90,7 +91,10 @@ class MoveWorkoutPartUseCaseTest {
             assertEquals(listOf(b1.id, s1.id), moved.map { it.id })
             // Only the date, set order and exercise position changed: values, comments, ticks and marks are the same.
             assertEquals(
-                listOf(b1.copy(date = target, order = 1, exercisePosition = 0), s1.copy(date = target, order = 1, exercisePosition = 1)),
+                listOf(
+                    before.getValue(b1.id).copy(date = target, order = 1, exercisePosition = 0),
+                    before.getValue(s1.id).copy(date = target, order = 1, exercisePosition = 1),
+                ),
                 moved,
             )
             assertEquals("Heavy day", workouts.observeWorkoutComment(source).first()?.text)
@@ -100,7 +104,7 @@ class MoveWorkoutPartUseCaseTest {
         }
 
     @Test
-    fun `the records of both days are rebuilt: one leaves the source day, one beats a lower one on the target day`() =
+    fun `the records of both days are rebuilt, one leaves the source day, one beats a lower one on the target day`() =
         runTest {
             // The source day holds the 100 kg x 5 record and a 95 kg set; the later target day a lower 90 kg x 5.
             val stays = log(bench, weightKg = 95.0)

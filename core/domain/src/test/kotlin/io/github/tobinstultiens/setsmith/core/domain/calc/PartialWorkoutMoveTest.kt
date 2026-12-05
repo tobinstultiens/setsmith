@@ -131,7 +131,7 @@ class PartialWorkoutMoveTest {
     }
 
     @Test
-    fun `one whole exercise moved: the source day's exercises after it move up, their sets keep their numbers`() {
+    fun `one whole exercise moved, the source day's exercises after it move up, their sets keep their numbers`() {
         val writes = writes(kept = setOf(1, 2, 3, 6))
 
         assertEquals(listOf(SetMove(4, 1, 0), SetMove(5, 2, 0)), writes.moves)
@@ -193,7 +193,7 @@ class PartialWorkoutMoveTest {
     }
 
     @Test
-    fun `two of three exercises moved: the superset goes with them, the third stays on the day without it`() {
+    fun `two of three exercises moved, the superset goes with them, the third stays on the day without it`() {
         val arms = superset(10, 1, 2, 3)
         val writes = writes(kept = setOf(6), fromSupersets = listOf(arms))
 
@@ -202,7 +202,7 @@ class PartialWorkoutMoveTest {
     }
 
     @Test
-    fun `one of two exercises moved: too small on both days, the superset is dissolved`() {
+    fun `one of two exercises moved, too small on both days, the superset is dissolved`() {
         val arms = superset(10, 1, 2)
         val writes = writes(kept = setOf(4, 5, 6), fromSupersets = listOf(arms))
 
@@ -211,7 +211,7 @@ class PartialWorkoutMoveTest {
     }
 
     @Test
-    fun `one of three exercises moved: the superset stays with the other two, the moved one arrives alone`() {
+    fun `one of three exercises moved, the superset stays with the other two, the moved one arrives alone`() {
         val arms = superset(10, 1, 2, 3)
         val writes = writes(kept = setOf(1, 2, 3, 6), fromSupersets = listOf(arms))
 
@@ -220,7 +220,7 @@ class PartialWorkoutMoveTest {
     }
 
     @Test
-    fun `some sets of a member moved: it stays in the superset on the day and arrives alone on the target`() {
+    fun `some sets of a member moved, it stays in the superset on the day and arrives alone on the target`() {
         val arms = superset(10, 1, 2)
         val writes = writes(kept = setOf(1, 2, 4, 5, 6), fromSupersets = listOf(arms))
 
@@ -230,7 +230,7 @@ class PartialWorkoutMoveTest {
     }
 
     @Test
-    fun `some sets of two members moved: the superset stays and the two make a copy of it on the target day`() {
+    fun `some sets of two members moved, the superset stays and the two make a copy of it on the target day`() {
         val arms = superset(10, 1, 2)
         val writes = writes(kept = setOf(1, 4, 6), fromSupersets = listOf(arms))
 
@@ -239,7 +239,7 @@ class PartialWorkoutMoveTest {
     }
 
     @Test
-    fun `some sets of one member and all of two others moved: the superset goes, the member stays behind alone`() {
+    fun `some sets of one member and all of two others moved, the superset goes, the member stays behind alone`() {
         val arms = superset(10, 1, 2, 3)
         val writes = writes(kept = setOf(1), fromSupersets = listOf(arms))
 

@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -429,28 +430,95 @@ class UpdateManagerTest {
             assertTrue(installer.abandoned.isEmpty())
         }
 
-    @Test
-    fun `a result that comes while waiting settles the install`() =
-        runTest {
-            val manager = installing()
+    /** An install that is watched, and a result for it half-way through the wait. */
+    private fun TestScope.cancelledWhileWatched(): UpdateManager =
+        installing().also {
             installer.sessions = listOf(InstallSession(7, 0.8f))
-            manager.onForeground()
+            it.onForeground()
             advanceTimeBy(UpdateRules.INSTALL_STALL_WINDOW.toMillis() / 2)
             installer.report(InstallOutcome.CANCELLED)
+            runCurrent()
+            assertEquals(UpdateStatus.Ready(update, InstallProblem.CANCELLED), it.status())
+        }
+
+    @Test
+    fun `a result that comes while waiting settles the install and ends the wait`() =
+        runTest {
+            val manager = cancelledWhileWatched()
             advanceUntilIdle()
             assertEquals(UpdateStatus.Ready(update, InstallProblem.CANCELLED), manager.status())
+            assertTrue(installer.abandoned.isEmpty())
+            assertEquals(1, installer.sessionQueries)
+        }
+
+    @Test
+    fun `Install works at once after a result that came while waiting`() =
+        runTest {
+            val manager = cancelledWhileWatched()
+            val before = currentTime
+            manager.install()
+            runCurrent()
+            assertEquals(UpdateStatus.Installing(update), manager.status())
+            assertEquals(2, installer.installed.size)
+            assertEquals(before, currentTime)
+        }
+
+    @Test
+    fun `Check now works at once after a result that came while waiting`() =
+        runTest {
+            val manager = cancelledWhileWatched()
+            val before = currentTime
+            manager.checkNow()
+            runCurrent()
+            assertEquals(2, source.calls)
+            assertEquals(UpdateStatus.Ready(update), manager.status())
+            assertEquals(before, currentTime)
+        }
+
+    @Test
+    fun `Check now during an install returns at once, checks nothing and leaves a moving install alone`() =
+        runTest {
+            val manager = installing()
+            installer.sessions = listOf(InstallSession(7, 0.5f), InstallSession(7, 0.9f))
+            manager.checkNow()
+            runCurrent()
+            assertEquals(UpdateStatus.Installing(update), manager.status())
+            assertEquals(1, source.calls)
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Installing(update), manager.status())
+            assertEquals(1, source.calls)
             assertTrue(installer.abandoned.isEmpty())
         }
 
     @Test
-    fun `Check now during a stalled install makes it ready and checks again`() =
+    fun `Check now during a stalled install makes it ready again after the wait`() =
         runTest {
             val manager = installing()
             installer.sessions = listOf(InstallSession(7, 0.8f))
             manager.checkNow()
             advanceUntilIdle()
+            assertEquals(UpdateStatus.Ready(update, InstallProblem.INTERRUPTED), manager.status())
+            assertEquals(1, source.calls)
+            manager.checkNow()
+            advanceUntilIdle()
             assertEquals(2, source.calls)
-            assertEquals(UpdateStatus.Ready(update), manager.status())
+        }
+
+    @Test
+    fun `overlapping calls start one wait`() =
+        runTest {
+            val manager = installing()
+            val session = InstallSession(7, 0.8f)
+            installer.sessions = listOf(session)
+            manager.onForeground()
+            runCurrent()
+            manager.onForeground()
+            manager.checkNow()
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Ready(update, InstallProblem.INTERRUPTED), manager.status())
+            // One watch: before, after, and once more in the turn.
+            assertEquals(3, installer.sessionQueries)
+            assertEquals(listOf(session), installer.abandoned)
         }
 
     @Test

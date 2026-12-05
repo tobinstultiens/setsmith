@@ -2,7 +2,6 @@ package io.github.tobinstultiens.setsmith.core.domain.update
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -10,6 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 
 /**
@@ -41,7 +41,8 @@ internal class UpdateMachine(
 
 /**
  * Runs one step at a time in [scope]; a step asked for while another runs is dropped. A step that ends with an
- * exception (not a cancellation) never reaches the scope: its `onFailure` runs, still holding the turn.
+ * exception (not a cancellation) never reaches the scope: its `onFailure` runs, still holding the turn. [inTurn]
+ * waits for the turn instead of being dropped.
  */
 internal class SingleStep(
     private val scope: CoroutineScope,
@@ -60,6 +61,11 @@ internal class SingleStep(
                 running.unlock()
             }
         }
+    }
+
+    /** Runs [block] in the next turn, after a step that runs now. */
+    suspend fun inTurn(block: suspend () -> Unit) {
+        running.withLock { block() }
     }
 }
 
@@ -152,23 +158,6 @@ internal class UpdateSteps(
         if (rejected) verified = null
         machine.send(UpdateEvent.InstallFinished(outcome))
         if (rejected) downloads.delete(installing.update.version)
-    }
-
-    /**
-     * An install that no result came for: when its session is gone, or its progress has not moved within
-     * [UpdateRules.INSTALL_STALL_WINDOW], the session is abandoned and the verified update is ready again. A result
-     * that comes meanwhile settles it instead.
-     */
-    suspend fun resolveInstalling() {
-        if (machine.status !is UpdateStatus.Installing) return
-        val before = installer.committedSession()
-        delay(UpdateRules.INSTALL_STALL_WINDOW.toMillis())
-        val after = installer.committedSession()
-        val stalled = after == null || before == null || after.progress == before.progress
-        if (stalled && machine.status is UpdateStatus.Installing) {
-            after?.let { attempt { installer.abandon(it) } }
-            machine.send(UpdateEvent.InstallStalled)
-        }
     }
 
     /** A step ended with an unexpected error: a file it was downloading or checking is deleted. */

@@ -28,7 +28,9 @@ annotation class UpdateScope
  * - A step that ends with an unexpected error never crashes the app: it ends as [UpdateEvent.StepFailed] (silent for
  *   the automatic check at start). Cancellation is not caught.
  * - An install that sends no result (the system's confirmation was never shown, or was left) does not stay
- *   [UpdateStatus.Installing]: [onForeground] and [checkNow] look at its session and make it ready again.
+ *   [UpdateStatus.Installing]: [onForeground] and [checkNow] start an [InstallWatch], which makes it ready again
+ *   when its session is gone or stopped moving. The watch waits outside the step turn, so Install and Check now work
+ *   as soon as a result settles the install.
  * - In a build without updates ([UpdateEnvironment.updatesEnabled] false) nothing ever runs.
  */
 @Singleton
@@ -49,6 +51,7 @@ class UpdateManager
             UpdateSteps(source, downloads, verifier, installer, UpdateContext(environment, preferences, network, clock))
         private val machine = steps.machine
         private val runner = SingleStep(scope)
+        private val watch = InstallWatch(machine, installer, runner, scope)
         private val started = AtomicBoolean(false)
 
         val state: StateFlow<UpdateState> = machine.state
@@ -60,16 +63,21 @@ class UpdateManager
             run(manual = false) { steps.startUp() }
         }
 
-        /** The app is in front again: an install that is still waiting for a result is looked at. */
+        /** The app is in front again: an install that is still waiting for a result is watched. */
         fun onForeground() {
-            if (machine.status is UpdateStatus.Installing) run { steps.resolveInstalling() }
+            if (environment.updatesEnabled) watch.start()
         }
 
-        /** "Check now": ignores the 24 hours and the switch, and its failures are shown. */
+        /**
+         * "Check now": ignores the 24 hours and the switch, and its failures are shown. During an install it checks
+         * nothing and returns at once: it only starts the [InstallWatch], so an install that stalled becomes ready
+         * again and one that moves goes on.
+         */
         fun checkNow() {
-            run {
-                steps.resolveInstalling()
-                steps.check(manual = true)
+            if (machine.status is UpdateStatus.Installing) {
+                onForeground()
+            } else {
+                run { steps.check(manual = true) }
             }
         }
 

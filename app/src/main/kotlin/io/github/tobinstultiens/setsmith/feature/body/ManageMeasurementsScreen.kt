@@ -104,7 +104,7 @@ private fun ManagedMeasurementItem(
     var confirmReset by rememberSaveable(row.id) { mutableStateOf(false) }
     Column {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(end = Spacing.Sm),
+            modifier = Modifier.fillMaxWidth().padding(end = Spacing.Lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ManagedMeasurementName(row, onResetClick = { confirmReset = true }, Modifier.weight(1f))

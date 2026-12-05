@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
-import io.github.tobinstultiens.setsmith.core.ui.component.WithAppFirstDayOfWeek
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.time.Instant
@@ -220,18 +219,9 @@ private fun DateField(
 }
 
 /** Material's date picker works in UTC milliseconds; this converts to and from a plain date. */
-@Composable
-private fun RangeDatePicker(
-    initial: LocalDate?,
-    onPicked: (LocalDate) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    WithAppFirstDayOfWeek { RangeDatePickerContent(initial = initial, onPicked = onPicked, onDismiss = onDismiss) }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RangeDatePickerContent(
+private fun RangeDatePicker(
     initial: LocalDate?,
     onPicked: (LocalDate) -> Unit,
     onDismiss: () -> Unit,

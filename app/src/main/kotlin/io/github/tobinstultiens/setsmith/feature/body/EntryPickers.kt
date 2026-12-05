@@ -14,25 +14,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.ui.component.WithAppFirstDayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 
 /** Material's date picker works in UTC milliseconds; this converts to and from a plain date. */
-@Composable
-internal fun EntryDatePicker(
-    date: LocalDate,
-    onPicked: (LocalDate) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    WithAppFirstDayOfWeek { EntryDatePickerContent(date = date, onPicked = onPicked, onDismiss = onDismiss) }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EntryDatePickerContent(
+internal fun EntryDatePicker(
     date: LocalDate,
     onPicked: (LocalDate) -> Unit,
     onDismiss: () -> Unit,

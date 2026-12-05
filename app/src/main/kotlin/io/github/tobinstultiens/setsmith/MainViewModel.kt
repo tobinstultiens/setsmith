@@ -6,7 +6,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.repository.BackupRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.ThemeMode
-import io.github.tobinstultiens.setsmith.core.domain.settings.WeekStart
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,7 +15,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** What the activity needs before it can draw: the stored theme choice, the effective first day of the week (for the date pickers), and whether to report a failed restore. */
+/** What the activity needs before it can draw: the stored theme choice, and whether to report a failed restore. */
 sealed interface MainUiState {
     /** The stored settings are not read yet; draw nothing so the wrong theme never flashes. */
     data object Loading : MainUiState
@@ -28,7 +27,6 @@ sealed interface MainUiState {
     data class Ready(
         val themeMode: ThemeMode,
         val restoreFailed: Boolean = false,
-        val weekStart: WeekStart = WeekStart.Default,
     ) : MainUiState
 }
 
@@ -43,12 +41,8 @@ class MainViewModel
         private val restoreFailed = MutableStateFlow(false)
 
         val uiState: StateFlow<MainUiState> =
-            combine<ThemeMode, Boolean, WeekStart, MainUiState>(
-                settings.themeMode,
-                restoreFailed,
-                settings.weekStart,
-            ) { theme, failed, weekStart ->
-                MainUiState.Ready(theme, failed, weekStart)
+            combine<ThemeMode, Boolean, MainUiState>(settings.themeMode, restoreFailed) { theme, failed ->
+                MainUiState.Ready(theme, failed)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState.Loading)
 
         init {

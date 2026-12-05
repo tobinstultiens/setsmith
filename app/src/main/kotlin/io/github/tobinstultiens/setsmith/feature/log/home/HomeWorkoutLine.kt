@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -26,6 +27,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.shared.formatDurationInWords
 import io.github.tobinstultiens.setsmith.shared.formatTimerDuration
 import io.github.tobinstultiens.setsmith.shared.rememberElapsed
 import java.time.Instant
@@ -62,8 +64,10 @@ private fun TimePart(
     time: WorkoutTime,
     onClick: () -> Unit,
 ) {
-    // Running, it ticks from the stored start; finished, it is the record's length.
-    val text = formatTimerDuration(rememberElapsed(time), locale())
+    // Running, it ticks from the stored start; finished or stopped, it is the record's length in hours and minutes.
+    val elapsed = rememberElapsed(time)
+    val resources = LocalResources.current
+    val text = if (time.isRunning) formatTimerDuration(elapsed, locale()) else formatDurationInWords(elapsed, resources)
     val description = stringResource(R.string.home_workout_line_time, text)
     Row(
         modifier =

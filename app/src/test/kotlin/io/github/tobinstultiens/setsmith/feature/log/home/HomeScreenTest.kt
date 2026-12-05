@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasAnyAncestor
@@ -38,6 +39,7 @@ import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerRoute
 import io.github.tobinstultiens.setsmith.feature.log.picker.ExercisePickerViewModel
 import io.github.tobinstultiens.setsmith.navigation.PlaceholderScreen
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
+import io.github.tobinstultiens.setsmith.navigation.openFromDrawer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -143,12 +145,11 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `menu opens a placeholder and back returns to the home screen`() {
+    fun `the drawer opens a placeholder and back returns to the home screen`() {
         setContent()
         composeRule.onNodeWithText("Today").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("More options").performClick()
-        composeRule.onNodeWithText("Analysis").performClick()
+        composeRule.openFromDrawer("Analysis")
 
         composeRule.onNodeWithText("Coming soon.").assertIsDisplayed()
         composeRule.onNodeWithText("Today").assertDoesNotExist()
@@ -171,13 +172,14 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `the menu leads to settings and has no theme entry of its own any more`() {
+    fun `settings are in the drawer, the overflow menu has no areas and no theme entry of its own`() {
         setContent()
 
         composeRule.onNodeWithContentDescription("More options").performClick()
 
-        composeRule.onNodeWithText("Settings").assertIsDisplayed()
+        composeRule.onNodeWithText("Settings").assertIsNotDisplayed()
         composeRule.onNodeWithText("Theme: Follow system").assertDoesNotExist()
+        composeRule.onNodeWithText("Comment workout").assertIsDisplayed()
     }
 
     @Test

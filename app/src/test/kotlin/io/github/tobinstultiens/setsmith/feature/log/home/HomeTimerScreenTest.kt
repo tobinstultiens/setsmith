@@ -1,9 +1,11 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -154,7 +156,7 @@ class HomeTimerScreenTest {
         clock.advance(Duration.ofMinutes(41))
         menuItem("Stop")
 
-        timerValue().assertTextEquals("0:42:05")
+        timerValue().assertTextEquals("42 min")
         assertEquals(at("2026-12-02T11:42:05Z"), times.all.single().end)
         // A finished timer cannot be started again the same day: the menu offers neither Start nor Stop.
         openTimerMenu()
@@ -188,7 +190,7 @@ class HomeTimerScreenTest {
         composeRule.onNodeWithText("Yesterday").assertIsDisplayed()
         timerValue().assertTextEquals("17:30:00")
         menuItem("Stop")
-        timerValue().assertTextEquals("17:30:00")
+        timerValue().assertTextEquals("17 h 30 min")
         assertEquals(at("2026-12-02T11:00:00Z"), times.all.single().end)
     }
 
@@ -211,7 +213,7 @@ class HomeTimerScreenTest {
 
         composeRule.onNodeWithText("Save").performClick()
 
-        timerValue().assertTextEquals("1:15:00")
+        timerValue().assertTextEquals("1 h 15 min")
         assertEquals(
             WorkoutTime(yesterday, at("2026-12-01T22:40:00Z"), at("2026-12-01T23:55:00Z")),
             times.all.single(),
@@ -246,10 +248,31 @@ class HomeTimerScreenTest {
     }
 
     @Test
+    fun `the menu says since when a running timer runs and from when to when a finished one ran`() {
+        setContent()
+        openTimerMenu()
+        composeRule.onNodeWithTag(TIMER_DETAIL_TAG).assertDoesNotExist()
+        composeRule.onNodeWithText("Start").performClick()
+        composeRule.onNodeWithText("Not now").performClick()
+
+        openTimerMenu()
+        composeRule.onNodeWithTag(TIMER_DETAIL_TAG).assertTextContains("Running since 12:00", substring = true)
+        clock.advance(Duration.ofMinutes(52))
+        composeRule.onNodeWithText("Stop").performClick()
+
+        openTimerMenu()
+        val detail = composeRule.onNodeWithTag(TIMER_DETAIL_TAG)
+        detail.assertTextContains("12:00", substring = true)
+        detail.assertTextContains("12:52", substring = true)
+        detail.assertTextContains("–", substring = true)
+        detail.assert(!hasText("Running since", substring = true))
+    }
+
+    @Test
     fun `clear in the timer's menu asks first`() {
         times.put(WorkoutTime(today, at("2026-12-02T09:00:00Z"), at("2026-12-02T10:00:00Z")))
         setContent()
-        timerValue().assertTextEquals("1:00:00")
+        timerValue().assertTextEquals("1 h 00 min")
 
         menuItem("Clear times…")
         dialogText("Clear the workout times?").assertIsDisplayed()

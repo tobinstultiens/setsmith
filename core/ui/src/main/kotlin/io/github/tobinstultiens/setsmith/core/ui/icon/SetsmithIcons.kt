@@ -362,6 +362,84 @@ object SetsmithIcons {
                 "-1.97,-5.61zM12,20c-3.87,0 -7,-3.13 -7,-7s3.13,-7 7,-7 7,3.13 7,7 -3.13,7 -7,7z",
         )
 
+    /** A house: the workout log (home) in the navigation drawer. */
+    val Home: ImageVector = materialIcon("Home", "M10,20v-6h4v6h5v-8h3L12,3 2,12h3v8z")
+
+    /** A barbell: the exercises in the navigation drawer. */
+    val FitnessCenter: ImageVector =
+        materialIcon(
+            "FitnessCenter",
+            "M20.57,14.86L22,13.43 20.57,12 17,15.57 8.43,7 12,3.43 10.57,2 9.14,3.43 7.71,2 5.57,4.14 4.14,2.71 " +
+                "2.71,4.14l1.43,1.43L2,7.71l1.43,1.43L2,10.57 3.43,12 7,8.43 15.57,17 12,20.57 13.43,22l1.43,-1.43" +
+                "L16.29,22l2.14,-2.14 1.43,1.43 1.43,-1.43 -1.43,-1.43L22,16.29z",
+        )
+
+    /** A head and shoulders: the body tracker in the navigation drawer. */
+    val Person: ImageVector =
+        materialIcon(
+            "Person",
+            "M12,12c2.21,0 4,-1.79 4,-4s-1.79,-4 -4,-4 -4,1.79 -4,4 1.79,4 4,4zM12,14c-2.67,0 -8,1.34 -8,4v2h16v-2" +
+                "c0,-2.66 -5.33,-4 -8,-4z",
+        )
+
+    /** Three bars of different heights: the analysis in the navigation drawer. */
+    val BarChart: ImageVector =
+        materialIcon("BarChart", "M5,9.2h3L8,19L5,19zM10.6,5h2.8v14h-2.8zM16.2,13L19,13v6h-2.8z")
+
+    /** A flag on a pole: the goals in the navigation drawer. */
+    val Flag: ImageVector = materialIcon("Flag", "M14.4,6L14,4H5v17h2v-7h5.6l0.4,2h7V6z")
+
+    /** A pocket calculator: the plate calculator in the navigation drawer. */
+    val Calculator: ImageVector =
+        icon("Calculator") {
+            // The body with its display and keys cut out (the inner paths wind the other way).
+            moveTo(6f, 3f)
+            horizontalLineTo(18f)
+            quadTo(19f, 3f, 19f, 4f)
+            verticalLineTo(20f)
+            quadTo(19f, 21f, 18f, 21f)
+            horizontalLineTo(6f)
+            quadTo(5f, 21f, 5f, 20f)
+            verticalLineTo(4f)
+            quadTo(5f, 3f, 6f, 3f)
+            close()
+            moveTo(7f, 5f)
+            verticalLineTo(9f)
+            horizontalLineTo(17f)
+            verticalLineTo(5f)
+            close()
+            for (cy in listOf(12f, 15f, 18f)) {
+                for (cx in listOf(7f, 11f, 15f)) {
+                    moveTo(cx, cy)
+                    verticalLineTo(cy + 2f)
+                    horizontalLineTo(cx + 2f)
+                    verticalLineTo(cy)
+                    close()
+                }
+            }
+        }
+
+    /** A tray with an arrow down into it: backup and export in the navigation drawer. */
+    val Download: ImageVector =
+        materialIcon("Download", "M5,20h14v-2H5V20zM19,9h-4V3H9v6H5l7,7L19,9z")
+
+    /** A gear: settings in the navigation drawer. */
+    val Settings: ImageVector =
+        materialIcon(
+            "Settings",
+            "M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0." +
+                "18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c" +
+                "-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.2" +
+                "4,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0" +
+                ".47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4." +
+                "8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0" +
+                ".37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0." +
+                "48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39" +
+                ",0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94" +
+                "zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,1" +
+                "5.6z",
+        )
+
     /** A filled five-pointed star: a favourite exercise. */
     val Star: ImageVector = icon("Star") { star(starPoints) }
 

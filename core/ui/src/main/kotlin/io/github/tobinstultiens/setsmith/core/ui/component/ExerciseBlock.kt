@@ -1,18 +1,12 @@
 package io.github.tobinstultiens.setsmith.core.ui.component
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -29,6 +26,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
@@ -44,8 +42,10 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * sets); [onLongClick] adds a press and hold (offered as [onLongClickLabel]), and [trailingDescription] is what
  * TalkBack reads with [trailingText] ("2 of 3 sets done" for "2/3");
  * [isSelected] (the selection mode of the home screen) tints it with `primaryContainer` and says "selected". With
- * [supersetColor] a 4 dp bar in that colour runs along the start edge of the block, the sign that the exercise is in
- * a superset; colour is not the only sign, the superset's name is written above its first block by the caller.
+ * [supersetColor] a 4 dp bar in that colour runs along the start edge of the block, drawn inside its rounded shape
+ * (clipped to it, taking no room, so the block has the same outline and the same start edge for the dot and the name
+ * as one without), the sign that the exercise is in a superset; colour is not the only sign, the superset's name is
+ * written above its first block by the caller.
  */
 @Composable
 fun ExerciseBlock(
@@ -83,17 +83,32 @@ fun ExerciseBlock(
         shape = shape,
         color = if (isSelected) colors.primaryContainer else colors.surface,
     ) {
-        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-            if (supersetColor != null) {
-                Box(Modifier.width(SUPERSET_BAR_WIDTH).fillMaxHeight().background(supersetColor))
-            }
-            Column(modifier = Modifier.weight(1f).padding(bottom = Spacing.Sm)) {
-                BlockHeader(name, categoryColor, categoryName, trailingText, trailingDescription)
-                content()
-            }
+        // The bar is drawn over the content, inside the block's clipped rounded shape: it takes no room, so the dot
+        // and the name start where they do in a block without one, and the corners are the same.
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (supersetColor != null) Modifier.supersetBar(supersetColor) else Modifier)
+                    .padding(bottom = Spacing.Sm),
+        ) {
+            BlockHeader(name, categoryColor, categoryName, trailingText, trailingDescription)
+            content()
         }
     }
 }
+
+/**
+ * Draws the superset bar over the content along the start edge, over the full height (it crosses the rule under the
+ * heading, as a bar along the edge does); the block's shape clips its corners.
+ */
+private fun Modifier.supersetBar(color: Color): Modifier =
+    drawWithContent {
+        drawContent()
+        val width = SUPERSET_BAR_WIDTH.toPx()
+        val left = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width
+        drawRect(color = color, topLeft = Offset(left, 0f), size = Size(width, size.height))
+    }
 
 @Composable
 private fun BlockHeader(

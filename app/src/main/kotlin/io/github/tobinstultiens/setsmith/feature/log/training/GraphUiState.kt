@@ -8,6 +8,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.GraphRepCounts
 import io.github.tobinstultiens.setsmith.core.domain.calc.GraphSeries
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import java.time.LocalDate
 
 /**
@@ -30,6 +31,8 @@ data class GraphShareRequest(
  * until another point or the background is tapped; [selectedIndex] is its place in [GraphSeries.points].
  *
  * @property span the dates [range] covers; for a custom range the dates [customStart] and [customEnd] give.
+ * @property weightSystem the unit weights are shown in (the exercise's own unit, else the app's); the set behind a
+ *   selected point is written in it.
  * @property hasSets whether the exercise has any logged set at all (the "nothing logged" state otherwise).
  */
 data class GraphUiState(
@@ -44,6 +47,7 @@ data class GraphUiState(
     val span: DateSpan = DateSpan.Unbounded,
     val repCount: Int = GraphRepCounts.FALLBACK,
     val options: GraphOptions = GraphOptions.Default,
+    val weightSystem: UnitSystem = UnitSystem.METRIC,
     val hasSets: Boolean = false,
     val series: GraphSeries? = null,
     val selected: GraphPoint? = null,

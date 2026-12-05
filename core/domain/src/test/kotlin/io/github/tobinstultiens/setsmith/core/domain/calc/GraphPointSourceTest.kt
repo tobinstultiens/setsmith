@@ -132,7 +132,8 @@ class GraphPointSourceTest {
 
     @Test
     fun `equal paces pick the earliest set`() {
-        val sets = listOf(set(7, order = 2, metres = 1000.0, seconds = 300), set(8, order = 1, metres = 1000.0, seconds = 300))
+        val sets =
+            listOf(set(7, order = 2, metres = 1000.0, seconds = 300), set(8, order = 1, metres = 1000.0, seconds = 300))
         assertEquals(listOf(8L), source(ExerciseType.DISTANCE_AND_TIME, sets, GraphMetric.MAX_PACE).map(::idOf))
     }
 

@@ -170,21 +170,57 @@ data class GraphSeries(
             val totals = WorkoutTotals.of(type, day)
             val total = { value: Double? -> value?.let { SourcedValue(it, GraphPointSource.DaySets(day.size)) } }
             return when (metric) {
-                GraphMetric.ESTIMATED_ONE_REP_MAX -> bestOfDay(day) { OneRepMax.estimate(it.weightKg, it.reps) }
-                GraphMetric.MAX_WEIGHT -> bestOfDay(day) { it.weightKg }
-                GraphMetric.WORKOUT_VOLUME -> total(totals.volumeKg)
-                GraphMetric.WORKOUT_REPS -> total(totals.reps?.toDouble())
-                GraphMetric.MAX_REPS -> bestOfDay(day) { it.reps }
-                GraphMetric.WEIGHT_FOR_REPS -> bestOfDay(day) { set -> set.weightKg.takeIf { set.reps == repCount } }
-                GraphMetric.REP_MAXES -> null
-                GraphMetric.MAX_DISTANCE -> bestOfDay(day) { it.distanceMetres }
-                GraphMetric.MAX_TIME -> bestOfDay(day) { it.durationSeconds }
-                GraphMetric.MAX_SPEED -> bestOfDay(day) { SetDetails.speedAndPaceIn(it, paceUnit)?.speed }
+                GraphMetric.ESTIMATED_ONE_REP_MAX -> {
+                    bestOfDay(day) { OneRepMax.estimate(it.weightKg, it.reps) }
+                }
+
+                GraphMetric.MAX_WEIGHT -> {
+                    bestOfDay(day) { it.weightKg }
+                }
+
+                GraphMetric.WORKOUT_VOLUME -> {
+                    total(totals.volumeKg)
+                }
+
+                GraphMetric.WORKOUT_REPS -> {
+                    total(totals.reps?.toDouble())
+                }
+
+                GraphMetric.MAX_REPS -> {
+                    bestOfDay(day) { it.reps }
+                }
+
+                GraphMetric.WEIGHT_FOR_REPS -> {
+                    bestOfDay(day) { set -> set.weightKg.takeIf { set.reps == repCount } }
+                }
+
+                GraphMetric.REP_MAXES -> {
+                    null
+                }
+
+                GraphMetric.MAX_DISTANCE -> {
+                    bestOfDay(day) { it.distanceMetres }
+                }
+
+                GraphMetric.MAX_TIME -> {
+                    bestOfDay(day) { it.durationSeconds }
+                }
+
+                GraphMetric.MAX_SPEED -> {
+                    bestOfDay(day) { SetDetails.speedAndPaceIn(it, paceUnit)?.speed }
+                }
+
                 GraphMetric.MAX_PACE -> {
                     bestOfDay(day, lowest = true) { SetDetails.speedAndPaceIn(it, paceUnit)?.paceSeconds }
                 }
-                GraphMetric.TOTAL_DISTANCE -> total(totals.distanceMetres)
-                GraphMetric.TOTAL_TIME -> total(totals.durationSeconds?.toDouble())
+
+                GraphMetric.TOTAL_DISTANCE -> {
+                    total(totals.distanceMetres)
+                }
+
+                GraphMetric.TOTAL_TIME -> {
+                    total(totals.durationSeconds?.toDouble())
+                }
             }
         }
 

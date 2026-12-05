@@ -2,7 +2,9 @@ package io.github.tobinstultiens.setsmith.feature.log.training
 
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.GraphPoint
+import io.github.tobinstultiens.setsmith.core.domain.calc.GraphPointSource
 import io.github.tobinstultiens.setsmith.core.domain.calc.GraphSeries
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.ui.chart.ChartPoint
 import io.github.tobinstultiens.setsmith.core.ui.chart.LineChartSpec
@@ -56,26 +58,48 @@ private fun xTicks(series: GraphSeries): List<Double> {
 }
 
 /**
- * The line under the chart for [point], the one at [index] of [series]: its value with what it came from (the
- * metric, for Rep Maxes the rep count), its date, and the texts TalkBack reads.
+ * The line under the chart for [point], the one at [index] of [series]: its value with what it came from, its date,
+ * and the texts TalkBack reads. What it came from is the set behind the point in the app's usual set text ([setText]),
+ * or the day's number of sets for a total ("4 sets"); Rep Maxes name the rep count, and a point without a source
+ * (never one of an exercise series) the metric.
  */
 internal fun GraphFormatter.pointLine(
     series: GraphSeries,
     point: GraphPoint,
     index: Int,
     repCount: Int,
+    setText: (WorkoutSet) -> String,
 ): GraphPointLineState {
     val shown = value(series.unit, point.value)
-    val source =
-        if (series.byReps) {
-            val reps = point.x.toInt()
-            resources.getQuantityString(R.plurals.graph_reps_count, reps, reps)
+    val source = point.source
+    val inBrackets =
+        when {
+            series.byReps -> {
+                val reps = point.x.toInt()
+                resources.getQuantityString(R.plurals.graph_reps_count, reps, reps)
+            }
+
+            source is GraphPointSource.SingleSet -> {
+                setText(source.set)
+            }
+
+            source is GraphPointSource.DaySets -> {
+                resources.getQuantityString(R.plurals.graph_day_sets, source.count, source.count)
+            }
+
+            else -> {
+                metricName(series.metric, repCount)
+            }
+        }
+    val spoken =
+        if (source is GraphPointSource.SingleSet && !series.byReps) {
+            resources.getString(R.string.graph_source_set, inBrackets)
         } else {
-            metricName(series.metric, repCount)
+            inBrackets
         }
     val date = date(point.date)
     return GraphPointLineState(
-        value = resources.getString(R.string.graph_point_value, shown, source),
+        value = resources.getString(R.string.graph_point_value, shown, inBrackets),
         date = date,
         index = index,
         count = series.points.size,
@@ -83,6 +107,6 @@ internal fun GraphFormatter.pointLine(
             resources.getString(if (series.byReps) R.string.graph_previous_reps else R.string.graph_previous_point),
         nextDescription =
             resources.getString(if (series.byReps) R.string.graph_next_reps else R.string.graph_next_point),
-        openDescription = resources.getString(R.string.graph_open_day_description, shown, source, date),
+        openDescription = resources.getString(R.string.graph_open_day_description, shown, spoken, date),
     )
 }

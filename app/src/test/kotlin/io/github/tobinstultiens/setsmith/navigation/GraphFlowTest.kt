@@ -225,13 +225,13 @@ class GraphFlowTest {
 
         // The point of 24 August: 90 kg, the day's heaviest set.
         tapPoint(3)
-        assertSelection("90 kg (Max weight)")
+        assertSelection("90 kg (90 kg × 3)")
         composeRule.onNodeWithText("Aug 24, 2026 · Open day").assertIsDisplayed()
         // It stays when the same one is tapped again, until another is tapped.
         tapPoint(3)
-        assertSelection("90 kg (Max weight)")
+        assertSelection("90 kg (90 kg × 3)")
         tapPoint(4)
-        assertSelection("60 kg (Max weight)")
+        assertSelection("60 kg (60 kg × 8)")
 
         chooseMetric("Workout volume")
         assertMetric("Workout volume")
@@ -247,15 +247,15 @@ class GraphFlowTest {
             graph.uiState.value.series!!
                 .points.size,
         )
-        // The last day in range: 30 November, 70 x 16 twice = 1120.
+        // The last day in range: 30 November, one set of 70 x 16 = 1120.
         tapPoint(8)
-        assertSelection("1120 kg (Workout volume)")
+        assertSelection("1120 kg (1 set)")
         // The point is still there to be tapped after the options changed.
         openOptions()
         composeRule.onNodeWithTag(GRAPH_OPTION_TREND_TAG).performClick()
         composeRule.waitForIdle()
         tapPoint(0)
-        assertSelection("1000 kg (Workout volume)")
+        assertSelection("1000 kg (2 sets)")
     }
 
     @Test
@@ -440,13 +440,13 @@ class GraphFlowTest {
 
         // The first point: 70 kg on 3 August.
         tapPoint(0)
-        assertSelection("70 kg (Max weight)")
+        assertSelection("70 kg (70 kg × 5)")
         composeRule.onNodeWithContentDescription("Previous point").assertIsNotEnabled()
         composeRule.onNodeWithContentDescription("Next point").assertIsEnabled().performClick()
-        assertSelection("80 kg (Max weight)")
+        assertSelection("80 kg (80 kg × 3)")
         composeRule.onNodeWithContentDescription("Previous point").assertIsEnabled()
         composeRule.onNodeWithContentDescription("Previous point").performClick()
-        assertSelection("70 kg (Max weight)")
+        assertSelection("70 kg (70 kg × 5)")
 
         // The last point: 70 kg on 30 November.
         tapPoint(
@@ -465,7 +465,7 @@ class GraphFlowTest {
     fun `Open day opens the day of the selected point, also after stepping`() {
         setContent()
         tapPoint(3)
-        assertSelection("90 kg (Max weight)")
+        assertSelection("90 kg (90 kg × 3)")
 
         composeRule.onNodeWithTag(GRAPH_OPEN_DAY_TAG).performClick()
         assertEquals(listOf<Any>(HomeKey(date = "2026-08-24")), navigated)

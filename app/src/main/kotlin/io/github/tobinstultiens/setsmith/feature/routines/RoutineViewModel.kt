@@ -9,9 +9,9 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.CopyNaming
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
-import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineLogRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineSupersetRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
+import io.github.tobinstultiens.setsmith.core.domain.model.DayContents
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineContents
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineDayDeletion
@@ -29,6 +29,8 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.AddWorkoutResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddWorkoutToRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyRoutineResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyRoutineUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.CountLoggedRoutineExercisesUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveRoutineContentsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineDayResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineResult
@@ -82,7 +84,8 @@ class RoutineViewModel
         private val date: LocalDate = LocalDate.parse(key.date)
         private var writing: Job? = null
         private val ordering = Mutex()
-        private val source = RoutineContentSource(days, dayExercises, predefinedSets, routineSupersets)
+        private val source = ObserveRoutineContentsUseCase(days, dayExercises, predefinedSets, routineSupersets)
+        private val countLogged = CountLoggedRoutineExercisesUseCase(dayExercises, workouts)
         private val selected = savedState.getStateFlow(KEY_SELECTED, LongArray(0))
 
         /** The superset dialogs (RTN-03). */
@@ -117,7 +120,7 @@ class RoutineViewModel
             }
 
         private val contents: Flow<List<DayContents>> =
-            shownId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else source.observe(id) }
+            shownId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else source(id) }
 
         private val catalog: Flow<Pair<Map<Long, Exercise>, Map<Long, Category>>> =
             combine(exercises.observeExercises(), categories.observeCategories()) { all, cats ->
@@ -542,12 +545,11 @@ class RoutineViewModel
 
         /**
          * "Log all" of the day [dayId]: opens the review, or first asks whether to go on when the selected date
-         * already has some of the day's exercises ([RoutineLogRules.alreadyLogged]).
+         * already has some of the day's exercises ([CountLoggedRoutineExercisesUseCase]).
          */
         fun onLogAllClick(dayId: Long) {
             write {
-                val exerciseIds = dayExercises.observeDayExercises(dayId).first().map { it.exerciseId }
-                val logged = RoutineLogRules.alreadyLogged(exerciseIds, workouts.observeSetsOn(date).first())
+                val logged = countLogged(dayId, date)
                 if (logged > 0) {
                     savedState[KEY_LOG_WARNING] = longArrayOf(dayId, logged.toLong())
                 } else {

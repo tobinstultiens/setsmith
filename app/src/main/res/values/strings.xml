@@ -21,6 +21,8 @@
 
     <string name="picker_title">Choose exercise</string>
     <string name="picker_title_manage">Exercises</string>
+    <string name="picker_title_all">All exercises</string>
+    <string name="picker_switch_label">%1$s, choose which exercises to list</string>
     <string name="picker_search_label">Search exercises</string>
     <string name="picker_categories">Categories</string>
     <string name="picker_exercises">Exercises</string>

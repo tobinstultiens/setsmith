@@ -12,6 +12,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
+import io.github.tobinstultiens.setsmith.shared.RoutineLogWarningDialog
 import io.github.tobinstultiens.setsmith.shared.SupersetCreateDialog
 import io.github.tobinstultiens.setsmith.shared.SupersetEditorDialog
 
@@ -158,21 +159,7 @@ private fun LogWarningDialog(
     val warning = state.logWarning
     val date = state.date
     if (warning == null || date == null) return
-    val locale = LocalLocale.current.platformLocale
-    ConfirmationDialog(
-        title = stringResource(R.string.routine_day_log_warning_title),
-        message =
-            pluralStringResource(
-                R.plurals.routine_day_log_warning_message,
-                warning.logged,
-                warning.logged,
-                dayLabel(date, locale),
-            ),
-        confirmLabel = stringResource(R.string.routine_day_log_anyway),
-        dismissLabel = stringResource(R.string.routine_cancel),
-        onConfirm = actions.onConfirmLog,
-        onDismiss = actions.onDismissLogWarning,
-    )
+    RoutineLogWarningDialog(warning.logged, date, actions.onConfirmLog, actions.onDismissLogWarning)
 }
 
 /**

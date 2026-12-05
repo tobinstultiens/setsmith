@@ -67,6 +67,7 @@ import io.github.tobinstultiens.setsmith.navigation.RoutineExerciseKey
 import io.github.tobinstultiens.setsmith.navigation.RoutinesKey
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
 import io.github.tobinstultiens.setsmith.navigation.openFromDrawer
+import io.github.tobinstultiens.setsmith.shared.dayLabel
 import io.github.tobinstultiens.setsmith.shared.supersetHeaderTag
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

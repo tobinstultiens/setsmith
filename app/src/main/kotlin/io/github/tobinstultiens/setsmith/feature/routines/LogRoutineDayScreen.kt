@@ -55,6 +55,7 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.SupersetHeader
 import io.github.tobinstultiens.setsmith.shared.SupersetLabel
+import io.github.tobinstultiens.setsmith.shared.dayLabel
 import io.github.tobinstultiens.setsmith.shared.supersetBar
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 import java.time.LocalDate
@@ -299,11 +300,6 @@ private fun LogSetEditorDialog(
         },
     )
 }
-
-internal fun dayLabel(
-    date: LocalDate,
-    locale: Locale,
-): String = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
 
 @PreviewLightDark
 @Composable

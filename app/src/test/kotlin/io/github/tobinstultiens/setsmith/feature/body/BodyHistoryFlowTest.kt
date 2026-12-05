@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -29,9 +30,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.time.LocalDate
 
-/** The entry screen's context line, the combined history and the graph's "all on this date" (issue 97). */
+/** The entry form's context line, the History tab and the graph's "all on this date" (issue 97, UI-10). */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class BodyHistoryFlowTest {
@@ -60,7 +62,6 @@ class BodyHistoryFlowTest {
     private fun openWeightEntryScreen() {
         open()
         composeRule.onNodeWithText("Body Weight").performClick()
-        composeRule.onNodeWithContentDescription("Add entry").performClick()
     }
 
     @Test
@@ -73,19 +74,20 @@ class BodyHistoryFlowTest {
         composeRule.onNodeWithTag(BODY_ENTRY_CONTEXT_TAG).assert(hasText("Last: 81 kg, 3 days ago"))
         composeRule.onNodeWithText("No change").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("Value").performTextReplacement("79.5")
+        composeRule.onNodeWithContentDescription("Value (kg)").performTextReplacement("79.5")
         composeRule.onNodeWithText("-1.5 kg").assertIsDisplayed()
         composeRule.onNodeWithTag(BODY_ENTRY_CONTEXT_TAG).assert(hasContentDescription("down, towards your goal"))
 
-        composeRule.onNodeWithContentDescription("Value").performTextReplacement("82")
+        composeRule.onNodeWithContentDescription("Value (kg)").performTextReplacement("82")
         composeRule.onNodeWithText("+1 kg").assertIsDisplayed()
         composeRule.onNodeWithTag(BODY_ENTRY_CONTEXT_TAG).assert(hasContentDescription("up, away from your goal"))
     }
 
     @Test
-    fun `the context line is absent for the first entry`() {
+    fun `the context line is absent for the first entry, but its place is kept`() {
         openWeightEntryScreen()
         composeRule.onNodeWithTag(BODY_ENTRY_CONTEXT_TAG).assertDoesNotExist()
+        composeRule.onNodeWithTag(BODY_ENTRY_CONTEXT_SLOT_TAG).assertIsDisplayed()
     }
 
     @Test
@@ -102,22 +104,25 @@ class BodyHistoryFlowTest {
         add(1, today.minusDays(14), 82.0)
         add(1, today.minusDays(1), 81.0)
         open()
-        composeRule.onNodeWithText("Body Weight").performClick()
+        composeRule.onNodeWithText("History").performClick()
         // The newest entry is first in the list; it is compared with the one 14 days before it.
         composeRule.onNodeWithText("81 kg").performClick()
 
         composeRule.onNodeWithText("Edit entry").assertIsDisplayed()
+        composeRule.onNodeWithText("Update").assertIsDisplayed()
         composeRule.onNodeWithTag(BODY_ENTRY_CONTEXT_TAG).assert(hasText("Last: 82 kg, 2 weeks ago"))
         composeRule.onNodeWithText("-1 kg").assertIsDisplayed()
     }
 
     @Test
-    fun `the first entry of the per measurement history has no change and the others show theirs`() {
+    fun `the first entry of a measurement in the history has no change and the others show theirs`() {
         add(1, today.minusDays(14), 82.0)
         add(1, today.minusDays(1), 81.0)
         add(1, today, 81.0)
         open()
-        composeRule.onNodeWithText("Body Weight").performClick()
+        composeRule.onNodeWithText("History").performClick()
+        composeRule.onNodeWithTag(BODY_HISTORY_FILTER_TAG).performClick()
+        composeRule.onNode(hasText("Body Weight") and hasAnyAncestor(isPopup())).performClick()
 
         composeRule.onNodeWithText("-1 kg").assertIsDisplayed()
         composeRule.onNodeWithText("No change").assertIsDisplayed()
@@ -139,6 +144,7 @@ class BodyHistoryFlowTest {
         runBlocking { repository.setGoal(waist, MeasurementGoal.SpecificValue(85.0)) }
     }
 
+    @Config(qualifiers = "w400dp-h1400dp")
     @Test
     fun `the combined history groups by date, shows each change coloured by its goal and filters`() {
         seedThreeMeasurements()
@@ -173,7 +179,8 @@ class BodyHistoryFlowTest {
 
         composeRule.onNodeWithTag(BODY_HISTORY_FILTER_TAG).performClick()
         composeRule.onNodeWithText("All measurements").performClick()
-        composeRule.onNodeWithText("Waist").assertIsDisplayed()
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText("Waist").assertCountEquals(2)
     }
 
     @Test
@@ -186,11 +193,11 @@ class BodyHistoryFlowTest {
         composeRule.onNodeWithText("Edit entry").assertIsDisplayed()
     }
 
+    @Config(qualifiers = "w400dp-h1400dp")
     @Test
     fun `the graph offers all measurements on the date of the selected point`() {
         seedThreeMeasurements()
         open()
-        composeRule.onNodeWithText("Body Weight").performClick()
         composeRule.onNodeWithText("Graph").performClick()
         composeRule.onNodeWithTag(GRAPH_OPEN_DAY_TAG).assertDoesNotExist()
 
@@ -199,6 +206,7 @@ class BodyHistoryFlowTest {
             .performCustomAccessibilityActionWithLabel("81.5 kg on Dec 2, 2026")
         composeRule.onNodeWithTag(GRAPH_OPEN_DAY_TAG).performScrollTo().performClick()
 
+        composeRule.onNodeWithText("History").assertIsSelected()
         composeRule.onNodeWithText("Date: Dec 2, 2026").assertIsDisplayed()
         composeRule.onNodeWithText("Body Weight").assertIsDisplayed()
         composeRule.onNodeWithText("Body Fat").assertIsDisplayed()

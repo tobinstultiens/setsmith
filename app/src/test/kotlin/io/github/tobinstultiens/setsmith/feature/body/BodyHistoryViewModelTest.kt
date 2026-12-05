@@ -10,7 +10,6 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeMeasurementH
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeMeasurementRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
-import io.github.tobinstultiens.setsmith.navigation.BodyHistoryKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
@@ -43,12 +42,10 @@ class BodyHistoryViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel(
-        key: BodyHistoryKey = BodyHistoryKey(),
-        savedState: SavedStateHandle = SavedStateHandle(),
-    ) = BodyHistoryViewModel(key, repository, history, settings, savedState).also {
-        it.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
-    }
+    private fun TestScope.viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
+        BodyHistoryViewModel(repository, history, settings, savedState).also {
+            it.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        }
 
     private suspend fun add(
         measurementId: Long,
@@ -144,15 +141,18 @@ class BodyHistoryViewModelTest {
         }
 
     @Test
-    fun `a date from the key limits the list to that date until all dates are asked for`() =
+    fun `showing a date limits the list to that date and all measurements until all dates are asked for`() =
         runTest {
             add(1, today.minusDays(1).atTime(7, 0), 82.0)
             add(1, today.atTime(7, 0), 81.0)
             add(2, today.atTime(7, 0), 20.0)
             val savedState = SavedStateHandle()
-            val viewModel = viewModel(BodyHistoryKey(today.toEpochDay()), savedState)
+            val viewModel = viewModel(savedState)
+            viewModel.onMeasurementChange(2)
+            viewModel.onShowDate(today)
 
             assertEquals(today, viewModel.uiState.value.date)
+            assertNull(viewModel.uiState.value.selectedMeasurementId)
             assertEquals(
                 listOf(today),
                 viewModel.uiState.value.days
@@ -162,8 +162,8 @@ class BodyHistoryViewModelTest {
             viewModel.onShowAllDates()
             assertNull(viewModel.uiState.value.date)
             assertEquals(2, viewModel.uiState.value.days.size)
-            // The choice outlives the key.
-            assertNull(viewModel(BodyHistoryKey(today.toEpochDay()), savedState).uiState.value.date)
+            // The choice survives the ViewModel (rotation, the app being killed).
+            assertNull(viewModel(savedState).uiState.value.date)
         }
 
     @Test

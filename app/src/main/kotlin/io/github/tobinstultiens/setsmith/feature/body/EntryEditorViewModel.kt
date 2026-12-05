@@ -152,6 +152,13 @@ class EntryEditorViewModel
             savedState[KEY_DATE_TIME] = (existing?.dateTime ?: currentDateTime()).toString()
         }
 
+        /** Empties the draft of a new entry: no value, no comment, the date and time of now. */
+        fun clear() {
+            savedState[KEY_VALUE] = 0.0
+            savedState[KEY_COMMENT] = ""
+            savedState[KEY_DATE_TIME] = currentDateTime().toString()
+        }
+
         fun onValueChange(value: Double) {
             savedState[KEY_VALUE] = value
         }

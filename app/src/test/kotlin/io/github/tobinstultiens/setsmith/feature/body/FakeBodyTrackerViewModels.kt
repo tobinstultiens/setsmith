@@ -23,10 +23,7 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
 import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
-import io.github.tobinstultiens.setsmith.navigation.BodyHistoryKey
 import io.github.tobinstultiens.setsmith.navigation.MeasurementEntryKey
-import io.github.tobinstultiens.setsmith.navigation.MeasurementGraphKey
-import io.github.tobinstultiens.setsmith.navigation.MeasurementHistoryKey
 import io.github.tobinstultiens.setsmith.navigation.SetsmithNavDisplay
 import io.github.tobinstultiens.setsmith.navigation.openFromDrawer
 import java.time.Clock
@@ -46,11 +43,10 @@ class FakeBodyTrackerViewModels(
     private val history = FakeMeasurementHistoryRepository(repository)
 
     @Composable
-    override fun tracker() = viewModel { BodyTrackerViewModel(repository, settings) }
+    override fun tracker() = viewModel { BodyTrackerViewModel(repository, settings, CurrentDate(clock)) }
 
     @Composable
-    override fun history(key: MeasurementHistoryKey) =
-        viewModel { MeasurementHistoryViewModel(key.measurementId, repository, settings) }
+    override fun history() = viewModel { BodyHistoryViewModel(repository, history, settings, createSavedStateHandle()) }
 
     @Composable
     override fun entryEditor(key: MeasurementEntryKey) =
@@ -62,14 +58,10 @@ class FakeBodyTrackerViewModels(
     override fun manage() = viewModel { ManageMeasurementsViewModel(repository, settings) }
 
     @Composable
-    override fun graph(key: MeasurementGraphKey) =
+    override fun graph() =
         viewModel {
-            MeasurementGraphViewModel(key.measurementId, repository, settings, createSavedStateHandle(), clock)
+            MeasurementGraphViewModel(repository, settings, createSavedStateHandle(), clock)
         }.also { graph = it }
-
-    @Composable
-    override fun combinedHistory(key: BodyHistoryKey) =
-        viewModel { BodyHistoryViewModel(key, repository, history, settings, createSavedStateHandle()) }
 }
 
 /** Shows the app's navigation on the home screen and opens the body tracker from its menu. */

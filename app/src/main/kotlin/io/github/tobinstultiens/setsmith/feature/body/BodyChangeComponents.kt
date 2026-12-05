@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.feature.body
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -12,6 +13,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.EntryAge
 import io.github.tobinstultiens.setsmith.core.domain.calc.EntryChange
@@ -23,6 +25,9 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.successColor
 
 /** Quarter turn of the back arrow, which then points up (and the opposite turn points down). */
 private const val ARROW_UP_DEGREES = 90f
+
+/** The arrow of the compact label, as large as the small type beside it. */
+private val COMPACT_ARROW_SIZE = 16.dp
 
 /** Green for a change towards the goal, red for one away from it, the usual secondary colour otherwise. */
 @Composable
@@ -41,6 +46,7 @@ private fun effectColor(effect: GoalEffect): Color =
 private fun ChangeArrow(
     direction: ValueDirection,
     effect: GoalEffect,
+    compact: Boolean,
 ) {
     val up = direction == ValueDirection.UP
     val description =
@@ -55,17 +61,25 @@ private fun ChangeArrow(
         SetsmithIcons.ArrowBack,
         contentDescription = description,
         tint = effectColor(effect),
-        modifier = Modifier.rotate(if (up) ARROW_UP_DEGREES else -ARROW_UP_DEGREES),
+        modifier =
+            Modifier
+                .size(if (compact) COMPACT_ARROW_SIZE else Spacing.Xl)
+                .rotate(if (up) ARROW_UP_DEGREES else -ARROW_UP_DEGREES),
     )
 }
 
-/** The signed change in the measurement's unit, such as "-0.5 kg", with its arrow; "No change" without an arrow. */
+/**
+ * The signed change in the measurement's unit, such as "-0.5 kg", with its arrow; "No change" without an arrow. With
+ * [compact] (the Track tab's rows) the arrow is 16 dp and the text small.
+ */
 @Composable
 internal fun EntryChangeLabel(
     change: EntryChange,
     unit: ShownUnit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
+    val style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium
     val direction = change.direction
     Row(
         modifier = modifier,
@@ -75,19 +89,19 @@ internal fun EntryChangeLabel(
         if (direction == null) {
             Text(
                 text = stringResource(R.string.body_change_none),
-                style = MaterialTheme.typography.bodyMedium,
+                style = style,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 softWrap = false,
             )
         } else {
-            ChangeArrow(direction, change.effect)
+            ChangeArrow(direction, change.effect, compact)
             Text(
                 text =
                     stringResource(
                         if (direction == ValueDirection.UP) R.string.body_change_up else R.string.body_change_down,
                         valueWithUnit(change.amount, unit),
                     ),
-                style = MaterialTheme.typography.bodyMedium,
+                style = style,
                 color = effectColor(change.effect),
                 softWrap = false,
             )

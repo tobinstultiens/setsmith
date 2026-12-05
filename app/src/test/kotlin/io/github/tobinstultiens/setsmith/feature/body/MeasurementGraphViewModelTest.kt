@@ -50,12 +50,10 @@ class MeasurementGraphViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel(
-        measurementId: Long = 1,
-        savedState: SavedStateHandle = SavedStateHandle(),
-    ) = MeasurementGraphViewModel(measurementId, repository, settings, savedState, clock).also {
-        it.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
-    }
+    private fun TestScope.viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
+        MeasurementGraphViewModel(repository, settings, savedState, clock).also {
+            it.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        }
 
     private suspend fun add(
         daysAgo: Long,
@@ -215,14 +213,82 @@ class MeasurementGraphViewModelTest {
         }
 
     @Test
-    fun `a measurement without entries says there is nothing to draw, an unknown one shows nothing`() =
+    fun `a measurement without entries says there is nothing to draw`() =
         runTest {
             val empty = viewModel().uiState.value
             assertFalse(empty.hasEntries)
             assertEquals("Body Weight", empty.name)
+        }
 
-            val unknown = viewModel(measurementId = 99).uiState.value
-            assertFalse(unknown.isLoading)
-            assertNull(unknown.unit)
+    @Test
+    fun `the first shown measurement is drawn until another is chosen, and the dropdown offers the shown ones`() =
+        runTest {
+            addWeeks()
+            val viewModel = viewModel()
+
+            assertEquals(1L, viewModel.uiState.value.measurementId)
+            assertEquals(
+                listOf("Body Weight", "Body Fat"),
+                viewModel.uiState.value.measurements
+                    .map { it.name },
+            )
+
+            viewModel.onMeasurementChange(2)
+
+            val state = viewModel.uiState.value
+            assertEquals("Body Fat", state.name)
+            assertEquals(ShownUnit(MeasurementUnit.PERCENT), state.unit)
+            assertEquals(listOf(18.0), state.points.map { it.value })
+        }
+
+    @Test
+    fun `the chosen measurement survives a new ViewModel and clears the tapped point`() =
+        runTest {
+            addWeeks()
+            add(daysAgo = 3, value = 17.0, measurementId = 2)
+            val savedState = SavedStateHandle()
+            val viewModel = viewModel(savedState)
+            viewModel.onPointSelect(1)
+
+            viewModel.onMeasurementChange(2)
+
+            assertNull(viewModel.uiState.value.selectedIndex)
+            assertEquals(2L, viewModel(savedState).uiState.value.measurementId)
+        }
+
+    @Test
+    fun `a hidden measurement that is chosen stays in the dropdown, and an unknown choice falls back to the first`() =
+        runTest {
+            add(daysAgo = 0, value = 50.0, measurementId = 3)
+            val savedState = SavedStateHandle()
+            val viewModel = viewModel(savedState)
+
+            viewModel.onMeasurementChange(3)
+            assertEquals(
+                listOf(1L, 2L, 3L),
+                viewModel.uiState.value.measurements
+                    .map { it.id },
+            )
+
+            viewModel.onMeasurementChange(99)
+            assertEquals(1L, viewModel.uiState.value.measurementId)
+            assertEquals(
+                listOf(1L, 2L),
+                viewModel.uiState.value.measurements
+                    .map { it.id },
+            )
+        }
+
+    @Test
+    fun `with no measurement shown there is nothing to draw`() =
+        runTest {
+            repository.setMeasurementEnabled(1, false)
+            repository.setMeasurementEnabled(2, false)
+
+            val state = viewModel().uiState.value
+
+            assertFalse(state.isLoading)
+            assertNull(state.unit)
+            assertNull(state.measurementId)
         }
 }

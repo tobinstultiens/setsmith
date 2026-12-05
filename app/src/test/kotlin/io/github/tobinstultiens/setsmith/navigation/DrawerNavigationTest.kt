@@ -123,7 +123,7 @@ class DrawerNavigationTest {
                 null,
                 CalendarKey(),
                 RoutinesKey(date),
-                AddExerciseKey(date),
+                AddExerciseKey(date, ExerciseListMode.MANAGE),
                 BodyTrackerKey,
                 AnalysisKey,
                 GoalsKey,

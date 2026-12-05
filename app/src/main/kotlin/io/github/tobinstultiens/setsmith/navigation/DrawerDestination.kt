@@ -41,7 +41,7 @@ fun DrawerDestination.key(date: String): NavKey? =
         DrawerDestination.WorkoutLog -> null
         DrawerDestination.Calendar -> CalendarKey()
         DrawerDestination.Routines -> RoutinesKey(date)
-        DrawerDestination.Exercises -> AddExerciseKey(date)
+        DrawerDestination.Exercises -> AddExerciseKey(date, ExerciseListMode.MANAGE)
         DrawerDestination.BodyTracker -> BodyTrackerKey
         DrawerDestination.Analysis -> AnalysisKey
         DrawerDestination.Goals -> GoalsKey

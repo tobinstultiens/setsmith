@@ -148,12 +148,19 @@ internal class UpdateSteps(
         if (!installer.canInstall()) {
             machine.send(UpdateEvent.InstallPermissionNeeded)
         } else if (machine.send(UpdateEvent.InstallStarted)) {
-            installer.install(stored)?.let { onInstallOutcome(it) }
+            installer.install(stored)?.let { onInstallResult(InstallResult(it)) }
         }
     }
 
-    suspend fun onInstallOutcome(outcome: InstallOutcome) {
-        val installing = machine.status as? UpdateStatus.Installing ?: return
+    /**
+     * The result of an install. A result of another session than the one the last install committed (a session that
+     * was abandoned, whose "cancelled" comes after the user tapped Install again) is ignored.
+     */
+    suspend fun onInstallResult(result: InstallResult) {
+        val installing = machine.status as? UpdateStatus.Installing
+        val current = result.sessionId == null || result.sessionId == installer.committedSessionId()
+        if (installing == null || !current) return
+        val outcome = result.outcome
         val rejected = outcome in REJECTED
         if (rejected) verified = null
         machine.send(UpdateEvent.InstallFinished(outcome))

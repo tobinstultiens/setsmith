@@ -46,7 +46,7 @@ domain/
 
 A use case is added only where there is a rule. A ViewModel that only displays data reads from a repository directly; there are no use cases that merely forward a call.
 
-`update/UpdateManager` is the one stateful class in domain: a process-wide singleton that holds the update's state (a `StateFlow` that every screen shares and that survives rotation) and runs its steps one at a time in an injected `@UpdateScope`. Every change of that state goes through the pure `UpdateState.reduce`.
+The in-app update (`update/`) is the one place in domain that holds state. `UpdateManager`, a process-wide singleton and the only public entry point, owns it and runs everything in an injected `@UpdateScope`; the stateful parts are internal classes it creates: `UpdateMachine` holds the update's state (a `StateFlow` that every screen shares and that survives rotation), `UpdateSteps` the verified download behind "ready", `SingleStep` the turn that lets one step run at a time, and `InstallWatch` whether a stalled install is being watched. Every change of the update's state goes through the pure `UpdateState.reduce`.
 
 ### Data (`:core:data`)
 

@@ -93,6 +93,7 @@ class PackageInstallerUpdateInstallerTest {
         val installer = installer()
         assertNull(runBlocking { installer.install(StoredUpdate(update, sha)) })
         assertEquals(listOf(1), sessions.committed)
+        assertEquals(1, installer.committedSessionId())
         assertTrue(sessions.abandoned.isEmpty())
         assertEquals(InstallSession(1, 0.8f), runBlocking { installer.committedSession() })
         sessions.progress = null

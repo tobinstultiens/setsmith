@@ -73,6 +73,15 @@ data class InstallSession(
     val progress: Float,
 )
 
+/**
+ * The end of an install session as the system reports it. [sessionId] is the session it belongs to; null when the
+ * system did not say (then it counts for the install that waits, as before).
+ */
+data class InstallResult(
+    val outcome: InstallOutcome,
+    val sessionId: Int? = null,
+)
+
 /** The system's package installer. */
 interface UpdateInstaller {
     /** Whether the user allowed this app to install apps; without it the system setting must be opened first. */
@@ -84,8 +93,11 @@ interface UpdateInstaller {
      */
     suspend fun install(stored: StoredUpdate): InstallOutcome?
 
-    /** The outcome of each committed session. */
-    val outcomes: Flow<InstallOutcome>
+    /** The result of each committed session. */
+    val outcomes: Flow<InstallResult>
+
+    /** The id of the session the last install committed, also after it is gone; null when none was. */
+    fun committedSessionId(): Int?
 
     /** The session this process committed last, while the system still has it; null when it is gone or none was. */
     suspend fun committedSession(): InstallSession?

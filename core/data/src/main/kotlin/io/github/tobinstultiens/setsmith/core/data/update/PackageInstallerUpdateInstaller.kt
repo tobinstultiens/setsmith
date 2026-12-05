@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.core.data.update
 import android.content.Context
 import android.content.pm.PackageInstaller
 import io.github.tobinstultiens.setsmith.core.domain.update.InstallOutcome
+import io.github.tobinstultiens.setsmith.core.domain.update.InstallResult
 import io.github.tobinstultiens.setsmith.core.domain.update.InstallSession
 import io.github.tobinstultiens.setsmith.core.domain.update.StoredUpdate
 import io.github.tobinstultiens.setsmith.core.domain.update.UpdateInstaller
@@ -16,12 +17,16 @@ import java.io.IOException
 
 /** Where [InstallResultReceiver] hands the outcome of a session to the installer. One per process. */
 internal class InstallResults {
-    private val outcomes = MutableSharedFlow<InstallOutcome>(extraBufferCapacity = 8)
+    private val results = MutableSharedFlow<InstallResult>(extraBufferCapacity = 8)
 
-    val flow: Flow<InstallOutcome> = outcomes.asSharedFlow()
+    val flow: Flow<InstallResult> = results.asSharedFlow()
 
-    fun report(outcome: InstallOutcome) {
-        outcomes.tryEmit(outcome)
+    /** The [outcome] of session [sessionId]; null when the system did not say which session it was. */
+    fun report(
+        outcome: InstallOutcome,
+        sessionId: Int?,
+    ) {
+        results.tryEmit(InstallResult(outcome, sessionId))
     }
 }
 
@@ -75,7 +80,9 @@ internal class PackageInstallerUpdateInstaller(
 
     override fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
 
-    override val outcomes: Flow<InstallOutcome> = results.flow
+    override val outcomes: Flow<InstallResult> = results.flow
+
+    override fun committedSessionId(): Int? = committed
 
     override suspend fun install(stored: StoredUpdate): InstallOutcome? =
         withContext(ioDispatcher) {
@@ -105,8 +112,9 @@ internal class PackageInstallerUpdateInstaller(
     ): InstallOutcome? =
         try {
             if (sessions.write(id, apk) == expectedSha256) {
-                sessions.commit(id)
+                // Before the commit, so its result (which may come at once) is known to be this session's.
                 committed = id
+                sessions.commit(id)
                 null
             } else {
                 InstallOutcome.INVALID

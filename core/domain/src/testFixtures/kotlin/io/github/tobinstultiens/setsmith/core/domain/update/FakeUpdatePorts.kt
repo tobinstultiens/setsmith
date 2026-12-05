@@ -86,8 +86,9 @@ class FakeUpdateVerifier(
 }
 
 /**
- * [immediate] is what [install] returns; [error] is thrown by it. [sessions] are what [committedSession] answers,
- * one per call (the last one repeats); [abandoned] records what was given up.
+ * [immediate] is what [install] returns; [error] is thrown by it. An install that commits gets the next session id
+ * (1, 2, ...), which [committedSessionId] answers. [sessions] are what [committedSession] answers, one per call (the
+ * last one repeats); [abandoned] records what was given up.
  */
 class FakeUpdateInstaller(
     var allowed: Boolean = true,
@@ -98,17 +99,26 @@ class FakeUpdateInstaller(
     var sessions: List<InstallSession?> = listOf()
     var sessionQueries = 0
     val abandoned = mutableListOf<InstallSession>()
-    private val results = MutableSharedFlow<InstallOutcome>(extraBufferCapacity = 8)
+    private var committedId: Int? = null
+    private var commits = 0
+    private val results = MutableSharedFlow<InstallResult>(extraBufferCapacity = 8)
 
     override fun canInstall(): Boolean = allowed
 
+    /** When set, [install] holds the step turn until it completes. */
+    var gate: CompletableDeferred<Unit>? = null
+
     override suspend fun install(stored: StoredUpdate): InstallOutcome? {
         installed += stored
+        gate?.await()
         error?.let { throw it }
+        if (immediate == null) committedId = ++commits
         return immediate
     }
 
-    override val outcomes: Flow<InstallOutcome> = results
+    override val outcomes: Flow<InstallResult> = results
+
+    override fun committedSessionId(): Int? = committedId
 
     override suspend fun committedSession(): InstallSession? =
         sessions.getOrNull(sessionQueries++.coerceAtMost(sessions.lastIndex.coerceAtLeast(0)))
@@ -117,9 +127,12 @@ class FakeUpdateInstaller(
         abandoned += session
     }
 
-    /** The system reports the end of a committed session. */
-    fun report(outcome: InstallOutcome) {
-        check(results.tryEmit(outcome))
+    /** The system reports the end of a committed session, of session [sessionId] when given. */
+    fun report(
+        outcome: InstallOutcome,
+        sessionId: Int? = null,
+    ) {
+        check(results.tryEmit(InstallResult(outcome, sessionId)))
     }
 }
 

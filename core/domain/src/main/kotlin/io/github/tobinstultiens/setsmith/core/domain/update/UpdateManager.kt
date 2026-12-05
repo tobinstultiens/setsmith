@@ -25,6 +25,7 @@ annotation class UpdateScope
  *   [UpdateStatus.Available] until [download].
  * - Only one step runs at a time: a request while one runs is ignored ([SingleStep]).
  * - A file that fails verification, or that the system rejects, is deleted.
+ * - An install result counts only for the session the last install committed ([UpdateSteps.onInstallResult]).
  * - A step that ends with an unexpected error never crashes the app: it ends as [UpdateEvent.StepFailed] (silent for
  *   the automatic check at start). Cancellation is not caught.
  * - An install that sends no result (the system's confirmation was never shown, or was left) does not stay
@@ -59,7 +60,7 @@ class UpdateManager
         /** The start of the process: clean up, offer what is ready, check when due. Off the caller's thread. */
         fun onAppStart() {
             if (!environment.updatesEnabled || !started.compareAndSet(false, true)) return
-            scope.launch { installer.outcomes.collect { outcome -> attempt { steps.onInstallOutcome(outcome) } } }
+            scope.launch { installer.outcomes.collect { result -> attempt { steps.onInstallResult(result) } } }
             run(manual = false) { steps.startUp() }
         }
 

@@ -530,4 +530,84 @@ class UpdateManagerTest {
             assertEquals(0, installer.sessionQueries)
             assertEquals(UpdateStatus.Ready(update), manager.status())
         }
+
+    // An install result counts only for its own session (third review of PR 142).
+
+    @Test
+    fun `a late result of an abandoned session does not change a new attempt`() =
+        runTest {
+            val manager = installing()
+            val first = InstallSession(1, 0.8f)
+            installer.sessions = listOf(first)
+            manager.onForeground()
+            advanceUntilIdle()
+            assertEquals(listOf(first), installer.abandoned)
+            manager.install()
+            advanceUntilIdle()
+            assertEquals(2, installer.committedSessionId())
+            installer.report(InstallOutcome.CANCELLED, sessionId = 1)
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Installing(update), manager.status())
+        }
+
+    @Test
+    fun `the result of the current session still settles the install`() =
+        runTest {
+            val manager = installing()
+            installer.report(InstallOutcome.CANCELLED, sessionId = installer.committedSessionId())
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Ready(update, InstallProblem.CANCELLED), manager.status())
+        }
+
+    @Test
+    fun `a result that does not name its session still settles the install`() =
+        runTest {
+            val manager = installing()
+            installer.report(InstallOutcome.BLOCKED, sessionId = null)
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Ready(update, InstallProblem.BLOCKED), manager.status())
+        }
+
+    // The watch takes the turn only to apply a stall that still holds (third review of PR 142).
+
+    /** Install held in its step (the turn is busy), and a watch that found it stalled and waits for the turn. */
+    private fun TestScope.watchWaitingForTheTurn(
+        session: InstallSession?,
+    ): Pair<UpdateManager, CompletableDeferred<Unit>> {
+        val manager = started()
+        val gate = CompletableDeferred<Unit>()
+        installer.gate = gate
+        installer.sessions = listOf(session)
+        manager.install()
+        runCurrent()
+        assertEquals(UpdateStatus.Installing(update), manager.status())
+        manager.onForeground()
+        advanceUntilIdle()
+        return manager to gate
+    }
+
+    @Test
+    fun `a result that comes while the watch waits for the turn is not undone`() =
+        runTest {
+            val stalled = InstallSession(1, 0.8f)
+            val (manager, gate) = watchWaitingForTheTurn(stalled)
+            installer.report(InstallOutcome.CANCELLED)
+            runCurrent()
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Ready(update, InstallProblem.CANCELLED), manager.status())
+            assertTrue(installer.abandoned.isEmpty())
+        }
+
+    @Test
+    fun `a new session committed while the watch waits for the turn is not given up`() =
+        runTest {
+            val (manager, gate) = watchWaitingForTheTurn(null)
+            // The install in the busy turn commits its session; the watch saw none.
+            installer.sessions = listOf(InstallSession(1, 0.1f))
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(UpdateStatus.Installing(update), manager.status())
+            assertTrue(installer.abandoned.isEmpty())
+        }
 }

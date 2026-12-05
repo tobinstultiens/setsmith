@@ -12,6 +12,14 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.github.tobinstultiens.setsmith.core.domain.update.InstallOutcome
 
+/** The session a status broadcast belongs to ([PackageInstaller.EXTRA_SESSION_ID]); null when it does not say. */
+internal fun sessionIdOf(intent: Intent): Int? =
+    if (intent.hasExtra(PackageInstaller.EXTRA_SESSION_ID)) {
+        intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, 0)
+    } else {
+        null
+    }
+
 /** How the receiver reaches the process's [InstallResults]. */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -38,7 +46,7 @@ internal class InstallResultReceiver : BroadcastReceiver() {
                 .installResults()
         val pending = status == PackageInstaller.STATUS_PENDING_USER_ACTION
         val outcome = if (pending) askUser(context, intent) else installOutcomeOf(status)
-        outcome?.let(results::report)
+        outcome?.let { results.report(it, sessionIdOf(intent)) }
     }
 
     /** Opens the system's confirmation screen; null when it opened (the result comes with the next broadcast). */

@@ -34,7 +34,12 @@
     <string name="graph_next_reps">Next rep count</string>
     <string name="graph_date_and_open_day">%1$s · Open day</string>
     <string name="graph_point_value">%1$s (%2$s)</string>
-    <string name="graph_open_day_description">%1$s from %2$s on %3$s. Open that day</string>
+    <string name="graph_open_day_description">%1$s, from %2$s, on %3$s. Opens that day</string>
+    <string name="graph_source_set">the set %1$s</string>
+    <plurals name="graph_day_sets">
+        <item quantity="one">%d set</item>
+        <item quantity="other">%d sets</item>
+    </plurals>
     <string name="graph_hint_tap">Tap a point on the chart to select it.</string>
     <string name="graph_selected">%1$s on %2$s</string>
     <string name="graph_selected_reps">%1$s for %2$s, lifted on %3$s</string>

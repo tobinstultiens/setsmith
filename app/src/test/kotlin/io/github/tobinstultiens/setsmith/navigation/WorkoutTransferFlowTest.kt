@@ -36,6 +36,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.BuildWorkoutShareUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
@@ -46,6 +47,8 @@ import io.github.tobinstultiens.setsmith.feature.log.home.HomeViewModel
 import io.github.tobinstultiens.setsmith.feature.log.home.deleteExercisesIn
 import io.github.tobinstultiens.setsmith.feature.log.home.replaceExerciseIn
 import io.github.tobinstultiens.setsmith.feature.log.home.workoutTransfersIn
+import io.github.tobinstultiens.setsmith.feature.log.share.ShareWorkoutRoute
+import io.github.tobinstultiens.setsmith.feature.log.share.ShareWorkoutViewModel
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarRoute
 import io.github.tobinstultiens.setsmith.feature.progress.calendar.CalendarViewModel
 import kotlinx.coroutines.flow.first
@@ -131,7 +134,7 @@ class WorkoutTransferFlowTest {
                 categories,
                 replaceExerciseIn(workouts, exercises),
                 deleteExercisesIn(workouts),
-                workoutTransfersIn(workouts, exercises, settings, transfers),
+                workoutTransfersIn(workouts, exercises, transfers),
             )
         composeRule.setContent {
             SetsmithTheme {
@@ -147,6 +150,7 @@ class WorkoutTransferFlowTest {
                         TestCalendar(key, onGoToDay, onPicked, onBack)
                     },
                     copyWorkout = { key, onBack -> TestCopy(key, onBack) },
+                    shareWorkout = { key, onBack -> TestShare(key, onBack) },
                 )
             }
         }
@@ -178,6 +182,26 @@ class WorkoutTransferFlowTest {
                 FakeWorkoutTimeRepository(workouts),
             )
         },
+    )
+
+    @Composable
+    private fun TestShare(
+        key: ShareWorkoutKey,
+        onBack: () -> Unit,
+    ) = ShareWorkoutRoute(
+        key = key,
+        onBack = onBack,
+        viewModel =
+            viewModel(key = key.toString()) {
+                ShareWorkoutViewModel(
+                    createSavedStateHandle(),
+                    settings,
+                    workouts,
+                    exercises,
+                    BuildWorkoutShareUseCase(workouts, exercises, settings),
+                    key,
+                )
+            },
     )
 
     @Composable
@@ -249,7 +273,7 @@ class WorkoutTransferFlowTest {
         composeRule.onNodeWithText("Copy 3 sets").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Copy set 2").performClick()
         composeRule.onNodeWithContentDescription("Copy Run").performClick()
-        composeRule.onNodeWithText("100 kg × 5").performClick()
+        composeRule.onNodeWithContentDescription("1, 100 kg, 5 reps, Belt on").performClick()
         dialog("Only the copy gets these values").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Increase Weight").performClick()
         dialog("Done").performClick()
@@ -339,8 +363,9 @@ class WorkoutTransferFlowTest {
     fun `share workout remembers the options and hands the plain text to the share sheet`() {
         setContent()
         menu("Share workout")
-        dialog("Include set counts").performClick()
-        composeRule.onNode(hasText("Share") and hasAnyAncestor(isDialog())).performClick()
+        // The review lists the day ticked: the options are on it, and Share is the second tap.
+        composeRule.onNodeWithText("Include set counts").performClick()
+        composeRule.onNodeWithText("Share").performClick()
         composeRule.waitForIdle()
 
         val chooser = shadowOf(composeRule.activity).nextStartedActivity
@@ -366,6 +391,5 @@ class WorkoutTransferFlowTest {
             WorkoutShareOptions(includeVolume = false, includeSetCounts = true),
             runBlocking { settings.workoutShareOptions.first() },
         )
-        composeRule.onNode(isDialog()).assertDoesNotExist()
     }
 }

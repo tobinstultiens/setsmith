@@ -92,7 +92,6 @@ class HomeViewModelTimerTest {
                 workoutTransfersIn(
                     workouts,
                     exercises,
-                    settings,
                     FakeWorkoutTransferRepository(workouts),
                     timer = homeTimerIn(workouts, clock, permission, times),
                 ),

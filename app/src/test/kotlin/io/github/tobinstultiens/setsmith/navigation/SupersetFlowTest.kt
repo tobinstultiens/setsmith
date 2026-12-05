@@ -163,7 +163,7 @@ class SupersetFlowTest {
                 categories,
                 replaceExerciseIn(workouts, exercises),
                 deleteExercisesIn(workouts),
-                workoutTransfersIn(workouts, exercises, settings, transfers, supersets),
+                workoutTransfersIn(workouts, exercises, transfers, supersets),
             )
         val rebuild = workouts.rebuildRecords()
         composeRule.setContent {

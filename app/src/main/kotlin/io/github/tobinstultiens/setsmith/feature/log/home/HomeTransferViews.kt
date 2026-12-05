@@ -61,14 +61,13 @@ internal fun rememberTransferMessages(
     return snackbar
 }
 
-/** The open move question and share dialog, if any. */
+/** The open move question, if any. */
 @Composable
 internal fun TransferDialogs(
     state: HomeTransferUi,
     actions: HomeTransferActions,
 ) {
     state.move?.let { MoveWorkoutDialog(it, actions) }
-    state.share?.let { ShareWorkoutDialog(it, actions) }
 }
 
 /** A day as the copy and move messages and questions name it, for example `Dec 2, 2026`. */
@@ -190,55 +189,6 @@ private fun targetText(target: WorkoutDaySnapshot): String? {
     }
 }
 
-/** The share dialog: the two remembered options and Share. */
-@Composable
-internal fun ShareWorkoutDialog(
-    share: HomeShareUi,
-    actions: HomeTransferActions,
-) {
-    val options = share.options
-    AlertDialog(
-        onDismissRequest = actions.onShareDismiss,
-        title = { Text(stringResource(R.string.share_title)) },
-        text = {
-            Column {
-                OptionRow(stringResource(R.string.share_include_volume), options.includeVolume) {
-                    actions.onShareOptionsChange(options.copy(includeVolume = it))
-                }
-                OptionRow(stringResource(R.string.share_include_set_counts), options.includeSetCounts) {
-                    actions.onShareOptionsChange(options.copy(includeSetCounts = it))
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = actions.onShareConfirm) { Text(stringResource(R.string.share_confirm)) }
-        },
-        dismissButton = {
-            TextButton(onClick = actions.onShareDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
-    )
-}
-
-/** A check box with its label; the whole row toggles it. */
-@Composable
-private fun OptionRow(
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = Spacing.MinTouchTarget)
-                .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = checked, onCheckedChange = null)
-        Text(label, modifier = Modifier.padding(start = Spacing.Md))
-    }
-}
-
 @PreviewLightDark
 @Composable
 private fun MoveWorkoutDialogPreview() {
@@ -255,13 +205,5 @@ private fun MoveWorkoutDialogPreview() {
             ),
             HomeTransferActions(),
         )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun ShareWorkoutDialogPreview() {
-    SetsmithTheme {
-        ShareWorkoutDialog(HomeShareUi(WorkoutShareOptions(includeVolume = true)), HomeTransferActions())
     }
 }

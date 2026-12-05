@@ -3,6 +3,8 @@ package io.github.tobinstultiens.setsmith.feature.body
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -213,6 +215,8 @@ private fun EntryContextLine(
     }
 }
 
+/** Date and time on one row; when they do not fit (360 dp, large font) the time moves to a second row whole. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DateTimeFields(
     dateTime: LocalDateTime,
@@ -222,18 +226,25 @@ private fun DateTimeFields(
     var pickDate by rememberSaveable { mutableStateOf(false) }
     var pickTime by rememberSaveable { mutableStateOf(false) }
     val locale = currentLocale()
-    Row(
+    FlowRow(
         modifier = Modifier.padding(horizontal = Spacing.Lg),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        verticalArrangement = Arrangement.Center,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm, Alignment.Start),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(R.string.body_date), style = MaterialTheme.typography.bodyLarge)
         TextButton(onClick = { pickDate = true }) {
-            Text(dateTime.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)))
+            Text(
+                dateTime.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
+                softWrap = false,
+            )
         }
         Text(stringResource(R.string.body_time), style = MaterialTheme.typography.bodyLarge)
         TextButton(onClick = { pickTime = true }) {
-            Text(dateTime.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)))
+            Text(
+                dateTime.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)),
+                softWrap = false,
+            )
         }
     }
     if (pickDate) {

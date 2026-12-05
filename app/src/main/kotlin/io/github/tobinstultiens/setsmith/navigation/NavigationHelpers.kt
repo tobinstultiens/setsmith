@@ -7,14 +7,25 @@ import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingViewModel
 import io.github.tobinstultiens.setsmith.shared.RecordHistoryViewModel
 
-/** Opens a key on top of the stack; the home screen on a date is "Go to day" instead ([goToDay]). */
+/** Opens a key on top of the stack; the home screen on a date is "Go to day" instead ([goToHome]). */
 internal fun navigateOn(
     backStack: MutableList<NavKey>,
-    goToDay: (String) -> Unit,
+    goToHome: (HomeKey) -> Unit,
 ): (NavKey) -> Unit =
     { key ->
-        val date = (key as? HomeKey)?.date
-        if (date != null) goToDay(date) else backStack.add(key)
+        if (key is HomeKey && key.date != null) goToHome(key) else backStack.add(key)
+    }
+
+/**
+ * Opens the home screen as [home] says (its date, and the exercise to select) and drops everything above it; a new
+ * request number makes a new home screen that starts on the date even when the one it replaces was opened on the same
+ * date. The back stack holds one home screen afterwards.
+ */
+internal fun goToHomeOn(backStack: MutableList<NavKey>): (HomeKey) -> Unit =
+    { home ->
+        val request = backStack.filterIsInstance<HomeKey>().firstOrNull()?.request ?: 0
+        backStack.clear()
+        backStack.add(home.copy(request = request + 1))
     }
 
 /**

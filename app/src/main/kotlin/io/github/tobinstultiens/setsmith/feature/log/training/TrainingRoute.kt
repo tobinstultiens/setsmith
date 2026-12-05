@@ -19,6 +19,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
+import io.github.tobinstultiens.setsmith.navigation.AddExerciseKey
 import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import io.github.tobinstultiens.setsmith.navigation.OneRepMaxCalculatorKey
 import io.github.tobinstultiens.setsmith.navigation.PlateCalculatorKey
@@ -97,6 +98,7 @@ fun TrainingRoute(
         reordering = reorderActions(viewModel),
         notes = notesActions(viewModel, onOpenLink = { link -> openLink(context, link) }),
         restTimer = restTimerActions(viewModel.restTimer),
+        exerciseList = exerciseListActions(key, onNavigate),
     )
     RestTimerPermissionRequest(state.restTimer.permission, viewModel.restTimer.permission::onRequestShown)
     RecordHistorySheet(
@@ -105,6 +107,21 @@ fun TrainingRoute(
         onDismiss = recordHistory::onDismiss,
     )
 }
+
+/**
+ * The three actions of the exercise list (GAP-03): "Add exercise" opens the picker for the day (the chosen exercise
+ * opens on top, as from the home screen); "Add to superset" opens the home screen on the day with the current exercise
+ * selected, where the superset flow of the selection mode takes over; "Home" opens the home screen on the day, which
+ * leaves one home screen on the back stack ([HomeKey] with a date is "Go to day").
+ */
+private fun exerciseListActions(
+    key: TrainingKey,
+    onNavigate: (NavKey) -> Unit,
+) = DayExerciseActions(
+    onAddExercise = { onNavigate(AddExerciseKey(key.date)) },
+    onAddToSuperset = { onNavigate(HomeKey(date = key.date, selectExerciseId = key.exerciseId)) },
+    onHome = { onNavigate(HomeKey(date = key.date)) },
+)
 
 /** Reordering sets and exercises (LOG-07). */
 private fun reorderActions(viewModel: TrainingViewModel) =

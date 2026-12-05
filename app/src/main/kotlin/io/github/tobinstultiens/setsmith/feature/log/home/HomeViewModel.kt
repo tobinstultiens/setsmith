@@ -93,6 +93,8 @@ class HomeViewModel
                 savedStateHandle[APPLIED_REQUEST] = key.request
                 savedStateHandle[SELECTED_DATE] = parseDate(key.date, currentDate()).toString()
                 savedStateHandle[OPENED_ON_TODAY] = currentSelection() == currentDate()
+                // The training screen's "Add to superset": selection mode, with the exercise it was opened for.
+                key.selectExerciseId?.let { savedStateHandle[SELECTED_EXERCISES] = longArrayOf(it) }
             }
         }
 

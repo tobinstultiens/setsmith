@@ -22,6 +22,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetCount
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetSelection
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
@@ -110,7 +111,7 @@ internal fun ReorderSheet(
                     WorkoutExerciseOrderItem(
                         exerciseId = it.exerciseId,
                         name = it.name,
-                        progress = it.progress.takeIf { state.showProgress },
+                        count = SetCount.CompletedOfTotal(it.progress).takeIf { state.showProgress },
                         isCurrent = it.isSelected,
                         superset = it.superset,
                     )

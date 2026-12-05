@@ -114,6 +114,7 @@ fun TrainingScreen(
     reordering: TrainingReorderActions = TrainingReorderActions(),
     notes: TrainingNotesActions = TrainingNotesActions(),
     restTimer: RestTimerActions = RestTimerActions(),
+    exerciseList: DayExerciseActions = DayExerciseActions(),
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     // Kept across rotation; the sheet is only composed while open, so it is not read out or found behind the screen.
@@ -153,7 +154,7 @@ fun TrainingScreen(
     if (state.restTimer.isPanelOpen) RestTimerPanelSheet(state.restTimer, restTimer)
     if (state.restTimer.permission == RestTimerPermissionStep.REASON) RestTimerPermissionDialog(restTimer)
     if (isListOpen) {
-        ExercisesSheetHost(state, reordering, onExerciseClick) { isListOpen = false }
+        ExercisesSheetHost(state, reordering, exerciseList, onExerciseClick) { isListOpen = false }
     }
     state.nextExerciseQuestion?.let { question ->
         NextExerciseDialog(question = question, onGo = onNextExerciseGo, onStay = onNextExerciseStay)
@@ -174,6 +175,7 @@ fun TrainingScreen(
 private fun ExercisesSheetHost(
     state: TrainingUiState,
     reordering: TrainingReorderActions,
+    actions: DayExerciseActions,
     onExerciseClick: (exerciseId: Long) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -187,6 +189,7 @@ private fun ExercisesSheetHost(
             }
         },
         reordering = reordering,
+        actions = actions,
     )
 }
 

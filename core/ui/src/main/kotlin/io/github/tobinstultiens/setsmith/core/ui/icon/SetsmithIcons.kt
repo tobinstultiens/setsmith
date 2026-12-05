@@ -362,6 +362,15 @@ object SetsmithIcons {
                 "-1.97,-5.61zM12,20c-3.87,0 -7,-3.13 -7,-7s3.13,-7 7,-7 7,3.13 7,7 -3.13,7 -7,7z",
         )
 
+    /** Two linked chain links: a superset, the exercises done together. */
+    val Link: ImageVector =
+        materialIcon(
+            "Link",
+            "M3.9,12c0,-1.71 1.39,-3.1 3.1,-3.1h4L11,7L7,7c-2.76,0 -5,2.24 -5,5s2.24,5 5,5h4v-1.9L7,15.1" +
+                "c-1.71,0 -3.1,-1.39 -3.1,-3.1zM8,13h8v-2L8,11v2zM17,7h-4v1.9h4c1.71,0 3.1,1.39 3.1,3.1s-1.39,3.1 " +
+                "-3.1,3.1h-4L13,17h4c2.76,0 5,-2.24 5,-5s-2.24,-5 -5,-5z",
+        )
+
     /** A house: the workout log (home) in the navigation drawer. */
     val Home: ImageVector = materialIcon("Home", "M10,20v-6h4v6h5v-8h3L12,3 2,12h3v8z")
 

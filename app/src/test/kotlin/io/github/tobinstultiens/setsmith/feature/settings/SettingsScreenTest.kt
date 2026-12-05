@@ -4,6 +4,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -58,12 +60,23 @@ class SettingsScreenTest {
     private fun text(text: String) = composeRule.onNodeWithText(text).performScrollTo()
 
     @Test
-    fun `the screen has the sections General, Home screen, Workout, Rest timer and Data`() {
+    fun `the screen has the sections General, Home screen, Workout and Data`() {
         setContent()
 
-        for (header in listOf("General", "Home screen", "Workout", "Rest timer", "Data")) {
+        for (header in listOf("General", "Home screen", "Workout", "Data")) {
             text(header).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun `options of the rest timer and the workout timer are not in the list`() {
+        setContent()
+
+        text("Data").assertIsDisplayed()
+        for (gone in listOf("Rest timer", "Beep volume", "Vibrate", "Start workout timer automatically")) {
+            composeRule.onAllNodesWithText(gone).assertCountEquals(0)
+        }
+        composeRule.onAllNodesWithText("Stop workout timer automatically").assertCountEquals(0)
     }
 
     @Test
@@ -82,43 +95,90 @@ class SettingsScreenTest {
         text("Units").performClick()
         composeRule.onNodeWithText("Imperial (lb, miles)").performClick()
         assertEquals(UnitSystem.IMPERIAL, runBlocking { settings.unitSystem.first() })
-        text("Default weight increment (lb)").assertIsDisplayed()
+        text("Default weight increment").assertIsDisplayed()
+        text("5 lb").assertIsDisplayed()
+    }
+
+    private fun openDialog(row: String) {
+        text(row).performClick()
+    }
+
+    private fun field(label: String) = composeRule.onNode(hasContentDescription(label) and hasSetTextAction())
+
+    @Test
+    fun `general, a number setting is a row with its value and unit, with no text field in the list`() {
+        setContent()
+
+        text("Default weight increment").assertIsDisplayed()
+        text("2.5 kg").assertIsDisplayed()
+        text("Default bar weight").assertIsDisplayed()
+        text("20 kg").assertIsDisplayed()
+        composeRule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
     }
 
     @Test
-    fun `general, the increment is stored when valid and shows an error and keeps the last value otherwise`() {
+    fun `general, the increment dialog stores a valid number with OK`() {
         setContent()
-        val field = composeRule.onNodeWithText("Default weight increment (kg)")
 
-        field.performScrollTo().performTextClearance()
-        field.performTextInput("1.25")
+        openDialog("Default weight increment")
+        field("Default weight increment").performTextClearance()
+        field("Default weight increment").performTextInput("1.25")
+        composeRule.onNodeWithText("OK").assertIsEnabled().performClick()
         composeRule.waitForIdle()
-        assertEquals(1.25, runBlocking { settings.weightIncrement(UnitSystem.METRIC).first() }, 0.0)
 
-        field.performTextClearance()
-        composeRule.waitForIdle()
-        text("Enter a number above zero, up to 1000.").assertIsDisplayed()
         assertEquals(1.25, runBlocking { settings.weightIncrement(UnitSystem.METRIC).first() }, 0.0)
+        text("1.25 kg").assertIsDisplayed()
+        composeRule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+    }
 
-        field.performTextInput("0")
+    @Test
+    fun `general, an invalid number shows the error and keeps OK disabled, so the last value stays`() {
+        setContent()
+
+        openDialog("Default weight increment")
+        field("Default weight increment").performTextClearance()
+        composeRule.onNodeWithText("Enter a number above zero, up to 1000.").assertIsDisplayed()
+        composeRule.onNodeWithText("OK").assertIsNotEnabled()
+        field("Default weight increment").performTextInput("0")
+        composeRule.onNodeWithText("OK").assertIsNotEnabled()
+        field("Default weight increment").performTextClearance()
+        field("Default weight increment").performTextInput("1000.5")
+        composeRule.onNodeWithText("OK").assertIsNotEnabled()
+
+        assertEquals(2.5, runBlocking { settings.weightIncrement(UnitSystem.METRIC).first() }, 0.0)
+    }
+
+    @Test
+    fun `general, Cancel closes the dialog without storing what was typed`() {
+        setContent()
+
+        openDialog("Default weight increment")
+        field("Default weight increment").performTextClearance()
+        field("Default weight increment").performTextInput("7")
+        composeRule.onNodeWithText("Cancel").performClick()
         composeRule.waitForIdle()
-        text("Enter a number above zero, up to 1000.").assertIsDisplayed()
-        assertEquals(1.25, runBlocking { settings.weightIncrement(UnitSystem.METRIC).first() }, 0.0)
+
+        assertEquals(2.5, runBlocking { settings.weightIncrement(UnitSystem.METRIC).first() }, 0.0)
+        text("2.5 kg").assertIsDisplayed()
+        composeRule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
     }
 
     @Test
     fun `general, the default bar weight is stored when valid and the plates row opens the plate list`() {
         setContent()
-        val field = composeRule.onNodeWithText("Default bar weight (kg)")
 
-        field.performScrollTo().performTextClearance()
-        field.performTextInput("15")
+        openDialog("Default bar weight")
+        field("Default bar weight").performTextClearance()
+        field("Default bar weight").performTextInput("15")
+        composeRule.onNodeWithText("OK").performClick()
         composeRule.waitForIdle()
         assertEquals(15.0, runBlocking { settings.defaultBarWeight(UnitSystem.METRIC).first() }, 0.0)
+        text("15 kg").assertIsDisplayed()
 
-        field.performTextClearance()
-        composeRule.waitForIdle()
-        text("Enter a number above zero, up to 1000.").assertIsDisplayed()
+        openDialog("Default bar weight")
+        field("Default bar weight").performTextClearance()
+        composeRule.onNodeWithText("OK").assertIsNotEnabled()
+        composeRule.onNodeWithText("Cancel").performClick()
         assertEquals(15.0, runBlocking { settings.defaultBarWeight(UnitSystem.METRIC).first() }, 0.0)
 
         text("Weights, colours and quantities for the plate calculator.").performClick()
@@ -162,59 +222,15 @@ class SettingsScreenTest {
         setContent()
 
         text("Auto-select next set").assertIsNotEnabled()
-        text("Stop workout timer automatically").assertIsNotEnabled()
-        composeRule.onAllNodesWithText("Needs \"Mark sets complete\"").assertCountEquals(2)
+        composeRule.onAllNodesWithText("Needs \"Mark sets complete\"").assertCountEquals(1)
 
         text("Mark sets complete").performClick()
         assertEquals(true, runBlocking { settings.markSetsComplete.first() })
         text("Auto-select next set").assertIsEnabled().performClick()
-        text("Stop workout timer automatically").assertIsEnabled().performClick()
-        text("Start workout timer automatically").performClick()
         text("Skip empty days").performClick()
 
         assertEquals(true, runBlocking { settings.autoSelectNextSet.first() })
-        assertEquals(true, runBlocking { settings.workoutTimerOptions.first().autoStop })
-        assertEquals(true, runBlocking { settings.workoutTimerOptions.first().autoStart })
         assertEquals(true, runBlocking { settings.skipEmptyDays.first() })
-    }
-
-    @Test
-    fun `rest timer, the volume is disabled with a reason while beep is off`() {
-        setContent()
-
-        text("Beep volume").assertIsEnabled()
-        text("80%").assertIsDisplayed()
-        text("Beep").performClick()
-        assertEquals(false, runBlocking { settings.restTimerOptions.first().beep })
-
-        text("Beep volume").assertIsNotEnabled()
-        composeRule.onNodeWithContentDescription("Lower the beep volume").assertIsNotEnabled()
-        text("Needs \"Beep\"").assertIsDisplayed()
-
-        text("Beep").performClick()
-        composeRule.onNodeWithContentDescription("Lower the beep volume").performScrollTo().performClick()
-        assertEquals(70, runBlocking { settings.restTimerOptions.first().beepVolumePercent })
-        text("Start automatically").performClick()
-        text("Vibrate").performClick()
-        assertEquals(true, runBlocking { settings.restTimerOptions.first().autoStart })
-        assertEquals(false, runBlocking { settings.restTimerOptions.first().vibrate })
-    }
-
-    @Test
-    fun `an option changed in the rest timer panel or the timer menu shows here, and the other way round`() {
-        setContent()
-
-        // The panel and the menu write the same stored options through the same repository calls.
-        runBlocking {
-            settings.setRestTimerOptions(RestTimerOptions(autoStart = true, vibrate = true, beep = true, 30))
-        }
-        composeRule.waitForIdle()
-        text("30%").assertIsDisplayed()
-
-        text("Beep volume").performClick()
-        composeRule.onNodeWithContentDescription("Raise the beep volume").performClick()
-        assertEquals(40, runBlocking { settings.restTimerOptions.first().beepVolumePercent })
-        assertEquals(true, runBlocking { settings.restTimerOptions.first().autoStart })
     }
 
     @Test

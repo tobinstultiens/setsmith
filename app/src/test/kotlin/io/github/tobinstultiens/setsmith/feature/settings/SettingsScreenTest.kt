@@ -91,12 +91,54 @@ class SettingsScreenTest {
         composeRule.onNodeWithText("Saturday").performClick()
         assertEquals(WeekStart.SATURDAY, runBlocking { settings.weekStart.first() })
         text("Saturday").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Saturday (phone default)").assertCountEquals(0)
 
         text("Units").performClick()
         composeRule.onNodeWithText("Imperial (lb, miles)").performClick()
         assertEquals(UnitSystem.IMPERIAL, runBlocking { settings.unitSystem.first() })
         text("Default weight increment").assertIsDisplayed()
         text("5 lb").assertIsDisplayed()
+    }
+
+    @Test
+    fun `first day of the week, the row says when it is the phone's default and the menu offers it first`() {
+        settings.setDeviceWeekStart(WeekStart.SUNDAY)
+        setContent()
+
+        text("Sunday (phone default)").assertIsDisplayed()
+        text("First day of the week").performClick()
+        composeRule.onNodeWithText("Phone default (Sunday)").assertIsDisplayed()
+        for (day in listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")) {
+            composeRule.onNodeWithText(day).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `first day of the week, a chosen day replaces the summary and phone default returns to it`() {
+        settings.setDeviceWeekStart(WeekStart.SUNDAY)
+        setContent()
+
+        text("First day of the week").performClick()
+        composeRule.onNodeWithText("Friday").performClick()
+        assertEquals(WeekStart.FRIDAY, runBlocking { settings.weekStartChoice.first() })
+        text("Friday").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Sunday (phone default)").assertCountEquals(0)
+
+        text("First day of the week").performClick()
+        composeRule.onNodeWithText("Phone default (Sunday)").performClick()
+        assertEquals(null, runBlocking { settings.weekStartChoice.first() })
+        text("Sunday (phone default)").assertIsDisplayed()
+    }
+
+    @Test
+    fun `first day of the week, the phone default follows a change of the phone while the screen is open`() {
+        setContent()
+        text("Monday (phone default)").assertIsDisplayed()
+
+        settings.setDeviceWeekStart(WeekStart.SATURDAY)
+        composeRule.waitForIdle()
+
+        text("Saturday (phone default)").assertIsDisplayed()
     }
 
     private fun openDialog(row: String) {

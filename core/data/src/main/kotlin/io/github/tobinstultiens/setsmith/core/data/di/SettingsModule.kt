@@ -12,8 +12,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.tobinstultiens.setsmith.core.data.backup.AppProcess
 import io.github.tobinstultiens.setsmith.core.data.backup.RestoreInstaller
+import io.github.tobinstultiens.setsmith.core.data.settings.AndroidDeviceWeekStart
 import io.github.tobinstultiens.setsmith.core.data.settings.DataStoreSettingsRepository
 import io.github.tobinstultiens.setsmith.core.data.settings.SETTINGS_STORE_NAME
+import io.github.tobinstultiens.setsmith.core.domain.settings.DeviceWeekStart
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import javax.inject.Singleton
 
@@ -37,6 +39,14 @@ internal object SettingsModule {
 
     @Provides
     @Singleton
-    fun provideSettingsRepository(dataStore: DataStore<Preferences>): SettingsRepository =
-        DataStoreSettingsRepository(dataStore)
+    fun provideDeviceWeekStart(
+        @ApplicationContext context: Context,
+    ): DeviceWeekStart = AndroidDeviceWeekStart(context)
+
+    @Provides
+    @Singleton
+    fun provideSettingsRepository(
+        dataStore: DataStore<Preferences>,
+        deviceWeekStart: DeviceWeekStart,
+    ): SettingsRepository = DataStoreSettingsRepository(dataStore, deviceWeekStart)
 }

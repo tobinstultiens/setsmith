@@ -155,7 +155,12 @@ private fun EntryForm(
         } else {
             PrimaryActionRow(
                 first = PrimaryAction(stringResource(R.string.body_update), actions.onSave, enabled = state.canSave),
-                second = PrimaryAction(stringResource(R.string.body_delete), onDeleteClick, PrimaryActionStyle.Destructive),
+                second =
+                    PrimaryAction(
+                        stringResource(R.string.body_delete),
+                        onDeleteClick,
+                        PrimaryActionStyle.Destructive,
+                    ),
             )
         }
     }

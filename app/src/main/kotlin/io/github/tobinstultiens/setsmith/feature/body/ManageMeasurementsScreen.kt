@@ -101,40 +101,13 @@ private fun ManagedMeasurementItem(
     row: ManagedMeasurementRow,
     actions: ManageMeasurementsActions,
 ) {
-    var menuOpen by rememberSaveable(row.id) { mutableStateOf(false) }
     var confirmReset by rememberSaveable(row.id) { mutableStateOf(false) }
     Column {
         Row(
             modifier = Modifier.fillMaxWidth().padding(end = Spacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(modifier = Modifier.weight(1f)) {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) { menuOpen = true }
-                            .heightIn(min = Spacing.MinTouchTarget)
-                            .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)
-                            .semantics(mergeDescendants = true) {},
-                ) {
-                    Text(text = row.name, style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        text = unitLabel(row.unit),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.body_reset)) },
-                        onClick = {
-                            menuOpen = false
-                            confirmReset = true
-                        },
-                    )
-                }
-            }
+            ManagedMeasurementName(row, onResetClick = { confirmReset = true }, Modifier.weight(1f))
             IconButton(onClick = { actions.onMove(row.id, -1) }, enabled = row.canMoveUp) {
                 Icon(
                     SetsmithIcons.ArrowBack,
@@ -170,6 +143,43 @@ private fun ManagedMeasurementItem(
             },
             onDismiss = { confirmReset = false },
         )
+    }
+}
+
+/** The name and unit of a measurement; tapping it opens a menu with Reset. */
+@Composable
+private fun ManagedMeasurementName(
+    row: ManagedMeasurementRow,
+    onResetClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var menuOpen by rememberSaveable(row.id) { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) { menuOpen = true }
+                    .heightIn(min = Spacing.MinTouchTarget)
+                    .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)
+                    .semantics(mergeDescendants = true) {},
+        ) {
+            Text(text = row.name, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = unitLabel(row.unit),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.body_reset)) },
+                onClick = {
+                    menuOpen = false
+                    onResetClick()
+                },
+            )
+        }
     }
 }
 

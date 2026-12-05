@@ -135,7 +135,11 @@ class MeasurementGraphViewModel
                         combine(rangeName, start, end, selectedX, ::Choice),
                         ::stateFor,
                     )
-                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), MeasurementGraphUiState())
+                }.stateIn(
+                    viewModelScope,
+                    SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                    MeasurementGraphUiState(),
+                )
 
         private fun stateFor(
             data: Data,

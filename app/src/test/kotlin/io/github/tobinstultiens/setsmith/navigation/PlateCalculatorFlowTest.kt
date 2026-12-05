@@ -278,9 +278,9 @@ class PlateCalculatorFlowTest {
         // A custom 40 kg plate, two of them: one plate a side.
         composeRule.onNodeWithText("Plates").performClick()
         composeRule.onNodeWithText("Add plate").performClick()
-        composeRule.onNodeWithContentDescription("Weight (kg)").performTextReplacement("40")
+        composeRule.onNodeWithContentDescription("Weight").performTextReplacement("40")
         composeRule.onNodeWithContentDescription("Quantity owned").performTextReplacement("2")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("40 kg").assertIsDisplayed()
         composeRule.onNodeWithText("2 owned, your own").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Back").performClick()

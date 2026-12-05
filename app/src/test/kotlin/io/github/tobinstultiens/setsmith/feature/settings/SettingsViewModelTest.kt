@@ -155,8 +155,6 @@ class SettingsViewModelTest {
             viewModel.onMarkSetsCompleteChange(true)
             viewModel.onAutoSelectNextSetChange(true)
             viewModel.onSkipEmptyDaysChange(true)
-            viewModel.onTimerAutoStartChange(true)
-            viewModel.onTimerAutoStopChange(true)
             viewModel.onTrackRecordsChange(false)
             viewModel.onRepCapChange(8)
 
@@ -164,11 +162,9 @@ class SettingsViewModelTest {
             assertEquals(true, workout.markSetsComplete)
             assertEquals(true, workout.autoSelectNextSet)
             assertEquals(true, workout.skipEmptyDays)
-            assertEquals(WorkoutTimerOptions(autoStart = true, autoStop = true), workout.timer)
             assertEquals(false, workout.trackRecords)
             assertEquals(8, workout.repCap)
             assertEquals(8, settings.recordRepCap.first())
-            assertEquals(WorkoutTimerOptions(true, true), settings.workoutTimerOptions.first())
         }
 
     @Test
@@ -190,41 +186,10 @@ class SettingsViewModelTest {
             val viewModel = viewModel()
             viewModel.onMarkSetsCompleteChange(true)
             viewModel.onAutoSelectNextSetChange(true)
-            viewModel.onTimerAutoStopChange(true)
 
             viewModel.onMarkSetsCompleteChange(false)
 
             assertEquals(true, settings.autoSelectNextSet.first())
-            assertEquals(true, settings.workoutTimerOptions.first().autoStop)
-        }
-
-    @Test
-    fun `the rest timer options are stored and the volume is stored`() =
-        runTest {
-            val viewModel = viewModel()
-
-            viewModel.onRestAutoStartChange(true)
-            viewModel.onRestVibrateChange(false)
-            viewModel.onRestBeepChange(false)
-            viewModel.onRestBeepVolumeChange(40)
-
-            val expected = RestTimerOptions(autoStart = true, vibrate = false, beep = false, beepVolumePercent = 40)
-            assertEquals(expected, viewModel.uiState.value.restTimer)
-            assertEquals(expected, settings.restTimerOptions.first())
-        }
-
-    @Test
-    fun `an option changed somewhere else shows without reloading`() =
-        runTest {
-            val viewModel = viewModel()
-
-            // What the rest timer panel and the workout timer's menu write.
-            settings.setRestTimerOptions(RestTimerOptions(autoStart = true, vibrate = true, beep = true, 60))
-            settings.setWorkoutTimerOptions(WorkoutTimerOptions(autoStart = true))
-
-            assertEquals(true, viewModel.uiState.value.restTimer.autoStart)
-            assertEquals(60, viewModel.uiState.value.restTimer.beepVolumePercent)
-            assertEquals(true, viewModel.uiState.value.workout.timer.autoStart)
         }
 
     @Test

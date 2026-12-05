@@ -64,11 +64,8 @@ internal fun GeneralSection(
         selected = state.weekStart,
         onSelect = actions.onWeekStartChange,
     )
-    // The fields start over when the unit changes: each unit has its own increment and its own bar.
-    key(state.unitSystem) {
-        WeightIncrementRow(state.unitSystem, state.weightIncrement, actions.onWeightIncrementChange)
-        BarWeightRow(state.unitSystem, state.defaultBarWeight, actions.onDefaultBarWeightChange)
-    }
+    WeightIncrementRow(state.unitSystem, state.weightIncrement, actions.onWeightIncrementChange)
+    BarWeightRow(state.unitSystem, state.defaultBarWeight, actions.onDefaultBarWeightChange)
     LinkRow(
         title = stringResource(R.string.settings_plates),
         summary = stringResource(R.string.settings_plates_summary),
@@ -89,9 +86,9 @@ internal fun GeneralSection(
 }
 
 /**
- * The step of the weight plus and minus buttons for exercises without an increment of their own, typed in the weight
- * unit of [unit]. A number the domain accepts ([WeightIncrement.isValid]) is stored as it is typed; anything else
- * shows the error and stores nothing, so the last valid value stays.
+ * The step of the weight plus and minus buttons for exercises without an increment of their own, in the weight unit
+ * of [unit]. A number the domain accepts ([WeightIncrement.isValid]) is stored when OK is tapped; OK stays disabled
+ * for anything else, so the last valid value stays.
  */
 @Composable
 private fun WeightIncrementRow(
@@ -99,24 +96,21 @@ private fun WeightIncrementRow(
     stored: Double,
     onChange: (Double?) -> Unit,
 ) {
-    WeightFieldRow(
-        unit = unit,
-        stored = stored,
-        onChange = onChange,
-        texts =
-            WeightFieldTexts(
-                label = R.string.settings_weight_increment,
-                summary = R.string.settings_weight_increment_summary,
-                error = R.string.settings_weight_increment_error,
-            ),
-        isValid = WeightIncrement::isValid,
+    NumberSettingRow(
+        title = stringResource(R.string.settings_weight_increment),
+        value = stored,
+        unit = stringResource(if (unit == UnitSystem.METRIC) R.string.unit_kilograms else R.string.unit_pounds),
+        hint = stringResource(R.string.settings_weight_increment_summary),
+        error = { stringResource(R.string.settings_weight_increment_error, it) },
         maximum = WeightIncrement.MAX_INCREMENT,
+        isValid = WeightIncrement::isValid,
+        onChange = onChange,
     )
 }
 
 /**
- * The bar the plate calculator (TLS-03) uses for exercises without a bar of their own, typed in the weight unit of
- * [unit], stored like the increment when [BarWeight.isValid] accepts it.
+ * The bar the plate calculator (TLS-03) uses for exercises without a bar of their own, in the weight unit of [unit],
+ * stored like the increment when [BarWeight.isValid] accepts it.
  */
 @Composable
 private fun BarWeightRow(
@@ -124,81 +118,16 @@ private fun BarWeightRow(
     stored: Double,
     onChange: (Double?) -> Unit,
 ) {
-    WeightFieldRow(
-        unit = unit,
-        stored = stored,
-        onChange = onChange,
-        texts =
-            WeightFieldTexts(
-                label = R.string.settings_bar_weight,
-                summary = R.string.settings_bar_weight_summary,
-                error = R.string.settings_bar_weight_error,
-            ),
-        isValid = BarWeight::isValid,
+    NumberSettingRow(
+        title = stringResource(R.string.settings_bar_weight),
+        value = stored,
+        unit = stringResource(if (unit == UnitSystem.METRIC) R.string.unit_kilograms else R.string.unit_pounds),
+        hint = stringResource(R.string.settings_bar_weight_summary),
+        error = { stringResource(R.string.settings_bar_weight_error, it) },
         maximum = BarWeight.MAX_WEIGHT,
+        isValid = BarWeight::isValid,
+        onChange = onChange,
     )
-}
-
-/** The texts of a [WeightFieldRow]: the label (with the unit), the line under a valid number and the error. */
-private class WeightFieldTexts(
-    @param:StringRes val label: Int,
-    @param:StringRes val summary: Int,
-    @param:StringRes val error: Int,
-)
-
-/**
- * A weight typed in the weight unit of [unit]. A number [isValid] accepts is reported as it is typed; anything else
- * shows the error (with [maximum]) and is reported too, so the caller stores nothing and the last valid value stays.
- */
-@Composable
-private fun WeightFieldRow(
-    unit: UnitSystem,
-    stored: Double,
-    onChange: (Double?) -> Unit,
-    texts: WeightFieldTexts,
-    isValid: (Double?) -> Boolean,
-    maximum: Double,
-) {
-    val locale = LocalConfiguration.current.locales[0]
-    val text = rememberTextFieldState(NumberStepperLogic.format(stored, locale))
-    val currentOnChange by rememberUpdatedState(onChange)
-    var typed by rememberSaveable { mutableStateOf<Double?>(stored) }
-    LaunchedEffect(text, locale) {
-        snapshotFlow { text.text.toString() }
-            .drop(1)
-            .collect {
-                val number = NumberStepperLogic.parse(it, locale)
-                typed = number
-                currentOnChange(number)
-            }
-    }
-    val sanitizer =
-        InputTransformation {
-            val clean = NumberStepperLogic.sanitize(asCharSequence().toString(), locale)
-            if (clean != asCharSequence().toString()) replace(0, length, clean)
-        }
-    val unitLabel = stringResource(if (unit == UnitSystem.METRIC) R.string.unit_kilograms else R.string.unit_pounds)
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)) {
-        TextField(
-            state = text,
-            label = { Text(stringResource(texts.label, unitLabel)) },
-            isError = !isValid(typed),
-            supportingText = {
-                Text(
-                    if (isValid(typed)) {
-                        stringResource(texts.summary)
-                    } else {
-                        stringResource(texts.error, NumberStepperLogic.format(maximum, locale))
-                    },
-                )
-            },
-            inputTransformation = sanitizer,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-    RowDivider()
 }
 
 @StringRes

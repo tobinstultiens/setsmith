@@ -34,6 +34,8 @@ import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.DragHandle
+import io.github.tobinstultiens.setsmith.core.ui.component.FormMenuItem
+import io.github.tobinstultiens.setsmith.core.ui.component.FormTopBar
 import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
 import io.github.tobinstultiens.setsmith.core.ui.component.moveActions
 import io.github.tobinstultiens.setsmith.core.ui.component.rememberDragReorderState
@@ -48,20 +50,31 @@ internal fun predefinedSetDragHandleTag(id: Long) = "predefined-set-drag-$id"
 
 /**
  * The predefined sets of one exercise of a routine day (RTN-02), laid out like the Track tab: the entry fields of the
- * exercise's type with "Add" and "Clear" (or "Update" and "Delete" while a set is selected), and below them the sets
+ * exercise's type, and below them the sets
  * as numbered rows, a blank field shown as a dash. A row is selected by tapping it and moved by dragging its handle.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PredefinedSetsScreen(
     state: PredefinedSetsUiState,
     actions: PredefinedSetsActions,
 ) {
+    val selected = state.selectedId != null
+    val menu =
+        buildList {
+            add(FormMenuItem(stringResource(R.string.predefined_set_clear), actions.onClear))
+            if (selected) {
+                add(FormMenuItem(stringResource(R.string.predefined_set_delete), actions.onDelete, destructive = true))
+            }
+        }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(state.exerciseName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { BackButton(actions.onBack) },
+            FormTopBar(
+                title = state.exerciseName,
+                onBack = actions.onBack,
+                // Save adds the typed set to the list, or updates the selected one.
+                onSave = if (selected) actions.onUpdate else actions.onAdd,
+                saveEnabled = !state.isLoading,
+                menu = menu,
             )
         },
     ) { padding ->
@@ -107,32 +120,6 @@ private fun EntryFields(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Buttons(isEditing = state.selectedId != null, actions = actions)
-    }
-}
-
-@Composable
-private fun Buttons(
-    isEditing: Boolean,
-    actions: PredefinedSetsActions,
-) {
-    val height = Modifier.heightIn(min = Spacing.MinTouchTarget)
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
-        if (isEditing) {
-            Button(onClick = actions.onUpdate, modifier = height) {
-                Text(stringResource(R.string.predefined_set_update))
-            }
-            OutlinedButton(
-                onClick = actions.onDelete,
-                modifier = height,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text(stringResource(R.string.predefined_set_delete)) }
-        } else {
-            Button(onClick = actions.onAdd, modifier = height) { Text(stringResource(R.string.predefined_set_add)) }
-            OutlinedButton(onClick = actions.onClear, modifier = height) {
-                Text(stringResource(R.string.predefined_set_clear))
-            }
-        }
     }
 }
 

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,6 +35,9 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.GoalError
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalMeasure
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.ui.component.FormDialog
+import io.github.tobinstultiens.setsmith.core.ui.component.FormMenuItem
+import io.github.tobinstultiens.setsmith.core.ui.component.NumberField
 import io.github.tobinstultiens.setsmith.core.ui.component.OptionalNumberStepper
 import io.github.tobinstultiens.setsmith.core.ui.component.OptionalTimeEntry
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
@@ -60,31 +62,25 @@ internal fun GoalFormDialog(
     form: GoalFormState,
     actions: GoalFormActions,
 ) {
-    AlertDialog(
-        onDismissRequest = actions.onDismiss,
+    FormDialog(
+        title = stringResource(if (form.isNew) R.string.goal_form_new_title else R.string.goal_form_change_title),
+        onDismiss = actions.onDismiss,
+        onSave = actions.onSave,
         modifier = Modifier.testTag(GOAL_FORM_TAG),
-        title = {
-            Text(stringResource(if (form.isNew) R.string.goal_form_new_title else R.string.goal_form_change_title))
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
-            ) {
-                ExerciseField(form, actions.onPickExercise.takeUnless { form.exerciseFixed })
-                if (form.types.isNotEmpty()) TypeField(form, actions.onTypeChange)
-                if (form.type != null) TargetField(form, actions)
-                DatesField(form, actions)
-                if (form.refused) ErrorText(stringResource(R.string.goal_form_refused))
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = actions.onSave, enabled = form.canSave) {
-                Text(stringResource(R.string.goal_form_save))
-            }
-        },
-        dismissButton = { TextButton(onClick = actions.onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
+        saveEnabled = form.canSave,
+        menu =
+            if (form.isNew) {
+                emptyList()
+            } else {
+                listOf(FormMenuItem(stringResource(R.string.goal_delete), actions.onDelete, destructive = true))
+            },
+    ) {
+        ExerciseField(form, actions.onPickExercise.takeUnless { form.exerciseFixed })
+        if (form.types.isNotEmpty()) TypeField(form, actions.onTypeChange)
+        if (form.type != null) TargetField(form, actions)
+        DatesField(form, actions)
+        if (form.refused) ErrorText(stringResource(R.string.goal_form_refused))
+    }
 }
 
 @Composable
@@ -147,14 +143,11 @@ private fun TargetField(
                 GoalMeasure.DISTANCE -> formatter.distanceLabel(form.distanceUnit)
                 else -> labels.reps
             }
-        val label = stringResource(R.string.goal_form_target, unit)
-        FieldLabel(label)
-        OptionalNumberStepper(
+        NumberField(
             value = form.target,
             onValueChange = actions.onTargetChange,
-            increment = if (form.measure == GoalMeasure.WEIGHT) form.weightIncrement else 1.0,
-            label = label,
-            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(R.string.goal_form_target),
+            unit = unit,
         )
     }
     if (form.targetError == GoalError.TARGET_NOT_ABOVE_ZERO) {

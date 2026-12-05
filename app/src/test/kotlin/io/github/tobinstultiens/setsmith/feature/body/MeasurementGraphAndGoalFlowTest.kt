@@ -174,7 +174,7 @@ class MeasurementGraphAndGoalFlowTest {
         composeRule.onNodeWithText("No goal").performClick()
         composeRule.onNodeWithText("Goal of Body Weight").assertIsDisplayed()
         composeRule.onNodeWithText("Decrease").performClick()
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
 
         composeRule.onNodeWithText("Decrease").assertIsDisplayed()
         composeRule.onNode(hasContentDescription("down, towards your goal")).assertIsDisplayed()
@@ -201,11 +201,11 @@ class MeasurementGraphAndGoalFlowTest {
         composeRule.onNodeWithContentDescription("Goal value").performTextReplacement("0")
         composeRule.onNodeWithText("Enter a value above zero.").assertIsDisplayed()
         // Save refuses it and the dialog stays.
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("Goal of Body Weight").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Goal value").performTextReplacement("80")
         composeRule.onNodeWithText("Enter a value above zero.").assertDoesNotExist()
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
 
         composeRule.onNodeWithTag(BODY_GRAPH_GOAL_TAG).assert(hasText("80 kg, 1.5 kg to go down"))
         // Saved from 81.5 kg, the latest entry then.
@@ -233,7 +233,7 @@ class MeasurementGraphAndGoalFlowTest {
         composeRule.onNodeWithText("No goal").performClick()
         composeRule.onNodeWithText("Specific value").performClick()
         composeRule.onNodeWithContentDescription("Goal value").performTextReplacement("80")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
 
         composeRule.onNodeWithTag(BODY_GRAPH_GOAL_TAG).assert(hasText("80 kg, 5 kg to go up"))
         add(today, 80.5)
@@ -249,12 +249,12 @@ class MeasurementGraphAndGoalFlowTest {
         composeRule.onNodeWithContentDescription("Goal value").assert(hasText(""))
         composeRule.onNodeWithText("Enter a value above zero.").assertDoesNotExist()
 
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("Enter a value above zero.").assertIsDisplayed()
         assertEquals(MeasurementGoal.None, goalOfBodyWeight())
 
         composeRule.onNodeWithContentDescription("Goal value").performTextReplacement("78")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithContentDescription("Save").performClick()
         // No entry yet, so no start value: the first entry logged will decide the side.
         assertEquals(MeasurementGoal.SpecificValue(78.0, start = null), goalOfBodyWeight())
     }

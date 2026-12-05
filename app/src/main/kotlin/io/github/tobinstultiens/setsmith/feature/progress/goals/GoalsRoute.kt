@@ -40,6 +40,7 @@ data class GoalFormActions(
     val onEndChange: (LocalDate?) -> Unit,
     val onSave: () -> Unit,
     val onDismiss: () -> Unit,
+    val onDelete: () -> Unit = {},
 ) {
     companion object {
         /** Actions that do nothing, for previews. */
@@ -100,6 +101,7 @@ fun goalsActions(
             onEndChange = viewModel::onEndChange,
             onSave = viewModel::onSave,
             onDismiss = viewModel::onDismissForm,
+            onDelete = viewModel::onDeleteFromForm,
         ),
     onDismissPanel = viewModel::onDismissPanel,
     onGoToDay = { onGoToDay(it.toString()) },

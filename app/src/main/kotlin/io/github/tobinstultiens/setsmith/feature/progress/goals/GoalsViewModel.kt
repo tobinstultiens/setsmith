@@ -218,6 +218,13 @@ class GoalsViewModel
             savedState[KEY_DELETING] = id
         }
 
+        /** Delete in the overflow menu of the open form: closes it and asks to confirm deleting the goal it changes. */
+        fun onDeleteFromForm() {
+            val id = savedState.get<Long>(KEY_FORM)?.takeIf { it != NEW_GOAL } ?: return
+            closeForm()
+            onDeleteClick(id)
+        }
+
         fun onConfirmDelete() {
             val id = savedState.get<Long>(KEY_DELETING) ?: return
             savedState[KEY_DELETING] = null

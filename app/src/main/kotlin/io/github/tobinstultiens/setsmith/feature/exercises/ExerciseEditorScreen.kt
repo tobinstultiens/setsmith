@@ -62,6 +62,8 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
+import io.github.tobinstultiens.setsmith.core.ui.component.FormMenuItem
+import io.github.tobinstultiens.setsmith.core.ui.component.FormTopBar
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
@@ -74,28 +76,28 @@ import java.util.Locale
  * a default graph and the favourite star (EXR-03). Changes that rewrite the logged sets ask first;
  * an existing exercise can be deleted after a confirmation that states how many logged sets go with it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExerciseEditorScreen(
     state: ExerciseEditorUiState,
     actions: ExerciseEditorActions,
     modifier: Modifier = Modifier,
 ) {
+    val title = stringResource(if (state.isNew) R.string.exercise_new else R.string.exercise_edit)
+    val menu =
+        if (state.isNew) {
+            listOf(FormMenuItem(stringResource(R.string.exercise_save_and_new), actions.onSaveAndNew, state.canSave))
+        } else {
+            listOf(FormMenuItem(stringResource(R.string.exercise_delete), actions.onDelete, destructive = true))
+        }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(if (state.isNew) R.string.exercise_new else R.string.exercise_edit)) },
-                navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
-                        Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    if (!state.isNew && !state.isLoading) {
-                        TextButton(onClick = actions.onDelete) { Text(stringResource(R.string.exercise_delete)) }
-                    }
-                },
+            FormTopBar(
+                title = title,
+                onBack = actions.onBack,
+                onSave = actions.onSave,
+                saveEnabled = state.canSave && !state.isLoading,
+                menu = if (state.isLoading) emptyList() else menu,
             )
         },
     ) { padding ->
@@ -137,18 +139,6 @@ private fun ExerciseForm(
         }
         DefaultGraphChoice(state, actions.extras.onDefaultGraphChange)
         FavouriteSwitch(state.isFavourite, actions.extras.onFavouriteChange)
-        Button(onClick = actions.onSave, enabled = state.canSave, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.exercise_save))
-        }
-        if (state.isNew) {
-            OutlinedButton(
-                onClick = actions.onSaveAndNew,
-                enabled = state.canSave,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.exercise_save_and_new))
-            }
-        }
         state.lastSaved?.let {
             Text(
                 text = stringResource(R.string.exercise_saved, it),

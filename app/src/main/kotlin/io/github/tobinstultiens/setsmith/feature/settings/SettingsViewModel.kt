@@ -32,9 +32,8 @@ import javax.inject.Inject
 
 /**
  * The settings screen (SET-01). Every change is written to the settings at once; the screen shows what is stored, so
- * an option that is changed elsewhere (the rest timer's panel, the workout timer's menu) shows here without a
- * reload. Numbers are checked by the domain's rules and ignored when they fail; the screen shows the error for the
- * field being typed in.
+ * an option that is changed elsewhere shows here without a reload. Numbers are checked by the domain's rules and
+ * ignored when they fail; the screen shows the error for the field being typed in.
  */
 @HiltViewModel
 class SettingsViewModel
@@ -51,9 +50,8 @@ class SettingsViewModel
                 combine(general(), workout(), ::Pair),
                 combine(settings.homeDisplayOptions, settings.workoutShareOptions, ::Pair),
                 exercisesSettings(),
-                settings.restTimerOptions,
-            ) { (general, workout), (home, share), exercises, rest ->
-                SettingsUiState(general, home, share, workout, rest, exercises)
+            ) { (general, workout), (home, share), exercises ->
+                SettingsUiState(general, home, share, workout, exercises)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState())
 
         @OptIn(ExperimentalCoroutinesApi::class)
@@ -71,10 +69,10 @@ class SettingsViewModel
         private fun workout(): Flow<WorkoutSettingsUi> =
             combine(
                 combine(settings.markSetsComplete, settings.autoSelectNextSet, settings.skipEmptyDays, ::Triple),
-                combine(settings.workoutTimerOptions, settings.trackPersonalRecords, settings.recordRepCap, ::Triple),
+                combine(settings.trackPersonalRecords, settings.recordRepCap, ::Pair),
                 recalculation,
-            ) { (markComplete, autoSelect, skipEmpty), (timer, track, repCap), recalculated ->
-                WorkoutSettingsUi(markComplete, autoSelect, skipEmpty, timer, track, repCap, recalculated)
+            ) { (markComplete, autoSelect, skipEmpty), (track, repCap), recalculated ->
+                WorkoutSettingsUi(markComplete, autoSelect, skipEmpty, track, repCap, recalculated)
             }
 
         private fun exercisesSettings(): Flow<ExerciseSettingsUi> =
@@ -151,16 +149,6 @@ class SettingsViewModel
             viewModelScope.launch { settings.setSkipEmptyDays(skip) }
         }
 
-        fun onTimerAutoStartChange(enabled: Boolean) = changeTimer { it.copy(autoStart = enabled) }
-
-        fun onTimerAutoStopChange(enabled: Boolean) = changeTimer { it.copy(autoStop = enabled) }
-
-        private fun changeTimer(change: (WorkoutTimerOptions) -> WorkoutTimerOptions) {
-            viewModelScope.launch {
-                settings.setWorkoutTimerOptions(change(settings.workoutTimerOptions.first()))
-            }
-        }
-
         /** "Track personal records" was switched; the stored marks are kept up to date either way. */
         fun onTrackRecordsChange(track: Boolean) {
             viewModelScope.launch { settings.setTrackPersonalRecords(track) }
@@ -188,19 +176,6 @@ class SettingsViewModel
                     }
                 recalculation.value = Recalculation.Done(changed)
             }
-        }
-
-        fun onRestAutoStartChange(enabled: Boolean) = changeRest { it.copy(autoStart = enabled) }
-
-        fun onRestVibrateChange(enabled: Boolean) = changeRest { it.copy(vibrate = enabled) }
-
-        fun onRestBeepChange(enabled: Boolean) = changeRest { it.copy(beep = enabled) }
-
-        /** The beep volume moved to [percent]; the storage rounds it to a step and keeps it in range. */
-        fun onRestBeepVolumeChange(percent: Int) = changeRest { it.copy(beepVolumePercent = percent) }
-
-        private fun changeRest(change: (RestTimerOptions) -> RestTimerOptions) {
-            viewModelScope.launch { settings.setRestTimerOptions(change(settings.restTimerOptions.first())) }
         }
 
         fun onShowUsageChange(show: Boolean) {

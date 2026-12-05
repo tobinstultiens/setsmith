@@ -33,7 +33,8 @@ data class GeneralSettingsUi(
     val themeMode: ThemeMode = ThemeMode.Default,
     val unitSystem: UnitSystem = UnitSystem.Default,
     val weekStartChoice: WeekStart? = null,
-    val phoneWeekStart: WeekStart = WeekStart.Default,
+    /** Null until the phone has answered; the row then shows no day rather than a guessed Monday. */
+    val phoneWeekStart: WeekStart? = null,
     val weightIncrement: Double = WeightIncrement.default(UnitSystem.Default),
     val keepScreenOn: Boolean = false,
     val confirmBeforeExit: Boolean = false,

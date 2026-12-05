@@ -35,6 +35,7 @@ data class CalendarUiState(
     val today: LocalDate,
     val selectedDate: LocalDate?,
     val isLoading: Boolean = true,
+    /** A placeholder while [isLoading]; the screens draw nothing week-based until the real day is known. */
     val weekStart: WeekStart = WeekStart.Default,
     val options: CalendarDisplayOptions = CalendarDisplayOptions.Default,
     val workoutCount: Int = 0,

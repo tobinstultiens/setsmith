@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -59,6 +60,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import java.time.YearMonth
 
 // A phone-sized screen: the default Robolectric screen is too short for the grid and the panel together.
 @Config(qualifiers = "w411dp-h891dp")
@@ -239,6 +241,27 @@ class CalendarScreenTest {
                 .fetchSemanticsNode()
                 .boundsInRoot.left
         assertTrue("Sunday is the first column", sunday < monday && monday < saturday)
+    }
+
+    @Test
+    fun `while the state is loading no weekday header or grid is drawn, so no placeholder week shows`() {
+        val today = LocalDate.of(2026, 12, 5)
+        composeRule.setContent {
+            SetsmithTheme {
+                CalendarScreen(
+                    state =
+                        CalendarUiState(
+                            isPicker = false,
+                            month = YearMonth.of(2026, 12),
+                            today = today,
+                            selectedDate = today,
+                        ),
+                    actions = CalendarActions(),
+                )
+            }
+        }
+
+        for (day in listOf("Mon", "Tue", "Sun", "Sat")) composeRule.onAllNodesWithText(day).assertCountEquals(0)
     }
 
     @Test

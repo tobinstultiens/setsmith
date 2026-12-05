@@ -8,6 +8,7 @@
   <string name="settings_units_imperial">Imperial (lb, miles)</string>
   <string name="settings_week_start">First day of the week</string>
   <string name="settings_week_start_phone_default">Phone default (%1$s)</string>
+  <string name="settings_week_start_phone_default_unknown">Phone default</string>
   <string name="settings_week_start_phone_summary">%1$s (phone default)</string>
   <string name="settings_weight_increment">Default weight increment</string>
   <string name="settings_weight_increment_summary">Used for exercises without an increment of their own.</string>

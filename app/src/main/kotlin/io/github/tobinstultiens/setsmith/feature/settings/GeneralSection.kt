@@ -146,25 +146,31 @@ private fun UnitSystem.label(): Int =
 @Composable
 private fun WeekStartRow(
     choice: WeekStart?,
-    phoneDefault: WeekStart,
+    phoneDefault: WeekStart?,
     onChange: (WeekStart?) -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
 
     fun WeekStart.dayName() = firstDay.getDisplayName(TextStyle.FULL, locale)
-    val phoneDay = phoneDefault.dayName()
+    val phoneDay = phoneDefault?.dayName()
     ChoiceRow(
         title = stringResource(R.string.settings_week_start),
         choices =
-            listOf(Choice<WeekStart?>(null, stringResource(R.string.settings_week_start_phone_default, phoneDay))) +
+            listOf(
+                Choice<WeekStart?>(
+                    null,
+                    phoneDay?.let { stringResource(R.string.settings_week_start_phone_default, it) }
+                        ?: stringResource(R.string.settings_week_start_phone_default_unknown),
+                ),
+            ) +
                 WeekStart.entries.map { Choice<WeekStart?>(it, it.dayName()) },
         selected = choice,
         onSelect = onChange,
         summary =
-            if (choice == null) {
-                stringResource(R.string.settings_week_start_phone_summary, phoneDay)
-            } else {
-                choice.dayName()
+            when {
+                choice != null -> choice.dayName()
+                phoneDay != null -> stringResource(R.string.settings_week_start_phone_summary, phoneDay)
+                else -> ""
             },
     )
 }

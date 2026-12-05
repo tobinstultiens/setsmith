@@ -46,7 +46,7 @@ class SettingsViewModelTest {
         runTest {
             val state = viewModel().uiState.value
 
-            assertEquals(SettingsUiState(), state)
+            assertEquals(SettingsUiState(general = GeneralSettingsUi(phoneWeekStart = WeekStart.MONDAY)), state)
             assertEquals(ThemeMode.SYSTEM, state.general.themeMode)
             assertEquals(UnitSystem.METRIC, state.general.unitSystem)
             assertEquals(null, state.general.weekStartChoice)

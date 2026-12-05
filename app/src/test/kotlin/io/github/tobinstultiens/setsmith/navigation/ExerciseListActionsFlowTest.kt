@@ -131,7 +131,7 @@ class ExerciseListActionsFlowTest {
                                     categories,
                                     replaceExerciseIn(workouts, exercises),
                                     deleteExercisesIn(workouts),
-                                    workoutTransfersIn(workouts, exercises, settings, transfers, supersets),
+                                    workoutTransfersIn(workouts, exercises, transfers, supersets),
                                     key,
                                 )
                             }

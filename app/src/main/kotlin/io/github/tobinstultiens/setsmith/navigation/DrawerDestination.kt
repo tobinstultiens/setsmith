@@ -33,7 +33,8 @@ enum class DrawerDestination(
  *
  * Where an area has no screen of its own the nearest one that does the job opens: "Exercises" is the exercise picker
  * (search, categories, new and edit exercise, an exercise's history; choosing one opens it on [date]), "Plate
- * calculator" is the calculator itself (not the Tools list) and "Backup and export" is the backup and restore screen.
+ * calculator" is the calculator itself (there is no list of tools) and "Backup and export" is the backup and restore
+ * screen.
  */
 fun DrawerDestination.key(date: String): NavKey? =
     when (this) {

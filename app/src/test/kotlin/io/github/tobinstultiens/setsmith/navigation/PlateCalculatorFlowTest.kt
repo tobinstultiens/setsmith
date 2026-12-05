@@ -62,7 +62,7 @@ import org.robolectric.annotation.Config
 
 /**
  * The main flows of the plate calculator (TLS-03) across screens: opened from the training screen's menu with the
- * weight of the Track tab, from the Tools screen of the home menu without an exercise; a target gives the plates as
+ * weight of the Track tab, from the home screen's drawer without an exercise; a target gives the plates as
  * text and as a drawing, an unreachable target the closest lower weight and what is missing; switching a plate off and
  * adding a custom plate in the plate list change the result.
  */
@@ -99,7 +99,7 @@ class PlateCalculatorFlowTest {
                             Button(onClick = { onNavigate(TrainingKey(squat.id, day)) }) { Text("Open squat") }
                             Button(onClick = { onNavigate(TrainingKey(press.id, day)) }) { Text("Open press") }
                             Button(onClick = { onNavigate(TrainingKey(plank.id, day)) }) { Text("Open plank") }
-                            Button(onClick = { onNavigate(ToolsKey) }) { Text("Open tools") }
+                            Button(onClick = { onNavigate(PlateCalculatorKey()) }) { Text("Open plate calculator") }
                         }
                     },
                     training = { key, onBack, onNavigate ->
@@ -256,10 +256,9 @@ class PlateCalculatorFlowTest {
     }
 
     @Test
-    fun `from the Tools screen, switching a plate off and adding a custom plate change the result`() {
+    fun `without an exercise, switching a plate off and adding a custom plate change the result`() {
         setContent()
-        composeRule.onNodeWithText("Open tools").performClick()
-        composeRule.onNodeWithText("Plate calculator").performClick()
+        composeRule.onNodeWithText("Open plate calculator").performClick()
 
         composeRule.onNodeWithText("Plate calculator").assertIsDisplayed()
         assertEquals(PlateCalculatorKey(), opened.single())

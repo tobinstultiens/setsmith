@@ -48,7 +48,7 @@ class LogRoutineDayUseCase
         ): RoutineLogResult =
             logRoutineDay(transfers, exercises, date, review, supersets) { present, typeOf ->
                 val planned = predefinedSetsOf(predefinedSets, present)
-                RoutineLogRules.toLog(present, typeOf) { planned[it].orEmpty() }
+                RoutineLogRules.toLogWithPlans(present, typeOf) { planned[it].orEmpty() }
             }
     }
 

@@ -26,10 +26,13 @@ internal interface GoalDao {
     @Query("SELECT * FROM goal ORDER BY position, id")
     fun observeAll(): Flow<List<GoalEntity>>
 
-    /** Every set of an exercise that has a goal, by date, position and id; emits again when sets or goals change. */
+    /**
+     * Every done set of an exercise that has a goal (planned sets count nowhere, EFF-01), by date, position and id;
+     * emits again when sets or goals change.
+     */
     @Query(
         """
-        SELECT * FROM workout_set WHERE exercise_id IN (SELECT exercise_id FROM goal)
+        SELECT * FROM workout_set WHERE exercise_id IN (SELECT exercise_id FROM goal) AND is_planned = 0
         ORDER BY date, set_order, id
         """,
     )

@@ -100,8 +100,7 @@ class FakeWorkoutTransferRepository(
     ): RoutineLogResult {
         logRequests += request
         beforeWrite()
-        val known = request.sets.filter { typeOf(it.exerciseId) != null }
-        val added = WorkoutTransfer.logged(known, day(request.date), request.date)
+        val added = WorkoutTransfer.logged(request.sets, day(request.date), request.date) { typeOf(it) != null }
         if (added.isEmpty()) return RoutineLogResult.NothingToLog
         val stored = workouts.insertAsGiven(added)
         supersets.carry(request.supersets, added.map { it.exerciseId }.toSet(), request.date)

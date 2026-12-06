@@ -248,12 +248,7 @@ internal abstract class WorkoutTransferDao {
                 .distinct()
                 .filter { getExerciseType(it) != null }
                 .toSet()
-        val added =
-            WorkoutTransfer.logged(
-                request.sets.filter { it.exerciseId in known },
-                day(request.date),
-                request.date,
-            )
+        val added = WorkoutTransfer.logged(request.sets, day(request.date), request.date) { it in known }
         if (added.isEmpty()) return RoutineLogResult.NothingToLog
         return RoutineLogResult.Logged(store(added, request.date, request.supersets, rule))
     }

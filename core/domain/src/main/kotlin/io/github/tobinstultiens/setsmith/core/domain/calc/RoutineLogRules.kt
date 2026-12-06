@@ -78,7 +78,20 @@ object RoutineLogRules {
     fun toLog(
         review: List<LogReviewExercise>,
         typeOf: (Long) -> ExerciseType?,
-        plannedOf: (Long) -> List<PredefinedSet> = { emptyList() },
+    ): List<RoutineLogSet> =
+        review.flatMap { exercise ->
+            val type = typeOf(exercise.exerciseId) ?: return@flatMap emptyList()
+            exercise.sets.filter { it.isTicked }.map { RoutineLogSet(exercise.exerciseId, stored(it.values, type)) }
+        }
+
+    /**
+     * The sets of [toLog], each with what its predefined set plans (EFF-01, [PredefinedPlanRules.planOf]): [plannedOf]
+     * gives a routine exercise's predefined sets in order, and set *n* of the review is predefined set *n*.
+     */
+    fun toLogWithPlans(
+        review: List<LogReviewExercise>,
+        typeOf: (Long) -> ExerciseType?,
+        plannedOf: (Long) -> List<PredefinedSet>,
     ): List<RoutineLogSet> =
         review.flatMap { exercise ->
             val type = typeOf(exercise.exerciseId) ?: return@flatMap emptyList()
@@ -90,10 +103,10 @@ object RoutineLogRules {
         }
 
     /**
-     * The sets "Log all" adds for [review] as planned sets (EFF-01, switched on by EFF-06): the sets of [toLog], each
-     * planned, followed by a planned drop for every drop percentage its predefined set plans (only for a type with a
-     * weight), largest first, each with that percentage, its set's values and the weight [dropRuleOf] gives for the
-     * percentage of its set's weight ([PlannedSets.routineDrops]). [plannedOf] gives a routine exercise's predefined
+     * The sets "Log all" adds for [review] as planned sets (EFF-01, switched on by EFF-06): the sets of
+     * [toLogWithPlans], each planned, followed by a planned drop for every drop percentage its predefined set plans
+     * (only for a type with a weight), largest first, each with that percentage, its set's values and the weight
+     * [dropRuleOf] gives for the percentage of its set's weight ([PlannedSets.routineDrops]). [plannedOf] gives a routine exercise's predefined
      * sets in order; set *n* of the review is predefined set *n*.
      */
     fun toPlanned(

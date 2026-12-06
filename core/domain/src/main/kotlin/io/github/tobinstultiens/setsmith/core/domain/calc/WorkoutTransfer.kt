@@ -105,15 +105,17 @@ object WorkoutTransfer {
      * comment, no record mark, a normal set) and landing by the same rule ([landings]): an exercise the day already
      * has keeps its place and gets the sets after its own, the others follow the day's exercises in the routine's
      * order. Each keeps what the routine planned for it ([RoutineLogSet.plan]) and its state ([RoutineLogSet.isPlanned]);
-     * a drop ([RoutineLogSet.parentIndex]) names its set by its place in [logged] ([DropChainWrites.batchRef]).
+     * a drop ([RoutineLogSet.parentIndex]) names its set by its place in [logged] ([DropChainWrites.batchRef]). Sets of
+     * an exercise that is not [isKnown] (deleted meanwhile) are left out.
      */
     fun logged(
         logged: List<RoutineLogSet>,
         targetDay: List<WorkoutSet>,
         target: LocalDate,
+        isKnown: (Long) -> Boolean = { true },
     ): List<WorkoutSet> {
         val incoming =
-            logged.map { set ->
+            known(logged, isKnown).map { set ->
                 WorkoutSet(
                     exerciseId = set.exerciseId,
                     date = target,
@@ -132,6 +134,20 @@ object WorkoutTransfer {
         return incoming.zip(landings(incoming, targetDay)) { set, landing ->
             set.copy(order = landing.order, exercisePosition = landing.exercisePosition)
         }
+    }
+
+    /**
+     * The sets of [logged] whose exercise [isKnown] (one deleted meanwhile is left out), with every drop's
+     * [RoutineLogSet.parentIndex] pointing at its set's new place. A drop is of its set's exercise, so the two are
+     * kept or left out together.
+     */
+    private fun known(
+        logged: List<RoutineLogSet>,
+        isKnown: (Long) -> Boolean,
+    ): List<RoutineLogSet> {
+        val kept = logged.withIndex().filter { isKnown(it.value.exerciseId) }
+        val newIndex = kept.withIndex().associate { (new, old) -> old.index to new }
+        return kept.map { (_, set) -> set.copy(parentIndex = set.parentIndex?.let(newIndex::get)) }
     }
 
     /** Every set of [sourceDay] picked with its own values, as "Copy previous workout" copies a whole day. */

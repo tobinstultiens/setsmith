@@ -14,6 +14,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTransferRepository
 import kotlinx.coroutines.test.runTest
@@ -33,7 +34,7 @@ class LogRoutineDayUseCaseTest {
     private val exercises = FakeExerciseRepository(FixtureDataset.exercises)
     private val typeOf = FixtureDataset.exercises.associate { it.id to it.type }
     private val transfers = FakeWorkoutTransferRepository(workouts, typeOf::get)
-    private val log = LogRoutineDayUseCase(transfers, exercises)
+    private val log = LogRoutineDayUseCase(transfers, exercises, FakeRoutineRepository())
 
     private fun exercise(
         routineExerciseId: Long,

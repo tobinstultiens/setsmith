@@ -77,7 +77,7 @@ class ExportFormatsTest {
                 distanceMetres = 5250.0,
                 distanceUnit = DistanceUnit.KILOMETRES,
             )
-        val expected = listOf("2026-12-02", "Run", "Cat", "81.5", "kg", "", "5.25", "km", "", "Normal", "")
+        val expected = listOf("2026-12-02", "Run", "Cat", "81.5", "kg", "", "5.25", "km", "", "Normal", "", "", "")
         locales.forEach { locale ->
             Locale.setDefault(locale)
             // The precondition: this locale really would write these numbers differently.

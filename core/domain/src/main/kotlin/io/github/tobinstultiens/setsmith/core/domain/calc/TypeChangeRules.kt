@@ -93,13 +93,15 @@ object TypeChangeRules {
     ): TypeChangeImpact {
         // Counted as sets are counted (EFF-01): done sets only, a set with its drops once.
         val chains = DropChains.chains(PlannedSets.done(history))
-        val deleted = deletedIds(PlannedSets.done(history), from, to)
+        val gone = { set: WorkoutSet -> isDeleted(SetValues.of(set), from, to) }
+        // A deleted set takes its drops (and their comments) along; a drop can also go on its own.
+        val deletedRows = chains.flatMap { chain -> if (gone(chain.set)) chain.sets else chain.drops.filter(gone) }
         return TypeChangeImpact(
             from = from,
             to = to,
             affectedSets = chains.count { chain -> chain.sets.any { isAffected(SetValues.of(it), from, to) } },
-            deletedSets = chains.count { it.set.id in deleted },
-            deletedComments = PlannedSets.done(history).count { it.id in deleted && it.comment.isNotEmpty() },
+            deletedSets = chains.count { gone(it.set) },
+            deletedComments = deletedRows.count { it.comment.isNotEmpty() },
             deletedGoals = goalTypes.count { isGoalDeleted(it, to) },
         )
     }

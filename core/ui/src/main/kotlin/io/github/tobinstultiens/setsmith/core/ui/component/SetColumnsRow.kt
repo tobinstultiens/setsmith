@@ -243,6 +243,7 @@ private fun ValueColumns(
                     text = number,
                     style = startStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontStyle = if (values.isPlanned) FontStyle.Italic else FontStyle.Normal,
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier.widthIn(min = Spacing.Xl).padding(end = Spacing.Sm),

@@ -60,9 +60,13 @@ fun SetCountText(
     }
 }
 
-/** The words of [count]: "2/3", "3 sets", with planned sets beside them ("2 sets, 1 planned", "1/2, 1 planned"). */
+/**
+ * The words of [count]: "2/3", "3 sets", with planned sets beside them ("2 sets, 1 planned", "1/2, 1 planned"); while
+ * none is done yet only the planned ones ("3 planned", not "0 sets, 3 planned" or "0/0, 3 planned").
+ */
 @Composable
 fun setCountText(count: SetCount): String {
+    plannedOnly(count)?.let { return it }
     val done =
         when (count) {
             is SetCount.CompletedOfTotal -> {
@@ -79,7 +83,7 @@ fun setCountText(count: SetCount): String {
 /** What TalkBack reads for [count]: "2 of 3 sets done", "3 sets", with the planned ones beside them. */
 @Composable
 fun setCountDescription(count: SetCount): String =
-    when (count) {
+    plannedOnly(count) ?: when (count) {
         is SetCount.CompletedOfTotal -> {
             withPlanned(
                 stringResource(R.string.progress_count_description, count.progress.completed, count.progress.total),
@@ -91,3 +95,14 @@ fun setCountDescription(count: SetCount): String =
             setCountText(count)
         }
     }
+
+/** "3 planned" while [count] has planned sets and no done one (EFF-06), else null. */
+@Composable
+private fun plannedOnly(count: SetCount): String? {
+    val done =
+        when (count) {
+            is SetCount.CompletedOfTotal -> count.progress.total
+            is SetCount.Total -> count.sets
+        }
+    return if (done == 0 && count.planned > 0) stringResource(R.string.set_count_planned_only, count.planned) else null
+}

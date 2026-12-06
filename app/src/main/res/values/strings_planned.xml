@@ -5,6 +5,8 @@
     <string name="planned_sets_foot">Grey rows are planned by the routine. They count once you save them.</string>
     <!-- A set count with the planned sets beside it: "2 sets, 1 planned", "1/2, 1 planned", "Copy 2 sets, 1 planned". -->
     <string name="set_count_with_planned">%1$s, %2$d planned</string>
+    <!-- An exercise with planned sets and none done yet: "3 planned". -->
+    <string name="set_count_planned_only">%1$d planned</string>
     <!-- What TalkBack reads for a planned set in a tick list (copy, move, share). -->
     <string name="tick_set_planned">planned</string>
     <!-- The home screen's menu and its confirmation. -->

@@ -33,3 +33,22 @@ Screenshots of the built screens of issue 165, taken the same way (emulator `set
 | [`drops-track-font-1.3-light.png`](drops-track-font-1.3-light.png) | Font scale 1.3: the three buttons still on one line. The drop rows' values sit about 4 dp left of the set rows' (the word "drop" is wider than the effort column at this size); at 1.0 they line up. |
 
 Also looked at on the device and not kept: the home screen and the share review's tick list with the chain (light and dark; a drop has no box in the tick list), the drop state in light, the pop-up and the dialog in dark.
+
+# Planned sets: as built (EFF-06)
+
+Screenshots of the built screens of issue 168, taken the same way (emulator `setsmith_current`, 360 x 640 dp, scaled to 540 px wide, font scale 1.0 unless named). The days come from "Log all" of a routine day with Barbell Bench Press (60, 62.5, 65 kg for 8, 8, 6) and Barbell Squat (3 x 100 kg for 5). The rep range, the target text, the dashed ring, the planned drop row and "Try" are issues 166 and 167, not this one.
+
+| File | What it shows |
+|---|---|
+| [`planned-home-counts-light.png`](planned-home-counts-light.png) | Home screen: the bench press all done; the squat with set 1 done and sets 2 and 3 planned (grey, numbers and units in italics, no trophy), "1 set, 2 planned" as the block's trailing text, and the foot line "Grey rows are planned by the routine. They count once you save them." under the blocks. |
+| [`planned-track-standing-light.png`](planned-track-standing-light.png) | Track tab of a day with only planned sets: the form stands on set 1 by itself with its values 60 kg and 8; Save, Drop (off: no done set yet) and Clear; the three planned rows numbered 1 to 3 ("Mark sets complete" is off, so no boxes), the foot line under them. |
+| [`planned-track-after-save-light.png`](planned-track-after-save-light.png) | After Save with effort 8 and 10 reps: set 1 done ("60 kg 10 reps @8", a trophy), the form on set 2 (62.5 kg, 8), Drop now on; the "New personal record" notice at the bottom. |
+| [`planned-track-row-tapped-dark.png`](planned-track-row-tapped-dark.png) | Dark theme, Barbell Squat with set 1 done, planned set 3 tapped: the row tinted as selected, its values in the form, Save, Drop (off) and Delete. Tapping it again puts the form back on set 2, without the tint. |
+| [`planned-track-last-saved-light.png`](planned-track-last-saved-light.png) | The last planned set saved: every row done with its trophy, the form keeps the last values (65 kg, 6) for adding sets; the foot line is gone (the notice covers the bottom). |
+| [`planned-track-lb-drop-ticks-dark.png`](planned-track-lb-drop-ticks-dark.png) | Dark, pounds, "Mark sets complete" on: squat set 1 done and not ticked, set 2 planned with its box, set 3 done and ticked (it was planned and became done by its tick), a drop of 155 lb under set 3 (Drop from the form standing on set 2 dropped from set 3, the last done set) with its empty place instead of a box, the foot line. |
+| [`planned-calendar-planned-only-light.png`](planned-calendar-planned-only-light.png) | Calendar on a day with only planned sets: no mark on the day, the month counts 0 workouts, the day panel says there is no workout. |
+| [`planned-share-tick-list-dark.png`](planned-share-tick-list-dark.png) | Share review, dark: squat set 2 planned shows grey and italic with no box (the shared text leaving it out is shown by `ShareWorkoutScreenTest`, not on the device); done sets and the drop as before. |
+| [`planned-remove-question-dark.png`](planned-remove-question-dark.png) | Home menu "Remove planned sets", dark: "Remove planned sets?" and "The 1 planned set of this day will be removed. Done sets stay." with Cancel and Remove. After Remove the menu no longer offers it. |
+| [`planned-home-font-1.3-light.png`](planned-home-font-1.3-light.png) | Font scale 1.3, a day with only planned sets: "3 planned" at the end of each block, the exercise names cut ("Barbell Ben…") to make room for the category and the count, the planned rows and the foot line whole. |
+
+Also looked at on the device and not kept: the Track tab standing on a set and with a row tapped in the other theme, TalkBack's reading of a planned row ("2, planned, 62.5 kg, 8 reps") and of the count ("0 of 1 sets done, 2 planned"), the home menu with "Remove planned sets", the Track tab at font scale 1.3 (the three buttons on one line, the foot line below the rows), and the home screen with "Mark sets complete" on.

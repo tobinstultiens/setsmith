@@ -128,7 +128,7 @@ class TrackTabPlannedTest {
         composeRule.onNode(isTitleButton).performClick()
 
         composeRule.onNodeWithText("1 set, 2 planned").assertIsDisplayed()
-        composeRule.onNodeWithText("0 sets, 3 planned").assertIsDisplayed()
+        composeRule.onNodeWithText("3 planned").assertIsDisplayed()
         composeRule.onNodeWithText("2 sets").assertIsDisplayed()
     }
 }

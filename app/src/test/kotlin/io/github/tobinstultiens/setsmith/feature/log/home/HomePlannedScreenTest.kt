@@ -101,9 +101,14 @@ class HomePlannedScreenTest {
         runBlocking { settings.setMarkSetsComplete(true) }
         add(1, 60.0, planned = false)
         add(1, 62.5, planned = true)
+        add(2, 40.0, planned = true)
+        add(2, 42.5, planned = true)
         setContent()
 
         composeRule.onNodeWithText("0/1, 1 planned").assertIsDisplayed()
+        // Nothing done yet: only the planned sets, not "0/0, 2 planned".
+        composeRule.onNodeWithText("2 planned").assertIsDisplayed()
+        composeRule.onNodeWithText("0/0", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -115,8 +120,8 @@ class HomePlannedScreenTest {
 
         composeRule.onNodeWithText("Bench Press").assertIsDisplayed()
         composeRule.onNodeWithText("Row").assertIsDisplayed()
-        composeRule.onNodeWithText("0 sets, 2 planned").assertIsDisplayed()
-        composeRule.onNodeWithText("0 sets, 1 planned").assertIsDisplayed()
+        composeRule.onNodeWithText("2 planned").assertIsDisplayed()
+        composeRule.onNodeWithText("1 planned").assertIsDisplayed()
         composeRule.onNodeWithText("Start new workout").assertDoesNotExist()
         for (row in listOf("planned, 60 kg, 8 reps", "planned, 62.5 kg, 8 reps", "planned, 40 kg, 8 reps")) {
             composeRule.onNodeWithContentDescription(row).assertIsDisplayed()

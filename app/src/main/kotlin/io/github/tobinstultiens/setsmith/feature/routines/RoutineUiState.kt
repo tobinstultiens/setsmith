@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.feature.routines
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetSelection
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineContents
+import io.github.tobinstultiens.setsmith.shared.ExercisePlanUi
 import io.github.tobinstultiens.setsmith.shared.SupersetCreateUi
 import io.github.tobinstultiens.setsmith.shared.SupersetEditorUi
 import io.github.tobinstultiens.setsmith.shared.SupersetLabel
@@ -16,7 +17,8 @@ data class RoutineChoice(
 
 /**
  * An exercise of a day: the row's own [id], the exercise's name, its category's name and colour, how many predefined
- * sets it has (RTN-02), the [superset] it is in and whether it is selected (RTN-03).
+ * sets it has (RTN-02), the [superset] it is in and whether it is selected (RTN-03); the [plan] of its sets when they
+ * plan a range, an effort or drops (EFF-04).
  */
 data class DayExerciseRow(
     val id: Long,
@@ -27,6 +29,7 @@ data class DayExerciseRow(
     val setCount: Int,
     val superset: SupersetLabel? = null,
     val isSelected: Boolean = false,
+    val plan: ExercisePlanUi? = null,
 )
 
 /** One day as a block of the screen: its exercises in order. */

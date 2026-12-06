@@ -14,10 +14,13 @@ import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CountLoggedRoutineExercisesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveRoutineContentsUseCase
+import io.github.tobinstultiens.setsmith.shared.PlanSettings
 import io.github.tobinstultiens.setsmith.shared.RoutineDayExerciseUi
 import io.github.tobinstultiens.setsmith.shared.RoutineDayUi
+import io.github.tobinstultiens.setsmith.shared.exercisePlanOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -54,6 +57,7 @@ class PickerRoutineViewModel
         exercises: ExerciseRepository,
         categories: CategoryRepository,
         private val countLogged: CountLoggedRoutineExercisesUseCase,
+        settings: SettingsRepository,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -77,14 +81,18 @@ class PickerRoutineViewModel
                 all.associateBy { it.id } to cats.associateBy { it.id }
             }
 
+        private val planSettings: Flow<PlanSettings> =
+            combine(settings.unitSystem, settings.trackEffort, ::PlanSettings)
+
         private val log: Flow<LongArray?> = savedState.getStateFlow<LongArray?>(KEY_LOG_WARNING, null)
         private val openLog: Flow<Long?> = savedState.getStateFlow<Long?>(KEY_OPEN_LOG, null)
 
         val uiState: StateFlow<PickerRoutineUiState> =
             combine(
                 combine(routines.observeRoutines(), shownId, ::Pair),
-                combine(days, catalog, query) { days, (byId, categoriesById), text ->
-                    RoutineSearch.filter(days, byId, text).map { it.toUi(byId, categoriesById) } to text.isNotBlank()
+                combine(days, catalog, query, planSettings) { days, (byId, categoriesById), text, plan ->
+                    RoutineSearch.filter(days, byId, text).map { it.toUi(byId, categoriesById, plan) } to
+                        text.isNotBlank()
                 },
                 combine(log, openLog, ::Pair),
             ) { (all, shown), (rows, isSearching), (warning, open) ->
@@ -107,6 +115,7 @@ class PickerRoutineViewModel
         private fun DayContents.toUi(
             byId: Map<Long, Exercise>,
             categoriesById: Map<Long, Category>,
+            plan: PlanSettings,
         ) = RoutineDayUi(
             id = day.id,
             name = day.name,
@@ -119,6 +128,7 @@ class PickerRoutineViewModel
                         name = exercise.name,
                         categoryColor = categoriesById[exercise.categoryId]?.color ?: 0,
                         setCount = setCounts[entry.id] ?: 0,
+                        plan = exercisePlanOf(exercise, sets[entry.id].orEmpty(), plan),
                     )
                 },
         )

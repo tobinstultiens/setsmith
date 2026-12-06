@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Planning a routine's sets (EFF-04): rep ranges, target effort and planned drops, mock-up
+     docs/design/effort-drop-sets/Plan.dc.html, and the targets on the training screen (Main.dc.html). -->
+<resources>
+    <!-- A rep range as shown ("8–12") and as TalkBack reads it ("8 to 12"). -->
+    <string name="rep_range_format">%1$d–%2$d</string>
+    <string name="rep_range_spoken_format">%1$d to %2$d</string>
+    <!-- The plan form's subtitle under the exercise's name: "Upper Lower, day Upper". -->
+    <string name="plan_subtitle">%1$s, day %2$s</string>
+    <!-- The notes at the end of the field labels. -->
+    <string name="plan_weight_note">empty: from your last workout</string>
+    <string name="plan_reps_note">same number twice: no range</string>
+    <string name="plan_range_to">to</string>
+    <string name="plan_reps_from">Fewest reps</string>
+    <string name="plan_reps_to">Most reps</string>
+    <string name="plan_distance_note">empty: from your last workout</string>
+    <string name="plan_time_note">empty: from your last workout</string>
+    <!-- The effort target row. -->
+    <string name="plan_effort_note_set">target for this set</string>
+    <string name="plan_effort_note_none">no target</string>
+    <string name="plan_effort_group">Effort target, 6 to 10</string>
+    <!-- The Drops row: its label, its note, its group name for TalkBack and a toggle ("50%"). -->
+    <string name="plan_drops_label">Drops</string>
+    <string name="plan_drops_note_some">after this set</string>
+    <string name="plan_drops_note_none">none</string>
+    <string name="plan_drops_group">Drops after this set</string>
+    <string name="plan_drop_percent">%1$d%%</string>
+    <!-- The form's menu and its confirmation. -->
+    <string name="plan_use_for_all">Use for all sets</string>
+    <plurals name="plan_use_for_all_title">
+        <item quantity="one">Use for all %1$d set?</item>
+        <item quantity="other">Use for all %1$d sets?</item>
+    </plurals>
+    <string name="plan_use_for_all_message">Every set of this exercise gets these reps and this effort target. Weights and drops stay as they are.</string>
+    <string name="plan_use_for_all_confirm">Use for all</string>
+    <!-- The plan summary of a set, in the plan list, the routine's day view and the "Log all" review:
+         "– kg × 8–12 reps", "@8" at the end, "then drop to 70%, 50%" under it. -->
+    <string name="plan_summary_effort">\@%1$d</string>
+    <string name="plan_summary_effort_spoken">target effort %1$d</string>
+    <string name="plan_summary_drops">then drop to %1$s</string>
+    <string name="plan_summary_drop_separator">", "</string>
+    <!-- The targets on the training screen (Main.dc.html): the notes at the end of the Reps label and under Effort. -->
+    <string name="training_reps_target">target %1$s</string>
+    <string name="training_effort_target">target %1$d</string>
+</resources>

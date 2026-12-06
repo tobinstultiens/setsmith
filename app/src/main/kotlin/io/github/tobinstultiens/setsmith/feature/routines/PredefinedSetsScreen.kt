@@ -24,14 +24,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlanSummary
+import io.github.tobinstultiens.setsmith.core.domain.calc.RepRangeEntry
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.RepRange
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.DragHandle
 import io.github.tobinstultiens.setsmith.core.ui.component.FormMenuItem
@@ -42,46 +47,48 @@ import io.github.tobinstultiens.setsmith.core.ui.component.rememberDragReorderSt
 import io.github.tobinstultiens.setsmith.core.ui.component.reorderableItem
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-import io.github.tobinstultiens.setsmith.shared.SetFormatter
-import io.github.tobinstultiens.setsmith.shared.unitLabels
+import io.github.tobinstultiens.setsmith.shared.rememberPlanSummaryFormatter
 
 /** The test tag of the drag handle of the predefined set [id]. */
 internal fun predefinedSetDragHandleTag(id: Long) = "predefined-set-drag-$id"
 
 /**
- * The predefined sets of one exercise of a routine day (RTN-02), laid out like the Track tab: the entry fields of the
- * exercise's type, and below them the sets
- * as numbered rows, a blank field shown as a dash. A row is selected by tapping it and moved by dragging its handle.
+ * The predefined sets of one exercise of a routine day (RTN-02), laid out like the Track tab: the plan form of the
+ * exercise's type ([PlanFields], EFF-04), and below them the sets as numbered rows with their plan ("– kg × 8–12 reps",
+ * "@8", "then drop to 70%, 50%"), a blank field shown as a dash. A row is selected by tapping it and moved by
+ * dragging its handle. The top bar names the exercise with the routine and day under it; its menu holds "Use for all
+ * sets", which asks first.
  */
 @Composable
 fun PredefinedSetsScreen(
     state: PredefinedSetsUiState,
     actions: PredefinedSetsActions,
 ) {
-    val selected = state.selectedId != null
     val menu =
-        buildList {
-            add(FormMenuItem(stringResource(R.string.predefined_set_clear), actions.onClear))
-            if (selected) {
-                add(FormMenuItem(stringResource(R.string.predefined_set_delete), actions.onDelete, destructive = true))
-            }
-        }
+        listOf(
+            FormMenuItem(
+                stringResource(R.string.plan_use_for_all),
+                actions.plan.onUseForAll,
+                enabled = state.canUseForAll,
+            ),
+        )
     Scaffold(
         topBar = {
             FormTopBar(
                 title = state.exerciseName,
                 onBack = actions.onBack,
-                // Save adds the typed set to the list, or updates the selected one.
-                onSave = if (selected) actions.onUpdate else actions.onAdd,
-                saveEnabled = !state.isLoading,
+                // Add and Update are the buttons under the fields (EFF-04): the top bar has no Save.
+                onSave = null,
                 menu = menu,
+                subtitle =
+                    stringResource(R.string.plan_subtitle, state.routineName, state.dayName)
+                        .takeIf { state.routineName.isNotEmpty() || state.dayName.isNotEmpty() },
             )
         },
     ) { padding ->
         if (!state.isLoading) {
             Column(modifier = Modifier.padding(padding).fillMaxSize()) {
-                EntryFields(state, actions)
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                PlanFields(state, actions)
                 if (state.sets.isEmpty()) {
                     EmptyMessage(stringResource(R.string.predefined_sets_none))
                 } else {
@@ -101,24 +108,14 @@ fun PredefinedSetsScreen(
             onDismiss = actions.onDismissDelete,
         )
     }
-}
-
-@Composable
-private fun EntryFields(
-    state: PredefinedSetsUiState,
-    actions: PredefinedSetsActions,
-) {
-    val type = state.type
-    val entry = state.entry
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(Spacing.Lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.Md),
-    ) {
-        SetEntryFields(type, entry, state.weightUnits, state.weightIncrement, actions.entry)
-        Text(
-            text = stringResource(R.string.predefined_sets_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    if (state.confirmingUseForAll) {
+        ConfirmationDialog(
+            title = pluralStringResource(R.plurals.plan_use_for_all_title, state.sets.size, state.sets.size),
+            message = stringResource(R.string.plan_use_for_all_message),
+            confirmLabel = stringResource(R.string.plan_use_for_all_confirm),
+            dismissLabel = stringResource(R.string.routine_cancel),
+            onConfirm = actions.plan.onConfirmUseForAll,
+            onDismiss = actions.plan.onDismissUseForAll,
         )
     }
 }
@@ -129,21 +126,23 @@ private fun SetList(
     actions: PredefinedSetsActions,
     modifier: Modifier,
 ) {
-    val locale = LocalLocale.current.platformLocale
-    val labels = unitLabels()
-    val formatter = remember(state.weightUnits, locale, labels) { SetFormatter(state.weightUnits, locale, labels) }
-    val blank = stringResource(R.string.predefined_set_blank)
+    val formatter = rememberPlanSummaryFormatter(state.weightUnits)
     val listState = rememberLazyListState()
     val storedIds = state.sets.map { it.id }
     val reorder = rememberDragReorderState(listState, storedIds, actions.onReorder)
     val byId = state.sets.associateBy { it.id }
+    val summaries = state.sets.zip(state.summaries).associate { (set, summary) -> set.id to summary }
     val rows = reorder.shownIds(storedIds).mapNotNull { byId[it] }
     LazyColumn(state = listState, modifier = modifier.fillMaxSize()) {
         itemsIndexed(rows, key = { _, set -> set.id }) { index, set ->
             val number = index + 1
+            val line = formatter.format(summaries.getValue(set.id), state.type)
             SetRow(
                 number = number,
-                summary = formatter.format(set.values, state.type, blank),
+                summary = line.text,
+                detail = line.detail,
+                endMark = line.mark,
+                endMarkSpoken = line.markSpoken,
                 onClick = { actions.onSetClick(set.id) },
                 modifier = Modifier.reorderableItem(reorder, set.id),
                 isSelected = set.id == state.selectedId,
@@ -180,6 +179,18 @@ private fun PredefinedSetsScreenPreview() {
                         ),
                     entry = PredefinedSetEntryUi(reps = 5),
                     selectedId = 2,
+                    routineName = "Upper Lower",
+                    dayName = "Upper",
+                    range = RepRangeEntry(8, 12),
+                    effort = Effort.of(8),
+                    showEffort = true,
+                    dropOptions = listOf(70, 50, 30),
+                    summaries =
+                        listOf(
+                            PlanSummary(PredefinedSetValues(weightKg = 60.0, reps = 10), null, null, emptyList()),
+                            PlanSummary(PredefinedSetValues(reps = 8), RepRange.of(8, 12), Effort.of(8), listOf(50)),
+                            PlanSummary(PredefinedSetValues.Blank, null, null, emptyList()),
+                        ),
                 ),
             actions = PredefinedSetsActions(),
         )

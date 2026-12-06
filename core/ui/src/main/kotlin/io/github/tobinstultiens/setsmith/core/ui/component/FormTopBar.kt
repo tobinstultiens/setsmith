@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.core.ui.R
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
@@ -26,17 +27,30 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
  * it ("Delete" of an existing item, "Save and new"). A form has no Save button at its bottom. [extraActions] are
  * icon actions of the form itself (the favourite star of the exercise editor); they sit before Save, and with Save
  * they stay within the top bar's budget of three icons.
+ *
+ * A form whose actions are buttons under its fields (a routine exercise's planned sets, EFF-04: Add, Update) has no
+ * Save: [onSave] is null. A [subtitle] stands under the title in small grey type ("Upper Lower, day Upper").
  */
 @Composable
 fun FormTopBar(
     title: String,
     onBack: () -> Unit,
-    onSave: () -> Unit,
+    onSave: (() -> Unit)?,
     modifier: Modifier = Modifier,
     saveEnabled: Boolean = true,
     menu: List<FormMenuItem> = emptyList(),
     extraActions: List<TopBarAction> = emptyList(),
+    subtitle: String? = null,
 ) {
+    val save =
+        onSave?.let {
+            TopBarAction(
+                icon = SetsmithIcons.Check,
+                description = stringResource(R.string.form_save),
+                enabled = saveEnabled,
+                onClick = it,
+            )
+        }
     OneLineTopBar(
         title = title,
         modifier = modifier,
@@ -45,15 +59,20 @@ fun FormTopBar(
                 Icon(SetsmithIcons.ArrowBack, contentDescription = stringResource(R.string.form_back))
             }
         },
-        actions =
-            extraActions +
-                TopBarAction(
-                    icon = SetsmithIcons.Check,
-                    description = stringResource(R.string.form_save),
-                    enabled = saveEnabled,
-                    onClick = onSave,
-                ),
+        actions = extraActions + listOfNotNull(save),
         overflow = if (menu.isEmpty()) null else ({ FormMenu(menu) }),
+        subtitle =
+            subtitle?.let {
+                {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            },
     )
 }
 

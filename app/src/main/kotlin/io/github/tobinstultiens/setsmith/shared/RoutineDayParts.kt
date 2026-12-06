@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -25,8 +26,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
@@ -130,21 +133,28 @@ internal fun LogAllButton(
     }
 }
 
-/** What an exercise line of a day says: its category dot, its name and its set count at the end ("3 sets"). */
+/**
+ * What an exercise line of a day says: its category dot, its name and its set count at the end ("3 sets"). An exercise
+ * whose sets plan a range, an effort target or drops (EFF-04, [plan]) lists them under its name, one line per set in
+ * small grey type, with the summary of the plan list ("1  – kg × 8–12 reps  @8", "then drop to 50%" under it).
+ */
 @Composable
 internal fun RowScope.RoutineExerciseSummary(
     categoryColor: Int,
     name: String,
     setCount: Int,
+    plan: ExercisePlanUi? = null,
 ) {
     CategoryMarker(color = Color(categoryColor))
-    Text(
-        name,
-        style = MaterialTheme.typography.bodyLarge,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f),
-    )
+    Column(modifier = Modifier.weight(1f).padding(vertical = if (plan != null) Spacing.Xs else 0.dp)) {
+        Text(
+            name,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (plan != null) PlanLines(plan)
+    }
     Text(
         if (setCount > 0) {
             pluralStringResource(R.plurals.routine_exercise_sets, setCount, setCount)
@@ -155,4 +165,30 @@ internal fun RowScope.RoutineExerciseSummary(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
     )
+}
+
+/** The plan lines of an exercise's sets under its name (EFF-04), built by [PlanSummaryFormatter]. */
+@Composable
+private fun PlanLines(plan: ExercisePlanUi) {
+    val formatter = rememberPlanSummaryFormatter(plan.weightUnits)
+    val style = MaterialTheme.typography.bodySmall
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    plan.sets.forEachIndexed { index, summary ->
+        val line = formatter.format(summary, plan.type)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+            Text((index + 1).toString(), style = style, color = grey, modifier = Modifier.widthIn(min = Spacing.Md))
+            Column(modifier = Modifier.weight(1f, fill = false)) {
+                Text(line.text, style = style, color = grey)
+                line.detail?.let { Text(it, style = style, color = grey) }
+            }
+            line.mark?.let {
+                Text(
+                    it,
+                    style = style,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics { contentDescription = line.markSpoken ?: it },
+                )
+            }
+        }
+    }
 }

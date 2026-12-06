@@ -231,6 +231,18 @@ fun PredefinedSetsRoute(
                         onDistanceUnitChange = viewModel::onDistanceUnitChange,
                         onDurationChange = viewModel::onDurationChange,
                     ),
+                plan =
+                    PlanFormActions(
+                        onRepsFromTyped = viewModel::onRepsFromTyped,
+                        onRepsToTyped = viewModel::onRepsToTyped,
+                        onRepsFromStep = viewModel::onRepsFromStep,
+                        onRepsToStep = viewModel::onRepsToStep,
+                        onEffortSelect = viewModel::onEffortSelect,
+                        onDropToggle = viewModel::onDropToggle,
+                        onUseForAll = viewModel::onUseForAllClick,
+                        onConfirmUseForAll = viewModel::onConfirmUseForAll,
+                        onDismissUseForAll = viewModel::onDismissUseForAll,
+                    ),
                 onAdd = viewModel::onAdd,
                 onClear = viewModel::onClear,
                 onSetClick = viewModel::onSetClick,

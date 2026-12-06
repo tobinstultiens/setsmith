@@ -43,6 +43,7 @@ data class RoutineDayExerciseUi(
     val name: String,
     val categoryColor: Int,
     val setCount: Int,
+    val plan: ExercisePlanUi? = null,
 )
 
 /** A routine day as the picker's routine view lists it. */
@@ -97,7 +98,7 @@ fun RoutineDayBlockView(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
             ) {
-                RoutineExerciseSummary(exercise.categoryColor, exercise.name, exercise.setCount)
+                RoutineExerciseSummary(exercise.categoryColor, exercise.name, exercise.setCount, exercise.plan)
             }
         }
     }

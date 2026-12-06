@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.routines
 
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.shared.SupersetDialogActions
 
 /** What the routine screen can ask for about the routine as a whole: switching, its name and notes, copy, delete. */
@@ -73,6 +74,7 @@ data class RoutineActions(
 data class PredefinedSetsActions(
     val onBack: () -> Unit = {},
     val entry: SetEntryActions = SetEntryActions(),
+    val plan: PlanFormActions = PlanFormActions(),
     val onAdd: () -> Unit = {},
     val onClear: () -> Unit = {},
     val onSetClick: (Long) -> Unit = {},
@@ -82,4 +84,20 @@ data class PredefinedSetsActions(
     val onDismissDelete: () -> Unit = {},
     val onReorder: (List<Long>) -> Unit = {},
     val onMove: (id: Long, by: Int) -> Unit = { _, _ -> },
+)
+
+/**
+ * What the plan form of a routine's set does besides its values (EFF-04): the two reps values typed and stepped, the
+ * effort target, a drop toggle, and "Use for all sets" with its confirmation.
+ */
+data class PlanFormActions(
+    val onRepsFromTyped: (Int?) -> Unit = {},
+    val onRepsToTyped: (Int?) -> Unit = {},
+    val onRepsFromStep: (Int) -> Unit = {},
+    val onRepsToStep: (Int) -> Unit = {},
+    val onEffortSelect: (Effort?) -> Unit = {},
+    val onDropToggle: (Int) -> Unit = {},
+    val onUseForAll: () -> Unit = {},
+    val onConfirmUseForAll: () -> Unit = {},
+    val onDismissUseForAll: () -> Unit = {},
 )

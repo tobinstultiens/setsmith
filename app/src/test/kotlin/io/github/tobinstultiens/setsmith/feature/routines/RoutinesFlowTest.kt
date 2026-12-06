@@ -150,7 +150,7 @@ class RoutinesFlowTest {
                             exercises,
                             FakeExerciseHistoryRepository(workouts),
                         ),
-                        LogRoutineDayUseCase(transfers, exercises),
+                        LogRoutineDayUseCase(transfers, exercises, routines),
                         createSavedStateHandle(),
                     )
                 }

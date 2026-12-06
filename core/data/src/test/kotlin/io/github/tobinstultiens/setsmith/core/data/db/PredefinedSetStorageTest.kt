@@ -124,9 +124,9 @@ abstract class PredefinedSetStorageTest {
                 ),
                 sets.observePredefinedSets(entry).first(),
             )
-            // A blank field is a NULL column, not a zero.
+            // A blank field is a NULL column, not a zero; so is a plan with nothing planned (EFF-01, the last three).
             val blankRow = database.dumpAll().getValue(PREDEFINED_SET_TABLE).single { it[0] == second.toString() }
-            assertEquals(listOf("null", "null", "null", "null", "null"), blankRow.drop(3))
+            assertEquals(listOf("null", "null", "null", "null", "null", "null", "null", "null"), blankRow.drop(3))
 
             sets.deletePredefinedSet(first)
             assertEquals(listOf(PredefinedSetValues(reps = 8), PredefinedSetValues.Blank), valuesOf(entry))

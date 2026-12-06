@@ -328,10 +328,11 @@ class RoomWorkoutDayWriterTest {
             assertEquals(listOf(bench, squat), exerciseOrder(otherDay))
             val after = database.dumpAll()
             assertEquals(before - "workout_set", after - "workout_set")
-            // The position is the last column: every set keeps every other value, its mark included.
+            // Only the position column changes: every set keeps every other value, its mark included. (The position
+            // was the last column until version 16 added the EFF-01 columns after it.)
             assertEquals(
-                before.getValue("workout_set").map { it.dropLast(1) },
-                after.getValue("workout_set").map { it.dropLast(1) },
+                before.getValue("workout_set").map { row -> row.filterIndexed { i, _ -> i != POSITION_COLUMN } },
+                after.getValue("workout_set").map { row -> row.filterIndexed { i, _ -> i != POSITION_COLUMN } },
             )
             // The other day keeps its positions too.
             val otherDayRows = { rows: List<List<String>> -> rows.filter { it[DATE_COLUMN] == otherDay.toString() } }
@@ -582,6 +583,7 @@ class RoomWorkoutDayWriterTest {
         /** Indexes of columns in a `workout_set` row of [dumpAll]: the table's column order. */
         const val DATE_COLUMN = 2
         const val MARK_COLUMN = 11
+        const val POSITION_COLUMN = 14
     }
 
     /** A second weight-and-reps leg exercise of the user's own, created once. */

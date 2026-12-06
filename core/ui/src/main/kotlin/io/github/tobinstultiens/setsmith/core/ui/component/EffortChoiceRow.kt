@@ -72,12 +72,13 @@ fun EffortChoiceRow(
     ) {
         // The group's name says "Effort" and the target choice says it is the target; TalkBack skips the drawn label
         // and note so they are not read twice.
-        Column(modifier = Modifier.padding(end = Spacing.Sm).semantics { hideFromAccessibility() }) {
+        Column(modifier = Modifier.padding(end = Spacing.Sm)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
+                modifier = Modifier.semantics { hideFromAccessibility() },
             )
             if (note != null) {
                 Text(
@@ -85,6 +86,7 @@ fun EffortChoiceRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
+                    modifier = Modifier.semantics { hideFromAccessibility() },
                 )
             }
         }

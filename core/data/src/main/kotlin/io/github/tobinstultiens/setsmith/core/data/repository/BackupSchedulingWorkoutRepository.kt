@@ -2,7 +2,7 @@ package io.github.tobinstultiens.setsmith.core.data.repository
 
 import io.github.tobinstultiens.setsmith.core.domain.backup.AutomaticBackupScheduler
 import io.github.tobinstultiens.setsmith.core.domain.calc.DropWeightRule
-import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.SetDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
@@ -64,20 +64,21 @@ internal class BackupSchedulingWorkoutRepository(
         drops: List<WorkoutSet>,
     ): WorkoutSet = workouts.addSetWithDrops(set, drops).also { changed() }
 
-    override suspend fun updateSetEffort(
-        id: Long,
-        effort: Effort?,
+    override suspend fun updateSetValuesAndEffort(
+        set: WorkoutSet,
+        effort: EffortEdit,
     ) {
-        workouts.updateSetEffort(id, effort)
+        workouts.updateSetValuesAndEffort(set, effort)
         changed()
     }
 
     override suspend fun markSetDone(
         id: Long,
         values: SetValues,
+        effort: EffortEdit,
         dropWeight: DropWeightRule,
         records: RecordRule,
-    ): SetDoneResult = workouts.markSetDone(id, values, dropWeight, records).also { changed() }
+    ): SetDoneResult = workouts.markSetDone(id, values, effort, dropWeight, records).also { changed() }
 
     override suspend fun deletePlannedSets(date: LocalDate): Int = workouts.deletePlannedSets(date).also { changed() }
 

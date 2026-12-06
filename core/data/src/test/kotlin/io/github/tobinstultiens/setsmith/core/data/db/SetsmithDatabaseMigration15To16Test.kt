@@ -13,6 +13,7 @@ import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutReposit
 import io.github.tobinstultiens.setsmith.core.domain.calc.DropWeightRule
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.PlanWriteResult
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult
@@ -181,7 +182,7 @@ class SetsmithDatabaseMigration15To16Test {
         migrated: List<WorkoutSet>,
     ) {
         val heavy = migrated.filter { it.weightKg > 0 && it.reps > 0 }.maxBy { it.weightKg }
-        workouts.updateSetEffort(heavy.id, Effort.of(9))
+        workouts.updateSetValuesAndEffort(heavy, EffortEdit.To(Effort.of(9)))
         val drop = workouts.addDrop(heavy.id, heavy.copy(id = 0, weightKg = heavy.weightKg - 20, dropPercent = null))
         assertNotNull(drop)
         assertEquals(Effort.of(9), workouts.getSet(heavy.id)?.effort)
@@ -204,7 +205,7 @@ class SetsmithDatabaseMigration15To16Test {
         assertTrue(day in workouts.getDatesWithSets())
         val rule = DropWeightRule { parentKg, percent -> parentKg * percent / 100 }
         val done =
-            workouts.markSetDone(planned.id, SetValues(weightKg = 110.0, reps = 5), rule, RECORDS)
+            workouts.markSetDone(planned.id, SetValues(weightKg = 110.0, reps = 5), EffortEdit.Keep, rule, RECORDS)
         assertTrue(done is SetDoneResult.Done)
         assertTrue(day in workouts.getWorkoutDates())
         val chain = workouts.observeSetsOn(day).first()

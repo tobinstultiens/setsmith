@@ -284,7 +284,9 @@ class BackupRoundTripTest {
         val tables = restored.snapshot().tables
         val sets = tables.getValue("workout_set")
         assertTrue(sets.any { "effort=9" in it && "plan_reps_min=6" in it && "plan_effort=8" in it })
-        assertTrue(sets.any { "set_type=DROP" in it && "drop_percent=70" in it && "effort=10" in it })
+        assertTrue(sets.any { "set_type=DROP" in it && "drop_percent=70" in it })
+        // A drop has no effort of its own.
+        assertTrue(sets.filter { "set_type=DROP" in it }.all { "|effort=NULL|" in it })
         assertEquals(2, sets.count { "is_planned=1" in it })
         assertEquals(2, tables.getValue("predefined_set").count { "effort=8" in it && "drops=70,50" in it })
         val stored =

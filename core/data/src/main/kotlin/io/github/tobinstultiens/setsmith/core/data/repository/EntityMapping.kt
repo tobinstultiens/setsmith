@@ -77,7 +77,8 @@ internal fun WorkoutSetEntity.toDomain() =
         setType = StorageCodes.setType(setType),
         parentSetId = parentSetId,
         exercisePosition = exercisePosition,
-        effort = Effort.ofStored(effort),
+        // A drop has no effort of its own: a stored one (only a file from elsewhere could hold it) reads as none.
+        effort = Effort.forSet(StorageCodes.setType(setType), Effort.ofStored(effort)),
         plan = SetPlan(range = RepRange.of(planRepsMin, planRepsMax), effort = Effort.ofStored(planEffort)),
         dropPercent = dropPercent?.takeIf(DropPercents::isValid),
         isPlanned = isPlanned,
@@ -100,7 +101,7 @@ internal fun WorkoutSet.toEntity() =
         setType = StorageCodes.of(setType),
         parentSetId = parentSetId,
         exercisePosition = exercisePosition,
-        effort = effort?.value,
+        effort = Effort.forSet(setType, effort)?.value,
         planRepsMin = plan.range?.min,
         planRepsMax = plan.range?.max,
         planEffort = plan.effort?.value,

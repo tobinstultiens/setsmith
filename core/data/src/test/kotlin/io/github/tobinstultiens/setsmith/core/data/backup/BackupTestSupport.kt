@@ -164,7 +164,7 @@ internal class TestApp(
         sets.insertWithDrops(
             set(1, date, weightKg = 90.0, reps = 6).copy(effort = 9, planRepsMin = 6, planRepsMax = 8, planEffort = 8),
             listOf(
-                set(1, date, weightKg = 62.5, reps = 8).copy(effort = 10, dropPercent = 70),
+                set(1, date, weightKg = 62.5, reps = 8).copy(dropPercent = 70),
                 set(1, date, weightKg = 40.0, reps = 10),
             ),
         )

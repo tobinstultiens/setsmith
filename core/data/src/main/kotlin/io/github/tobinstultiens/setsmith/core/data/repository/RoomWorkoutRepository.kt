@@ -4,7 +4,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
 import io.github.tobinstultiens.setsmith.core.domain.calc.DropWeightRule
 import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
-import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.SetDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
@@ -136,21 +136,22 @@ internal class RoomWorkoutRepository
                 setDao.insertWithDrops(set.toEntity(), drops.map { it.toEntity() }).toDomain()
             }
 
-        override suspend fun updateSetEffort(
-            id: Long,
-            effort: Effort?,
+        override suspend fun updateSetValuesAndEffort(
+            set: WorkoutSet,
+            effort: EffortEdit,
         ) = withContext(ioDispatcher) {
-            setDao.updateEffort(id, effort?.value)
+            setDao.updateValuesAndEffort(set.toEntity(), effort)
         }
 
         override suspend fun markSetDone(
             id: Long,
             values: SetValues,
+            effort: EffortEdit,
             dropWeight: DropWeightRule,
             records: RecordRule,
         ): SetDoneResult =
             withContext(ioDispatcher) {
-                setDao.markDone(id, values, dropWeight, records)
+                setDao.markDone(id, values, effort, dropWeight, records)
             }
 
         override suspend fun deletePlannedSets(date: LocalDate): Int =

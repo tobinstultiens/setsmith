@@ -31,8 +31,8 @@ internal suspend fun SettingsRepository.dropWeightRule(exercise: Exercise): Drop
 
 /**
  * Adds a drop under a set (EFF-01; the screen is EFF-03): of [exercise], with the weight [amount] gives (a percentage
- * of the set's weight by the drop weight rule, [DropWeight], or a typed weight), the [values]' other fields and an
- * optional [effort][invoke]. The drop is stored directly after the set's last drop in one transaction
+ * of the set's weight by the drop weight rule, [DropWeight], or a typed weight) and the [values]' other fields; a drop
+ * has no effort of its own ([Effort.forSet]). The drop is stored directly after the set's last drop in one transaction
  * ([WorkoutRepository.addDrop]); a drop holds no record, so the marks stay. Like any saved set it is then handed to
  * [automation] (the rest timer restarts, LOG-10/TLS-01).
  *
@@ -51,12 +51,11 @@ class AddDropUseCase
             parentSetId: Long,
             amount: DropAmount,
             values: SetValues,
-            effort: Effort? = null,
         ): AddDropResult {
             val parent = workouts.getSet(parentSetId)
             val refusal = refusal(exercise, parent)
             if (parent == null || refusal != null) return refusal ?: AddDropResult.NoParent
-            val drop = dropOf(exercise, parent, amount, values, effort)
+            val drop = dropOf(exercise, parent, amount, values)
             val error = SetValidation.validate(exercise.type, drop)
             val added = if (error == null) workouts.addDrop(parent.id, drop) else null
             added?.let { automation.afterSave(it, SetOrigin.LOGGED) }
@@ -78,13 +77,12 @@ class AddDropUseCase
                 else -> null
             }
 
-        /** The drop to store under [parent]: the weight [amount] gives, the [values]' other fields, [effort]. */
+        /** The drop to store under [parent]: the weight [amount] gives and the [values]' other fields. */
         private suspend fun dropOf(
             exercise: Exercise,
             parent: WorkoutSet,
             amount: DropAmount,
             values: SetValues,
-            effort: Effort?,
         ): WorkoutSet {
             val weightKg =
                 when (amount) {
@@ -107,7 +105,6 @@ class AddDropUseCase
                 durationSeconds = stored.durationSeconds,
                 setType = SetType.DROP,
                 parentSetId = parent.id,
-                effort = effort,
                 dropPercent = (amount as? DropAmount.Percent)?.percent,
             )
         }

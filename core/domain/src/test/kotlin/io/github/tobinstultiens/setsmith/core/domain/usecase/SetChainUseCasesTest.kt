@@ -4,6 +4,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.DoneRefusal
 import io.github.tobinstultiens.setsmith.core.domain.model.AddDropResult
 import io.github.tobinstultiens.setsmith.core.domain.model.DropAmount
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.LogReviewExercise
@@ -37,7 +38,7 @@ import java.time.LocalDate
 
 /**
  * The use cases of effort, drops and planned sets (EFF-01) on the fakes: adding a drop, saving a set with its drops
- * and effort, changing the effort, copying chains, making a planned set done, removing planned sets, and "Log all"
+ * and effort, changing the effort with the values, a drop never holding an effort, copying chains, making a planned set done, removing planned sets, and "Log all"
  * as done sets with their plan or as planned sets with their planned drops. No screen calls them yet.
  */
 class SetChainUseCasesTest {
@@ -74,7 +75,7 @@ class SetChainUseCasesTest {
             val first = logged(100.0)
             logged(102.5)
 
-            val seventy = addDrop(bench, first.id, DropAmount.Percent(70), SetValues(reps = 6), Effort.of(10))
+            val seventy = addDrop(bench, first.id, DropAmount.Percent(70), SetValues(reps = 6))
             val typed = addDrop(bench, first.id, DropAmount.Weight(45.0), SetValues(reps = 8))
 
             assertTrue(seventy is AddDropResult.Added)
@@ -84,7 +85,7 @@ class SetChainUseCasesTest {
             assertEquals(listOf(first.id, first.id), drops.map { it.parentSetId })
             assertEquals(listOf(70, null), drops.map { it.dropPercent })
             assertEquals(listOf(6, 8), drops.map { it.reps })
-            assertEquals(Effort.of(10), drops[0].effort)
+            assertEquals(listOf(null, null), drops.map { it.effort })
             // A drop restarts the rest timer like any saved set.
             assertEquals((typed as AddDropResult.Added).drop to SetOrigin.LOGGED, automation.saved.last())
         }
@@ -122,7 +123,7 @@ class SetChainUseCasesTest {
         }
 
     @Test
-    fun `a set is saved with its effort, plan and drops in one write, and its effort changed alone`() =
+    fun `a set is saved with its effort, plan and drops in one write, and its effort changed with its values`() =
         runTest {
             val plan = SetPlan(RepRange.of(8, 12), Effort.of(8))
             val drops =
@@ -146,11 +147,36 @@ class SetChainUseCasesTest {
 
             val update = UpdateSetUseCase(workouts, rebuild)
             update(bench, saved.id, SetValues(weightKg = 102.5, reps = 8), EffortEdit.To(Effort.of(7)))
+            // The values and the effort are one write (one transaction in Room), never two.
+            assertEquals(1, workouts.valueAndEffortWrites)
+            assertEquals(102.5, workouts.getSet(saved.id)?.weightKg)
             assertEquals(Effort.of(7), workouts.getSet(saved.id)?.effort)
-            update(bench, saved.id, SetValues(weightKg = 102.5, reps = 8))
+            update(bench, saved.id, SetValues(weightKg = 105.0, reps = 8))
+            assertEquals(2, workouts.valueAndEffortWrites)
             assertEquals(Effort.of(7), workouts.getSet(saved.id)?.effort)
             update(bench, saved.id, SetValues(weightKg = 102.5, reps = 8), EffortEdit.To(null))
             assertNull(workouts.getSet(saved.id)?.effort)
+        }
+
+    @Test
+    fun `a drop never has an effort, however one is given to it`() =
+        runTest {
+            val drops =
+                listOf(
+                    WorkoutSet(exerciseId = bench.id, date = day, weightKg = 70.0, reps = 6, effort = Effort.of(10)),
+                )
+            val saved = save(bench, day, SetValues(weightKg = 100.0, reps = 8), effort = Effort.of(9), drops = drops)
+            val drop = benchDay()[1]
+            assertEquals(listOf(Effort.of(9), null), benchDay().map { it.effort })
+            assertEquals((saved as SaveSetResult.Saved).set.id, drop.parentSetId)
+
+            // An update of the drop with an effort keeps its values and no effort.
+            UpdateSetUseCase(
+                workouts,
+                rebuild,
+            )(bench, drop.id, SetValues(weightKg = 65.0, reps = 6), EffortEdit.To(Effort.of(10)))
+            assertEquals(65.0, workouts.getSet(drop.id)?.weightKg)
+            assertNull(workouts.getSet(drop.id)?.effort)
         }
 
     @Test
@@ -198,9 +224,11 @@ class SetChainUseCasesTest {
                 markDone(bench, drop.id, SetValues(weightKg = 70.0, reps = 8)),
             )
 
-            val done = markDone(bench, head.id, SetValues(weightKg = 110.0, reps = 8))
+            // The effort from the training screen's effort row is written with the values.
+            val done = markDone(bench, head.id, SetValues(weightKg = 110.0, reps = 8), EffortEdit.To(Effort.of(9)))
 
             assertEquals(1, (done as SetDoneResult.Done).dropsReweighed)
+            assertEquals(Effort.of(9), done.set.effort)
             // 70% of 110 with the default 2.5 kg step is 77, nearest 2.5 is 77.5.
             assertEquals(listOf(110.0, 77.5), benchDay().map { it.weightKg })
             assertEquals(listOf(false, true), benchDay().map { it.isPlanned })
@@ -210,6 +238,10 @@ class SetChainUseCasesTest {
                 SetDoneResult.Refused(DoneRefusal.NOT_PLANNED),
                 markDone(bench, head.id, SetValues(weightKg = 110.0, reps = 8)),
             )
+            // A planned drop is made done without an effort, whatever the effort row held; Keep leaves an effort alone.
+            val dropDone = markDone(bench, drop.id, SetValues(weightKg = 77.5, reps = 8), EffortEdit.To(Effort.of(10)))
+            assertNull((dropDone as SetDoneResult.Done).set.effort)
+            assertEquals(listOf(Effort.of(9), null), benchDay().map { it.effort })
         }
 
     @Test

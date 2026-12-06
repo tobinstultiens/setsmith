@@ -15,6 +15,8 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutRemoval
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.SetDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult
 import io.github.tobinstultiens.setsmith.core.domain.model.SetType
@@ -405,6 +407,7 @@ internal abstract class WorkoutSetDao {
                     isCompleted = false,
                     isPersonalRecord = false,
                     isPlanned = false,
+                    effort = null,
                 )
             }
         return placed?.copy(id = insert(placed))
@@ -433,6 +436,7 @@ internal abstract class WorkoutSetDao {
                     isCompleted = false,
                     isPersonalRecord = false,
                     isPlanned = head.isPlanned,
+                    effort = null,
                 ),
             )
         }
@@ -440,8 +444,8 @@ internal abstract class WorkoutSetDao {
     }
 
     /**
-     * Makes the planned set [id] done with [values] (EFF-01, [PlannedSets.doneRefusal]), gives its drops that are
-     * still planned the weight [dropWeight] gives for their percentage of the new weight
+     * Makes the planned set [id] done with [values] and [effort] (EFF-01, [PlannedSets.doneRefusal], [writeEffort]),
+     * gives its drops that are still planned the weight [dropWeight] gives for their percentage of the new weight
      * ([PlannedSets.dropWeightsAfterDone]) and rebuilds the record marks of its exercise with [records], in one
      * transaction.
      */
@@ -449,6 +453,7 @@ internal abstract class WorkoutSetDao {
     open suspend fun markDone(
         id: Long,
         values: SetValues,
+        effort: EffortEdit,
         dropWeight: DropWeightRule,
         records: RecordRule,
     ): SetDoneResult {
@@ -465,11 +470,44 @@ internal abstract class WorkoutSetDao {
             distanceUnit = StorageCodes.of(values.distanceUnit),
             durationSeconds = values.durationSeconds,
         )
+        writeEffort(set, effort)
         setDone(id)
         val weights = PlannedSets.dropWeightsAfterDone(set.toDomain(), values.weightKg, day, dropWeight)
         for ((dropId, weightKg) in weights) updateWeight(dropId, weightKg)
         rebuildMarks(set.exerciseId, records)
         return SetDoneResult.Done(checkNotNull(getById(id)).toDomain(), weights.size)
+    }
+
+    /**
+     * Writes the values of [set] over the stored set with its id ([updateValues]) and [effort] ([writeEffort]) in one
+     * transaction, so an effort is never written without its values or the other way round (EFF-01, `UpdateSetUseCase`).
+     * Does nothing if there is no such set.
+     */
+    @Transaction
+    open suspend fun updateValuesAndEffort(
+        set: WorkoutSetEntity,
+        effort: EffortEdit,
+    ) {
+        val stored = getById(set.id) ?: return
+        updateValues(
+            id = set.id,
+            weightKg = set.weightKg,
+            reps = set.reps,
+            distanceMetres = set.distanceMetres,
+            distanceUnit = set.distanceUnit,
+            durationSeconds = set.durationSeconds,
+        )
+        writeEffort(stored, effort)
+    }
+
+    /** With [EffortEdit.To], writes the effort of the [stored] set: none if it is a drop ([Effort.forSet]). */
+    private suspend fun writeEffort(
+        stored: WorkoutSetEntity,
+        effort: EffortEdit,
+    ) {
+        if (effort is EffortEdit.To) {
+            updateEffort(stored.id, Effort.forSet(StorageCodes.setType(stored.setType), effort.effort)?.value)
+        }
     }
 
     /**
@@ -523,10 +561,10 @@ internal abstract class WorkoutSetDao {
      * What deleting the history that `HistoryCoverage` describes with these filters removes, in one statement so
      * all five numbers describe the same moment. A set is covered if its exercise is [exerciseId] (any when null)
      * and its date lies from [from] to [to] (open on a null side); a workout comment and a workout time (LOG-10) if
-     * [comments] and its date lies in the same dates. A day is emptied if it has covered sets and no set that is not
-     * covered. The sets are counted as sets are counted everywhere (EFF-01, `SetCounting`): done sets, a set with its
-     * drops once ([COUNTED_S]); planned sets in the range are deleted too but not counted, and neither are their
-     * comments.
+     * [comments] and its date lies in the same dates. A covered set is deleted if it is done, with every drop of a
+     * deleted set ([DELETED_S], `HistoryCoverage.deletedSets`); planned sets stay (EFF-01). A day is emptied if the
+     * delete leaves it without any set, so a day that keeps planned sets is not. The sets are counted as sets are
+     * counted everywhere (`SetCounting`): done sets, a set with its drops once ([COUNTED_S]).
      */
     @Query(
         """
@@ -535,8 +573,8 @@ internal abstract class WorkoutSetDao {
             (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S AND s.is_planned = 0 AND s.comment != '')
                 AS setsWithComments,
             (SELECT COUNT(DISTINCT s.date) FROM workout_set AS s
-                WHERE $COVERS_S
-                    AND NOT EXISTS (SELECT 1 FROM workout_set AS o WHERE o.date = s.date AND NOT ($COVERS_O))
+                WHERE $DELETED_S
+                    AND NOT EXISTS (SELECT 1 FROM workout_set AS o WHERE o.date = s.date AND NOT ($DELETED_O))
             ) AS emptiedDays,
             (SELECT COUNT(*) FROM workout_comment AS c WHERE $COVERS_C) AS workoutComments,
             (SELECT COUNT(*) FROM workout_time AS c WHERE $COVERS_C) AS workoutTimes
@@ -557,8 +595,8 @@ internal abstract class WorkoutSetDao {
             (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S AND s.is_planned = 0 AND s.comment != '')
                 AS setsWithComments,
             (SELECT COUNT(DISTINCT s.date) FROM workout_set AS s
-                WHERE $COVERS_S
-                    AND NOT EXISTS (SELECT 1 FROM workout_set AS o WHERE o.date = s.date AND NOT ($COVERS_O))
+                WHERE $DELETED_S
+                    AND NOT EXISTS (SELECT 1 FROM workout_set AS o WHERE o.date = s.date AND NOT ($DELETED_O))
             ) AS emptiedDays,
             (SELECT COUNT(*) FROM workout_comment AS c WHERE $COVERS_C) AS workoutComments,
             (SELECT COUNT(*) FROM workout_time AS c WHERE $COVERS_C) AS workoutTimes
@@ -571,23 +609,19 @@ internal abstract class WorkoutSetDao {
         comments: Boolean,
     ): HistoryCountsRow
 
-    /** How many rows [deleteHistorySets] deletes with these filters: every covered set, drops and planned sets too. */
-    @Query("SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S")
+    /** How many rows [deleteHistorySets] deletes with these filters: the done sets and the drops of done sets. */
+    @Query("SELECT COUNT(*) FROM workout_set AS s WHERE $DELETED_S")
     abstract suspend fun historyRows(
         from: LocalDate?,
         to: LocalDate?,
         exerciseId: Long?,
     ): Int
 
-    /** Deletes the sets [historyCounts] counts, with their comments, ticks and marks (all columns of the row). */
-    @Query(
-        """
-        DELETE FROM workout_set
-        WHERE (:exerciseId IS NULL OR exercise_id = :exerciseId)
-            AND (:from IS NULL OR date >= :from)
-            AND (:to IS NULL OR date <= :to)
-        """,
-    )
+    /**
+     * Deletes the sets [historyCounts] counts ([DELETED_S]), with their comments, ticks and marks (all columns of the
+     * row); the planned sets of the range stay.
+     */
+    @Query("DELETE FROM workout_set WHERE id IN (SELECT s.id FROM workout_set AS s WHERE $DELETED_S)")
     abstract suspend fun deleteHistorySets(
         from: LocalDate?,
         to: LocalDate?,
@@ -674,6 +708,19 @@ internal abstract class WorkoutSetDao {
         const val COUNTED_S =
             "s.is_planned = 0 AND NOT (s.set_type = 'DROP' AND EXISTS " +
                 "(SELECT 1 FROM workout_set AS p WHERE p.id = s.parent_set_id AND p.set_type != 'DROP'))"
+
+        /**
+         * Whether a history delete deletes the set `s` (`HistoryCoverage.deletedSets`): it is covered, and done or a
+         * drop of a done set that is not a drop itself (a chain goes whole). Planned sets otherwise stay (EFF-01).
+         */
+        const val DELETED_S =
+            "($COVERS_S AND (s.is_planned = 0 OR (s.set_type = 'DROP' AND EXISTS (SELECT 1 FROM workout_set AS p " +
+                "WHERE p.id = s.parent_set_id AND p.is_planned = 0 AND p.set_type != 'DROP'))))"
+
+        /** [DELETED_S] for the set `o`. */
+        const val DELETED_O =
+            "($COVERS_O AND (o.is_planned = 0 OR (o.set_type = 'DROP' AND EXISTS (SELECT 1 FROM workout_set AS q " +
+                "WHERE q.id = o.parent_set_id AND q.is_planned = 0 AND q.set_type != 'DROP'))))"
 
         /** Whether the workout comment (or workout time) `c` is covered. */
         const val COVERS_C = ":comments AND (:from IS NULL OR c.date >= :from) AND (:to IS NULL OR c.date <= :to)"

@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutRemoval
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.SetDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult
@@ -258,6 +259,7 @@ class FakeWorkoutRepository(
                     isCompleted = false,
                     isPersonalRecord = false,
                     isPlanned = false,
+                    effort = null,
                 )
             stored = added
             all.map { set -> placement.renumbered[set.id]?.let { set.copy(order = it) } ?: set } + added
@@ -284,22 +286,33 @@ class FakeWorkoutRepository(
                         isCompleted = false,
                         isPersonalRecord = false,
                         isPlanned = head.isPlanned,
+                        effort = null,
                     )
                 }
         }
         return head
     }
 
-    override suspend fun updateSetEffort(
-        id: Long,
-        effort: Effort?,
+    /** How many times [updateSetValuesAndEffort] ran: each is one write, the values and the effort together. */
+    var valueAndEffortWrites = 0
+        private set
+
+    override suspend fun updateSetValuesAndEffort(
+        set: WorkoutSet,
+        effort: EffortEdit,
     ) {
-        updateSets { all -> all.map { if (it.id == id) it.copy(effort = effort) else it } }
+        valueAndEffortWrites++
+        updateSets { all ->
+            all.map {
+                if (it.id == set.id) it.withValuesOf(set).withEffort(effort) else it
+            }
+        }
     }
 
     override suspend fun markSetDone(
         id: Long,
         values: SetValues,
+        effort: EffortEdit,
         dropWeight: DropWeightRule,
         records: RecordRule,
     ): SetDoneResult {
@@ -311,14 +324,15 @@ class FakeWorkoutRepository(
             all.map {
                 when {
                     it.id == id -> {
-                        it.copy(
-                            weightKg = values.weightKg,
-                            reps = values.reps,
-                            distanceMetres = values.distanceMetres,
-                            distanceUnit = values.distanceUnit,
-                            durationSeconds = values.durationSeconds,
-                            isPlanned = false,
-                        )
+                        it
+                            .copy(
+                                weightKg = values.weightKg,
+                                reps = values.reps,
+                                distanceMetres = values.distanceMetres,
+                                distanceUnit = values.distanceUnit,
+                                durationSeconds = values.durationSeconds,
+                                isPlanned = false,
+                            ).withEffort(effort)
                     }
 
                     it.id in weights -> {
@@ -352,7 +366,13 @@ class FakeWorkoutRepository(
             val day = all.filter { it.date == set.date }
             val lastOrder = day.filter { it.exerciseId == set.exerciseId }.maxOfOrNull { it.order } ?: 0
             val position = WorkoutOrder.positionForNewSet(day, set.exerciseId)
-            stored = set.copy(id = nextId++, order = lastOrder + 1, exercisePosition = position)
+            stored =
+                set.copy(
+                    id = nextId++,
+                    order = lastOrder + 1,
+                    exercisePosition = position,
+                    effort = Effort.forSet(set.setType, set.effort),
+                )
             all + stored
         }
         return stored
@@ -375,19 +395,7 @@ class FakeWorkoutRepository(
 
     override suspend fun updateSetValues(set: WorkoutSet) {
         updateSets { all ->
-            all.map {
-                if (it.id == set.id) {
-                    it.copy(
-                        weightKg = set.weightKg,
-                        reps = set.reps,
-                        distanceMetres = set.distanceMetres,
-                        distanceUnit = set.distanceUnit,
-                        durationSeconds = set.durationSeconds,
-                    )
-                } else {
-                    it
-                }
-            }
+            all.map { if (it.id == set.id) it.withValuesOf(set) else it }
         }
     }
 
@@ -508,3 +516,17 @@ class FakeWorkoutRepository(
         comments.update { it - date }
     }
 }
+
+/** This set with the values of [other]; nothing else changes. */
+private fun WorkoutSet.withValuesOf(other: WorkoutSet) =
+    copy(
+        weightKg = other.weightKg,
+        reps = other.reps,
+        distanceMetres = other.distanceMetres,
+        distanceUnit = other.distanceUnit,
+        durationSeconds = other.durationSeconds,
+    )
+
+/** This set after [edit]: a drop's effort stays none ([Effort.forSet]). */
+private fun WorkoutSet.withEffort(edit: EffortEdit) =
+    if (edit is EffortEdit.To) copy(effort = Effort.forSet(setType, edit.effort)) else this

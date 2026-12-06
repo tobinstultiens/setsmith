@@ -3,6 +3,8 @@ package io.github.tobinstultiens.setsmith.core.domain.usecase
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
 import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult
 import io.github.tobinstultiens.setsmith.core.domain.model.SetOrigin
@@ -15,7 +17,8 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 /**
- * Makes a planned set done (EFF-01; the screen is EFF-06): the set [setId] of [exercise] gets [values] and is no
+ * Makes a planned set done (EFF-01; the screen is EFF-06): the set [setId] of [exercise] gets [values] and, with
+ * [EffortEdit.To], the effort from the training screen's effort row (a drop's stays none, [Effort.forSet]), and is no
  * longer planned; its drops that are still planned get their weight again from the new weight by the drop weight rule
  * (`PlannedSets.dropWeightsAfterDone`), and the record marks of the exercise are rebuilt, all in one transaction
  * ([WorkoutRepository.markSetDone]). Then, like any saved set, it is handed to [automation] (the workout timer and
@@ -38,6 +41,7 @@ class MarkPlannedSetDoneUseCase
             exercise: Exercise,
             setId: Long,
             values: SetValues,
+            effort: EffortEdit = EffortEdit.Keep,
         ): SetDoneResult {
             val stored = values.forType(exercise.type)
             val probe =
@@ -51,7 +55,7 @@ class MarkPlannedSetDoneUseCase
                     durationSeconds = stored.durationSeconds,
                 )
             SetValidation.validate(exercise.type, probe)?.let { return SetDoneResult.Invalid(it) }
-            val result = workouts.markSetDone(setId, stored, settings.dropWeightRule(exercise), rule)
+            val result = workouts.markSetDone(setId, stored, effort, settings.dropWeightRule(exercise), rule)
             if (result is SetDoneResult.Done) automation.afterSave(result.set, SetOrigin.LOGGED)
             return result
         }

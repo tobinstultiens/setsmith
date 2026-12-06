@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tobinstultiens.setsmith.core.domain.backup.FakeAutomaticBackupScheduler
 import io.github.tobinstultiens.setsmith.core.domain.calc.DropWeightRule
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
@@ -179,6 +180,7 @@ class BackupSchedulingWorkoutRepositoryTest {
         when (type) {
             SetValues::class.java -> SetValues(weightKg = 90.0, reps = 5)
             Effort::class.java -> Effort.of(8)
+            EffortEdit::class.java -> EffortEdit.To(Effort.of(8))
             DropWeightRule::class.java -> DropWeightRule { parentKg, percent -> parentKg * percent / 100 }
             RecordRule::class.java -> RecordRule { _, _ -> emptySet() }
             else -> null

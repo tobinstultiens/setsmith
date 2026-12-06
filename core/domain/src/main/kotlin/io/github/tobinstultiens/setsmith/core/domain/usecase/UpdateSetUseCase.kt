@@ -2,28 +2,20 @@ package io.github.tobinstultiens.setsmith.core.domain.usecase
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import javax.inject.Inject
 
-/** What an update does to a set's effort (EFF-01). */
-sealed interface EffortEdit {
-    /** The set keeps the effort it has. */
-    data object Keep : EffortEdit
-
-    /** The set gets [effort]; null clears it. */
-    data class To(
-        val effort: Effort?,
-    ) : EffortEdit
-}
-
 /**
  * Replaces the values of a stored set, if the new values are valid, and rebuilds the personal record marks of the
  * exercise; only the values are written, so its exercise, places, comment and other fields stay as stored even when
  * another write (a reorder or replace, LOG-07) changed them after the set was read here. The set's effort (EFF-01) is
- * written only when [EffortEdit.To] asks for it; by default it stays as stored.
+ * written only when [EffortEdit.To] asks for it, and then with the values in one transaction
+ * ([WorkoutRepository.updateSetValuesAndEffort]); by default it stays as stored. A drop's effort stays none
+ * ([Effort.forSet]).
  */
 class UpdateSetUseCase
     @Inject
@@ -57,8 +49,7 @@ class UpdateSetUseCase
             updated: WorkoutSet,
             effort: EffortEdit,
         ): SaveSetResult {
-            if (effort is EffortEdit.To) workouts.updateSetEffort(updated.id, effort.effort)
-            workouts.updateSetValues(updated)
+            workouts.updateSetValuesAndEffort(updated, effort)
             rebuildRecords(exercise.id)
             val marked = workouts.getSet(updated.id) ?: updated
             return SaveSetResult.Saved(marked, isNewRecord = marked.isPersonalRecord && !existing.isPersonalRecord)

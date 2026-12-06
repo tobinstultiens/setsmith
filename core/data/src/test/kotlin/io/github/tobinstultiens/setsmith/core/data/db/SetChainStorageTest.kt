@@ -13,6 +13,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.DropWeightRule
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.Goal
 import io.github.tobinstultiens.setsmith.core.domain.model.HistoryCounts
@@ -92,6 +93,13 @@ class SetChainStorageTest {
         dropPercent = percent,
     )
 
+    private suspend fun markDone(
+        id: Long,
+        kg: Double,
+        reps: Int,
+        effort: EffortEdit = EffortEdit.Keep,
+    ) = workouts.markSetDone(id, SetValues(weightKg = kg, reps = reps), effort, percentOf, records)
+
     private suspend fun sets(date: LocalDate = day) = workouts.observeSetsOn(date, bench.id).first()
 
     /** Three bench sets; the first with two drops added after the others were logged. */
@@ -149,7 +157,7 @@ class SetChainStorageTest {
         }
 
     @Test
-    fun aSetWithDropsIsStoredWholeAndEffortIsWrittenAlone() =
+    fun aSetWithDropsIsStoredWholeAndEffortIsWrittenWithTheValues() =
         runBlocking {
             workouts.addSet(set(90.0))
             val head =
@@ -163,9 +171,11 @@ class SetChainStorageTest {
             assertEquals(Effort.of(9), stored[1].effort)
             assertEquals(SetPlan(RepRange.of(8, 12), Effort.of(8)), stored[1].plan)
 
-            workouts.updateSetEffort(head.id, Effort.of(7))
+            workouts.updateSetValuesAndEffort(stored[1].copy(reps = 6), EffortEdit.To(Effort.of(7)))
+            assertEquals(stored[1].copy(reps = 6, effort = Effort.of(7)), workouts.getSet(head.id))
+            workouts.updateSetValuesAndEffort(stored[1], EffortEdit.Keep)
             assertEquals(stored[1].copy(effort = Effort.of(7)), workouts.getSet(head.id))
-            workouts.updateSetEffort(head.id, null)
+            workouts.updateSetValuesAndEffort(stored[1], EffortEdit.To(null))
             assertNull(workouts.getSet(head.id)?.effort)
         }
 
@@ -183,10 +193,10 @@ class SetChainStorageTest {
             // A planned drop cannot be done before its set; a done set cannot be done again.
             assertEquals(
                 SetDoneResult.Refused(DoneRefusal.PARENT_PLANNED),
-                workouts.markSetDone(planned[1].id, SetValues(weightKg = 70.0, reps = 5), percentOf, records),
+                markDone(planned[1].id, 70.0, 5),
             )
 
-            val done = workouts.markSetDone(head.id, SetValues(weightKg = 110.0, reps = 6), percentOf, records)
+            val done = markDone(head.id, 110.0, 6)
 
             assertTrue(done is SetDoneResult.Done)
             assertEquals(1, (done as SetDoneResult.Done).dropsReweighed)
@@ -198,15 +208,15 @@ class SetChainStorageTest {
             assertEquals(listOf(true, false, false), after.map { it.isPersonalRecord })
             assertEquals(
                 SetDoneResult.Refused(DoneRefusal.NOT_PLANNED),
-                workouts.markSetDone(head.id, SetValues(weightKg = 110.0, reps = 6), percentOf, records),
+                markDone(head.id, 110.0, 6),
             )
             assertEquals(
                 SetDoneResult.Refused(DoneRefusal.NOT_FOUND),
-                workouts.markSetDone(9_999, SetValues(weightKg = 110.0, reps = 6), percentOf, records),
+                markDone(9_999, 110.0, 6),
             )
             // Now the drop can be done.
             assertTrue(
-                workouts.markSetDone(after[1].id, SetValues(weightKg = 77.0, reps = 5), percentOf, records) is
+                markDone(after[1].id, 77.0, 5) is
                     SetDoneResult.Done,
             )
         }
@@ -266,22 +276,22 @@ class SetChainStorageTest {
         }
 
     @Test
-    fun deletingHistoryCountsDoneChainsAndRemovesEveryRowOfTheRange() =
+    fun deletingHistoryCountsDoneChainsAndKeepsThePlannedSetsOfTheRange() =
         runBlocking {
             val done = workouts.addSet(set(100.0))
             workouts.addDrop(done.id, set(70.0))
-            workouts.addSet(set(130.0, day, planned = true))
+            val planned = workouts.addSet(set(130.0, day, planned = true))
             val deletion = RoomHistoryDeletionRepository(database.workoutSetDao(), Dispatchers.IO)
             val scope = HistoryScope.DateRange(day, day)
             val counts = deletion.observeCounts(scope).first()
             assertEquals(1, counts.sets)
-            assertEquals(1, counts.emptiedDays)
+            // The day keeps its planned set, so it is not left without sets.
+            assertEquals(0, counts.emptiedDays)
 
             val result = deletion.deleteIfCountsAre(scope, counts, records)
 
             assertEquals(HistoryDeletion.Deleted(counts), result)
-            // The planned set of the day went with it, so no row is left over on an "emptied" day.
-            assertEquals(emptyList<WorkoutSet>(), workouts.observeSetsOn(day).first())
+            assertEquals(listOf(planned), workouts.observeSetsOn(day).first())
             assertEquals(HistoryCounts.None, deletion.observeCounts(scope).first())
         }
 

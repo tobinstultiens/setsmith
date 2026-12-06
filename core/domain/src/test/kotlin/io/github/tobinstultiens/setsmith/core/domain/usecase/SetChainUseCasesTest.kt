@@ -44,10 +44,15 @@ class SetChainUseCasesTest {
     private val day = LocalDate.of(2026, 12, 2)
     private val bench = Exercise(1, "Bench", categoryId = 1, type = ExerciseType.WEIGHT_AND_REPS)
     private val plank = Exercise(2, "Plank", categoryId = 1, type = ExerciseType.TIME)
-    private val workouts = FakeWorkoutRepository().also { fake -> fake.exerciseTypes = { if (it == 2L) ExerciseType.TIME else ExerciseType.WEIGHT_AND_REPS } }
+    private val workouts =
+        FakeWorkoutRepository().also { fake ->
+            fake.exerciseTypes =
+                { if (it == 2L) ExerciseType.TIME else ExerciseType.WEIGHT_AND_REPS }
+        }
     private val settings = FakeSettingsRepository()
     private val automation = FakeSetAutomation()
-    private val rebuild = RebuildPersonalRecordsUseCase(FakeRecordMarkRepository(workouts) { workouts.exerciseTypes(it) })
+    private val rebuild =
+        RebuildPersonalRecordsUseCase(FakeRecordMarkRepository(workouts) { workouts.exerciseTypes(it) })
     private val save = SaveSetUseCase(workouts, rebuild, automation)
     private val addDrop = AddDropUseCase(workouts, settings, automation)
     private val markDone = MarkPlannedSetDoneUseCase(workouts, settings, automation)
@@ -59,7 +64,9 @@ class SetChainUseCasesTest {
     ) = (save(bench, date, SetValues(weightKg = kg, reps = reps)) as SaveSetResult.Saved).set
 
     private fun benchDay(date: LocalDate = day) =
-        workouts.allSets.filter { it.date == date && it.exerciseId == bench.id }.sortedWith(compareBy({ it.order }, { it.id }))
+        workouts.allSets.filter { it.date == date && it.exerciseId == bench.id }.sortedWith(
+            compareBy({ it.order }, { it.id }),
+        )
 
     @Test
     fun `a drop by percentage takes the drop weight rule and goes after its set's drops`() =
@@ -86,16 +93,30 @@ class SetChainUseCasesTest {
     fun `a drop is refused without a set, under a drop, under a planned set or with values the type refuses`() =
         runTest {
             val first = logged(100.0)
-            val drop = (addDrop(bench, first.id, DropAmount.Percent(70), SetValues(reps = 6)) as AddDropResult.Added).drop
+            val drop =
+                (
+                    addDrop(
+                        bench,
+                        first.id,
+                        DropAmount.Percent(70),
+                        SetValues(reps = 6),
+                    ) as AddDropResult.Added
+                ).drop
             val before = workouts.allSets
 
             assertEquals(AddDropResult.NoParent, addDrop(bench, 99, DropAmount.Percent(70), SetValues(reps = 6)))
             assertEquals(AddDropResult.NoParent, addDrop(bench, drop.id, DropAmount.Percent(70), SetValues(reps = 6)))
             assertEquals(AddDropResult.NoParent, addDrop(plank, first.id, DropAmount.Percent(70), SetValues(reps = 6)))
             assertTrue(addDrop(bench, first.id, DropAmount.Weight(-5.0), SetValues(reps = 6)) is AddDropResult.Invalid)
-            val planned = workouts.addSet(WorkoutSet(exerciseId = bench.id, date = day, weightKg = 100.0, reps = 5, isPlanned = true))
+            val planned =
+                workouts.addSet(
+                    WorkoutSet(exerciseId = bench.id, date = day, weightKg = 100.0, reps = 5, isPlanned = true),
+                )
             val beforePlanned = workouts.allSets
-            assertEquals(AddDropResult.ParentPlanned, addDrop(bench, planned.id, DropAmount.Percent(70), SetValues(reps = 6)))
+            assertEquals(
+                AddDropResult.ParentPlanned,
+                addDrop(bench, planned.id, DropAmount.Percent(70), SetValues(reps = 6)),
+            )
             assertEquals(beforePlanned, workouts.allSets)
             assertEquals(before.size + 1, workouts.allSets.size)
         }
@@ -104,8 +125,17 @@ class SetChainUseCasesTest {
     fun `a set is saved with its effort, plan and drops in one write, and its effort changed alone`() =
         runTest {
             val plan = SetPlan(RepRange.of(8, 12), Effort.of(8))
-            val drops = listOf(WorkoutSet(exerciseId = bench.id, date = day, weightKg = 70.0, reps = 6, dropPercent = 70))
-            val result = save(bench, day, SetValues(weightKg = 100.0, reps = 8), effort = Effort.of(9), plan = plan, drops = drops)
+            val drops =
+                listOf(WorkoutSet(exerciseId = bench.id, date = day, weightKg = 70.0, reps = 6, dropPercent = 70))
+            val result =
+                save(
+                    bench,
+                    day,
+                    SetValues(weightKg = 100.0, reps = 8),
+                    effort = Effort.of(9),
+                    plan = plan,
+                    drops = drops,
+                )
 
             val saved = (result as SaveSetResult.Saved).set
             assertEquals(listOf(saved.id, saved.id), benchDay().map { it.parentSetId ?: it.id })
@@ -176,7 +206,10 @@ class SetChainUseCasesTest {
             assertEquals(listOf(false, true), benchDay().map { it.isPlanned })
             assertEquals(listOf(true, false), benchDay().map { it.isPersonalRecord })
             assertEquals(done.set to SetOrigin.LOGGED, automation.saved.last())
-            assertEquals(SetDoneResult.Refused(DoneRefusal.NOT_PLANNED), markDone(bench, head.id, SetValues(weightKg = 110.0, reps = 8)))
+            assertEquals(
+                SetDoneResult.Refused(DoneRefusal.NOT_PLANNED),
+                markDone(bench, head.id, SetValues(weightKg = 110.0, reps = 8)),
+            )
         }
 
     @Test
@@ -187,7 +220,9 @@ class SetChainUseCasesTest {
                 WorkoutSet(exerciseId = bench.id, date = day, weightKg = 100.0, reps = 8, isPlanned = true),
                 listOf(WorkoutSet(exerciseId = bench.id, date = day, weightKg = 70.0, reps = 8, dropPercent = 70)),
             )
-            workouts.addSet(WorkoutSet(exerciseId = bench.id, date = day.plusDays(1), weightKg = 100.0, reps = 8, isPlanned = true))
+            workouts.addSet(
+                WorkoutSet(exerciseId = bench.id, date = day.plusDays(1), weightKg = 100.0, reps = 8, isPlanned = true),
+            )
 
             assertEquals(1, RemovePlannedSetsUseCase(workouts)(day))
 
@@ -203,11 +238,27 @@ class SetChainUseCasesTest {
             val routine = routines.addRoutine(Routine(name = "Push"))
             val dayId = routines.addDay(routine, "A")!!
             routines.addExercisesToDay(dayId, listOf(bench.id))
-            val entry = routines.observeDayExercises(dayId).first().single().id
+            val entry =
+                routines
+                    .observeDayExercises(dayId)
+                    .first()
+                    .single()
+                    .id
             val setId = routines.addPredefinedSet(entry, PredefinedSetValues(weightKg = 100.0, reps = 8))!!
-            routines.updatePredefinedSetPlan(setId, PredefinedSetPlan(12, Effort.of(8), PlannedDrops.of(listOf(70, 50))!!), bench.type)
+            routines.updatePredefinedSetPlan(
+                setId,
+                PredefinedSetPlan(12, Effort.of(8), PlannedDrops.of(listOf(70, 50))!!),
+                bench.type,
+            )
             val transfers = FakeWorkoutTransferRepository(workouts) { workouts.exerciseTypes(it) }
-            val review = listOf(LogReviewExercise(entry, bench.id, listOf(LogReviewSet(PredefinedSetValues(weightKg = 100.0, reps = 8)))))
+            val review =
+                listOf(
+                    LogReviewExercise(
+                        entry,
+                        bench.id,
+                        listOf(LogReviewSet(PredefinedSetValues(weightKg = 100.0, reps = 8))),
+                    ),
+                )
             val range = SetPlan(RepRange.of(8, 12), Effort.of(8))
 
             val done = LogRoutineDayUseCase(transfers, exercises, routines)(day, review, emptyList())
@@ -217,7 +268,8 @@ class SetChainUseCasesTest {
             assertEquals(range, benchDay().single().plan)
 
             val target = day.plusDays(1)
-            val planned = LogPlannedRoutineDayUseCase(transfers, exercises, routines, settings)(target, review, emptyList())
+            val planned =
+                LogPlannedRoutineDayUseCase(transfers, exercises, routines, settings)(target, review, emptyList())
 
             assertTrue(planned is RoutineLogResult.Logged)
             val sets = benchDay(target)

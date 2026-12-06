@@ -11,8 +11,8 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.GoalEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.PredefinedSetEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
-import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
 import io.github.tobinstultiens.setsmith.core.data.repository.toDomain
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
 import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedPlanRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedSetRules

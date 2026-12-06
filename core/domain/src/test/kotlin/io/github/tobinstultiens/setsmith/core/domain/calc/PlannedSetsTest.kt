@@ -122,12 +122,18 @@ class PlannedSetsTest {
         val drops = PlannedDrops.of(listOf(70, 50))!!
         val plan = PredefinedSetPlan(12, Effort.of(8), drops)
         assertEquals(plan, PredefinedPlanRules.normalized(eight, plan, ExerciseType.WEIGHT_AND_REPS))
-        assertEquals(plan.copy(repsMax = null), PredefinedPlanRules.normalized(eight, plan.copy(repsMax = 8), ExerciseType.WEIGHT_AND_REPS))
+        assertEquals(
+            plan.copy(repsMax = null),
+            PredefinedPlanRules.normalized(eight, plan.copy(repsMax = 8), ExerciseType.WEIGHT_AND_REPS),
+        )
         assertEquals(
             PredefinedSetPlan(effort = Effort.of(8)),
             PredefinedPlanRules.normalized(PredefinedSetValues(durationSeconds = 60), plan, ExerciseType.TIME),
         )
-        assertEquals(plan.copy(drops = PlannedDrops.None), PredefinedPlanRules.normalized(eight, plan, ExerciseType.REPS))
+        assertEquals(
+            plan.copy(drops = PlannedDrops.None),
+            PredefinedPlanRules.normalized(eight, plan, ExerciseType.REPS),
+        )
 
         assertEquals(plan, PredefinedPlanRules.afterValues(eight, plan))
         assertEquals(plan.copy(repsMax = null), PredefinedPlanRules.afterValues(eight.copy(reps = null), plan))
@@ -145,11 +151,21 @@ class PlannedSetsTest {
 
     @Test
     fun `a logged set copies the range and target effort, and use for all sets copies them with the reps`() {
-        val source = PredefinedSet(1, 9, 0, PredefinedSetValues(weightKg = 100.0, reps = 8), PredefinedSetPlan(12, Effort.of(9)))
-        assertEquals(SetPlan(RepRange.of(8, 12), Effort.of(9)), PredefinedPlanRules.planOf(source, ExerciseType.WEIGHT_AND_REPS))
+        val source =
+            PredefinedSet(1, 9, 0, PredefinedSetValues(weightKg = 100.0, reps = 8), PredefinedSetPlan(12, Effort.of(9)))
+        assertEquals(
+            SetPlan(RepRange.of(8, 12), Effort.of(9)),
+            PredefinedPlanRules.planOf(source, ExerciseType.WEIGHT_AND_REPS),
+        )
         assertEquals(SetPlan(effort = Effort.of(9)), PredefinedPlanRules.planOf(source, ExerciseType.WEIGHT))
         val target =
-            PredefinedSet(2, 9, 1, PredefinedSetValues(weightKg = 90.0, reps = 5), PredefinedSetPlan(drops = PlannedDrops.of(listOf(70))!!))
+            PredefinedSet(
+                2,
+                9,
+                1,
+                PredefinedSetValues(weightKg = 90.0, reps = 5),
+                PredefinedSetPlan(drops = PlannedDrops.of(listOf(70))!!),
+            )
         assertEquals(
             target.copy(
                 values = PredefinedSetValues(weightKg = 90.0, reps = 8),
@@ -161,7 +177,8 @@ class PlannedSetsTest {
 
     @Test
     fun `a ranged set's reps come from the last workout, else from the range's from`() {
-        val past = listOf(set(1, 1).copy(reps = 10), set(2, 2, 70.0, parent = 1).copy(reps = 12), set(3, 3).copy(reps = 9))
+        val past =
+            listOf(set(1, 1).copy(reps = 10), set(2, 2, 70.0, parent = 1).copy(reps = 12), set(3, 3).copy(reps = 9))
         val planned =
             listOf(
                 PredefinedSetValues(weightKg = 100.0, reps = 8),
@@ -186,9 +203,21 @@ class PlannedSetsTest {
         val drops = PlannedDrops.of(listOf(50, 70))!!
         val predefined =
             listOf(
-                PredefinedSet(1, 9, 0, PredefinedSetValues(weightKg = 100.0, reps = 8), PredefinedSetPlan(12, Effort.of(8), drops)),
+                PredefinedSet(
+                    1,
+                    9,
+                    0,
+                    PredefinedSetValues(weightKg = 100.0, reps = 8),
+                    PredefinedSetPlan(12, Effort.of(8), drops),
+                ),
                 PredefinedSet(2, 9, 1, PredefinedSetValues(weightKg = 100.0, reps = 8)),
-                PredefinedSet(3, 9, 2, PredefinedSetValues(weightKg = 100.0, reps = 8), PredefinedSetPlan(drops = drops)),
+                PredefinedSet(
+                    3,
+                    9,
+                    2,
+                    PredefinedSetValues(weightKg = 100.0, reps = 8),
+                    PredefinedSetPlan(drops = drops),
+                ),
             )
         val review =
             listOf(
@@ -210,11 +239,35 @@ class PlannedSetsTest {
         assertEquals(
             listOf(
                 RoutineLogSet(1, SetValues(weightKg = 110.0, reps = 8), range, isPlanned = true),
-                RoutineLogSet(1, SetValues(weightKg = 77.0, reps = 8), isPlanned = true, parentIndex = 0, dropPercent = 70),
-                RoutineLogSet(1, SetValues(weightKg = 55.0, reps = 8), isPlanned = true, parentIndex = 0, dropPercent = 50),
+                RoutineLogSet(
+                    1,
+                    SetValues(weightKg = 77.0, reps = 8),
+                    isPlanned = true,
+                    parentIndex = 0,
+                    dropPercent = 70,
+                ),
+                RoutineLogSet(
+                    1,
+                    SetValues(weightKg = 55.0, reps = 8),
+                    isPlanned = true,
+                    parentIndex = 0,
+                    dropPercent = 50,
+                ),
                 RoutineLogSet(1, SetValues(weightKg = 100.0, reps = 6), isPlanned = true),
-                RoutineLogSet(1, SetValues(weightKg = 70.0, reps = 6), isPlanned = true, parentIndex = 3, dropPercent = 70),
-                RoutineLogSet(1, SetValues(weightKg = 50.0, reps = 6), isPlanned = true, parentIndex = 3, dropPercent = 50),
+                RoutineLogSet(
+                    1,
+                    SetValues(weightKg = 70.0, reps = 6),
+                    isPlanned = true,
+                    parentIndex = 3,
+                    dropPercent = 70,
+                ),
+                RoutineLogSet(
+                    1,
+                    SetValues(weightKg = 50.0, reps = 6),
+                    isPlanned = true,
+                    parentIndex = 3,
+                    dropPercent = 50,
+                ),
             ),
             sets,
         )

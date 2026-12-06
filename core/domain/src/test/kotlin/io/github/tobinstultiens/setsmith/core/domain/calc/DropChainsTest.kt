@@ -70,7 +70,8 @@ class DropChainsTest {
 
     @Test
     fun `drops follow their set in the order they were added and carry its number`() {
-        val shuffled = listOf(dayOfChains[5], dayOfChains[3], dayOfChains[2], dayOfChains[0], dayOfChains[4], dayOfChains[1])
+        val shuffled =
+            listOf(dayOfChains[5], dayOfChains[3], dayOfChains[2], dayOfChains[0], dayOfChains[4], dayOfChains[1])
         assertEquals(dayOfChains, DropChains.ordered(shuffled))
         // A drop stored out of place is still read after its set.
         val outOfPlace = listOf(set(1, 1), set(4, 2), set(2, 3, parent = 1))
@@ -136,7 +137,10 @@ class DropChainsTest {
                 set(0, 5, parent = 42),
             )
         assertEquals(-1L, DropChainWrites.batchRef(0))
-        assertEquals(listOf(null, null, null, null, 42L), DropChainWrites.withoutBatchRefs(batch).map { it.parentSetId })
+        assertEquals(
+            listOf(null, null, null, null, 42L),
+            DropChainWrites.withoutBatchRefs(batch).map { it.parentSetId },
+        )
         assertEquals(
             mapOf(11L to 10L, 13L to 12L),
             DropChainWrites.batchLinks(batch, listOf(10L, 11L, 12L, 13L, 14L)),

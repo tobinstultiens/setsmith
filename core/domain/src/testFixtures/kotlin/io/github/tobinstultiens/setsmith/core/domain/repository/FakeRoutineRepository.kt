@@ -1,16 +1,16 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
-import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
-import io.github.tobinstultiens.setsmith.core.domain.model.PlanWriteResult
-import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
-import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedPlanRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
+import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedPlanRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetRules
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.PlanWriteResult
 import io.github.tobinstultiens.setsmith.core.domain.model.PlannedExercise
 import io.github.tobinstultiens.setsmith.core.domain.model.PlannedSuperset
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineContents
@@ -410,7 +410,13 @@ class FakeRoutineRepository(
             all.copy(
                 sets =
                     all.sets.map {
-                        if (it.id == id) it.copy(values = values, plan = PredefinedPlanRules.afterValues(values, it.plan)) else it
+                        if (it.id ==
+                            id
+                        ) {
+                            it.copy(values = values, plan = PredefinedPlanRules.afterValues(values, it.plan))
+                        } else {
+                            it
+                        }
                     },
             )
         }

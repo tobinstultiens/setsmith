@@ -2,14 +2,14 @@ package io.github.tobinstultiens.setsmith.core.data.repository
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tobinstultiens.setsmith.core.domain.backup.FakeAutomaticBackupScheduler
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropWeightRule
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
-import io.github.tobinstultiens.setsmith.core.domain.model.Effort
-import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
-import io.github.tobinstultiens.setsmith.core.domain.calc.DropWeightRule
-import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

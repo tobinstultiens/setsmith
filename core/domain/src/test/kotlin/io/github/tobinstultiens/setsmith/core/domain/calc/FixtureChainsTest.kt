@@ -41,18 +41,35 @@ class FixtureChainsTest {
         for (exercise in FixtureDataset.exercises) {
             val plain = FixtureDataset.setsOf(exercise)
             val planned = setsOf(withPlanned, exercise.id)
-            assertEquals(exercise.name, PersonalRecords.recordSetIds(exercise.type, plain), PersonalRecords.recordSetIds(exercise.type, planned))
+            assertEquals(
+                exercise.name,
+                PersonalRecords.recordSetIds(exercise.type, plain),
+                PersonalRecords.recordSetIds(exercise.type, planned),
+            )
             assertEquals(exercise.name, PersonalRecords.actualRecords(plain), PersonalRecords.actualRecords(planned))
-            assertEquals(exercise.name, PersonalRecords.estimatedRecords(plain, 15), PersonalRecords.estimatedRecords(planned, 15))
+            assertEquals(
+                exercise.name,
+                PersonalRecords.estimatedRecords(plain, 15),
+                PersonalRecords.estimatedRecords(planned, 15),
+            )
             for (date in plain.map { it.date }.distinct()) {
                 val day = { sets: List<WorkoutSet> -> sets.filter { it.date == date } }
-                assertEquals(PersonalRecords.topSet(exercise.type, day(plain)), PersonalRecords.topSet(exercise.type, day(planned)))
+                assertEquals(
+                    PersonalRecords.topSet(exercise.type, day(plain)),
+                    PersonalRecords.topSet(exercise.type, day(planned)),
+                )
                 assertEquals(WorkoutTotals.of(exercise.type, day(plain)), WorkoutTotals.of(exercise.type, day(planned)))
             }
         }
         assertEquals(
             FixtureDataset.expectedRecordSetIds,
-            FixtureDataset.exercises.flatMap { PersonalRecords.recordSetIds(it.type, setsOf(withPlanned, it.id)) }.toSet(),
+            FixtureDataset.exercises
+                .flatMap {
+                    PersonalRecords.recordSetIds(
+                        it.type,
+                        setsOf(withPlanned, it.id),
+                    )
+                }.toSet(),
         )
     }
 

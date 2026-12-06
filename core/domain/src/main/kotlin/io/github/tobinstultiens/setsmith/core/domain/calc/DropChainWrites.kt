@@ -64,7 +64,12 @@ object DropChainWrites {
         exerciseDay: List<WorkoutSet>,
     ): List<Long> {
         val set = exerciseDay.firstOrNull { it.id == setId } ?: return emptyList()
-        val drops = DropChains.chains(exerciseDay).firstOrNull { it.set.id == set.id }?.drops.orEmpty()
+        val drops =
+            DropChains
+                .chains(exerciseDay)
+                .firstOrNull { it.set.id == set.id }
+                ?.drops
+                .orEmpty()
         return listOf(set.id) + drops.map { it.id }
     }
 

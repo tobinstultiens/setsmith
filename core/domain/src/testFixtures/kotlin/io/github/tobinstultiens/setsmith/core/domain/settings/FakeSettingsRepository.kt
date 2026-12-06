@@ -1,9 +1,9 @@
 package io.github.tobinstultiens.setsmith.core.domain.settings
 
-import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
 import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
 import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimerRules
+import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine

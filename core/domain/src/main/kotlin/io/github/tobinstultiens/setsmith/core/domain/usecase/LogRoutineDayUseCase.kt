@@ -76,7 +76,11 @@ class LogPlannedRoutineDayUseCase
                 val planned = predefinedSetsOf(predefinedSets, present)
                 val byId = exercises.observeExercises().first().associateBy { it.id }
                 val rules =
-                    present.map { it.exerciseId }.distinct().associateWith { settings.dropWeightRule(byId.getValue(it)) }
+                    present.map { it.exerciseId }.distinct().associateWith {
+                        settings.dropWeightRule(
+                            byId.getValue(it),
+                        )
+                    }
                 RoutineLogRules.toPlanned(present, typeOf, { planned[it].orEmpty() }, rules::getValue)
             }
     }

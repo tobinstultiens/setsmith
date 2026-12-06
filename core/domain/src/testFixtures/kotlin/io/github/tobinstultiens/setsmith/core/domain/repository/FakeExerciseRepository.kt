@@ -1,9 +1,9 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
-import io.github.tobinstultiens.setsmith.core.domain.calc.SetCounting
-import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetCounting
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -102,7 +102,14 @@ class FakeExerciseRepository(
             }
         if (!unchangedBasis || impact != update.typeChange) return ExerciseUpdateResult.Changed
         if (impact != null) goals?.removeWhere { it.exerciseId == updated.id && !it.type.appliesTo(updated.type) }
-        val deleted = if (impact != null) TypeChangeRules.deletedIds(history, current.type, updated.type) else emptySet()
+        val deleted =
+            if (impact !=
+                null
+            ) {
+                TypeChangeRules.deletedIds(history, current.type, updated.type)
+            } else {
+                emptySet()
+            }
         val rewritten =
             history
                 .filterNot { it.id in deleted }

@@ -4,9 +4,9 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.SetOrigin
 import io.github.tobinstultiens.setsmith.core.domain.model.SetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.SetType
-import io.github.tobinstultiens.setsmith.core.domain.model.SetOrigin
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
@@ -73,7 +73,11 @@ class SaveSetUseCase
                     plan = plan,
                 )
             SetValidation.validate(exercise.type, set)?.let { return SaveSetResult.Invalid(it) }
-            val chained = drops.map { it.storedFor(exercise) }.filter { SetValidation.validate(exercise.type, it) == null }
+            val chained =
+                drops.map { it.storedFor(exercise) }.filter {
+                    SetValidation.validate(exercise.type, it) ==
+                        null
+                }
             val added = if (chained.isEmpty()) workouts.addSet(set) else workouts.addSetWithDrops(set, chained)
             rebuildRecords(exercise.id)
             val marked = workouts.getSet(added.id) ?: added

@@ -79,7 +79,10 @@ object WorkoutLayout {
             if (type.hasTime) ExportFormats.duration(set.durationSeconds) else "",
             ExportFormats.setType(set.setType),
             Csv.text(set.comment),
-            set.effort?.value?.toString().orEmpty(),
+            set.effort
+                ?.value
+                ?.toString()
+                .orEmpty(),
             dropOfSet?.toString().orEmpty(),
         )
     }

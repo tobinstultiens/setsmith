@@ -9,19 +9,19 @@ import io.github.tobinstultiens.setsmith.core.data.repository.RoomPredefinedSetR
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
-import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
-import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
-import io.github.tobinstultiens.setsmith.core.domain.model.PlannedDrops
-import io.github.tobinstultiens.setsmith.core.domain.model.PlanWriteResult
-import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.calc.PlanError
+import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.PlanWriteResult
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedDrops
 import io.github.tobinstultiens.setsmith.core.domain.model.PlannedExercise
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineDayDeletion
@@ -468,7 +468,10 @@ abstract class PredefinedSetStorageTest {
                 PlanWriteResult.Refused(PlanError.RANGE_BELOW_REPS),
                 sets.updatePredefinedSetPlan(fixed, plan.copy(repsMax = 6), ExerciseType.WEIGHT_AND_REPS),
             )
-            assertEquals(PlanWriteResult.NotFound, sets.updatePredefinedSetPlan(9_999, plan, ExerciseType.WEIGHT_AND_REPS))
+            assertEquals(
+                PlanWriteResult.NotFound,
+                sets.updatePredefinedSetPlan(9_999, plan, ExerciseType.WEIGHT_AND_REPS),
+            )
             assertEquals(listOf(plan, PredefinedSetPlan.None), plansOf(entry))
             // The drops are stored largest first, as text.
             val row = database.dumpAll().getValue(PREDEFINED_SET_TABLE).single { it[0] == fixed.toString() }

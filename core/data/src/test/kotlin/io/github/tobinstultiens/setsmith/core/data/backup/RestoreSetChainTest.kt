@@ -142,8 +142,9 @@ class RestoreSetChainTest {
                 "(4, 7, '$plannedDay', 2, 84, 5, 'DROP', 3, NULL, NULL, NULL, NULL, 70, 1)",
         )
         connection.execSQL(
-            "INSERT INTO predefined_set (id, routine_exercise_id, position, weight_kg, reps, reps_max, effort, drops) " +
-                "VALUES (20, 9, 0, 100, 8, 12, 8, '70,50'), (21, 9, 1, 60, 10, NULL, NULL, '70,x')",
+            "INSERT INTO predefined_set " +
+                "(id, routine_exercise_id, position, weight_kg, reps, reps_max, effort, drops) VALUES " +
+                "(20, 9, 0, 100, 8, 12, 8, '70,50'), (21, 9, 1, 60, 10, NULL, NULL, '70,x')",
         )
     }
 

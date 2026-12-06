@@ -58,8 +58,16 @@ class AddDropUseCase
             if (parent.isPlanned) return AddDropResult.ParentPlanned
             val weightKg =
                 when (amount) {
-                    is DropAmount.Percent -> settings.dropWeightRule(exercise).kilograms(parent.weightKg, amount.percent)
-                    is DropAmount.Weight -> amount.kilograms
+                    is DropAmount.Percent -> {
+                        settings
+                            .dropWeightRule(
+                                exercise,
+                            ).kilograms(parent.weightKg, amount.percent)
+                    }
+
+                    is DropAmount.Weight -> {
+                        amount.kilograms
+                    }
                 }
             val stored = values.copy(weightKg = weightKg).forType(exercise.type)
             val drop =

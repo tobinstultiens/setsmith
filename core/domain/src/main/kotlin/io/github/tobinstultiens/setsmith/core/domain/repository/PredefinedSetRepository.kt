@@ -1,12 +1,12 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedPlanRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedSetRules
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.PlanWriteResult
-import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
-import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
-import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedSetRules
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import kotlinx.coroutines.flow.Flow
 

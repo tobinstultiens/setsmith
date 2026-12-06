@@ -232,7 +232,8 @@ class FakeWorkoutRepository(
         return changed
     }
 
-    override suspend fun getWorkoutDates(): Set<LocalDate> = PlannedSets.done(sets.value).mapTo(mutableSetOf()) { it.date }
+    override suspend fun getWorkoutDates(): Set<LocalDate> =
+        PlannedSets.done(sets.value).mapTo(mutableSetOf()) { it.date }
 
     override suspend fun getDatesWithSets(): Set<LocalDate> = sets.value.mapTo(mutableSetOf()) { it.date }
 

@@ -2,8 +2,8 @@ package io.github.tobinstultiens.setsmith.core.data.repository
 
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
-import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
 import io.github.tobinstultiens.setsmith.core.domain.calc.DropWeightRule
+import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.SetDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult

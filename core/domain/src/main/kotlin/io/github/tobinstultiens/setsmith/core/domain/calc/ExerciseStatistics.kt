@@ -134,7 +134,9 @@ data class ExerciseStatistics(
             measure: (WorkoutSet) -> Double?,
         ): StatisticBest? {
             val candidates =
-                SetCounting.bests(sets).mapNotNull { set -> measure(set)?.takeIf { it > 0.0 }?.let { StatisticBest(it, set) } }
+                SetCounting.bests(sets).mapNotNull { set ->
+                    measure(set)?.takeIf { it > 0.0 }?.let { StatisticBest(it, set) }
+                }
             val byValue = compareBy<StatisticBest> { if (lowest) it.value.stored() else -it.value.stored() }
             return candidates.sortedWith(byValue.thenBy(PersonalRecords.earliestFirst) { it.set }).firstOrNull()
         }

@@ -62,7 +62,7 @@ internal data class ExerciseUsageRow(
  * change before it writes.
  */
 @Dao
-internal interface ExerciseDao {
+internal interface ExerciseDao : PredefinedSetPlanWriter {
     @Query("SELECT * FROM exercise ORDER BY name COLLATE NOCASE, id")
     fun observeAll(): Flow<List<ExerciseEntity>>
 
@@ -171,15 +171,6 @@ internal interface ExerciseDao {
         """,
     )
     suspend fun predefinedSetsOf(exerciseId: Long): List<PredefinedSetEntity>
-
-    /** Writes only the plan columns of the predefined set [id] (EFF-01). */
-    @Query("UPDATE predefined_set SET reps_max = :repsMax, effort = :effort, drops = :drops WHERE id = :id")
-    suspend fun setPredefinedPlan(
-        id: Long,
-        repsMax: Int?,
-        effort: Int?,
-        drops: String?,
-    )
 
     @Query(
         """
@@ -390,7 +381,7 @@ private suspend fun ExerciseDao.rewritePredefinedSets(
         val planBefore = row.plan()
         val planAfter = if (to == null) planBefore else PredefinedPlanRules.afterTypeChange(planBefore, from, to)
         if (planAfter != planBefore) {
-            setPredefinedPlan(row.id, planAfter.repsMax, planAfter.effort?.value, planAfter.drops.code)
+            writePlan(row.id, planAfter)
         }
         if (after != before) {
             setPredefinedValues(

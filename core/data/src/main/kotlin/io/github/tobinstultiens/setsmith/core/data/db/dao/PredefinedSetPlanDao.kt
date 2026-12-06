@@ -1,6 +1,5 @@
 package io.github.tobinstultiens.setsmith.core.data.db.dao
 
-import androidx.room3.Query
 import androidx.room3.Transaction
 import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedPlanRules
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
@@ -10,20 +9,13 @@ import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 
 /**
  * The plans of the predefined sets (EFF-01): a rep range's "to", a target effort and planned drops, on top of
- * [PredefinedSetDao]. [RoutineDao] extends this interface as it extends [PredefinedSetDao]; it is an interface of its
+ * [PredefinedSetDao], written through [PredefinedSetPlanWriter]. [RoutineDao] extends this interface as it extends [PredefinedSetDao]; it is an interface of its
  * own only to keep each under the limit of functions per interface. Each write is one transaction, and Room runs
  * write transactions one at a time, so what it reads cannot change before it writes.
  */
-internal interface PredefinedSetPlanDao : PredefinedSetDao {
-    /** Writes only the plan columns of the set [id]. */
-    @Query("UPDATE predefined_set SET reps_max = :repsMax, effort = :effort, drops = :drops WHERE id = :id")
-    suspend fun setPredefinedSetPlan(
-        id: Long,
-        repsMax: Int?,
-        effort: Int?,
-        drops: String?,
-    )
-
+internal interface PredefinedSetPlanDao :
+    PredefinedSetDao,
+    PredefinedSetPlanWriter {
     // Transactions.
 
     /**
@@ -87,9 +79,3 @@ internal interface PredefinedSetPlanDao : PredefinedSetDao {
         return changed.size
     }
 }
-
-/** Writes [plan] to the plan columns of the set [id]. */
-internal suspend fun PredefinedSetPlanDao.writePlan(
-    id: Long,
-    plan: PredefinedSetPlan,
-) = setPredefinedSetPlan(id, plan.repsMax, plan.effort?.value, plan.drops.code)

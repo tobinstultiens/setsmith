@@ -23,8 +23,11 @@ import io.github.tobinstultiens.setsmith.core.ui.component.SetColumnsRow
 import io.github.tobinstultiens.setsmith.core.ui.format.SetColumnFormatter
 import io.github.tobinstultiens.setsmith.core.ui.format.SetValueFormat
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.shared.PlannedFoot
 import io.github.tobinstultiens.setsmith.shared.SupersetHeader
 import io.github.tobinstultiens.setsmith.shared.rememberColumnFormatter
+import io.github.tobinstultiens.setsmith.shared.setCountDescription
+import io.github.tobinstultiens.setsmith.shared.setCountText
 import io.github.tobinstultiens.setsmith.shared.supersetBarTag
 import io.github.tobinstultiens.setsmith.shared.supersetMembership
 
@@ -34,7 +37,8 @@ import io.github.tobinstultiens.setsmith.shared.supersetMembership
  * mode (LOG-07) selects or deselects it; a long press selects it. The exercises of a superset (LOG-11) have a bar in
  * its colour along the block and its name above the first one; a tap on the name opens [onSupersetClick].
  * [hasWorkoutLine] is whether the slim line of time and comment is shown above, which already gives the space above
- * the first block.
+ * the first block. A planned set (EFF-06) is shown in its place, grey and in italics; under the last block the foot
+ * says once what grey rows are, while any is planned.
  */
 @Composable
 internal fun WorkoutList(
@@ -74,6 +78,9 @@ internal fun WorkoutList(
                 )
             }
         }
+        if (state.exercises.any { exercise -> exercise.progress.planned > 0 }) {
+            item(key = "planned") { PlannedFoot(Modifier.padding(bottom = Spacing.Md)) }
+        }
     }
 }
 
@@ -97,7 +104,7 @@ private fun HomeExerciseBlock(
         remember(exercise.type, hasEffort, hasDrop) {
             SetColumnWidths.of(SetColumns.kindsOf(exercise.type)).withMarks(hasEffort, hasDrop)
         }
-    val progress = exercise.progress
+    val count = exercise.count(showProgress)
     ExerciseBlock(
         name = exercise.name,
         categoryColor = exercise.categoryColor?.let(::Color),
@@ -107,15 +114,8 @@ private fun HomeExerciseBlock(
                 .let { if (exercise.superset != null) it.testTag(supersetBarTag(exercise.exerciseId)) else it }
                 .semantics { if (membership != null) stateDescription = membership },
         categoryName = exercise.categoryName,
-        trailingText =
-            stringResource(
-                R.string.progress_count,
-                progress.completed,
-                progress.total,
-            ).takeIf { showProgress },
-        trailingDescription =
-            stringResource(R.string.progress_count_description, progress.completed, progress.total)
-                .takeIf { showProgress },
+        trailingText = count?.let { setCountText(it) },
+        trailingDescription = count?.let { setCountDescription(it) },
         supersetColor = exercise.superset?.color?.let(::Color),
         isSelected = exercise.isSelected,
         onClick = onClick,
@@ -132,6 +132,7 @@ private fun HomeExerciseBlock(
                 effort = numbered.set.effort.takeIf { showEffort },
                 // A drop sits under its set with an arrow and no record (EFF-03).
                 isDrop = numbered.isDrop,
+                isPlanned = numbered.set.isPlanned,
                 number = numbered.number.takeIf { numbered.isDrop },
                 // The rows paint their own background, so the selected tint of the block has to reach them.
                 isSelected = exercise.isSelected,

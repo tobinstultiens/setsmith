@@ -200,7 +200,8 @@ private fun DropStateRow(
 
 /**
  * Save and Clear, or Update and Delete while a set is selected; for an exercise that logs weight Drop sits between
- * them (EFF-03), outlined, disabled while there is no set to drop from. In the drop state Save reads "Save drop".
+ * them (EFF-03), outlined, disabled while there is no set to drop from. In the drop state Save reads "Save drop". A
+ * planned set selected by hand (EFF-06) has Save, which makes it done, and Delete.
  */
 @Composable
 private fun ActionButtons(
@@ -218,7 +219,16 @@ private fun ActionButtons(
             PrimaryActionStyle.Outlined,
             enabled = state.drop.canDrop,
         ).takeIf { state.drop.isAvailable }
-    if (state.isEditing) {
+    if (state.isPlannedSelected) {
+        val save = PrimaryAction(stringResource(R.string.training_save), onSaveClick, enabled = state.canSave)
+        val delete =
+            PrimaryAction(stringResource(R.string.training_delete), onDeleteClick, PrimaryActionStyle.Destructive)
+        if (drop == null) {
+            PrimaryActionRow(first = save, second = delete)
+        } else {
+            PrimaryActionRow(first = save, second = drop, third = delete)
+        }
+    } else if (state.isEditing) {
         val update = PrimaryAction(stringResource(R.string.training_update), onUpdateClick, enabled = state.canSave)
         val delete =
             PrimaryAction(stringResource(R.string.training_delete), onDeleteClick, PrimaryActionStyle.Destructive)

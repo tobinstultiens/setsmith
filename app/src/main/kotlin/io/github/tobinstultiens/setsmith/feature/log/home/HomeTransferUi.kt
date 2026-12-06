@@ -76,7 +76,8 @@ data class HomeMoveUi(
 /**
  * What copying, moving and sharing a workout (LOG-08) does on the home screen. [onCopyWorkoutClick] opens the calendar
  * to pick a day, [onMoveWorkoutClick] the review of what moves (GAP-02) and [onShareWorkoutClick] the review of what
- * is shared (GAP-01); the other actions go to the ViewModel.
+ * is shared (GAP-01); the other actions go to the ViewModel. [planned] is "Remove planned sets" (EFF-06), the other
+ * action on the whole day in the same menu.
  */
 data class HomeTransferActions(
     val onCopyWorkoutClick: () -> Unit = {},
@@ -86,4 +87,5 @@ data class HomeTransferActions(
     val onMessageShown: () -> Unit = {},
     val onMoveConfirm: () -> Unit = {},
     val onMoveDismiss: () -> Unit = {},
+    val planned: HomePlannedActions = HomePlannedActions(),
 )

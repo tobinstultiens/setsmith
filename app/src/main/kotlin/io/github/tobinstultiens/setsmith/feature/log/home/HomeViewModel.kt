@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayDirection
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayNavigation
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseReplacement
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetSelection
@@ -138,6 +139,15 @@ class HomeViewModel
                 savedStateHandle[OPENED_ON_TODAY] = null
             }
 
+        // "Remove planned sets" (EFF-06).
+        private val planned =
+            HomePlanned(
+                savedState = savedStateHandle,
+                workouts = workouts,
+                remove = transfers.removePlanned,
+                host = HomeTransferHost(::currentSelection, ::selectDate, ::write),
+            )
+
         // Copy, move and share (LOG-08).
         private val transfer =
             HomeTransfers(
@@ -194,14 +204,10 @@ class HomeViewModel
                 ),
                 timer.state(date, today),
                 combine(
-                    combine(
-                        workouts.observeWorkoutComment(date),
-                        savedStateHandle.getStateFlow(COMMENT_DIALOG_OPEN, false),
-                        savedStateHandle.getStateFlow(COMMENT_DRAFT, ""),
-                        ::CommentState,
-                    ),
+                    commentState(date),
                     combine(selectedIds, isReordering, deletion, deletionChanged, ::SelectionState),
-                    ::Pair,
+                    planned.question,
+                    ::Triple,
                 ),
                 combine(
                     transfer.state(date),
@@ -213,7 +219,7 @@ class HomeViewModel
                 (sets, allExercises, allCategories),
                 (options, unitSystem, switches),
                 timerState,
-                (comment, selecting),
+                (comment, selecting, removePlanned),
                 (transferState, supersetList, supersetState),
                 ->
                 val dayExercises = exerciseList(sets, allExercises, allCategories, options, unitSystem, supersetList)
@@ -234,9 +240,20 @@ class HomeViewModel
                     transfer = transferState,
                     supersets = supersetState,
                     timer = timerState,
+                    plannedCount = PlannedSets.plannedCount(sets),
+                    removePlanned = removePlanned,
                 )
             }
         }
+
+        /** The stored comment of [date] with the comment dialog's state. */
+        private fun commentState(date: LocalDate): Flow<CommentState> =
+            combine(
+                workouts.observeWorkoutComment(date),
+                savedStateHandle.getStateFlow(COMMENT_DIALOG_OPEN, false),
+                savedStateHandle.getStateFlow(COMMENT_DRAFT, ""),
+                ::CommentState,
+            )
 
         /** Opens the dialog for the comment of the selected day, filled with the stored comment, if any. */
         fun onCommentWorkoutClick() {
@@ -294,6 +311,7 @@ class HomeViewModel
                 onCloseSelection()
                 supersets.closeAll()
                 timer.closeAll()
+                planned.close()
             }
             timer.onDaySelected(date == currentDate())
             savedStateHandle[SELECTED_DATE] = date.toString()
@@ -422,6 +440,14 @@ class HomeViewModel
             savedStateHandle[DELETION] = null
             savedStateHandle[DELETION_CHANGED] = false
         }
+
+        /** "Remove planned sets" in the menu: asks, naming how many the day has (EFF-06). */
+        fun onRemovePlannedClick() = planned.onRemoveClick()
+
+        /** The question was confirmed: the day's planned sets are deleted, nothing else. */
+        fun onRemovePlannedConfirm() = planned.onRemoveConfirm()
+
+        fun onRemovePlannedDismiss() = planned.close()
 
         /** The message of the last copy or move was shown. */
         fun onTransferMessageShown() = transfer.onMessageShown()

@@ -63,6 +63,7 @@ import io.github.tobinstultiens.setsmith.core.ui.component.TimeEntry
 import io.github.tobinstultiens.setsmith.core.ui.component.rememberDragReorderState
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
+import io.github.tobinstultiens.setsmith.shared.PlannedFoot
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.rememberColumnFormatter
 import io.github.tobinstultiens.setsmith.shared.unitLabels
@@ -477,6 +478,7 @@ private fun TrackTab(
                         ),
                 )
             }
+            if (state.hasPlannedSets) item(key = "planned") { PlannedFoot() }
             if (state.showsSetsHint) item(key = "hint") { SetsHint() }
         }
     }

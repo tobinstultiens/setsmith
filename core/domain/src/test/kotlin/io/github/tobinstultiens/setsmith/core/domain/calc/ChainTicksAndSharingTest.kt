@@ -48,15 +48,23 @@ class ChainTicksAndSharingTest {
     @Test
     fun `a drop is ticked with its set and a chain is counted once`() {
         val ticks = WorkoutTicks.of(sets)
-        // 100 with its drops, 102.5 and the planned 105 (a tick list is of the day's sets, planned ones included).
-        assertEquals(3, ticks.tickedCount)
+        // 100 with its drops and 102.5 are done; the planned 105 is ticked too but counted apart (EFF-06).
+        assertEquals(2, ticks.tickedCount)
+        assertEquals(1, ticks.tickedPlannedCount)
+        assertTrue(ticks.hasTickedDone)
         // Unticking a drop unticks its set and every drop of it.
         val withoutChain = ticks.withSet(2, ticked = false)
         assertFalse(withoutChain.isTicked(1))
         assertFalse(withoutChain.isTicked(3))
         assertTrue(withoutChain.isTicked(4))
-        assertEquals(2, withoutChain.tickedCount)
+        assertEquals(1, withoutChain.tickedCount)
+        assertEquals(1, withoutChain.tickedPlannedCount)
         assertEquals(1, withoutChain.withSet(5, ticked = false).tickedCount)
+        assertEquals(0, withoutChain.withSet(5, ticked = false).tickedPlannedCount)
+        // Only the planned set ticked: something is ticked, but nothing done to share.
+        val plannedOnly = withoutChain.withSet(4, ticked = false)
+        assertTrue(plannedOnly.hasTicked)
+        assertFalse(plannedOnly.hasTickedDone)
         assertEquals(listOf(4L, 5L), withoutChain.tickedIds)
         assertEquals(ticks, withoutChain.withSet(1, ticked = true))
     }

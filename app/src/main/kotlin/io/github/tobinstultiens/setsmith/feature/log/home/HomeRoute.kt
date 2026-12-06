@@ -215,6 +215,12 @@ private fun transferActions(
     onMessageShown = viewModel::onTransferMessageShown,
     onMoveConfirm = viewModel::onMoveConfirm,
     onMoveDismiss = viewModel::onMoveDismiss,
+    planned =
+        HomePlannedActions(
+            onRemoveClick = viewModel::onRemovePlannedClick,
+            onRemoveConfirm = viewModel::onRemovePlannedConfirm,
+            onRemoveDismiss = viewModel::onRemovePlannedDismiss,
+        ),
 )
 
 /**

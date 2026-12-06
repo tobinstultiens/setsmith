@@ -19,11 +19,16 @@ data class TickGroup(
  * A drop goes with its set (EFF-01, [DropChains.followHeads]): [dropsOf] holds each set's drops, a drop is ticked
  * exactly when its set is, and ticking or unticking a drop does so to its whole chain. Only the set's own id is ever
  * kept in [unticked].
+ *
+ * A planned set (EFF-06, [planned]) is ticked like any other, and a copy or move of it stays planned; the counts tell
+ * done and planned apart ([tickedCount], [tickedPlannedCount]), and sharing needs a ticked done set ([hasTickedDone]),
+ * since the shared text leaves planned sets out.
  */
 data class WorkoutTicks(
     val groups: List<TickGroup>,
     val unticked: Set<Long> = emptySet(),
     val dropsOf: Map<Long, List<Long>> = emptyMap(),
+    val planned: Set<Long> = emptySet(),
 ) {
     private val headOf: Map<Long, Long> by lazy {
         dropsOf.flatMap { (head, drops) -> drops.map { it to head } }.toMap()
@@ -35,8 +40,14 @@ data class WorkoutTicks(
     /** The ids of the ticked sets in the day's order. */
     val tickedIds: List<Long> get() = setIds.filter(::isTicked)
 
-    /** How many ticked sets there are, a set with its drops counting once (EFF-01). */
-    val tickedCount: Int get() = tickedIds.count { it !in headOf }
+    /** How many ticked done sets there are, a set with its drops counting once (EFF-01). */
+    val tickedCount: Int get() = tickedIds.count { it !in headOf && it !in planned }
+
+    /** How many ticked planned sets there are, a set with its drops once (EFF-06): "2 sets, 1 planned". */
+    val tickedPlannedCount: Int get() = tickedIds.count { it !in headOf && it in planned }
+
+    /** A done set is ticked: what sharing needs, since the shared text leaves planned sets out (EFF-06). */
+    val hasTickedDone: Boolean get() = tickedCount > 0
 
     /** Something is ticked: sharing, copying or moving is possible. */
     val hasTicked: Boolean get() = setIds.any(::isTicked)
@@ -108,6 +119,7 @@ data class WorkoutTicks(
                         .chains(sets)
                         .filter { it.drops.isNotEmpty() }
                         .associate { chain -> chain.set.id to chain.drops.map { it.id } },
+                planned = PlannedSets.planned(sets).mapTo(mutableSetOf()) { it.id },
             )
     }
 }

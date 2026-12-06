@@ -2,16 +2,20 @@ package io.github.tobinstultiens.setsmith.core.domain.calc
 
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 
-/** How many of an exercise's sets are ticked off ([completed]) out of all of them ([total]). */
+/**
+ * How many of an exercise's done sets are ticked off ([completed]) out of all of them ([total]), and how many sets
+ * are still [planned] (EFF-06: named beside the count, "2 sets, 1 planned"; a planned set is not part of [total]).
+ */
 data class CompletionProgress(
     val completed: Int,
     val total: Int,
+    val planned: Int = 0,
 ) {
-    /** Sets still to do. */
-    val remaining: Int get() = total - completed
+    /** Sets still to do: the done sets not ticked yet and the planned ones. */
+    val remaining: Int get() = total - completed + planned
 
-    /** Whether the exercise has sets and all of them are ticked. */
-    val isComplete: Boolean get() = total > 0 && completed == total
+    /** Whether the exercise has sets, all of them are ticked and none is still planned. */
+    val isComplete: Boolean get() = total > 0 && completed == total && planned == 0
 }
 
 /** The progress of one exercise of a day. */
@@ -24,11 +28,12 @@ data class ExerciseProgress(
 object SetCompletion {
     /**
      * Completed and total count of [sets], which belong to one exercise: a set with its drops is one set, ticked when
-     * the set is, and planned sets do not count ([SetCounting.counted]).
+     * the set is, and planned sets do not count ([SetCounting.counted]); they are counted apart, a chain once
+     * ([PlannedSets.plannedCount]).
      */
     fun progress(sets: List<WorkoutSet>): CompletionProgress {
         val counted = SetCounting.counted(sets)
-        return CompletionProgress(counted.count { it.isCompleted }, counted.size)
+        return CompletionProgress(counted.count { it.isCompleted }, counted.size, PlannedSets.plannedCount(sets))
     }
 
     /**
@@ -55,6 +60,19 @@ object SetCompletion {
         val position = sets.indexOfFirst { it.id == tickedSetId }
         return sets.drop(position + 1).firstOrNull(incomplete) ?: sets.firstOrNull(incomplete)
     }
+
+    /**
+     * Whether ticking [tickedSetId] finishes its exercise, so that the next exercise may be offered: every set of
+     * [sets] (the exercise's sets of the day) that counts is ticked, the ticked one counting as ticked whatever [sets]
+     * says (a drop has no tick of its own, its set's tick stands for the chain), and no other set is still planned
+     * (EFF-06: while planned sets are left the exercise is not finished).
+     */
+    fun finishesExercise(
+        sets: List<WorkoutSet>,
+        tickedSetId: Long,
+    ): Boolean =
+        SetCounting.counted(sets).all { it.isCompleted || it.id == tickedSetId } &&
+            PlannedSets.planned(sets).none { it.id != tickedSetId }
 
     /**
      * The exercise to offer once [currentExerciseId] is done: the next one after it in [day] (the day's exercises in

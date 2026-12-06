@@ -5,6 +5,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseFilter
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseReplacement
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetCount
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetSelection
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
@@ -21,6 +22,8 @@ import java.time.LocalDate
  * it is open. [selection] is selection mode (LOG-07) while it is on, else null. [transfer] is copying, moving and
  * sharing the workout (LOG-08). [supersets] are the superset dialogs and message (LOG-11); which superset each exercise
  * is in is on the exercise ([HomeExerciseUi.superset]). [timer] is the day's workout timer (LOG-10), null until read.
+ * [plannedCount] is how many planned sets the day has (EFF-06, a set with its planned drops once), which offers
+ * "Remove planned sets" in the menu; [removePlanned] is the number its open question names, or null while closed.
  */
 data class HomeUiState(
     val date: LocalDate,
@@ -37,6 +40,8 @@ data class HomeUiState(
     val transfer: HomeTransferUi = HomeTransferUi(),
     val supersets: HomeSupersetUi = HomeSupersetUi(),
     val timer: HomeTimerUi? = null,
+    val plannedCount: Int = 0,
+    val removePlanned: Int? = null,
 ) {
     val isEmpty: Boolean get() = !isLoading && exercises.isEmpty()
 
@@ -91,7 +96,14 @@ data class HomeExerciseUi(
     val weightUnits: UnitSystem = UnitSystem.Default,
     val isSelected: Boolean = false,
     val superset: SupersetLabel? = null,
-)
+) {
+    /**
+     * The count beside the name, or null for none: "2/3" while sets are ticked off ([showProgress]), and planned sets
+     * named beside the done ones (EFF-06), "2 sets, 1 planned" or "1/2, 1 planned".
+     */
+    fun count(showProgress: Boolean): SetCount? =
+        SetCount.of(progress, showProgress).takeIf { showProgress || progress.planned > 0 }
+}
 
 /** The dialog to add, change or delete the workout comment: [text] is what is in the field, [canDelete] whether a comment is stored. */
 data class WorkoutCommentDialogUi(

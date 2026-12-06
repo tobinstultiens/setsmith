@@ -23,7 +23,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineDayReposi
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
-import io.github.tobinstultiens.setsmith.core.domain.usecase.LogRoutineDayUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.LogPlannedRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ResolveRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.navigation.LogRoutineDayKey
 import kotlinx.coroutines.CancellationException
@@ -47,7 +47,8 @@ import java.time.LocalDate
  * change to the routine meanwhile does not undo ticks and edits. Sets and whole exercises are unticked and ticked
  * again, and a set's values are changed in an editor with the same fields as the predefined sets editor, in the
  * exercise's unit. A ticked set lacking a value ([RoutineLogRules.missing]) is shown as such and blocks saving.
- * "Log" adds the ticked sets in one write ([LogRoutineDayUseCase]); then the screen goes home on that day.
+ * "Log" adds the ticked sets in one write as planned sets (EFF-06, [LogPlannedRoutineDayUseCase]): they stand on the
+ * day as grey rows and count once they are saved on the training screen; then the screen goes home on that day.
  *
  * The review, an open editor with what was typed in it, and a finished log are kept in the [SavedStateHandle], so they
  * survive rotation and the process being killed.
@@ -62,7 +63,7 @@ class LogRoutineDayViewModel
         exercises: ExerciseRepository,
         settings: SettingsRepository,
         private val resolveDay: ResolveRoutineDayUseCase,
-        private val logDay: LogRoutineDayUseCase,
+        private val logDay: LogPlannedRoutineDayUseCase,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
         private val date: LocalDate = LocalDate.parse(key.date)

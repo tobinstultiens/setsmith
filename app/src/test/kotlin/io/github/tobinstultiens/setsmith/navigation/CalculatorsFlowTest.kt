@@ -26,14 +26,15 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepos
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
-import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.MarkPlannedSetDoneUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.completeSetUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.training.HistoryViewModel
 import io.github.tobinstultiens.setsmith.feature.log.training.TrainingRoute
@@ -149,9 +150,10 @@ class CalculatorsFlowTest {
             deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
             reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
             supersets = FakeSupersetRepository(workouts),
-            completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+            completeSet = completeSetUseCase(workouts, FakeSetAutomation()),
             restTimerTools = restTimerTools(),
             addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
+            markDone = MarkPlannedSetDoneUseCase(workouts, settings, FakeSetAutomation()),
         )
 
     private fun openBenchAndLog(

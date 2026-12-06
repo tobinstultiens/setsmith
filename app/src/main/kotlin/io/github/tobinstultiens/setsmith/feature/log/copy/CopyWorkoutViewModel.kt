@@ -127,6 +127,7 @@ class CopyWorkoutViewModel
                     isFinished = isFinished,
                     showEffort = trackEffort,
                     tickedCount = ticks.tickedCount,
+                    tickedPlannedCount = ticks.tickedPlannedCount,
                 )
             }.stateIn(
                 viewModelScope,

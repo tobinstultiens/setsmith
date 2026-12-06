@@ -61,3 +61,13 @@ internal val DarkColorScheme =
  */
 internal val LightSuccess = Color(0xFF2E7D32)
 internal val DarkSuccess = Color(0xFF81C995)
+
+/*
+ * Planned (EFF-06: the values of a planned set, a set a routine put on the day that is not done yet): a grey visibly
+ * lighter than onSurfaceVariant (darker in the dark theme), so planned rows read as grey next to done ones. Contrast
+ * on surface 4.95 (light) and 5.90 (dark), on the drop tint 4.7 and 5.5. Too low on the selected tint
+ * (primaryContainer), so a planned row chosen by hand is drawn in onSurfaceVariant (6.50 and 6.35). The dark value is
+ * the mock-up's planned grey; the light one is darker than the mock-up's, which has 3.1 on white.
+ */
+internal val LightPlanned = Color(0xFF687272)
+internal val DarkPlanned = Color(0xFF8A9494)

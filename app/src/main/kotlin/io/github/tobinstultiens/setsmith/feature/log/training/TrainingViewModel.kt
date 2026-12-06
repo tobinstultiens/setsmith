@@ -17,7 +17,6 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
-import io.github.tobinstultiens.setsmith.core.domain.calc.SetCounting
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetJump
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
@@ -32,6 +31,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Superset
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -44,6 +44,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.MarkPlannedSetDoneUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
@@ -79,6 +80,13 @@ import kotlin.math.roundToInt
  * (`AddDropUseCase`, which restarts the rest timer like any saved set) and jumps to the next member of a superset like
  * any saved set.
  *
+ * Planned sets (EFF-06, [TrainingPlanned]): while the exercise has a planned set left and no set is selected by hand,
+ * the form stands on the next one by itself, with its values in the fields; Save stores the form's values (and the
+ * chosen effort) and makes that set done (`MarkPlannedSetDoneUseCase`, which rebuilds the record marks and lets the
+ * workout timer and rest timer react as to any saved set), then the form goes on to the next planned set, or adds sets
+ * once none is left. A planned set tapped by hand puts the form on that one (Save, Drop disabled, Delete); letting go
+ * of a selected set puts the form back on the planned set it stood on.
+ *
  * The order of the sets (Track tab) and of the day's exercises (the "Exercises" panel) is changed here (LOG-07): each
  * drop or TalkBack move is one write, and the writes are made one after the other, each against the order stored
  * when it runs, so quick moves never undo each other.
@@ -102,6 +110,7 @@ class TrainingViewModel
         private val completeSet: CompleteSetUseCase,
         restTimerTools: RestTimerTools,
         private val addDrop: AddDropUseCase,
+        private val markDone: MarkPlannedSetDoneUseCase,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -147,6 +156,9 @@ class TrainingViewModel
         // The Drop button's pop-up and the drop state of the form (EFF-03).
         private val drops = TrainingDrops(savedState)
 
+        // The planned set the form stands on by itself (EFF-06).
+        private val planned = TrainingPlanned(savedState)
+
         /** The rest timer's action, panel and permission question (TLS-01); the Route binds its callbacks. */
         internal val restTimer =
             TrainingRestTimer(exerciseId, savedState, restTimerTools, settings, exercises, viewModelScope)
@@ -173,6 +185,10 @@ class TrainingViewModel
                     key.selectedSetId?.let { onEditSet(it) }
                 }
             }
+            // The form follows the plan: on the next planned set whenever nothing is selected by hand (EFF-06).
+            viewModelScope.launch {
+                workouts.observeSetsOn(date, exerciseId).collect { followPlan(it, reload = false) }
+            }
         }
 
         @OptIn(ExperimentalCoroutinesApi::class)
@@ -194,7 +210,14 @@ class TrainingViewModel
                 ),
                 combine(
                     combine(weightKg, reps, distanceMetres, distanceUnitName, durationSeconds, ::Entry),
-                    combine(selectedSetId, isConfirmingDelete, commentSetId, commentDraft, ::Selection),
+                    combine(
+                        selectedSetId,
+                        isConfirmingDelete,
+                        commentSetId,
+                        commentDraft,
+                        planned.standingId,
+                        ::Selection,
+                    ),
                     combine(settings.trackEffort, effortValue, ::Pair),
                     combine(drops.state, settings.dropSteps, ::Pair),
                     ::FormInputs,
@@ -309,9 +332,25 @@ class TrainingViewModel
             drops.parentId?.let { parentId -> return saveDrop(parentId) }
             val values = currentValues
             val chosen = Effort.ofStored(effortValue.value)
+            val selected = selectedSetId.value
             viewModelScope.launch {
                 val exercise = exercises.getExercise(exerciseId) ?: return@launch
-                val effort = chosen.takeIf { settings.trackEffort.first() }
+                val trackEffort = settings.trackEffort.first()
+                // A planned set selected by hand, else the one the form stands on by itself (EFF-06).
+                val sets = workouts.observeSetsOn(date, exerciseId).first()
+                val target =
+                    if (selected !=
+                        null
+                    ) {
+                        sets.firstOrNull { it.id == selected && it.isPlanned }
+                    } else {
+                        planned.target(sets)
+                    }
+                if (target != null) {
+                    val effortEdit = if (trackEffort) EffortEdit.To(chosen) else EffortEdit.Keep
+                    return@launch saveAsDone(exercise, target.id, values, effortEdit)
+                }
+                val effort = chosen.takeIf { trackEffort }
                 val result = saveSet(exercise, date, values, effort = effort)
                 if (result is SaveSetResult.Saved) clearEffort()
                 val next =
@@ -326,6 +365,53 @@ class TrainingViewModel
                 }
             }
         }
+
+        /**
+         * Save on a planned set (EFF-06): the form's [values] and [effort] are stored on the set [setId] and it is made
+         * done; the form then goes on to the next planned set (or keeps the values to add sets when none is left), and
+         * the record notice and the superset jump follow as after any saved set.
+         */
+        private suspend fun saveAsDone(
+            exercise: Exercise,
+            setId: Long,
+            values: SetValues,
+            effort: EffortEdit,
+        ) {
+            savedState[KEY_SELECTED_SET] = null
+            planned.saving(setId)
+            val result = markDone(exercise, setId, values, effort)
+            if (result is SetDoneResult.Done) clearEffort()
+            followPlan(workouts.observeSetsOn(date, exerciseId).first(), reload = false)
+            if (result !is SetDoneResult.Done) return
+            val isRecord = result.set.isPersonalRecord && settings.trackPersonalRecords.first()
+            val next = SupersetJump.next(supersets.observeSupersetsOn(date).first(), exerciseId)
+            if (next != null) {
+                savedState[KEY_JUMP] = longArrayOf(next, if (isRecord) 1L else 0L)
+            } else if (isRecord) {
+                savedState[KEY_RECORD_NOTICE_FOR] = null
+                savedState[KEY_RECORD_NOTICE] = true
+            }
+        }
+
+        /**
+         * Puts the form on the planned set it is to stand on in [sets] (the exercise's sets of the day), filling the
+         * fields with its values when it is another set than before or with [reload]; does nothing while a set is
+         * selected by hand or the form is a drop.
+         */
+        private fun followPlan(
+            sets: List<WorkoutSet>,
+            reload: Boolean,
+        ) {
+            if (selectedSetId.value != null || drops.parentId != null) return
+            val target = planned.target(sets)
+            if (planned.standOn(target, reload) && target != null) {
+                setFields(SetValues.of(target))
+                clearEffort()
+            }
+        }
+
+        /** A selected set was let go of: the form goes back to the planned set it stood on, if any is left. */
+        private suspend fun backToPlan() = followPlan(workouts.observeSetsOn(date, exerciseId).first(), reload = true)
 
         /**
          * "Save drop": adds the field values as a drop under [parentId], after its drops, with the step's percentage
@@ -438,6 +524,7 @@ class TrainingViewModel
                 noteNewRecord(updateSet(exercise, id, values, effort))
                 savedState[KEY_SELECTED_SET] = null
                 clearEffort()
+                backToPlan()
             }
         }
 
@@ -480,6 +567,7 @@ class TrainingViewModel
             if (selectedSetId.value == setId) {
                 savedState[KEY_SELECTED_SET] = null
                 clearEffort()
+                viewModelScope.launch { backToPlan() }
                 return
             }
             viewModelScope.launch {
@@ -522,14 +610,22 @@ class TrainingViewModel
                 if (!isCompleted) return@launch
                 val sets = workouts.observeSetsOn(date, exerciseId).first()
                 if (settings.autoSelectNextSet.first()) {
-                    SetCompletion.nextSetToSelect(sets, setId)?.let { select(it) }
+                    // A planned set is not selected by hand: the form stands on the next planned set by itself.
+                    SetCompletion.nextSetToSelect(sets, setId)?.let { next ->
+                        if (next.isPlanned) deselectToPlan(sets) else select(next)
+                    }
                 }
-                // A drop has no tick of its own: the set's tick stands for its chain (EFF-03).
-                if (SetCounting.counted(sets).all { it.isCompleted || it.id == setId }) {
+                if (SetCompletion.finishesExercise(sets, setId)) {
                     val day = SetCompletion.dayProgress(workouts.observeSetsOn(date).first())
                     savedState[KEY_OFFERED_EXERCISE] = SetCompletion.nextExerciseWithIncompleteSets(day, exerciseId)
                 }
             }
+        }
+
+        private fun deselectToPlan(sets: List<WorkoutSet>) {
+            savedState[KEY_SELECTED_SET] = null
+            clearEffort()
+            followPlan(sets, reload = true)
         }
 
         /** The question about the next exercise was answered, either way; it is not asked again for this tick. */
@@ -552,7 +648,10 @@ class TrainingViewModel
             val id = selectedSetId.value ?: return
             savedState[KEY_SELECTED_SET] = null
             clearEffort()
-            viewModelScope.launch { deleteSet(id) }
+            viewModelScope.launch {
+                deleteSet(id)
+                backToPlan()
+            }
         }
 
         /** Opens the comment dialog of the set, filled with its comment. The set is not selected. */
@@ -668,6 +767,7 @@ private data class Selection(
     val isConfirmingDelete: Boolean,
     val commentSetId: Long?,
     val commentDraft: String,
+    val standingId: Long?,
 )
 
 /** The inputs of the form: the fields, the selection, the effort row and the drop state with the drop steps. */
@@ -801,6 +901,7 @@ private fun stateFor(
         durationSeconds = values.durationSeconds,
         sets = numbered,
         selectedSetId = selected,
+        standingSetId = selection.standingId?.takeIf { id -> sets.any { it.id == id && it.isPlanned } },
         canSave = exercise != null && error == null,
         saveError = error,
         isConfirmingDelete = selection.isConfirmingDelete && selected != null,

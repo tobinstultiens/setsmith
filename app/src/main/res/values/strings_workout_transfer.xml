@@ -79,6 +79,8 @@
         <item quantity="one">Copy %1$d set</item>
         <item quantity="other">Copy %1$d sets</item>
     </plurals>
+    <!-- Only planned sets ticked (EFF-06): "Copy 1 planned". -->
+    <string name="copy_action_planned_only">Copy %1$d planned</string>
     <string name="copy_tick_set">Copy set %1$d</string>
     <string name="copy_tick_exercise">Copy %1$s</string>
     <string name="copy_edit_set">Change for the copy</string>

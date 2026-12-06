@@ -119,4 +119,19 @@ object PlannedSets {
         val plannedLater = ordered.drop(position + 1).firstOrNull { it.isPlanned && it.id != afterId }
         return plannedLater ?: ordered.firstOrNull { it.isPlanned && it.id != afterId }
     }
+
+    /**
+     * The planned set the training screen's form stands on by itself (EFF-06) in [exerciseDay], when the form was
+     * standing on [standingId] (or on none): that set while it is still planned; else the next planned set after it
+     * ([nextPlanned], so after saving set 3 the form goes on to set 4); null when none is left, and the form then adds
+     * sets. A planned drop is never stood on this way: it waits under its set (the form's drop state for planned drops
+     * is #166).
+     */
+    fun formTarget(
+        exerciseDay: List<WorkoutSet>,
+        standingId: Long?,
+    ): WorkoutSet? {
+        val sets = DropChains.withoutDrops(exerciseDay)
+        return sets.firstOrNull { it.id == standingId && it.isPlanned } ?: nextPlanned(sets, standingId)
+    }
 }

@@ -28,6 +28,17 @@ val successColor: Color
     @ReadOnlyComposable
     get() = LocalSuccessColor.current
 
+private val LocalPlannedColor = staticCompositionLocalOf { LightPlanned }
+
+/**
+ * The text colour of a planned set's values in the current theme (EFF-06): a grey lighter than `onSurfaceVariant`,
+ * for rows on `surface` or the drop tint. Never the only sign of a planned set: its values are also in italics.
+ */
+val plannedColor: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPlannedColor.current
+
 /** The app theme: Material 3 with the fixed Setsmith colour scheme, light or dark per [themeMode]. */
 @Composable
 fun SetsmithTheme(
@@ -35,7 +46,10 @@ fun SetsmithTheme(
     content: @Composable () -> Unit,
 ) {
     val dark = themeMode.isDark(isSystemInDarkTheme())
-    CompositionLocalProvider(LocalSuccessColor provides if (dark) DarkSuccess else LightSuccess) {
+    CompositionLocalProvider(
+        LocalSuccessColor provides if (dark) DarkSuccess else LightSuccess,
+        LocalPlannedColor provides if (dark) DarkPlanned else LightPlanned,
+    ) {
         MaterialTheme(
             colorScheme = if (dark) DarkColorScheme else LightColorScheme,
             typography = SetsmithTypography,

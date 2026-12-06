@@ -37,14 +37,15 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsReposi
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
-import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.MarkPlannedSetDoneUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.completeSetUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.navigation.HomeKey
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
@@ -92,9 +93,10 @@ class HistoryScreenTest {
                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                 reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                 supersets = FakeSupersetRepository(workouts),
-                completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                completeSet = completeSetUseCase(workouts, FakeSetAutomation()),
                 restTimerTools = restTimerTools(),
                 addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
+                markDone = MarkPlannedSetDoneUseCase(workouts, settings, FakeSetAutomation()),
             )
         composeRule.setContent {
             SetsmithTheme {
@@ -414,9 +416,10 @@ class HistoryScreenTest {
         deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
         reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
         supersets = FakeSupersetRepository(workouts),
-        completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+        completeSet = completeSetUseCase(workouts, FakeSetAutomation()),
         restTimerTools = restTimerTools(),
         addDrop = AddDropUseCase(workouts, FakeSettingsRepository(), FakeSetAutomation()),
+        markDone = MarkPlannedSetDoneUseCase(workouts, FakeSettingsRepository(), FakeSetAutomation()),
     )
 
     private fun historyViewModel(

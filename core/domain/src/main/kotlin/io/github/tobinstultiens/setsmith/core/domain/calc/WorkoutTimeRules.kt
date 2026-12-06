@@ -63,7 +63,8 @@ object WorkoutTimeRules {
      * Whether ticking a set of [date] stops the timer of [today] (auto-stop, off by default): only when the option and
      * "Mark sets complete" are on, the change was a tick (not an untick, so unticking never starts it again), the set
      * is a set of today, today's timer runs ([todayRecord]) and every set of today ([setsOfToday], after the tick) is
-     * ticked; a set with its drops is one set and planned sets do not count ([SetCounting.counted]).
+     * ticked; a set with its drops is one set ([SetCounting.counted]). While today still has a planned set (EFF-06) the
+     * workout is not finished and the timer keeps running: a routine day's planned sets are still to do.
      */
     fun autoStops(
         enabled: Boolean,
@@ -79,6 +80,7 @@ object WorkoutTimeRules {
             isCompleted &&
             date == today &&
             todayRecord?.isRunning == true &&
+            PlannedSets.planned(setsOfToday).isEmpty() &&
             SetCounting.counted(setsOfToday).let { sets -> sets.isNotEmpty() && sets.all { it.isCompleted } }
 
     /** Today's finished [record] running again from its own start: the time since its end counts too. */

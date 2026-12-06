@@ -20,12 +20,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -38,6 +40,7 @@ import io.github.tobinstultiens.setsmith.core.ui.format.SetColumnText
 import io.github.tobinstultiens.setsmith.core.ui.format.SetColumnTexts
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.core.ui.theme.plannedColor
 
 /**
  * One logged set in columns, never as running text: a comment marker, the optional set [number], value 1 and value 2
@@ -73,6 +76,11 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * and a slightly tinted background. [number] is then the number of its set: TalkBack reads "drop of set 3, 30 kg, 10
  * reps". A drop never shows a record mark or an effort, and with [onCompletedChange] it gets an empty place instead of
  * a checkbox, so its values line up with the rows around it: the set's tick stands for the chain.
+ *
+ * A planned set ([isPlanned], EFF-06: a routine put it on the day and it is not done yet) has its number and values
+ * in the theme's planned grey ([plannedColor]; `onSurfaceVariant` while [isSelected]) and in italics, so it is told
+ * apart from a done set by more than colour, and TalkBack reads
+ * "planned" after its number: "3, planned, 60 kg, 8 reps". It shows no record mark.
  */
 @Composable
 fun SetColumnsRow(
@@ -86,6 +94,7 @@ fun SetColumnsRow(
     isPersonalRecord: Boolean = false,
     effort: Effort? = null,
     isDrop: Boolean = false,
+    isPlanned: Boolean = false,
     isSelected: Boolean = false,
     isError: Boolean = false,
     onClick: (() -> Unit)? = null,
@@ -100,16 +109,18 @@ fun SetColumnsRow(
     contentModifier: Modifier = Modifier,
 ) {
     val recordDescription = stringResource(R.string.set_row_record)
-    // A drop holds no record and no effort of its own (EFF-01).
-    val isRecord = isPersonalRecord && !isDrop
+    // A drop holds no record and no effort of its own (EFF-01); a planned set counts nowhere (EFF-06).
+    val isRecord = isPersonalRecord && !isDrop && !isPlanned
     val effortTexts = effortTexts(effort.takeUnless { isDrop }, widths)
     val drop = if (isDrop) dropTexts(number) else null
-    val lead = drop?.lead ?: number?.toString()
+    val planned = stringResource(R.string.set_row_planned).takeIf { isPlanned }
+    val lead = listOfNotNull(drop?.lead ?: number?.toString(), planned).joinToString(", ").ifEmpty { null }
     val description =
         rowDescription(lead, texts, effortTexts?.spoken, comment, recordDescription.takeIf { isRecord })
     val start = drop?.arrow ?: number?.toString()
     val mark = drop?.mark ?: effortTexts?.mark
-    val values = RowValues(texts, widths, start, mark, comment.takeIf { showComment }, isError, isDrop)
+    val look = RowLook(isError, isDrop, plannedTextColor(isPlanned, isSelected))
+    val values = RowValues(texts, widths, start, mark, comment.takeIf { showComment }, look)
     val merged =
         Modifier.semantics(mergeDescendants = true) {
             contentDescription = description
@@ -172,8 +183,8 @@ private fun rowDescription(
 
 /**
  * What the middle of a row shows: the texts, what stands at the start ([start]: the set number, the arrow of a drop,
- * or null), the mark of the effort column ([effortMark]: "@8", "drop", or null) and the comment text (only when
- * [commentText] is not null).
+ * or null), the mark of the effort column ([effortMark]: "@8", "drop", or null), the comment text (only when
+ * [commentText] is not null) and how the row is drawn ([look]).
  */
 private class RowValues(
     val texts: SetColumnTexts,
@@ -181,9 +192,38 @@ private class RowValues(
     val start: String?,
     val effortMark: String?,
     val commentText: String?,
+    val look: RowLook,
+) {
+    val isError: Boolean get() = look.isError
+    val isDrop: Boolean get() = look.isDrop
+    val planned: Color? get() = look.planned
+    val isPlanned: Boolean get() = look.planned != null
+}
+
+/**
+ * A set that misses a value ([isError]), a drop ([isDrop]) or a planned set, drawn in the colour [planned] (EFF-06;
+ * null for a done set).
+ */
+private class RowLook(
     val isError: Boolean,
     val isDrop: Boolean,
+    val planned: Color?,
 )
+
+/**
+ * The colour of a planned set's number, values and units, or null for a done set: the theme's [plannedColor], and on
+ * the selected tint, where that grey has too little contrast, `onSurfaceVariant`.
+ */
+@Composable
+private fun plannedTextColor(
+    isPlanned: Boolean,
+    isSelected: Boolean,
+): Color? =
+    when {
+        !isPlanned -> null
+        isSelected -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> plannedColor
+    }
 
 /** The end slot of a touch row: the record button, a plain mark for a record without an action, or empty. */
 @Composable
@@ -223,17 +263,19 @@ private fun ValueColumns(
                 Text(
                     text = number,
                     style = startStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = values.planned ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontStyle = if (values.isPlanned) FontStyle.Italic else FontStyle.Normal,
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier.widthIn(min = Spacing.Xl).padding(end = Spacing.Sm),
                 )
             }
-            Value(texts.first, widths.firstUnit, minNumber = null, modifier = Modifier.weight(1f))
+            Value(texts.first, widths.firstUnit, minNumber = null, values.planned, Modifier.weight(1f))
             Value(
                 texts.second,
                 widths.secondUnit,
                 minNumber = widths.secondNumber,
+                planned = values.planned,
                 modifier = Modifier.padding(start = Spacing.Md),
             )
             if (widths.effort.value > 0f) EffortMark(values.effortMark, widths.effort, MAX_UNIT_FONT_SCALE)
@@ -255,14 +297,19 @@ private fun ValueColumns(
     }
 }
 
-/** One value: its number right-aligned, then its unit in small type. An absent value leaves the space empty. */
+/**
+ * One value: its number right-aligned, then its unit in small type. An absent value leaves the space empty. A value of
+ * a planned set is in its colour [planned] (null for a done set) and in italics.
+ */
 @Composable
 private fun Value(
     text: SetColumnText?,
     unitWidth: TextUnit,
     minNumber: TextUnit?,
+    planned: Color?,
     modifier: Modifier,
 ) {
+    val fontStyle = if (planned != null) FontStyle.Italic else FontStyle.Normal
     val density = LocalDensity.current
     val unitDensity = Density(density.density, density.fontScale.coerceAtMost(MAX_UNIT_FONT_SCALE))
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -272,6 +319,8 @@ private fun Value(
         Text(
             text = text?.number.orEmpty(),
             style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = TABULAR_FIGURES),
+            color = planned ?: Color.Unspecified,
+            fontStyle = fontStyle,
             textAlign = TextAlign.End,
             maxLines = 1,
             softWrap = false,
@@ -283,7 +332,8 @@ private fun Value(
                 Text(
                     text = unit,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = planned ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontStyle = fontStyle,
                     maxLines = 1,
                     softWrap = false,
                     modifier =

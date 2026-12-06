@@ -56,7 +56,7 @@ class RestTimerUseCasesTest {
             supersets,
         )
     private val save = SaveSetUseCase(workouts, workouts.rebuildRecords(), automation)
-    private val complete = CompleteSetUseCase(workouts, automation)
+    private val complete = completeSetUseCase(workouts, automation)
     private val update = UpdateSetUseCase(workouts, workouts.rebuildRecords())
     private val copy = CopySetsUseCase(save)
     private val control = ControlRestTimerUseCase(timer, clock)

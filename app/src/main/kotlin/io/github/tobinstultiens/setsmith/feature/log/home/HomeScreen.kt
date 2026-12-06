@@ -482,6 +482,8 @@ private fun OverflowMenu(
                     Item(R.string.menu_move_workout, transfer.onMoveWorkoutClick)
                     Item(R.string.menu_share_workout, transfer.onShareWorkoutClick)
                 }
+                // Planned sets of a logged routine day (EFF-06), only while the day has any.
+                if (state.plannedCount > 0) Item(R.string.menu_remove_planned, transfer.planned.onRemoveClick)
             }
         }
     }

@@ -17,7 +17,7 @@ internal fun rememberHomeMessages(
     return snackbar
 }
 
-/** The open dialogs of copy, move and share, supersets and the workout timer, if any. */
+/** The open dialogs of copy, move and share, supersets, the workout timer and "Remove planned sets", if any. */
 @Composable
 internal fun HomeDialogs(
     state: HomeUiState,
@@ -28,4 +28,5 @@ internal fun HomeDialogs(
     TransferDialogs(state.transfer, transfer)
     SupersetDialogs(state.supersets, supersets)
     TimerDialogs(state.timer, timer)
+    state.removePlanned?.let { RemovePlannedDialog(it, transfer.planned) }
 }

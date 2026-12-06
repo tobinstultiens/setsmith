@@ -46,14 +46,21 @@ data class TickExerciseUi(
     val weightUnits: UnitSystem,
     val sets: List<TickSetUi>,
 ) {
-    val isAllTicked: Boolean get() = sets.all { it.isTicked }
+    private val tickable: List<TickSetUi> get() = sets.filter { it.isTickable }
 
-    val isNoneTicked: Boolean get() = sets.none { it.isTicked }
+    val isAllTicked: Boolean get() = tickable.all { it.isTicked }
+
+    val isNoneTicked: Boolean get() = tickable.none { it.isTicked }
+
+    /** Whether a set of the exercise has a box: the exercise's own box is shown only then. */
+    val hasTickable: Boolean get() = sets.any { it.isTickable && !it.isDrop }
 }
 
 /**
  * One set of a tick list, numbered from 1 within its exercise; [set] is what the row shows, [note] its comment. A drop
- * ([isDrop], EFF-03) carries its set's number, follows its set and has no tick of its own.
+ * ([isDrop], EFF-03) carries its set's number, follows its set and has no tick of its own. A planned set (EFF-06,
+ * `set.isPlanned`) is shown grey and in italics; where it cannot be chosen ([isTickable] false: the share review,
+ * whose text leaves planned sets out) it has no box.
  */
 data class TickSetUi(
     val id: Long,
@@ -62,6 +69,7 @@ data class TickSetUi(
     val isTicked: Boolean,
     val note: String? = null,
     val isDrop: Boolean = false,
+    val isTickable: Boolean = true,
 )
 
 /**
@@ -83,7 +91,8 @@ class TickListActions(
  * of its sets or unticks them all (a tap on a partly ticked exercise ticks all), then its sets in the set columns
  * with a box each. Every box is 48 dp. With [showEffort] ("Track effort", EFF-02) a set with an effort shows its
  * marker "@8". A drop (EFF-03) is shown under its set with an arrow, has no box of its own and is ticked with its set.
- * [header] is the first item of the list, above the blocks.
+ * A planned set (EFF-06) is grey and in italics, read as "planned". [header] is the first item of the list, above the
+ * blocks.
  */
 @Composable
 fun WorkoutTickList(
@@ -119,14 +128,14 @@ private fun TickExerciseBlock(
         name = exercise.name,
         categoryColor = null,
         modifier = Modifier.padding(start = Spacing.Md, end = Spacing.Md, bottom = Spacing.Md),
-        headerAction = { ExerciseTick(exercise, actions) },
+        headerAction = if (exercise.hasTickable) ({ ExerciseTick(exercise, actions) }) else null,
     ) {
         for (set in exercise.sets) {
             val texts = formatter.format(SetColumns.of(set.set, exercise.type))
             val comment = set.note ?: set.set.comment.takeIf { it.isNotBlank() }
             val effort = set.set.effort.takeIf { showEffort }
             val onClick = actions.onSetClick
-            if (set.isDrop) {
+            if (set.isDrop || !set.isTickable) {
                 DropTickRow(set, TickRowContent(texts, widths, comment, effort), onClick)
             } else if (onClick == null) {
                 ToggleSetRow(set, TickRowContent(texts, widths, comment, effort), actions)
@@ -139,6 +148,7 @@ private fun TickExerciseBlock(
                     comment = comment,
                     showComment = true,
                     effort = effort,
+                    isPlanned = set.set.isPlanned,
                     onClick = { onClick(set.id) },
                     trailing = {
                         val description = actions.setDescription(set.number)
@@ -199,7 +209,8 @@ private class TickRowContent(
 
 /**
  * A drop in a tick list: under its set with the arrow, no box of its own (an empty place keeps the columns in line),
- * ticked with its set. Where a tap on a row opens an editor ([onClick], the copy screen) it opens the drop's.
+ * ticked with its set. Where a tap on a row opens an editor ([onClick], the copy screen) it opens the drop's. A set that
+ * cannot be chosen (a planned set in the share review) is shown the same way, with its number.
  */
 @Composable
 private fun DropTickRow(
@@ -213,7 +224,9 @@ private fun DropTickRow(
         number = set.number,
         comment = content.comment,
         showComment = true,
-        isDrop = true,
+        effort = content.effort,
+        isDrop = set.isDrop,
+        isPlanned = set.set.isPlanned,
         onClick = onClick?.let { { it(set.id) } },
         trailing = { Spacer(Modifier.padding(end = Spacing.Sm).size(Spacing.MinTouchTarget)) },
     )
@@ -232,9 +245,16 @@ private fun ToggleSetRow(
     val texts = content.texts
     val comment = content.comment
     val effort = content.effort?.let { stringResource(R.string.tick_set_effort, it.value) }
+    val planned = stringResource(R.string.tick_set_planned).takeIf { set.set.isPlanned }
     val description =
-        listOfNotNull(actions.setDescription(set.number), texts.first?.spoken, texts.second.spoken, effort, comment)
-            .joinToString(", ")
+        listOfNotNull(
+            actions.setDescription(set.number),
+            planned,
+            texts.first?.spoken,
+            texts.second.spoken,
+            effort,
+            comment,
+        ).joinToString(", ")
     Box(
         modifier =
             Modifier
@@ -252,6 +272,7 @@ private fun ToggleSetRow(
                 comment = comment,
                 showComment = true,
                 effort = content.effort,
+                isPlanned = set.set.isPlanned,
                 trailing = {
                     Box(
                         modifier = Modifier.padding(end = Spacing.Sm).size(Spacing.MinTouchTarget),

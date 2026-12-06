@@ -3,12 +3,15 @@ package io.github.tobinstultiens.setsmith.feature.exercises
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -72,8 +75,7 @@ class ExerciseEditorNewCategoryScreenTest {
     private fun formField() = composeRule.onNode(hasSetTextAction() and hasText("Name") and !hasAnyAncestor(isDialog()))
 
     private fun openDialog() {
-        composeRule.onNodeWithText("Chest").performClick()
-        composeRule.onNodeWithText("New category").performClick()
+        composeRule.onNodeWithContentDescription("New category").performClick()
     }
 
     private fun storedNames() = runBlocking { categories.observeCategories().first().map { it.name } }
@@ -94,9 +96,10 @@ class ExerciseEditorNewCategoryScreenTest {
         composeRule.onNodeWithText("Bench").assertIsDisplayed()
         assertEquals(listOf("Chest", "Core", "Legs"), storedNames())
 
-        // The picker lists it last, before the "New category" entry.
-        composeRule.onNodeWithText("Core").performClick()
-        composeRule.onNodeWithText("New category").assertIsDisplayed()
+        // It is the chosen chip, in the user's order, and "New" stays the last chip.
+        composeRule.onNodeWithText("Core").assertIsSelected()
+        composeRule.onNodeWithText("Chest").assertIsNotSelected()
+        composeRule.onNodeWithContentDescription("New category").assertIsDisplayed()
     }
 
     @Test
@@ -119,7 +122,7 @@ class ExerciseEditorNewCategoryScreenTest {
         composeRule.onNode(inDialog("Cancel")).performClick()
 
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Chest").assertIsDisplayed()
+        composeRule.onNodeWithText("Chest").assertIsSelected()
         composeRule.onNodeWithText("Bench").assertIsDisplayed()
         assertEquals(2, storedNames().size)
     }

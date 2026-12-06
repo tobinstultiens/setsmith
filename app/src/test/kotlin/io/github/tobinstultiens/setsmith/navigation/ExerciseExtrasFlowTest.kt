@@ -408,11 +408,14 @@ class ExerciseExtrasFlowTest {
     @Test
     fun `an increment set in the editor of a pound exercise is what the stepper steps by`() {
         editThenTrain(press)
-        // The field is in the exercise's unit, pounds, though the app is metric; empty means the app's 5 lb.
-        composeRule.onNodeWithText("Empty: the app's increment, 5 lb.").performScrollTo().assertIsDisplayed()
+        // The row is in the exercise's unit, pounds, though the app is metric; no own step means the app's 5 lb.
+        composeRule.onNodeWithText("App default (5 lb)").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Weight step").performClick()
         composeRule
-            .onNode(hasSetTextAction() and hasContentDescription("Weight increment"))
+            .onNode(hasSetTextAction() and hasContentDescription("Weight step"))
             .performTextReplacement("2.5")
+        composeRule.onNodeWithText("OK").performClick()
+        composeRule.onNodeWithText("2.5 lb").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Save").performClick()
 
         composeRule.onNodeWithContentDescription("Increase Weight (lb)").performClick()

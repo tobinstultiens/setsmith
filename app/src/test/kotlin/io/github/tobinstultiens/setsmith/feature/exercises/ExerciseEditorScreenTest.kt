@@ -3,6 +3,8 @@ package io.github.tobinstultiens.setsmith.feature.exercises
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasAnyAncestor
@@ -152,20 +154,16 @@ class ExerciseEditorScreenTest {
 
     private fun field(label: String) = composeRule.onNode(hasSetTextAction() and hasText(label))
 
-    private fun choose(
-        current: String,
-        option: String,
-    ) {
-        composeRule.onNodeWithText(current).performClick()
-        composeRule.onNodeWithText(option).performClick()
-    }
+    /** Taps the "What you log" toggles in this order. */
+    private fun log(vararg measures: String) = measures.forEach { composeRule.onNodeWithText(it).performClick() }
 
     private fun stored(name: String): Exercise? =
         runBlocking { exercises.observeExercises().first().firstOrNull { it.name == name } }
 
     /** Changes the squat to reps and saves: the question lists the field, sets, comments and goals that go. */
     private fun changeToRepsAndCheckTheQuestion() {
-        choose("Weight and reps", "Reps")
+        // Weight off leaves reps only.
+        log("Weight")
         composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNode(isDialog()).assertIsDisplayed()
         composeRule.onNodeWithText("Change the type to Reps?").assertIsDisplayed()
@@ -194,17 +192,19 @@ class ExerciseEditorScreenTest {
 
         // Save and new: the form stays open with the same category and type and an empty name.
         field("Name").performTextReplacement("Goblet Squat")
+        composeRule.onNodeWithText("Legs").performClick()
+        log("Reps")
+        // Notes and the weight unit are behind "More options".
+        composeRule.onNodeWithText("More options").performClick()
         field("Notes").performTextReplacement("Heels raised")
-        choose("Chest", "Legs")
-        choose("Weight and reps", "Weight")
         composeRule.onNodeWithText("lb").performClick()
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Save and new").performClick()
         // The form is longer than the screen since EXR-03: the message is below the buttons.
         composeRule.onNodeWithText("Saved Goblet Squat.").performScrollTo().assertIsDisplayed()
         field("Name").assertTextEquals("Name", "")
-        composeRule.onNodeWithText("Legs").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Weight").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Legs").performScrollTo().assertIsSelected()
+        composeRule.onNodeWithText("Weight").performScrollTo().assertIsOn()
         assertEquals(
             Exercise(2, "Goblet Squat", 2, ExerciseType.WEIGHT, "Heels raised", ExerciseWeightUnit.POUNDS),
             stored("Goblet Squat"),
@@ -212,7 +212,7 @@ class ExerciseEditorScreenTest {
 
         // A type the starter exercises lack, saved with Save: back to the picker.
         field("Name").performTextReplacement("Walking Lunge")
-        choose("Weight", "Reps and distance")
+        log("Reps", "Distance")
         composeRule.onNodeWithContentDescription("Save").performClick()
         composeRule.onNodeWithText("Choose exercise").assertIsDisplayed()
         assertEquals(ExerciseType.REPS_AND_DISTANCE, stored("Walking Lunge")?.type)

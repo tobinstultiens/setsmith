@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit exercise</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;color:#1B1F1F}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input{font:inherit;color:inherit;border:0;background:none;outline:0;padding:0;width:100%}
+a{color:#00695C;text-decoration:none}a:hover{color:#004D43}
+.ib{width:44px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;color:#1B1F1F}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.fld{display:block;background:#F1F4F4;border-radius:6px 6px 0 0;border-bottom:1px solid #475252;padding:8px 16px;box-sizing:border-box}
+.fl{display:block;font-size:12px;color:#475252}
+.sec{margin:0;font-size:13px;font-weight:500;color:#00695C}
+.chip{height:44px;padding:0 14px;border:1px solid #AEB8B8;border-radius:22px;display:flex;align-items:center;gap:8px;font-size:14px;box-sizing:border-box}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.ms{height:48px;border:1px solid #AEB8B8;border-radius:10px;font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.row{height:52px;display:flex;align-items:center;gap:8px;width:100%;text-align:left;font-size:15px;border-bottom:1px solid #E1E6E6}
+.val{font-size:14px;color:#475252}
+</style>
+</helmet>
+<div style="width: 390px; height: 960px; box-sizing: border-box; background: #fff; display: flex; flex-direction: column; overflow: hidden">
+  <header style="height: 56px; display: flex; align-items: center; padding: 0 2px; flex: none">
+    <button class="ib" aria-label="Back"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h1 style="margin: 0 0 0 4px; flex: 1; font-size: 20px; font-weight: 500">Edit exercise</h1>
+    <button class="ib" aria-label="Favourite, on" aria-pressed="true" style="color: #00695C"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="fill: #00695C"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.8z"/></svg></button>
+    <button class="ib" aria-label="Save" style="color: #00695C"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12.5l5 5 9-11"/></svg></button>
+    <button class="ib" aria-label="More: Delete exercise"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg></button>
+  </header>
+  <div style="padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 20px">
+    <label class="fld"><span class="fl">Name</span><input type="text" value="Cable Crunch" style="font-size: 17px; height: 26px"></label>
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <h2 class="sec">Category</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button class="chip" aria-pressed="true" style="background: #D5EBE7; border-color: #00695C; font-weight: 500"><span class="dot" style="background: #5C6BC0"></span>Abs</button>
+        <button class="chip"><span class="dot" style="background: #00897B"></span>Back</button>
+        <button class="chip"><span class="dot" style="background: #F4511E"></span>Biceps</button>
+        <button class="chip"><span class="dot" style="background: #8E24AA"></span>Cardio</button>
+        <button class="chip"><span class="dot" style="background: #E53935"></span>Chest</button>
+        <button class="chip"><span class="dot" style="background: #6D4C41"></span>Legs</button>
+        <button class="chip"><span class="dot" style="background: #F9A825"></span>Shoulders</button>
+        <button class="chip"><span class="dot" style="background: #3949AB"></span>Triceps</button>
+        <button class="chip" style="color: #00695C; border-style: dashed; border-color: #00695C"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="width: 18px; height: 18px"><path d="M12 5v14M5 12h14"/></svg>New</button>
+      </div>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <h2 class="sec">What you log</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+        <button class="ms" aria-pressed="true" style="background: #00695C; border-color: #00695C; color: #fff">Weight</button>
+        <button class="ms" aria-pressed="true" style="background: #00695C; border-color: #00695C; color: #fff">Reps</button>
+        <button class="ms" aria-pressed="false">Distance</button>
+        <button class="ms" aria-pressed="false">Time</button>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #475252">42 sets are logged as weight and reps. Changing this asks first.</p>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <label class="fld"><span class="fl">Notes</span><input type="text" value="Round the back, exhale at the bottom" style="font-size: 15px; height: 24px"></label>
+      <label class="fld"><span class="fl">Link</span><input type="url" value="https://example.com/cable-crunch" style="font-size: 15px; height: 24px"></label>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 4px">
+      <h2 class="sec">Defaults</h2>
+      <button class="row"><span style="flex: 1">Weight unit</span><span class="val">App default (kg)</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="color: #475252"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="row"><span style="flex: 1">Weight step</span><span class="val" style="color: #1B1F1F; font-weight: 500">1 kg</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="color: #475252"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="row"><span style="flex: 1">Rest time</span><span class="val">App default (2:00)</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="color: #475252"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="row" style="border-bottom: 0"><span style="flex: 1">Graph opens on</span><span class="val">Estimated 1RM</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="color: #475252"><path d="M9 6l6 6-6 6"/></svg></button>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

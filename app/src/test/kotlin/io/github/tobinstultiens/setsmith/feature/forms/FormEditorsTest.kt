@@ -100,7 +100,7 @@ class FormEditorsTest {
             onNameChange = {},
             onNotesChange = {},
             onCategoryChange = {},
-            onTypeChange = {},
+            onMeasureToggle = {},
             onWeightUnitChange = {},
             onSave = { calls += "save" },
             onSaveAndNew = { calls += "saveAndNew" },

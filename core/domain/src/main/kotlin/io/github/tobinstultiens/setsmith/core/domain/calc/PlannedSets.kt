@@ -27,7 +27,7 @@ fun interface DropWeightRule {
 }
 
 /**
- * Planned sets (EFF-01; the screens are EFF-06): `docs/calculations.md`, "Planned sets".
+ * Planned sets (EFF-01; the screens are EFF-06): `docs/calculations.md`, "Which sets count: planned sets and drops".
  *
  * A logged set is done or planned ([WorkoutSet.isPlanned]). A planned set exists only in its day's workout: it counts
  * nowhere. The exclusion lives in two places, never on a screen:

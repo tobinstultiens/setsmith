@@ -22,7 +22,10 @@ interface EffortSettings {
 
     suspend fun setDropSteps(steps: DropSteps)
 
-    /** "Suggest the next weight": whether the next weight is suggested from the effort; true until stored. */
+    /**
+     * "Suggest the next weight": whether the next weight of a routine's set is suggested from the reps of the last
+     * workout against the routine's rep range (the owner's "Reps only" rule; effort plays no part); true until stored.
+     */
     val suggestNextWeight: Flow<Boolean>
 
     suspend fun setSuggestNextWeight(suggest: Boolean)

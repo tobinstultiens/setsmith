@@ -98,6 +98,9 @@ class RestoreMigrationTest {
     /** The schema version that added plates and an exercise's bar weight (TLS-03). */
     private val plateVersion = 14
 
+    /** The schema version whose migration adds the larger built-in exercise library (LIB-01). */
+    private val libraryVersion = 17
+
     /** The workout time every backup from [workoutTimeVersion] on holds: finished, past midnight. */
     private val finished =
         WorkoutTime(
@@ -133,8 +136,12 @@ class RestoreMigrationTest {
                 val restored = TestApp()
                 assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
                 val database = restored.database
+                // A backup from before version 17 gets Forearms and Glutes from Migration16To17 (LIB-01, see
+                // RestoreLibraryTest).
+                val library = if (version < libraryVersion) listOf("Forearms", "Glutes") else emptyList()
                 assertEquals(
-                    listOf("Legacy Chest"),
+                    "version $version",
+                    library + "Legacy Chest",
                     database
                         .categoryDao()
                         .observeAll()

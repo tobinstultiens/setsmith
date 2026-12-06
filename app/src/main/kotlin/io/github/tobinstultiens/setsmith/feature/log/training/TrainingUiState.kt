@@ -6,6 +6,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.SetPlan
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
 import io.github.tobinstultiens.setsmith.shared.SupersetLabel
@@ -52,6 +53,9 @@ import io.github.tobinstultiens.setsmith.shared.SupersetLabel
  *   `onJumpDone` and switches to it, replacing this screen.
  * @property recordNoticeExerciseName the exercise the waiting [recordNotice] is about when it is not this one (the
  *   record was set just before a superset jump brought the user here), else null.
+ *
+ * [target] is what the routine planned for the set the form is for (EFF-04): the selected set, else the planned set it
+ * stands on; none in the drop state. The Reps label then ends in "target 8–12" and the effort row says "target 8".
  */
 data class TrainingUiState(
     val isLoading: Boolean = true,
@@ -95,6 +99,14 @@ data class TrainingUiState(
     /** Whether a planned set is selected by hand (EFF-06): Save makes it done, Delete removes it, Drop is off. */
     val isPlannedSelected: Boolean
         get() = selectedSetId != null && sets.any { it.set.id == selectedSetId && it.set.isPlanned }
+
+    /** The plan of the set the form is for (EFF-04): see the class. */
+    val target: SetPlan
+        get() {
+            if (drop.active != null) return SetPlan.None
+            val id = selectedSetId ?: standingSetId ?: return SetPlan.None
+            return sets.firstOrNull { it.set.id == id }?.set?.plan ?: SetPlan.None
+        }
 
     /** Whether the list has planned rows, so its foot says once what they are (EFF-06). */
     val hasPlannedSets: Boolean get() = sets.any { it.set.isPlanned }

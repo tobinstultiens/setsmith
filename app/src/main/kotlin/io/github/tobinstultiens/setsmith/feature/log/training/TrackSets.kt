@@ -40,7 +40,7 @@ internal fun trackColumnWidths(
         .withMarks(
             effort = state.showEffort && state.sets.any { it.set.effort != null },
             drops = state.sets.any { it.isDrop },
-        )
+        ).withRange(state.sets.any { it.set.isPlanned && it.set.plan.range != null })
 
 /** [sets] (in chain order) as chains: each set with the drops shown under it (EFF-03). */
 internal fun trackChains(sets: List<NumberedSet>): List<List<NumberedSet>> =
@@ -142,6 +142,8 @@ private fun TrackSetRow(
             isDrop = numbered.isDrop,
             // A planned set (EFF-06) in its place, its values grey and in italics; it is made done by Save.
             isPlanned = numbered.set.isPlanned,
+            // A planned drop shows its percentage where a drop says "drop" (EFF-04).
+            dropPercent = numbered.set.dropPercent,
             isSelected = id == state.selectedSetId,
             onClick = { actions.onSetClick(id) },
             onCommentClick = { actions.onCommentClick(id) },

@@ -62,6 +62,19 @@ object SetCompletion {
     }
 
     /**
+     * Whether ticking [tickedSetId] finishes its exercise, so that the next exercise may be offered: every set of
+     * [sets] (the exercise's sets of the day) that counts is ticked, the ticked one counting as ticked whatever [sets]
+     * says (a drop has no tick of its own, its set's tick stands for the chain), and no other set is still planned
+     * (EFF-06: while planned sets are left the exercise is not finished).
+     */
+    fun finishesExercise(
+        sets: List<WorkoutSet>,
+        tickedSetId: Long,
+    ): Boolean =
+        SetCounting.counted(sets).all { it.isCompleted || it.id == tickedSetId } &&
+            PlannedSets.planned(sets).none { it.id != tickedSetId }
+
+    /**
      * The exercise to offer once [currentExerciseId] is done: the next one after it in [day] (the day's exercises in
      * workout order) that still has incomplete sets, wrapping around to the earlier ones. Null when no other
      * exercise has any. When the current exercise is not in [day] the search starts at the first one.

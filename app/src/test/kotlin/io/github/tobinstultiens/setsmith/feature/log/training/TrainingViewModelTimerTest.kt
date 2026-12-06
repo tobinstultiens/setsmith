@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
@@ -81,7 +82,7 @@ class TrainingViewModelTimerTest {
                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                 reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                 supersets = FakeSupersetRepository(workouts),
-                completeSet = completeSetUseCase(workouts, automation),
+                completeSet = completeSetUseCase(workouts, automation, FakeExerciseRepository(listOf(bench)), settings),
                 restTimerTools = restTimerTools(clock = clock),
                 addDrop = AddDropUseCase(workouts, settings, automation),
                 markDone = MarkPlannedSetDoneUseCase(workouts, settings, automation),
@@ -115,6 +116,29 @@ class TrainingViewModelTimerTest {
 
             viewModel.onSetCompletedChange(ids[1], false)
             assertEquals("unticking does not start it again", false, times.all.single().isRunning)
+        }
+
+    @Test
+    fun `on a routine day ticking the first planned set keeps the timer running until the last one is ticked`() =
+        runTest {
+            // "Log all" left three planned sets (EFF-06); the timer runs.
+            val sets =
+                listOf(60.0, 62.5, 65.0).map { kg ->
+                    workouts.addSet(
+                        WorkoutSet(exerciseId = bench.id, date = today, weightKg = kg, reps = 8, isPlanned = true),
+                    )
+                }
+            times.put(WorkoutTime(today, TimePoint(clock.instant, ZoneOffset.UTC)))
+            val viewModel = viewModel()
+
+            viewModel.onSetCompletedChange(sets[0].id, true)
+            assertTrue("sets 2 and 3 still planned: still running", times.all.single().isRunning)
+            viewModel.onSetCompletedChange(sets[1].id, true)
+            assertTrue("set 3 still planned: still running", times.all.single().isRunning)
+
+            clock.advance(Duration.ofMinutes(45))
+            viewModel.onSetCompletedChange(sets[2].id, true)
+            assertEquals(TimePoint(clock.instant, ZoneOffset.UTC), times.all.single().end)
         }
 
     @Test

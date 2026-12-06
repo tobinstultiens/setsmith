@@ -206,6 +206,31 @@ class WorkoutTimeRulesTest {
     }
 
     @Test
+    fun `auto-stop - a routine day keeps the timer running while a planned set is left`() {
+        // EFF-06: planned set 1 was ticked (made done and ticked), sets 2 and 3 are still planned.
+        val routineDay =
+            listOf(
+                firstSet.copy(isCompleted = true),
+                firstSet.copy(id = 8, isPlanned = true),
+                firstSet.copy(id = 9, isPlanned = true),
+            )
+        assertFalse("planned sets left", autoStops(setsOfToday = routineDay))
+        // Of another exercise too: the workout, not the exercise, is what stops the timer.
+        assertFalse(
+            "a planned set of another exercise",
+            autoStops(
+                setsOfToday =
+                    listOf(
+                        firstSet.copy(isCompleted = true),
+                        firstSet.copy(id = 8, exerciseId = 99, isPlanned = true),
+                    ),
+            ),
+        )
+        val allDone = routineDay.map { it.copy(isPlanned = false, isCompleted = true) }
+        assertTrue("the last one ticked", autoStops(setsOfToday = allDone))
+    }
+
+    @Test
     fun `resume keeps the start and drops the end, restart replaces both`() {
         val finished = record("2026-12-02T18:00:00Z", "2026-12-02T19:00:00Z")
         val now = point("2026-12-02T20:00:00Z")

@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.domain.calc
 
+import io.github.tobinstultiens.setsmith.core.domain.model.SetType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -40,6 +41,24 @@ class SetCompletionTest {
         assertEquals(1, progress.remaining)
         assertFalse(progress.isComplete)
         assertTrue(SetCompletion.progress(sets(2, done = setOf(1, 2))).isComplete)
+    }
+
+    @Test
+    fun `a tick finishes the exercise when every set is ticked and none is still planned`() {
+        assertTrue("the last open set", SetCompletion.finishesExercise(sets(3, done = setOf(1, 2)), 3))
+        assertTrue("read back already", SetCompletion.finishesExercise(sets(2, done = setOf(1, 2)), 2))
+        assertFalse("another set open", SetCompletion.finishesExercise(sets(3, done = setOf(1)), 3))
+
+        // EFF-06: a planned set left means the exercise is not finished, the ticked one itself does not count.
+        val plannedLeft = sets(3, done = setOf(1, 2)).map { if (it.id == 3L) it.copy(isPlanned = true) else it }
+        assertFalse("set 3 still planned", SetCompletion.finishesExercise(plannedLeft, 2))
+        assertTrue("set 3 is the one ticked", SetCompletion.finishesExercise(plannedLeft, 3))
+
+        // A drop has no tick of its own.
+        val withDrop =
+            sets(2, done = setOf(1)) +
+                WorkoutSet(id = 9, exerciseId = 1, date = day, order = 3, setType = SetType.DROP, parentSetId = 2)
+        assertTrue("the drop goes with set 2", SetCompletion.finishesExercise(withDrop, 2))
     }
 
     @Test

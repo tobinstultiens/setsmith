@@ -17,7 +17,6 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
-import io.github.tobinstultiens.setsmith.core.domain.calc.SetCounting
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetJump
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
@@ -616,10 +615,7 @@ class TrainingViewModel
                         if (next.isPlanned) deselectToPlan(sets) else select(next)
                     }
                 }
-                // A drop has no tick of its own: the set's tick stands for its chain (EFF-03); while planned sets are
-                // left the exercise is not finished (EFF-06).
-                val allTicked = SetCounting.counted(sets).all { it.isCompleted || it.id == setId }
-                if (allTicked && SetCompletion.progress(sets).planned == 0) {
+                if (SetCompletion.finishesExercise(sets, setId)) {
                     val day = SetCompletion.dayProgress(workouts.observeSetsOn(date).first())
                     savedState[KEY_OFFERED_EXERCISE] = SetCompletion.nextExerciseWithIncompleteSets(day, exerciseId)
                 }

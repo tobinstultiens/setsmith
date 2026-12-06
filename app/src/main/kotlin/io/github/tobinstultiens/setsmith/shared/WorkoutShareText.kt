@@ -18,6 +18,7 @@ class WorkoutShareLabels(
     val daySetCount: (String) -> String,
     val dayVolume: (String) -> String,
     val effort: (Int) -> String,
+    val drop: (String) -> String,
 )
 
 /** The words of a shared workout in the language of [resources]. */
@@ -29,6 +30,7 @@ fun workoutShareLabels(resources: Resources): WorkoutShareLabels =
         daySetCount = { sets -> resources.getString(R.string.share_day_set_count, sets) },
         dayVolume = { amount -> resources.getString(R.string.share_day_volume, amount) },
         effort = { value -> resources.getString(R.string.share_effort, value) },
+        drop = { set -> resources.getString(R.string.share_drop, set) },
     )
 
 /**
@@ -43,6 +45,7 @@ fun workoutShareLabels(resources: Resources): WorkoutShareLabels =
  * 1. 80 kg × 8 @8
  *    Paused
  * 2. 82.5 kg × 6
+ *    ↳ drop 40 kg × 12
  * 2 sets
  * Volume: 1135 kg
  *
@@ -54,7 +57,9 @@ fun workoutShareLabels(resources: Resources): WorkoutShareLabels =
  * after an empty line with its sets numbered in the day's order, in the units the screens show them in
  * ([SetFormatter]: weights in the exercise's unit, distances in the unit they were entered in, two decimals at most),
  * each followed by its effort as " @8" when it has one (EFF-02; [WorkoutShare] holds none while "Track effort" is
- * off); a set comment follows its set, indented, one line per line of the comment. The set count and volume of an exercise
+ * off); a set comment follows its set, indented, one line per line of the comment. A drop (EFF-03) has no number of
+ * its own: it follows its set on its own line, indented and marked "↳ drop", so plain text shows it belongs to the set
+ * above; its comment is indented once more. The set count and volume of an exercise
  * and the day's totals are there only when the options add them.
  */
 class WorkoutShareText(
@@ -76,16 +81,23 @@ class WorkoutShareText(
             lines += ""
             lines += exercise.name
             for (numbered in exercise.sets) {
-                val effort =
-                    numbered.set.effort
-                        ?.let { " ${labels.effort(it.value)}" }
-                        .orEmpty()
-                lines += "${numbered.number}. ${sets.format(numbered.set, exercise.type)}$effort"
+                val values = sets.format(numbered.set, exercise.type)
+                val commentIndent = if (numbered.isDrop) INDENT + INDENT else INDENT
+                lines +=
+                    if (numbered.isDrop) {
+                        "$INDENT${labels.drop(values)}"
+                    } else {
+                        val effort =
+                            numbered.set.effort
+                                ?.let { " ${labels.effort(it.value)}" }
+                                .orEmpty()
+                        "${numbered.number}. $values$effort"
+                    }
                 if (numbered.set.comment.isNotBlank()) {
                     lines +=
                         numbered.set.comment
                             .lines()
-                            .map { "$INDENT$it" }
+                            .map { "$commentIndent$it" }
                 }
             }
             exercise.setCount?.let { lines += labels.setCount(it) }

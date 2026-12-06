@@ -80,6 +80,9 @@ class DropChainsTest {
             listOf(1 to 1L, 1 to 2L, 1 to 3L, 2 to 4L, 3 to 5L, 3 to 6L),
             DropChains.numbered(dayOfChains).map { it.number to it.set.id },
         )
+        assertEquals(listOf(false, true, true, false, false, true), DropChains.numbered(dayOfChains).map { it.isDrop })
+        // A drop whose set is missing counts as a set of its own and is not shown as a drop.
+        assertEquals(listOf(false), DropChains.numbered(listOf(set(2, 1, parent = 1))).map { it.isDrop })
     }
 
     @Test

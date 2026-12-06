@@ -8,6 +8,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.SetType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
@@ -112,6 +113,60 @@ class WorkoutShareTextTest {
                felt good
             """.trimIndent(),
             text(WorkoutShareOptions(includeVolume = false, includeSetCounts = false)),
+        )
+    }
+
+    @Test
+    fun `a drop is on its own line under its set, marked, without a number, its comment indented once more (EFF-03)`() {
+        fun drop(
+            id: Long,
+            order: Int,
+            kg: Double,
+            comment: String = "",
+        ) = WorkoutSet(
+            id = id,
+            exerciseId = 1,
+            date = day,
+            order = order,
+            weightKg = kg,
+            reps = 10,
+            setType = SetType.DROP,
+            parentSetId = 1,
+            comment = comment,
+        )
+        val chain =
+            listOf(
+                WorkoutSet(id = 1, exerciseId = 1, date = day, order = 1, weightKg = 60.0, reps = 8, effort = Effort.of(9)),
+                drop(2, 2, 42.5, comment = "Burned"),
+                drop(3, 3, 30.0),
+                WorkoutSet(id = 4, exerciseId = 1, date = day, order = 4, weightKg = 60.0, reps = 7),
+            )
+        val text =
+            WorkoutShareText(workoutShareLabels(resources), Locale.US).format(
+                WorkoutSharing.content(
+                    date = day,
+                    sets = chain,
+                    exercises = listOf(bench),
+                    workoutComment = null,
+                    appSystem = UnitSystem.METRIC,
+                    options = WorkoutShareOptions(includeVolume = false, includeSetCounts = true),
+                ),
+            )
+        assertEquals(
+            """
+            Wednesday, December 2, 2026
+
+            Bench Press
+            1. 60 kg × 8 @9
+               ↳ drop 42.5 kg × 10
+                  Burned
+               ↳ drop 30 kg × 10
+            2. 60 kg × 7
+            2 sets
+
+            Total: 2 sets
+            """.trimIndent(),
+            text,
         )
     }
 

@@ -17,6 +17,12 @@
     <string name="set_row_effort_mark">\@%1$d</string>
     <!-- What TalkBack reads for the effort marker of a set. -->
     <string name="set_row_effort">effort %1$d</string>
+    <!-- A drop set (EFF-03): the arrow where its set's number would be, the word at the end of its row, and what
+         TalkBack reads in place of the number. -->
+    <string name="set_row_drop_arrow">↳</string>
+    <string name="set_row_drop_mark">drop</string>
+    <string name="set_row_drop_of">drop of set %1$d</string>
+    <string name="set_row_drop">drop</string>
     <string name="form_back">Back</string>
     <string name="form_save">Save</string>
     <string name="form_more">More options</string>

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -70,6 +74,12 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * "effort 8". Its column is there only when [widths] has one ([SetColumnWidths.withEffort]), so every row of a list
  * lines up whether its set has an effort or not, and a list without any effort gives the values all the room; a
  * caller whose "Track effort" is off gives no effort and no column.
+ *
+ * A drop ([isDrop], EFF-03) is shown under its set: an arrow "↳" where the set number is (also in a list without
+ * numbers), the word "drop" in the effort marker's column (a list with drops asks for it, [SetColumnWidths.withMarks]),
+ * and a slightly tinted background. [number] is then the number of its set: TalkBack reads "drop of set 3, 30 kg, 10
+ * reps". A drop never shows a record mark or an effort, and with [onCompletedChange] it gets an empty place instead of
+ * a checkbox, so its values line up with the rows around it: the set's tick stands for the chain.
  */
 @Composable
 fun SetColumnsRow(
@@ -82,6 +92,7 @@ fun SetColumnsRow(
     showComment: Boolean = false,
     isPersonalRecord: Boolean = false,
     effort: Effort? = null,
+    isDrop: Boolean = false,
     isSelected: Boolean = false,
     isError: Boolean = false,
     onClick: (() -> Unit)? = null,
@@ -96,16 +107,22 @@ fun SetColumnsRow(
     contentModifier: Modifier = Modifier,
 ) {
     val recordDescription = stringResource(R.string.set_row_record)
-    val effortTexts = effortTexts(effort, widths)
+    // A drop holds no record and no effort of its own (EFF-01).
+    val isRecord = isPersonalRecord && !isDrop
+    val effortTexts = effortTexts(effort.takeUnless { isDrop }, widths)
+    val lead = if (isDrop) dropLead(number) else number?.toString()
     val description =
-        rowDescription(number, texts, effortTexts?.spoken, comment, recordDescription.takeIf { isPersonalRecord })
-    val values = RowValues(texts, widths, number, effortTexts?.mark, comment.takeIf { showComment }, isError)
+        rowDescription(lead, texts, effortTexts?.spoken, comment, recordDescription.takeIf { isRecord })
+    val mark = if (isDrop) stringResource(R.string.set_row_drop_mark) else effortTexts?.mark
+    val start = if (isDrop) stringResource(R.string.set_row_drop_arrow) else number?.toString()
+    val values = RowValues(texts, widths, start, mark, comment.takeIf { showComment }, isError)
     val merged =
         Modifier.semantics(mergeDescendants = true) {
             contentDescription = description
             selected = isSelected
         }
-    val background = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.rowColor(isError, isSelected))
+    val background =
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.setRowColor(isError, isSelected, isDrop))
     Column(modifier = modifier.fillMaxWidth()) {
         if (height == SetColumnsHeight.Dense) {
             Row(
@@ -119,7 +136,7 @@ fun SetColumnsRow(
             ) {
                 MarkSlot(Spacing.DenseRow) { if (comment != null) PlainMark(SetsmithIcons.CommentFilled) }
                 ValueColumns(Modifier.weight(1f), values, Spacing.DenseRow)
-                MarkSlot(Spacing.DenseRow) { if (isPersonalRecord) PlainMark(SetsmithIcons.Trophy) }
+                MarkSlot(Spacing.DenseRow) { if (isRecord) PlainMark(SetsmithIcons.Trophy) }
             }
         } else {
             val click =
@@ -145,33 +162,64 @@ fun SetColumnsRow(
                     values,
                     Spacing.MinTouchTarget,
                 )
-                RecordSlot(isPersonalRecord, onRecordClick, recordClickLabel ?: recordDescription)
-                if (onCompletedChange != null) CompletedCheckbox(number, isCompleted, onCompletedChange)
+                RecordSlot(isRecord, onRecordClick, recordClickLabel ?: recordDescription)
+                if (onCompletedChange != null) {
+                    if (isDrop) {
+                        Spacer(Modifier.size(Spacing.MinTouchTarget))
+                    } else {
+                        CompletedCheckbox(number, isCompleted, onCompletedChange)
+                    }
+                }
                 trailing?.invoke()
             }
         }
     }
 }
 
-/** What TalkBack reads for a row: "4, 62.5 kg, 8 reps, effort 8, Felt heavy, Personal record". */
+/** What TalkBack reads first for a drop: "drop of set 3", or "drop" in a list without set numbers. */
+@Composable
+private fun dropLead(number: Int?): String =
+    if (number != null) {
+        stringResource(R.string.set_row_drop_of, number)
+    } else {
+        stringResource(R.string.set_row_drop)
+    }
+
+/**
+ * What TalkBack reads for a row: "4, 62.5 kg, 8 reps, effort 8, Felt heavy, Personal record"; [lead] is the set number
+ * or what stands for it ("drop of set 3").
+ */
 private fun rowDescription(
-    number: Int?,
+    lead: String?,
     texts: SetColumnTexts,
     effort: String?,
     comment: String?,
     record: String?,
 ): String =
-    listOfNotNull(number?.toString(), texts.first?.spoken, texts.second.spoken, effort, comment, record)
+    listOfNotNull(lead, texts.first?.spoken, texts.second.spoken, effort, comment, record)
         .joinToString(", ")
 
+/** The background of a row: [rowColor], and for a drop that is neither selected nor in error a light neutral tint. */
+private fun ColorScheme.setRowColor(
+    isError: Boolean,
+    isSelected: Boolean,
+    isDrop: Boolean,
+): Color =
+    if (isDrop && !isError && !isSelected) {
+        surfaceVariant.copy(alpha = DROP_TINT_ALPHA).compositeOver(surface)
+    } else {
+        rowColor(isError, isSelected)
+    }
+
 /**
- * What the middle of a row shows: the texts, the set number, the effort marker ([effortMark], "@8", or null) and the
- * comment text (only when [commentText] is not null).
+ * What the middle of a row shows: the texts, what stands at the start ([start]: the set number, the arrow of a drop,
+ * or null), the mark of the effort column ([effortMark]: "@8", "drop", or null) and the comment text (only when
+ * [commentText] is not null).
  */
 private class RowValues(
     val texts: SetColumnTexts,
     val widths: SetColumnWidths,
-    val number: Int?,
+    val start: String?,
     val effortMark: String?,
     val commentText: String?,
     val isError: Boolean,
@@ -201,7 +249,7 @@ private fun ValueColumns(
     values: RowValues,
     lineHeight: Dp,
 ) {
-    val number = values.number
+    val number = values.start
     val comment = values.commentText
     val texts = values.texts
     val widths = values.widths
@@ -210,7 +258,7 @@ private fun ValueColumns(
         Row(modifier = Modifier.heightIn(min = lineHeight), verticalAlignment = Alignment.CenterVertically) {
             if (number != null) {
                 Text(
-                    text = number.toString(),
+                    text = number,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -368,3 +416,6 @@ private const val MAX_UNIT_FONT_SCALE = 1.3f
 private const val TABULAR_FIGURES = "tnum"
 
 private val MARK_SIZE = 18.dp
+
+/** How much of `surfaceVariant` tints a drop's row over `surface`: about the mock-up's #F7F9F9 on white. */
+private const val DROP_TINT_ALPHA = 0.5f

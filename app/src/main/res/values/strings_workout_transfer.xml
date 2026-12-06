@@ -66,6 +66,8 @@
     <string name="share_day_volume">Total volume: %1$s</string>
     <!-- The effort of a shared set, after its values (EFF-02): "60 kg × 8 @8". -->
     <string name="share_effort">\@%1$d</string>
+    <!-- A drop set in the shared text (EFF-03), on its own line under its set: "↳ drop 40 kg × 12". -->
+    <string name="share_drop">↳ drop %1$s</string>
     <!-- What TalkBack reads for the effort of a set in a tick list (EFF-02). -->
     <string name="tick_set_effort">effort %1$d</string>
 

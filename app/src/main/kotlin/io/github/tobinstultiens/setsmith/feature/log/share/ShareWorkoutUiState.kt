@@ -24,7 +24,7 @@ data class ShareWorkoutUiState(
     val tickedCount: Int get() = ticks.tickedCount
 
     /** Sharing is possible only with something ticked. */
-    val canShare: Boolean get() = !isLoading && ticks.hasTicked
+    val canShare: Boolean get() = !isLoading && ticks.hasTickedDone
 
     /** The day has no sets (any more); there is nothing to share. */
     val isDayEmpty: Boolean get() = !isLoading && exercises.isEmpty()

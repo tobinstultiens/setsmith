@@ -1,10 +1,14 @@
 package io.github.tobinstultiens.setsmith.core.domain.usecase
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTimeRules
+import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
+import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult
 import io.github.tobinstultiens.setsmith.core.domain.model.SetOrigin
+import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.TimerStart
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
@@ -86,18 +90,30 @@ class AutoStopWorkoutTimerUseCase
  * Ticks a set off or unticks it (LOG-09): only the completed flag of the set changes. The change is then handed to
  * [automation]: a tick that completes today's workout may stop the workout timer (LOG-10, unticking never starts it
  * again), and a tick may start the rest timer (TLS-01).
+ *
+ * Ticking a planned set (EFF-06) first makes it done with its own values and effort ([markDone]: the record marks are
+ * rebuilt and the workout timer and rest timer react as to a saved set), then ticks it; when the set cannot be made
+ * done (gone, done meanwhile, a drop whose set is still planned, values the exercise does not allow) nothing is ticked.
+ * Unticking never makes a set planned again.
  */
 class CompleteSetUseCase
     @Inject
     constructor(
         private val workouts: WorkoutRepository,
         private val automation: SetAutomation,
+        private val exercises: ExerciseRepository,
+        private val markDone: MarkPlannedSetDoneUseCase,
     ) {
         suspend operator fun invoke(
             setId: Long,
             isCompleted: Boolean,
         ) {
-            val set = workouts.getSet(setId) ?: return
+            var set = workouts.getSet(setId) ?: return
+            if (isCompleted && set.isPlanned) {
+                val exercise = exercises.getExercise(set.exerciseId) ?: return
+                val result = markDone(exercise, setId, SetValues.of(set), EffortEdit.Keep)
+                set = (result as? SetDoneResult.Done)?.set ?: return
+            }
             workouts.updateSetCompleted(setId, isCompleted)
             automation.afterTick(set, isCompleted)
         }

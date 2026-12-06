@@ -58,6 +58,7 @@ import io.github.tobinstultiens.setsmith.shared.TickListActions
 import io.github.tobinstultiens.setsmith.shared.TickListBottomBar
 import io.github.tobinstultiens.setsmith.shared.TickSetUi
 import io.github.tobinstultiens.setsmith.shared.WorkoutTickList
+import io.github.tobinstultiens.setsmith.shared.withPlanned
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -92,7 +93,11 @@ fun CopyWorkoutScreen(
         bottomBar = {
             if (!state.isSourceEmpty) {
                 TickListBottomBar(
-                    text = pluralStringResource(R.plurals.copy_action, state.tickedCount, state.tickedCount),
+                    text =
+                        withPlanned(
+                            pluralStringResource(R.plurals.copy_action, state.tickedCount, state.tickedCount),
+                            state.tickedPlannedCount,
+                        ),
                     onClick = actions.onCopyClick,
                     enabled = state.canCopy,
                 )

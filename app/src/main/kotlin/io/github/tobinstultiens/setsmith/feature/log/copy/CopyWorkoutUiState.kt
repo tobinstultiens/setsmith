@@ -30,8 +30,10 @@ data class CopyWorkoutUiState(
     val showEffort: Boolean = true,
     /** How many sets are ticked to be copied, a set with its drops once (`WorkoutTicks.tickedCount`, EFF-03). */
     val tickedCount: Int = exercises.sumOf { exercise -> exercise.sets.count { it.isTicked && !it.isDrop } },
+    /** How many planned sets are ticked (EFF-06, `WorkoutTicks.tickedPlannedCount`): copied, they stay planned. */
+    val tickedPlannedCount: Int = 0,
 ) {
-    val canCopy: Boolean get() = !isLoading && !isCopying && !isFinished && tickedCount > 0
+    val canCopy: Boolean get() = !isLoading && !isCopying && !isFinished && tickedCount + tickedPlannedCount > 0
 
     /** The source day has no sets (any more); there is nothing to copy. */
     val isSourceEmpty: Boolean get() = !isLoading && exercises.isEmpty()

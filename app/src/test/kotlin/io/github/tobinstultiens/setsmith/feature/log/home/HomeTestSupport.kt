@@ -13,6 +13,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyPreviousWorkout
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySupersetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteExercisesFromWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.MoveWorkoutUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.RemovePlannedSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReplaceExerciseInWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.RestartWorkoutTimerUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveWorkoutTimeUseCase
@@ -55,6 +56,7 @@ internal fun workoutTransfersIn(
     move = MoveWorkoutUseCase(workouts, transfers, supersets, timer.times),
     supersets = HomeSupersetTools(supersets, CopySupersetUseCase(supersets)),
     timer = timer,
+    removePlanned = RemovePlannedSetsUseCase(workouts),
 )
 
 /**

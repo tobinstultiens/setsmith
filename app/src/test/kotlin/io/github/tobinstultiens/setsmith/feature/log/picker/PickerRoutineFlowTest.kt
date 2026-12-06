@@ -38,7 +38,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsReposi
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CountLoggedRoutineExercisesUseCase
-import io.github.tobinstultiens.setsmith.core.domain.usecase.LogRoutineDayUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.LogPlannedRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveRoutineContentsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ResolveRoutineDayUseCase
@@ -134,7 +134,7 @@ class PickerRoutineFlowTest {
                             exercises,
                             FakeExerciseHistoryRepository(workouts),
                         ),
-                        LogRoutineDayUseCase(transfers, exercises, routines),
+                        LogPlannedRoutineDayUseCase(transfers, exercises, routines, settings),
                         createSavedStateHandle(),
                     )
                 }

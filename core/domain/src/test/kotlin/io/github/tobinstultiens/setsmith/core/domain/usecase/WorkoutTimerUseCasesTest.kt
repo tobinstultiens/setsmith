@@ -49,7 +49,7 @@ class WorkoutTimerUseCasesTest {
     private val automation = timerSetAutomation(settings, workouts, clock, times)
     private val saveSet = SaveSetUseCase(workouts, workouts.rebuildRecords(), automation)
     private val copySets = CopySetsUseCase(saveSet)
-    private val completeSet = CompleteSetUseCase(workouts, automation)
+    private val completeSet = completeSetUseCase(workouts, automation)
 
     private fun now() = TimePoint.now(clock)
 

@@ -13,6 +13,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepositor
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutTransferRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyPreviousWorkoutUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.MoveWorkoutUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.RemovePlannedSetsUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -32,6 +33,8 @@ class HomeWorkoutTransfers
         internal val move: MoveWorkoutUseCase,
         internal val supersets: HomeSupersetTools,
         internal val timer: HomeTimerTools,
+        // "Remove planned sets" (EFF-06).
+        internal val removePlanned: RemovePlannedSetsUseCase,
     )
 
 /**

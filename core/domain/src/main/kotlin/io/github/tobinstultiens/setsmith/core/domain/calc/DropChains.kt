@@ -91,8 +91,8 @@ object DropChains {
 
     /**
      * The set a new drop follows (EFF-03): with a [selected] set, that set, or its parent when it is a chained drop;
-     * without one, the last set of [exerciseDay] (one exercise's sets of one day) that counts as a set. Null when the
-     * day has none.
+     * without one, the last set of [exerciseDay] (one exercise's sets of one day) that counts as a set: a done one
+     * (EFF-06, a planned set takes no drop until it is done). Null when the day has none.
      */
     fun dropParentFor(
         selected: WorkoutSet?,
@@ -102,7 +102,7 @@ object DropChains {
         if (selected != null) {
             return if (isChained(selected, byId)) byId[selected.parentSetId] else selected
         }
-        return heads(exerciseDay.sortedWith(setOrder)).lastOrNull()
+        return heads(PlannedSets.done(exerciseDay.sortedWith(setOrder))).lastOrNull()
     }
 
     /** Whether [set] is a drop whose parent is in [byId] and is not a drop itself. */

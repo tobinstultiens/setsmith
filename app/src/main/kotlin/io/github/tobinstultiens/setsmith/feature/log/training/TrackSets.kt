@@ -140,6 +140,8 @@ private fun TrackSetRow(
             isPersonalRecord = state.showRecords && numbered.set.isPersonalRecord,
             effort = numbered.set.effort.takeIf { state.showEffort },
             isDrop = numbered.isDrop,
+            // A planned set (EFF-06) in its place, its values grey and in italics; it is made done by Save.
+            isPlanned = numbered.set.isPlanned,
             isSelected = id == state.selectedSetId,
             onClick = { actions.onSetClick(id) },
             onCommentClick = { actions.onCommentClick(id) },

@@ -20,7 +20,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepos
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTransferRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
-import io.github.tobinstultiens.setsmith.core.domain.usecase.LogRoutineDayUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.LogPlannedRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ResolveRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.navigation.LogRoutineDayKey
 import kotlinx.coroutines.Dispatchers
@@ -110,7 +110,7 @@ class LogRoutineDayViewModelTest {
                 exercises,
                 settings,
                 ResolveRoutineDayUseCase(routines, routines, exercises, FakeExerciseHistoryRepository(workouts)),
-                LogRoutineDayUseCase(transfers, exercises, routines),
+                LogPlannedRoutineDayUseCase(transfers, exercises, routines, settings),
                 savedState,
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
@@ -327,7 +327,7 @@ class LogRoutineDayViewModelTest {
                     exercises,
                     settings,
                     ResolveRoutineDayUseCase(routines, routines, exercises, FakeExerciseHistoryRepository(workouts)),
-                    LogRoutineDayUseCase(transfers, exercises, routines),
+                    LogPlannedRoutineDayUseCase(transfers, exercises, routines, settings),
                     SavedStateHandle(),
                 )
             viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))

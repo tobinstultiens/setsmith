@@ -23,7 +23,9 @@ import io.github.tobinstultiens.setsmith.shared.SupersetLabel
  * @property durationSeconds the time entry, in seconds.
  * @property sets the exercise's sets of the day, numbered from 1, each set's drops directly under it with its number
  *   (`DropChains.numbered`, EFF-03).
- * @property selectedSetId the set loaded into the fields, or null when the fields are for a new set.
+ * @property selectedSetId the set selected by hand and loaded into the fields, or null.
+ * @property standingSetId the planned set the form stands on by itself while no set is selected by hand (EFF-06): its
+ *   values were put in the fields and Save makes it done; null when the exercise has no planned set left.
  * @property canSave whether the field values may be stored as a set (see `SetValidation`).
  * @property saveError why the field values cannot be stored, or null when they can.
  * @property isConfirmingDelete whether the "delete this set?" dialog is open.
@@ -64,6 +66,7 @@ data class TrainingUiState(
     val durationSeconds: Long = 0,
     val sets: List<NumberedSet> = emptyList(),
     val selectedSetId: Long? = null,
+    val standingSetId: Long? = null,
     val canSave: Boolean = false,
     val saveError: SetError? = null,
     val isConfirmingDelete: Boolean = false,
@@ -86,7 +89,15 @@ data class TrainingUiState(
     val jump: SupersetJumpUi? = null,
     val recordNoticeExerciseName: String? = null,
 ) {
-    val isEditing: Boolean get() = selectedSetId != null
+    /** Whether a done set is selected: the form changes it (Update, Delete). */
+    val isEditing: Boolean get() = selectedSetId != null && !isPlannedSelected
+
+    /** Whether a planned set is selected by hand (EFF-06): Save makes it done, Delete removes it, Drop is off. */
+    val isPlannedSelected: Boolean
+        get() = selectedSetId != null && sets.any { it.set.id == selectedSetId && it.set.isPlanned }
+
+    /** Whether the list has planned rows, so its foot says once what they are (EFF-06). */
+    val hasPlannedSets: Boolean get() = sets.any { it.set.isPlanned }
 
     /**
      * Whether the hint "Tap a set to change it. Press and hold to reorder." is shown: with two sets or more to

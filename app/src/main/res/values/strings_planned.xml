@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Planned sets (EFF-06): the sets of a logged routine day until they are done. -->
+<resources>
+    <!-- The foot of a list with planned rows (Track tab, home screen), as on the board. -->
+    <string name="planned_sets_foot">Grey rows are planned by the routine. They count once you save them.</string>
+    <!-- A set count with the planned sets beside it: "2 sets, 1 planned", "1/2, 1 planned", "Copy 2 sets, 1 planned". -->
+    <string name="set_count_with_planned">%1$s, %2$d planned</string>
+    <!-- What TalkBack reads for a planned set in a tick list (copy, move, share). -->
+    <string name="tick_set_planned">planned</string>
+    <!-- The home screen's menu and its confirmation. -->
+    <string name="menu_remove_planned">Remove planned sets</string>
+    <string name="remove_planned_title">Remove planned sets?</string>
+    <plurals name="remove_planned_message">
+        <item quantity="one">The %1$d planned set of this day will be removed. Done sets stay.</item>
+        <item quantity="other">The %1$d planned sets of this day will be removed. Done sets stay.</item>
+    </plurals>
+    <string name="remove_planned_confirm">Remove</string>
+</resources>

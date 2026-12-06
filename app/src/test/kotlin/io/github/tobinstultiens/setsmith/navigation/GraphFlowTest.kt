@@ -37,7 +37,8 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsReposi
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
-import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.MarkPlannedSetDoneUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.completeSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
@@ -141,9 +142,10 @@ class GraphFlowTest {
                                 deleteSet = DeleteSetUseCase(workouts, workouts.rebuildRecords()),
                                 reorderSets = ReorderSetsUseCase(workouts, workouts.rebuildRecords()),
                                 supersets = FakeSupersetRepository(workouts),
-                                completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                                completeSet = completeSetUseCase(workouts, FakeSetAutomation()),
                                 restTimerTools = restTimerTools(),
                                 addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
+                                markDone = MarkPlannedSetDoneUseCase(workouts, settings, FakeSetAutomation()),
                             )
                         },
                     historyViewModel = {

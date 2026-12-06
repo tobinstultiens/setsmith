@@ -62,7 +62,8 @@ class ShareWorkoutViewModel
                 ShareWorkoutUiState(
                     date = date,
                     isLoading = false,
-                    exercises = tickExercisesOf(ticks, daySets, allExercises, appSystem),
+                    // Planned sets are shown in their place without a box: the shared text leaves them out (EFF-06).
+                    exercises = tickExercisesOf(ticks, daySets, allExercises, appSystem, plannedTickable = false),
                     ticks = ticks,
                     options = options,
                     request = request,

@@ -45,7 +45,7 @@ import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddWorkoutToRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyRoutineUseCase
-import io.github.tobinstultiens.setsmith.core.domain.usecase.LogRoutineDayUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.LogPlannedRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ResolveRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineDayUseCase
@@ -150,7 +150,7 @@ class RoutinesFlowTest {
                             exercises,
                             FakeExerciseHistoryRepository(workouts),
                         ),
-                        LogRoutineDayUseCase(transfers, exercises, routines),
+                        LogPlannedRoutineDayUseCase(transfers, exercises, routines, settings),
                         createSavedStateHandle(),
                     )
                 }

@@ -11,7 +11,8 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepos
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
-import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.MarkPlannedSetDoneUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.completeSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
@@ -73,9 +74,10 @@ class TrainingViewModelReorderTest {
                 deleteSet = DeleteSetUseCase(workouts, rebuild),
                 reorderSets = ReorderSetsUseCase(workouts, rebuild),
                 supersets = FakeSupersetRepository(workouts),
-                completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+                completeSet = completeSetUseCase(workouts, FakeSetAutomation()),
                 restTimerTools = restTimerTools(),
                 addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
+                markDone = MarkPlannedSetDoneUseCase(workouts, settings, FakeSetAutomation()),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

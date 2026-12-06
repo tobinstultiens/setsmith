@@ -22,6 +22,8 @@
     <string name="set_row_drop_arrow">↳</string>
     <string name="set_row_drop_of">drop of set %1$d</string>
     <string name="set_row_drop">drop</string>
+    <!-- A planned set (EFF-06): what TalkBack reads after its number, "3, planned, 60 kg, 8 reps". -->
+    <string name="set_row_planned">planned</string>
     <string name="form_back">Back</string>
     <string name="form_save">Save</string>
     <string name="form_more">More options</string>

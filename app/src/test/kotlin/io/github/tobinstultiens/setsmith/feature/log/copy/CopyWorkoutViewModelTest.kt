@@ -169,6 +169,36 @@ class CopyWorkoutViewModelTest {
         }
 
     @Test
+    fun `a drop is listed under its set with its number, ticked with it and counted with it once (EFF-03)`() =
+        runTest {
+            workouts.addDrop(2, WorkoutSet(exerciseId = 1, date = source, weightKg = 70.0, reps = 8))
+            val viewModel = viewModel()
+            val drop = viewModel.state().exercises[0].sets[1]
+
+            assertTrue(drop.isDrop)
+            assertEquals(
+                listOf(1, 1, 2),
+                viewModel
+                    .state()
+                    .exercises[0]
+                    .sets
+                    .map { it.number },
+            )
+            assertTrue(drop.isTicked)
+            assertEquals("the chain counts once", 4, viewModel.state().tickedCount)
+
+            viewModel.onSetTickChange(2, false)
+            assertFalse("the drop follows its set", viewModel.set(drop.logged.id).isTicked)
+            assertEquals(3, viewModel.state().tickedCount)
+
+            viewModel.onSetTickChange(2, true)
+            viewModel.onCopyClick()
+            val copied = copiesOnTarget().filter { it.exerciseId == 1L }
+            assertEquals(listOf(100.0, 70.0, 102.5), copied.sortedBy { it.order }.map { it.weightKg })
+            assertEquals(1, copied.count { it.isDrop })
+        }
+
+    @Test
     fun `sets and whole exercises are unticked and ticked again`() =
         runTest {
             val viewModel = viewModel()

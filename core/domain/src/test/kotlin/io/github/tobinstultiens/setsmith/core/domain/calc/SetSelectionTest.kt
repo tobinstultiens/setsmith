@@ -61,7 +61,11 @@ class SetSelectionTest {
         // The first two sets bring their drop; the last one brings both of its drops.
         assertEquals(
             listOf(1L, 2L, 3L),
-            SetSelection.select(chained, HomeDisplayOptions(maxSets = 2, setsShown = SetsShown.FIRST)).map { it.set.id },
+            SetSelection
+                .select(
+                    chained,
+                    HomeDisplayOptions(maxSets = 2, setsShown = SetsShown.FIRST),
+                ).map { it.set.id },
         )
         assertEquals(
             listOf(4L, 5L, 6L),

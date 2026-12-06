@@ -136,7 +136,15 @@ class WorkoutShareTextTest {
         )
         val chain =
             listOf(
-                WorkoutSet(id = 1, exerciseId = 1, date = day, order = 1, weightKg = 60.0, reps = 8, effort = Effort.of(9)),
+                WorkoutSet(
+                    id = 1,
+                    exerciseId = 1,
+                    date = day,
+                    order = 1,
+                    weightKg = 60.0,
+                    reps = 8,
+                    effort = Effort.of(9),
+                ),
                 drop(2, 2, 42.5, comment = "Burned"),
                 drop(3, 3, 30.0),
                 WorkoutSet(id = 4, exerciseId = 1, date = day, order = 4, weightKg = 60.0, reps = 7),

@@ -12,7 +12,7 @@ import java.time.LocalDate
 data class HistoryDay(
     val date: LocalDate,
     val sets: List<NumberedSet>,
-    val totals: WorkoutTotals = WorkoutTotals(setCount = sets.size),
+    val totals: WorkoutTotals = WorkoutTotals(setCount = sets.count { !it.isDrop }),
 )
 
 /** The totals of the workout whose header was tapped, shown in a dialog. */

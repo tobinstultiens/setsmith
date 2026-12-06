@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -142,10 +143,18 @@ private fun DropStepLine(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = { lower?.let(onChange) }, enabled = lower != null) {
+        IconButton(
+            onClick = { lower?.let(onChange) },
+            enabled = lower != null,
+            modifier = Modifier.size(Spacing.MinTouchTarget),
+        ) {
             Icon(SetsmithIcons.Remove, contentDescription = stringResource(R.string.settings_drop_step_lower, percent))
         }
-        IconButton(onClick = { raise?.let(onChange) }, enabled = raise != null) {
+        IconButton(
+            onClick = { raise?.let(onChange) },
+            enabled = raise != null,
+            modifier = Modifier.size(Spacing.MinTouchTarget),
+        ) {
             Icon(SetsmithIcons.Add, contentDescription = stringResource(R.string.settings_drop_step_raise, percent))
         }
         val removeLabel = stringResource(R.string.settings_drop_step_remove_description, percent)

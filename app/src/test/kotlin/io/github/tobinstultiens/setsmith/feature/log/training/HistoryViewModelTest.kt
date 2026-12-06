@@ -294,6 +294,62 @@ class HistoryViewModelTest {
             assertNull(viewModel.uiState.value.exit)
         }
 
+    private suspend fun drop(
+        parent: WorkoutSet,
+        weightKg: Double,
+    ) = checkNotNull(
+        workouts.addDrop(
+            parent.id,
+            WorkoutSet(exerciseId = parent.exerciseId, date = parent.date, weightKg = weightKg, reps = 10),
+        ),
+    )
+
+    @Test
+    fun `a set's drops are numbered with it, directly under it, and a set with drops counts once (EFF-03)`() =
+        runTest {
+            val first = log(today, 80.0, 8)
+            log(today, 82.5, 6)
+            drop(first, 60.0)
+            drop(first, 40.0)
+            val viewModel = viewModel()
+            viewModel.onShown()
+
+            val day =
+                viewModel.uiState.value.days
+                    .single()
+            assertEquals(listOf(80.0, 60.0, 40.0, 82.5), day.sets.map { it.set.weightKg })
+            assertEquals(listOf(1, 1, 1, 2), day.sets.map { it.number })
+            assertEquals(listOf(false, true, true, false), day.sets.map { it.isDrop })
+            assertEquals(2, day.totals.setCount)
+        }
+
+    @Test
+    fun `selecting a drop selects its set, and copying a set takes its drops along (EFF-03)`() =
+        runTest {
+            val first = log(today.minusDays(3), 80.0, 8)
+            val second = log(today.minusDays(3), 85.0, 5)
+            val firstDrop = drop(first, 60.0)
+            val viewModel = viewModel()
+            viewModel.onShown()
+
+            viewModel.onSetLongClick(firstDrop.id)
+            assertEquals(setOf(first.id), viewModel.uiState.value.selectedSetIds)
+            viewModel.onSetClick(second.id)
+            viewModel.onSetClick(firstDrop.id)
+            assertEquals(
+                "a tap on the drop deselects its set",
+                setOf(second.id),
+                viewModel.uiState.value.selectedSetIds,
+            )
+            viewModel.onSetClick(first.id)
+
+            viewModel.onCopyClick()
+
+            val onToday = workouts.observeSetsOn(today, bench.id).first()
+            assertEquals(listOf(80.0, 60.0, 85.0), onToday.map { it.weightKg })
+            assertEquals(listOf(false, true, false), onToday.map { it.isDrop })
+        }
+
     @Test
     fun `deselecting the last set ends the selection and cancelling forgets it`() =
         runTest {

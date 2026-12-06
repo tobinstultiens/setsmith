@@ -27,6 +27,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.SetType
 import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
@@ -234,6 +235,30 @@ class HomeBlocksScreenTest {
         assertTrue("the mark before the record mark", mark.right <= row.getUnclippedBoundsInRoot().right - 32.dp)
         // A block without any effort keeps its columns as they were.
         composeRule.onNodeWithContentDescription("12 reps").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a drop sits under its set with an arrow and the word drop, never a record (EFF-03)`() {
+        val drop =
+            set(4, 1, 42.5, 10, isPersonalRecord = true, effort = 10).let {
+                it.copy(
+                    number = 1,
+                    isDrop = true,
+                    set = it.set.copy(parentSetId = 1, setType = SetType.DROP),
+                )
+            }
+        val chain = bench().copy(sets = listOf(set(1, 1, 60.0, 8), drop, set(2, 1, 62.5, 8).copy(number = 2)))
+        setContent(state(listOf(chain)))
+
+        val set = composeRule.onNodeWithContentDescription("60 kg, 8 reps")
+        val row = composeRule.onNodeWithContentDescription("drop of set 1, 42.5 kg, 10 reps")
+        row.assertIsDisplayed()
+        assertTrue(row.getUnclippedBoundsInRoot().top >= set.getUnclippedBoundsInRoot().bottom)
+        composeRule.onNodeWithText("↳", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("drop", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("@10", useUnmergedTree = true).assertDoesNotExist()
+        // The sets themselves still show no numbers on the home screen.
+        composeRule.onNodeWithContentDescription("62.5 kg, 8 reps").assertIsDisplayed()
     }
 
     @Test

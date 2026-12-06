@@ -119,7 +119,7 @@ class TrackTabLayoutTest {
     }
 
     @Test
-    fun `save and clear are two equal full-width buttons directly under the inputs and the effort row`() {
+    fun `save and clear fill the row directly under the inputs and the effort row, with Drop between for weight`() {
         show()
         for (current in ExerciseType.entries) {
             composeRule.runOnIdle { type = current }
@@ -130,7 +130,16 @@ class TrackTabLayoutTest {
             // EFF-02: the effort row sits between the last input and the buttons.
             val effort = bounds(field("Effort, 6 to 10"))
 
-            assertEquals("$current: equal widths", save.width.value, clear.width.value, 1f)
+            if (current.hasWeight) {
+                // EFF-03: Save, Drop, Clear; Save twice as wide as each of the others.
+                val drop = bounds(composeRule.onNodeWithText("Drop"))
+                assertEquals("$current: Drop between", true, save.right <= drop.left && drop.right <= clear.left)
+                assertEquals("$current: Drop as wide as Clear", drop.width.value, clear.width.value, 1f)
+                assertTrue("$current: Save twice as wide", save.width >= clear.width * 1.8f)
+            } else {
+                composeRule.onNodeWithText("Drop").assertDoesNotExist()
+                assertEquals("$current: equal widths", save.width.value, clear.width.value, 1f)
+            }
             assertTrue("$current: at least 48 dp high", save.height >= 48.dp && clear.height >= 48.dp)
             assertEquals("$current: one row", save.top, clear.top)
             assertTrue("$current: full width", (save.left + (360.dp - clear.right)).value <= 33f)
@@ -166,8 +175,12 @@ class TrackTabLayoutTest {
         composeRule.onNodeWithText("Clear").assertDoesNotExist()
         val update = bounds(composeRule.onNodeWithText("Update"))
         val delete = bounds(composeRule.onNodeWithText("Delete"))
-        assertEquals(update.width.value, delete.width.value, 1f)
+        // EFF-03: Drop sits between them for a weight exercise; Update is twice as wide as each of the others.
+        val drop = bounds(composeRule.onNodeWithText("Drop"))
+        assertEquals(drop.width.value, delete.width.value, 1f)
+        assertTrue(update.width >= delete.width * 1.8f)
         assertEquals(update.top, delete.top)
+        assertEquals(update.top, drop.top)
 
         composeRule.onNodeWithText("Update").performClick()
         composeRule.onNodeWithText("Delete").performClick()

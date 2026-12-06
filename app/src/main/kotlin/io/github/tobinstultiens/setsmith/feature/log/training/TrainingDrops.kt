@@ -217,7 +217,10 @@ internal fun dropUiFor(
                     setWeightKg = set.weightKg,
                     steps =
                         steps.percents.map { percent ->
-                            DropStepUi(percent, DropWeight.kilograms(set.weightKg, percent, scale.increment, scale.units))
+                            DropStepUi(
+                                percent,
+                                DropWeight.kilograms(set.weightKg, percent, scale.increment, scale.units),
+                            )
                         },
                 )
             },

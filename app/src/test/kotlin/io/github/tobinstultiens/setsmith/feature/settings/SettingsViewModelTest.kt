@@ -202,6 +202,23 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `drop steps are shown and stored, and a list the rule refuses is ignored (EFF-03)`() =
+        runTest {
+            val viewModel = viewModel()
+            assertEquals(listOf(70, 50, 30), viewModel.uiState.value.workout.dropSteps.percents)
+
+            viewModel.onDropStepsChange(listOf(80, 60))
+            assertEquals(listOf(80, 60), settings.dropSteps.first().percents)
+            assertEquals(listOf(80, 60), viewModel.uiState.value.workout.dropSteps.percents)
+
+            viewModel.onDropStepsChange(emptyList())
+            viewModel.onDropStepsChange(listOf(90, 80, 70, 60, 50, 40))
+            viewModel.onDropStepsChange(listOf(52))
+            viewModel.onDropStepsChange(listOf(100))
+            assertEquals(listOf(80, 60), settings.dropSteps.first().percents)
+        }
+
+    @Test
     fun `a rep cap outside 1 to 15 is ignored`() =
         runTest {
             val viewModel = viewModel()

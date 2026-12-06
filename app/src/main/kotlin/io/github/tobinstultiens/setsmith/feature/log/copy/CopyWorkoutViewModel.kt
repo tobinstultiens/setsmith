@@ -8,11 +8,11 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropChains
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
-import io.github.tobinstultiens.setsmith.core.domain.calc.DropChains
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTicks
 import io.github.tobinstultiens.setsmith.core.domain.model.CopyPick
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit

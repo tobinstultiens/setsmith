@@ -26,6 +26,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepos
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
@@ -86,6 +87,7 @@ class RecordsFlowTest {
             supersets = FakeSupersetRepository(workouts),
             completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
             restTimerTools = restTimerTools(),
+            addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
         )
 
     private fun historyViewModel(key: TrainingKey) =

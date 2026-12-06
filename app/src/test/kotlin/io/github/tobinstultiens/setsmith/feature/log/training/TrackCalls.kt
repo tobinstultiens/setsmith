@@ -1,7 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
 import androidx.compose.runtime.Composable
-import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropChains
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -15,6 +15,7 @@ class TrackCalls {
     val moves = mutableListOf<Pair<Long, Int>>()
     val taps = mutableListOf<Long>()
     val efforts = mutableListOf<Effort?>()
+    val drops = mutableListOf<String>()
 }
 
 /** A [TrainingUiState] for the Track tab of an exercise of [type], with the given [sets]. */
@@ -26,6 +27,7 @@ fun trackState(
     canSave: Boolean = true,
     showEffort: Boolean = true,
     effort: Effort? = null,
+    drop: DropUi = DropUi(isAvailable = type.hasWeight, canDrop = sets.isNotEmpty()),
 ) = TrainingUiState(
     isLoading = false,
     exerciseName = "Test exercise",
@@ -37,11 +39,12 @@ fun trackState(
     distance = 5.0,
     durationSeconds = 1500,
     canSave = canSave,
-    sets = sets.mapIndexed { index, set -> NumberedSet(index + 1, set) },
+    sets = DropChains.numbered(sets),
     selectedSetId = selectedSetId,
     markSetsComplete = markSetsComplete,
     showEffort = showEffort,
     effort = effort,
+    drop = drop,
 )
 
 /** [count] weight and reps sets, ids 1 to [count], on one day. */
@@ -94,6 +97,13 @@ fun TrackTabScreen(
             TrainingReorderActions(
                 onSetsReorder = { calls.reorders += it },
                 onSetMove = { id, by -> calls.moves += id to by },
+            ),
+        drops =
+            TrainingDropActions(
+                onDropClick = { calls.drops += "drop" },
+                onDismiss = { calls.drops += "dismiss" },
+                onStepSelect = { calls.drops += "step $it" },
+                onNotADrop = { calls.drops += "not a drop" },
             ),
     )
 }

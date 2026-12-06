@@ -9,8 +9,8 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
-import io.github.tobinstultiens.setsmith.core.domain.calc.DropChains
 import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropChains
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseIncrement
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseProgress

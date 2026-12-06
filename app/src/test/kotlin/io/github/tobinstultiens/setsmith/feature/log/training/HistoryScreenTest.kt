@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -35,6 +36,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
@@ -50,6 +52,7 @@ import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -91,6 +94,7 @@ class HistoryScreenTest {
                 supersets = FakeSupersetRepository(workouts),
                 completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
                 restTimerTools = restTimerTools(),
+                addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
             )
         composeRule.setContent {
             SetsmithTheme {
@@ -412,6 +416,7 @@ class HistoryScreenTest {
         supersets = FakeSupersetRepository(workouts),
         completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
         restTimerTools = restTimerTools(),
+        addDrop = AddDropUseCase(workouts, FakeSettingsRepository(), FakeSetAutomation()),
     )
 
     private fun historyViewModel(
@@ -459,6 +464,34 @@ class HistoryScreenTest {
         composeRule.onNodeWithText("Volume: 1,135 kg").assertIsDisplayed()
         composeRule.onNodeWithText("2 selected").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Copy 2 sets to Dec 2, 2026").assertIsEnabled()
+    }
+
+    @Test
+    fun `drops sit under their set with an arrow in the History tab and count with it once (EFF-03)`() {
+        runBlocking {
+            val first = workouts.addSet(WorkoutSet(exerciseId = 1, date = earlier, weightKg = 80.0, reps = 8))
+            workouts.addSet(WorkoutSet(exerciseId = 1, date = earlier, weightKg = 82.5, reps = 6))
+            workouts.addDrop(first.id, WorkoutSet(exerciseId = 1, date = earlier, weightKg = 60.0, reps = 10))
+            workouts.addDrop(first.id, WorkoutSet(exerciseId = 1, date = earlier, weightKg = 40.0, reps = 10))
+        }
+        setContent()
+        composeRule.onNodeWithText("History").performClick()
+
+        val set = row("1, 80 kg, 8 reps").getUnclippedBoundsInRoot()
+        val firstDrop = composeRule.onNodeWithContentDescription("drop of set 1, 60 kg, 10 reps")
+        val secondDrop = composeRule.onNodeWithContentDescription("drop of set 1, 40 kg, 10 reps")
+        val next = row("2, 82.5 kg, 6 reps").getUnclippedBoundsInRoot()
+        firstDrop.assertIsDisplayed()
+        assertTrue(set.bottom <= firstDrop.getUnclippedBoundsInRoot().top)
+        assertTrue(secondDrop.getUnclippedBoundsInRoot().bottom <= next.top)
+        assertEquals(2, composeRule.onAllNodesWithText("↳", useUnmergedTree = true).fetchSemanticsNodes().size)
+        // 80 x 8 + 60 x 10 + 40 x 10 + 82.5 x 6 = 2135 kg in two sets.
+        composeRule.onNodeWithText("2 sets · 2,135 kg").assertIsDisplayed()
+
+        // Pressing and holding a drop selects its set; the drops are shown selected with it.
+        firstDrop.performTouchInput { longClick() }
+        assertTrue(firstDrop.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected) == true)
+        assertTrue(row("1, 80 kg, 8 reps").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected) == true)
     }
 
     @Test

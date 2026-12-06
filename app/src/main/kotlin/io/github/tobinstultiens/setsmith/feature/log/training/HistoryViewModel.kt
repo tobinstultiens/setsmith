@@ -118,7 +118,9 @@ class HistoryViewModel
             val units = WeightUnitRules.resolve(exercise?.weightUnit ?: ExerciseWeightUnit.APP_DEFAULT, appSystem)
             val days =
                 loaded.days.map { workout ->
-                    val totals = type?.let { WorkoutTotals.of(it, workout.sets) } ?: WorkoutTotals(SetCounting.count(workout.sets))
+                    val totals =
+                        type?.let { WorkoutTotals.of(it, workout.sets) }
+                            ?: WorkoutTotals(SetCounting.count(workout.sets))
                     HistoryDay(workout.date, numbered(workout), totals)
                 }
             val allIds = days.flatMap { day -> day.sets.map { it.set.id } }.toSet()
@@ -237,7 +239,11 @@ class HistoryViewModel
 
         /** The set whose chain [setId] belongs to: the set itself, or the set of a drop (EFF-03). */
         private fun chainHead(setId: Long): Long {
-            val day = pages.value.days.firstOrNull { day -> day.sets.any { it.id == setId } }?.sets.orEmpty()
+            val day =
+                pages.value.days
+                    .firstOrNull { day -> day.sets.any { it.id == setId } }
+                    ?.sets
+                    .orEmpty()
             return DropChains.dropParentFor(day.firstOrNull { it.id == setId }, day)?.id ?: setId
         }
 

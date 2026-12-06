@@ -29,6 +29,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
@@ -111,6 +112,7 @@ class ExerciseListActionsFlowTest {
         supersets = supersets,
         completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
         restTimerTools = restTimerTools(),
+        addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
     )
 
     private fun setContent() {

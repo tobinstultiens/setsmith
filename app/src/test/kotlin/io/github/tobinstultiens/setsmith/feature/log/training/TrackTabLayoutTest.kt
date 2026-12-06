@@ -119,7 +119,7 @@ class TrackTabLayoutTest {
     }
 
     @Test
-    fun `save and clear are two equal full-width buttons directly under the inputs`() {
+    fun `save and clear are two equal full-width buttons directly under the inputs and the effort row`() {
         show()
         for (current in ExerciseType.entries) {
             composeRule.runOnIdle { type = current }
@@ -127,11 +127,32 @@ class TrackTabLayoutTest {
             val save = bounds(composeRule.onNodeWithText("Save"))
             val clear = bounds(composeRule.onNodeWithText("Clear"))
             val lowestInput = lowestInput(current)
+            // EFF-02: the effort row sits between the last input and the buttons.
+            val effort = bounds(field("Effort, 6 to 10"))
 
             assertEquals("$current: equal widths", save.width.value, clear.width.value, 1f)
             assertTrue("$current: at least 48 dp high", save.height >= 48.dp && clear.height >= 48.dp)
             assertEquals("$current: one row", save.top, clear.top)
             assertTrue("$current: full width", (save.left + (360.dp - clear.right)).value <= 33f)
+            assertTrue("$current: effort row under the inputs", effort.top >= lowestInput)
+            assertTrue("$current: effort row directly under the inputs", effort.top - lowestInput <= 24.dp)
+            assertTrue("$current: buttons under the effort row", save.top >= effort.bottom)
+            assertTrue("$current: buttons directly under the effort row", save.top - effort.bottom <= 24.dp)
+        }
+    }
+
+    @Test
+    fun `with Track effort off the buttons are directly under the inputs`() {
+        composeRule.setContent {
+            SetsmithTheme { TrackTabScreen(trackState(type, benchSets(4), selected, showEffort = false), calls) }
+        }
+        for (current in ExerciseType.entries) {
+            composeRule.runOnIdle { type = current }
+            composeRule.waitForIdle()
+            val save = bounds(composeRule.onNodeWithText("Save"))
+            val lowestInput = lowestInput(current)
+
+            field("Effort, 6 to 10").assertDoesNotExist()
             assertTrue("$current: under the inputs", save.top >= lowestInput)
             assertTrue("$current: directly under the inputs", save.top - lowestInput <= 24.dp)
         }

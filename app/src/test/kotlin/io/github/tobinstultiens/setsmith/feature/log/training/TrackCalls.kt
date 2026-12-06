@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.feature.log.training
 
 import androidx.compose.runtime.Composable
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -13,6 +14,7 @@ class TrackCalls {
     val reorders = mutableListOf<List<Long>>()
     val moves = mutableListOf<Pair<Long, Int>>()
     val taps = mutableListOf<Long>()
+    val efforts = mutableListOf<Effort?>()
 }
 
 /** A [TrainingUiState] for the Track tab of an exercise of [type], with the given [sets]. */
@@ -22,6 +24,8 @@ fun trackState(
     selectedSetId: Long? = null,
     markSetsComplete: Boolean = false,
     canSave: Boolean = true,
+    showEffort: Boolean = true,
+    effort: Effort? = null,
 ) = TrainingUiState(
     isLoading = false,
     exerciseName = "Test exercise",
@@ -36,6 +40,8 @@ fun trackState(
     sets = sets.mapIndexed { index, set -> NumberedSet(index + 1, set) },
     selectedSetId = selectedSetId,
     markSetsComplete = markSetsComplete,
+    showEffort = showEffort,
+    effort = effort,
 )
 
 /** [count] weight and reps sets, ids 1 to [count], on one day. */
@@ -77,6 +83,7 @@ fun TrackTabScreen(
         onDeleteConfirm = {},
         onDeleteDismiss = {},
         onSetClick = { calls.taps += it },
+        onEffortSelect = { calls.efforts += it },
         onCommentClick = {},
         onCommentChange = {},
         onCommentSave = {},

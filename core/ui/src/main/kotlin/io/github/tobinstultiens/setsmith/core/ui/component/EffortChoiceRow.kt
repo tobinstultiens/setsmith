@@ -21,8 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -62,7 +62,8 @@ fun EffortChoiceRow(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             maxLines = 1,
-            modifier = Modifier.padding(end = Spacing.Sm).clearAndSetSemantics { },
+            // The group's name says "Effort"; TalkBack skips the drawn label so it is not read twice.
+            modifier = Modifier.padding(end = Spacing.Sm).semantics { hideFromAccessibility() },
         )
         Row(
             modifier = Modifier.selectableGroup().semantics { contentDescription = groupDescription },

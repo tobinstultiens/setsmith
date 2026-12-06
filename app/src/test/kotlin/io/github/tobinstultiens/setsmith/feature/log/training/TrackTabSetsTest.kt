@@ -11,12 +11,15 @@ import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -24,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
@@ -89,7 +93,10 @@ class TrackTabSetsTest {
         row(1).assertExists()
         composeRule.onNodeWithText("Sets").assertDoesNotExist()
         composeRule.onNodeWithText("Reorder").assertDoesNotExist()
-        composeRule.onNodeWithText("Tap a set to change it. Press and hold to reorder.").assertExists()
+        // The hint ends the list; with the effort row (EFF-02) above four sets it is below the fold of 640 dp.
+        val hint = "Tap a set to change it. Press and hold to reorder."
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(hint))
+        composeRule.onNodeWithText(hint).assertIsDisplayed()
     }
 
     @Test

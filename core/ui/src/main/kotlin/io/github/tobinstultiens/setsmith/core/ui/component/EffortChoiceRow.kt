@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -95,7 +94,9 @@ private fun EffortChoice(
                 .clip(CircleShape)
                 .background(if (isSelected) colors.primary else colors.surface)
                 .border(1.dp, if (isSelected) colors.primary else colors.outline, CircleShape)
-                .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick),
+                // No radio button role: Android gives a chosen radio button no click action, and a tap on the chosen
+                // effort has to clear it, with TalkBack too. TalkBack reads "8, selected" or "8, not selected".
+                .selectable(selected = isSelected, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(

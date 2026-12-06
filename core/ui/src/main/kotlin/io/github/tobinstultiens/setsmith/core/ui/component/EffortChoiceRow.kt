@@ -47,7 +47,7 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * label instead of cutting it. The Track tab's effort row; a routine's target effort reuses it (EFF-04).
  *
  * A [note] stands under the label in small secondary type ("target 8" on the Track tab, "target for this set" in a
- * routine's plan), within the row's height. The [target] (EFF-04, mock-up `Main.dc.html`) is drawn with a dashed
+ * routine's plan); a longer one wraps under the label instead of pushing the choices off the label's line. The [target] (EFF-04, mock-up `Main.dc.html`) is drawn with a dashed
  * accent outline while it is not chosen, and TalkBack reads it as "8, the target".
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -72,7 +72,10 @@ fun EffortChoiceRow(
     ) {
         // The group's name says "Effort" and the target choice says it is the target; TalkBack skips the drawn label
         // and note so they are not read twice.
-        Column(modifier = Modifier.padding(end = Spacing.Sm)) {
+        // The label's column takes what the choices leave on the line, so a longer note ("target for this set")
+        // wraps under the label instead of pushing the choices to the next line; only a label too wide for that
+        // room (large fonts) puts them under it.
+        Column(modifier = Modifier.weight(1f, fill = false).padding(end = Spacing.Sm)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
@@ -85,7 +88,7 @@ fun EffortChoiceRow(
                     text = note,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     modifier = Modifier.semantics { hideFromAccessibility() },
                 )
             }

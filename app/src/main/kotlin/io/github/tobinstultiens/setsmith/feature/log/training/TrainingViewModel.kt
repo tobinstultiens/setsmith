@@ -430,6 +430,7 @@ class TrainingViewModel
         private fun savePlannedDrop(dropId: Long) {
             val values = currentValues
             val held = drops.held
+            val parentId = drops.parentId
             viewModelScope.launch {
                 val exercise = exercises.getExercise(exerciseId) ?: return@launch
                 val result = markDone(exercise, dropId, values, EffortEdit.Keep, holdRest = true)
@@ -439,8 +440,20 @@ class TrainingViewModel
                 if (enterPlannedDrop(dropId, waiting)) return@launch
                 drops.leavePlanned()
                 release(waiting)
-                backToPlan()
+                afterPlannedDrops(parentId)
             }
+        }
+
+        /**
+         * The form after the planned drops' state of the set [parentId] ended (EFF-04): on the next planned set, else
+         * back on the values of that set, as after a drop the form goes back to what it was before (EFF-03).
+         */
+        private suspend fun afterPlannedDrops(parentId: Long?) {
+            val sets = workouts.observeSetsOn(date, exerciseId).first()
+            followPlan(sets, reload = true)
+            if (planned.target(sets) != null) return
+            sets.firstOrNull { it.id == parentId }?.let { setFields(SetValues.of(it)) }
+            clearEffort()
         }
 
         /** Lets go what waited for the planned drops (EFF-04): the rest timer, then the jump or the record notice. */
@@ -563,8 +576,9 @@ class TrainingViewModel
          */
         fun onNotADropClick() {
             if (drops.plannedDropId != null) {
+                val parentId = drops.parentId
                 leaveDropState()
-                viewModelScope.launch { backToPlan() }
+                viewModelScope.launch { afterPlannedDrops(parentId) }
                 return
             }
             drops.leave()?.let(::restore)

@@ -161,6 +161,9 @@ class TrainingViewModelPlannedDropsTest {
             viewModel.onSaveClick()
             assertNull(viewModel.state.drop.active)
             assertTrue(stored().none { it.isPlanned })
+            // Back on the values of the set, as after a drop the form goes back to what it was before.
+            assertEquals(70.0, viewModel.state.weight, 0.0)
+            assertEquals(8, viewModel.state.reps)
             assertEquals(
                 listOf(fifty.id to RestTrigger.SET_SAVED),
                 automation.afterDrops.map { it.first.id to it.second },
@@ -189,6 +192,22 @@ class TrainingViewModelPlannedDropsTest {
             )
             assertEquals(next.id, viewModel.state.standingSetId)
             assertEquals(62.5, viewModel.state.weight, 0.0)
+        }
+
+    @Test
+    fun `Not a drop with no planned set left puts the set's values back in the form`() =
+        runTest {
+            plannedWithDrops(60.0, 50)
+            val viewModel = viewModel()
+
+            viewModel.onSaveClick()
+            assertEquals(30.0, viewModel.state.weight, 0.0)
+            viewModel.onNotADropClick()
+
+            assertNull(viewModel.state.drop.active)
+            assertNull(viewModel.state.standingSetId)
+            assertEquals(60.0, viewModel.state.weight, 0.0)
+            assertEquals(8, viewModel.state.reps)
         }
 
     @Test

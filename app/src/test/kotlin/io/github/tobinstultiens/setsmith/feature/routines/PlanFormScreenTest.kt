@@ -155,6 +155,23 @@ class PlanFormScreenTest {
         assertRangeOnOneRow("font 1.3")
     }
 
+    /** "Effort" and its note "target for this set" stay beside the five choices, the note wrapping under the label. */
+    private fun assertEffortBesideChoices(what: String) {
+        val label = composeRule.onNodeWithText("Effort", useUnmergedTree = true).bounds()
+        val note = composeRule.onNodeWithText("target for this set", useUnmergedTree = true).bounds()
+        val group = composeRule.onNodeWithContentDescription("Effort target, 6 to 10").bounds()
+        assertTrue("$what: label before the choices", label.right <= group.left)
+        assertTrue("$what: note before the choices", note.right <= group.left)
+        assertTrue("$what: label on the choices' line", label.top >= group.top - 1.dp && label.top < group.bottom)
+        assertTrue("$what: choices inside the screen", group.right <= 360.dp)
+    }
+
+    @Test
+    fun `the effort target's note wraps beside the choices instead of pushing them down`() {
+        show()
+        assertEffortBesideChoices("font 1.0")
+    }
+
     @Test
     fun `adding shows Add and Clear, a selected set Update and Delete`() {
         show()

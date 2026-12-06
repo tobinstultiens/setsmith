@@ -185,7 +185,14 @@ private fun DropsRow(
         verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.padding(end = Spacing.Sm).semantics { hideFromAccessibility() }) {
+        // As in the effort row: the note wraps under the label rather than pushing the toggles to the next line.
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f, fill = false)
+                    .padding(end = Spacing.Sm)
+                    .semantics { hideFromAccessibility() },
+        ) {
             Text(
                 text = stringResource(R.string.plan_drops_label),
                 style = MaterialTheme.typography.labelLarge,
@@ -199,7 +206,7 @@ private fun DropsRow(
                     ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
             )
         }
         Row(

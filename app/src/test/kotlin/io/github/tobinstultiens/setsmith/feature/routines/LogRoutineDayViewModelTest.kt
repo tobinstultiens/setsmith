@@ -110,7 +110,7 @@ class LogRoutineDayViewModelTest {
                 exercises,
                 settings,
                 ResolveRoutineDayUseCase(routines, routines, exercises, FakeExerciseHistoryRepository(workouts)),
-                LogPlannedRoutineDayUseCase(transfers, exercises, routines, settings),
+                LogPlannedRoutineDayUseCase(transfers, exercises, settings),
                 savedState,
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
@@ -329,7 +329,7 @@ class LogRoutineDayViewModelTest {
                     exercises,
                     settings,
                     ResolveRoutineDayUseCase(routines, routines, exercises, FakeExerciseHistoryRepository(workouts)),
-                    LogPlannedRoutineDayUseCase(transfers, exercises, routines, settings),
+                    LogPlannedRoutineDayUseCase(transfers, exercises, settings),
                     SavedStateHandle(),
                 )
             viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))

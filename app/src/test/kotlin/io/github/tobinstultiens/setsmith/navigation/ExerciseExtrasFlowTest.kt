@@ -42,6 +42,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FinishPlannedDropsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.MarkPlannedSetDoneUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
@@ -186,6 +187,7 @@ class ExerciseExtrasFlowTest {
         restTimerTools = restTimerTools(),
         addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
         markDone = MarkPlannedSetDoneUseCase(workouts, settings, FakeSetAutomation()),
+        finishPlannedDrops = FinishPlannedDropsUseCase(workouts, FakeSetAutomation()),
     )
 
     @Test

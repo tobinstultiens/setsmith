@@ -132,7 +132,16 @@ class RoutinesFlowTest {
             @Composable
             override fun exercise(key: RoutineExerciseKey) =
                 viewModel(key = key.toString()) {
-                    PredefinedSetsViewModel(key, routines, routines, exercises, settings, createSavedStateHandle())
+                    PredefinedSetsViewModel(
+                        key,
+                        routines,
+                        routines,
+                        routines,
+                        routines,
+                        exercises,
+                        settings,
+                        createSavedStateHandle(),
+                    )
                 }
 
             @Composable
@@ -150,7 +159,7 @@ class RoutinesFlowTest {
                             exercises,
                             FakeExerciseHistoryRepository(workouts),
                         ),
-                        LogPlannedRoutineDayUseCase(transfers, exercises, routines, settings),
+                        LogPlannedRoutineDayUseCase(transfers, exercises, settings),
                         createSavedStateHandle(),
                     )
                 }

@@ -134,7 +134,7 @@ class PickerRoutineFlowTest {
                             exercises,
                             FakeExerciseHistoryRepository(workouts),
                         ),
-                        LogPlannedRoutineDayUseCase(transfers, exercises, routines, settings),
+                        LogPlannedRoutineDayUseCase(transfers, exercises, settings),
                         createSavedStateHandle(),
                     )
                 }
@@ -186,6 +186,7 @@ class PickerRoutineFlowTest {
                                             exercises,
                                             categories,
                                             CountLoggedRoutineExercisesUseCase(routines, workouts),
+                                            settings,
                                         )
                                     }
                                 } else {

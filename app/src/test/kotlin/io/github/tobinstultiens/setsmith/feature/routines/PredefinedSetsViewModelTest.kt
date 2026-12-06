@@ -71,7 +71,16 @@ class PredefinedSetsViewModelTest {
         savedState: SavedStateHandle = SavedStateHandle(),
     ): PredefinedSetsViewModel {
         val viewModel =
-            PredefinedSetsViewModel(RoutineExerciseKey(entry), routines, routines, exercises, settings, savedState)
+            PredefinedSetsViewModel(
+                RoutineExerciseKey(entry),
+                routines,
+                routines,
+                routines,
+                routines,
+                exercises,
+                settings,
+                savedState,
+            )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
     }

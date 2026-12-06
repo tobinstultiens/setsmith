@@ -12,6 +12,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CountLoggedRoutineExercisesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveRoutineContentsUseCase
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +77,7 @@ class PickerRoutineViewModelTest {
                 exercises,
                 categories,
                 CountLoggedRoutineExercisesUseCase(routines, workouts),
+                FakeSettingsRepository(),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
@@ -104,6 +106,7 @@ class PickerRoutineViewModelTest {
                     exercises,
                     categories,
                     CountLoggedRoutineExercisesUseCase(none, workouts),
+                    FakeSettingsRepository(),
                 )
             viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
 

@@ -40,6 +40,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CopySetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FinishPlannedDropsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.MarkPlannedSetDoneUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
@@ -97,6 +98,7 @@ class HistoryScreenTest {
                 restTimerTools = restTimerTools(),
                 addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
                 markDone = MarkPlannedSetDoneUseCase(workouts, settings, FakeSetAutomation()),
+                finishPlannedDrops = FinishPlannedDropsUseCase(workouts, FakeSetAutomation()),
             )
         composeRule.setContent {
             SetsmithTheme {
@@ -420,6 +422,7 @@ class HistoryScreenTest {
         restTimerTools = restTimerTools(),
         addDrop = AddDropUseCase(workouts, FakeSettingsRepository(), FakeSetAutomation()),
         markDone = MarkPlannedSetDoneUseCase(workouts, FakeSettingsRepository(), FakeSetAutomation()),
+        finishPlannedDrops = FinishPlannedDropsUseCase(workouts, FakeSetAutomation()),
     )
 
     private fun historyViewModel(

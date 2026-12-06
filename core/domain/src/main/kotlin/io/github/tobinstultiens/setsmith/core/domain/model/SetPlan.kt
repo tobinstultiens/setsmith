@@ -13,7 +13,10 @@ data class RepRange private constructor(
         fun of(
             min: Int?,
             max: Int?,
-        ): RepRange? = if (min != null && max != null && min >= 0 && max > min) RepRange(min, max) else null
+        ): RepRange? {
+            if (min == null || max == null) return null
+            return if (min >= 0 && max > min) RepRange(min, max) else null
+        }
     }
 }
 

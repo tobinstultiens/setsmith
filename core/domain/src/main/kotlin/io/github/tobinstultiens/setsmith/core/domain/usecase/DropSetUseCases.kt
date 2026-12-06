@@ -54,15 +54,42 @@ class AddDropUseCase
             effort: Effort? = null,
         ): AddDropResult {
             val parent = workouts.getSet(parentSetId)
-            if (parent == null || parent.exerciseId != exercise.id || parent.isDrop) return AddDropResult.NoParent
-            if (parent.isPlanned) return AddDropResult.ParentPlanned
+            val refusal = refusal(exercise, parent)
+            if (parent == null || refusal != null) return refusal ?: AddDropResult.NoParent
+            val drop = dropOf(exercise, parent, amount, values, effort)
+            val error = SetValidation.validate(exercise.type, drop)
+            val added = if (error == null) workouts.addDrop(parent.id, drop) else null
+            added?.let { automation.afterSave(it, SetOrigin.LOGGED) }
+            return when {
+                error != null -> AddDropResult.Invalid(error)
+                added == null -> AddDropResult.NoParent
+                else -> AddDropResult.Added(added)
+            }
+        }
+
+        /** Why no drop can go under [parent], or null when one can. */
+        private fun refusal(
+            exercise: Exercise,
+            parent: WorkoutSet?,
+        ): AddDropResult? =
+            when {
+                parent == null || parent.exerciseId != exercise.id || parent.isDrop -> AddDropResult.NoParent
+                parent.isPlanned -> AddDropResult.ParentPlanned
+                else -> null
+            }
+
+        /** The drop to store under [parent]: the weight [amount] gives, the [values]' other fields, [effort]. */
+        private suspend fun dropOf(
+            exercise: Exercise,
+            parent: WorkoutSet,
+            amount: DropAmount,
+            values: SetValues,
+            effort: Effort?,
+        ): WorkoutSet {
             val weightKg =
                 when (amount) {
                     is DropAmount.Percent -> {
-                        settings
-                            .dropWeightRule(
-                                exercise,
-                            ).kilograms(parent.weightKg, amount.percent)
+                        settings.dropWeightRule(exercise).kilograms(parent.weightKg, amount.percent)
                     }
 
                     is DropAmount.Weight -> {
@@ -70,24 +97,19 @@ class AddDropUseCase
                     }
                 }
             val stored = values.copy(weightKg = weightKg).forType(exercise.type)
-            val drop =
-                WorkoutSet(
-                    exerciseId = exercise.id,
-                    date = parent.date,
-                    weightKg = stored.weightKg,
-                    reps = stored.reps,
-                    distanceMetres = stored.distanceMetres,
-                    distanceUnit = stored.distanceUnit,
-                    durationSeconds = stored.durationSeconds,
-                    setType = SetType.DROP,
-                    parentSetId = parent.id,
-                    effort = effort,
-                    dropPercent = (amount as? DropAmount.Percent)?.percent,
-                )
-            SetValidation.validate(exercise.type, drop)?.let { return AddDropResult.Invalid(it) }
-            val added = workouts.addDrop(parent.id, drop) ?: return AddDropResult.NoParent
-            automation.afterSave(added, SetOrigin.LOGGED)
-            return AddDropResult.Added(added)
+            return WorkoutSet(
+                exerciseId = exercise.id,
+                date = parent.date,
+                weightKg = stored.weightKg,
+                reps = stored.reps,
+                distanceMetres = stored.distanceMetres,
+                distanceUnit = stored.distanceUnit,
+                durationSeconds = stored.durationSeconds,
+                setType = SetType.DROP,
+                parentSetId = parent.id,
+                effort = effort,
+                dropPercent = (amount as? DropAmount.Percent)?.percent,
+            )
         }
     }
 

@@ -388,22 +388,26 @@ internal abstract class WorkoutSetDao {
     ): WorkoutSetEntity? {
         val parent = getById(parentId) ?: return null
         val day = getByDateAndExercise(parent.date, parent.exerciseId)
-        val placement = DropChainWrites.dropPlacement(parentId, day.map { it.toDomain() }) ?: return null
-        for ((id, order) in placement.renumbered) setOrder(id, order)
+        val placement = DropChainWrites.dropPlacement(parentId, day.map { it.toDomain() })
+        if (placement != null) {
+            for ((id, order) in placement.renumbered) setOrder(id, order)
+        }
         val placed =
-            drop.copy(
-                id = 0,
-                exerciseId = parent.exerciseId,
-                date = parent.date,
-                order = placement.order,
-                exercisePosition = parent.exercisePosition,
-                setType = StorageCodes.of(SetType.DROP),
-                parentSetId = parent.id,
-                isCompleted = false,
-                isPersonalRecord = false,
-                isPlanned = false,
-            )
-        return placed.copy(id = insert(placed))
+            placement?.let {
+                drop.copy(
+                    id = 0,
+                    exerciseId = parent.exerciseId,
+                    date = parent.date,
+                    order = it.order,
+                    exercisePosition = parent.exercisePosition,
+                    setType = StorageCodes.of(SetType.DROP),
+                    parentSetId = parent.id,
+                    isCompleted = false,
+                    isPersonalRecord = false,
+                    isPlanned = false,
+                )
+            }
+        return placed?.copy(id = insert(placed))
     }
 
     /**
@@ -448,9 +452,11 @@ internal abstract class WorkoutSetDao {
         dropWeight: DropWeightRule,
         records: RecordRule,
     ): SetDoneResult {
-        val set = getById(id) ?: return SetDoneResult.Refused(DoneRefusal.NOT_FOUND)
-        val day = getByDateAndExercise(set.date, set.exerciseId).map { it.toDomain() }
-        PlannedSets.doneRefusal(id, day)?.let { return SetDoneResult.Refused(it) }
+        val set = getById(id)
+        val day = set?.let { getByDateAndExercise(it.date, it.exerciseId).map { row -> row.toDomain() } }.orEmpty()
+        // Without the set the day is empty, so the refusal is NOT_FOUND.
+        val refusal = PlannedSets.doneRefusal(id, day)
+        if (set == null || refusal != null) return SetDoneResult.Refused(refusal ?: DoneRefusal.NOT_FOUND)
         updateValues(
             id = id,
             weightKg = values.weightKg,

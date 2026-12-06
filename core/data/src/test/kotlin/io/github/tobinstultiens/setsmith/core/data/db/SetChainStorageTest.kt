@@ -140,10 +140,11 @@ class SetChainStorageTest {
     fun aReorderMovesASetWithItsDropsAndADropCannotLeaveItsSet() =
         runBlocking {
             val stored = logChain()
-            val (head, drop1, drop2, second, third) = stored.map { it.id }
+            // The set 100 with its drops 70 and 50, then 102.5 and 105.
+            val ids = stored.map { it.id }
             // The drops are asked to go to the end and the set to the middle: the chain stays together.
-            workouts.reorderSets(day, bench.id, listOf(second, head, third, drop1, drop2))
-            assertEquals(listOf(second, head, drop1, drop2, third), sets().map { it.id })
+            workouts.reorderSets(day, bench.id, listOf(ids[3], ids[0], ids[4], ids[1], ids[2]))
+            assertEquals(listOf(ids[3], ids[0], ids[1], ids[2], ids[4]), sets().map { it.id })
             assertEquals(listOf(1, 2, 3, 4, 5), sets().map { it.order })
         }
 

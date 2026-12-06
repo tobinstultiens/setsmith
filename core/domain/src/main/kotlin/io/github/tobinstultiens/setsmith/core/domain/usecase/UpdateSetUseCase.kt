@@ -48,16 +48,16 @@ class UpdateSetUseCase
                     durationSeconds = stored.durationSeconds,
                 )
             val error = SetValidation.validate(exercise.type, updated)
-            if (error != null) return SaveSetResult.Invalid(error)
-            if (effort is EffortEdit.To) workouts.updateSetEffort(setId, effort.effort)
-            return save(exercise, existing, updated)
+            return if (error != null) SaveSetResult.Invalid(error) else save(exercise, existing, updated, effort)
         }
 
         private suspend fun save(
             exercise: Exercise,
             existing: WorkoutSet,
             updated: WorkoutSet,
+            effort: EffortEdit,
         ): SaveSetResult {
+            if (effort is EffortEdit.To) workouts.updateSetEffort(updated.id, effort.effort)
             workouts.updateSetValues(updated)
             rebuildRecords(exercise.id)
             val marked = workouts.getSet(updated.id) ?: updated

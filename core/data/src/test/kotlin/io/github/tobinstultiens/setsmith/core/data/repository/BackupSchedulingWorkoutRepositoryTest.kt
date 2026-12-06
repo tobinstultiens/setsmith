@@ -161,22 +161,6 @@ class BackupSchedulingWorkoutRepositoryTest {
                 listOf(logged.id)
             }
 
-            SetValues::class.java -> {
-                SetValues(weightKg = 90.0, reps = 5)
-            }
-
-            Effort::class.java -> {
-                Effort.of(8)
-            }
-
-            DropWeightRule::class.java -> {
-                DropWeightRule { parentKg, percent -> parentKg * percent / 100 }
-            }
-
-            RecordRule::class.java -> {
-                RecordRule { _, _ -> emptySet() }
-            }
-
             WorkoutExerciseRemoval::class.java -> {
                 WorkoutExerciseRemoval(
                     exerciseCount = 1,
@@ -186,8 +170,18 @@ class BackupSchedulingWorkoutRepositoryTest {
             }
 
             else -> {
-                null
+                chainSample(type)
             }
+        }
+
+    /** Samples of the parameter types the writes of effort, drops and planned sets (EFF-01) add. */
+    private fun chainSample(type: Class<*>): Any? =
+        when (type) {
+            SetValues::class.java -> SetValues(weightKg = 90.0, reps = 5)
+            Effort::class.java -> Effort.of(8)
+            DropWeightRule::class.java -> DropWeightRule { parentKg, percent -> parentKg * percent / 100 }
+            RecordRule::class.java -> RecordRule { _, _ -> emptySet() }
+            else -> null
         }
 
     @Test

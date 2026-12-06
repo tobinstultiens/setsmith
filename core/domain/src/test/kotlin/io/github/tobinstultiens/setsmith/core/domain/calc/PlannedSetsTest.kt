@@ -198,89 +198,75 @@ class PlannedSetsTest {
         assertEquals(listOf(1L, 3L), PredefinedSetRules.previousWorkout(plannedLater, day.plusDays(2)).map { it.id })
     }
 
+    private val drops = PlannedDrops.of(listOf(50, 70))!!
+    private val values = PredefinedSetValues(weightKg = 100.0, reps = 8)
+
+    /** Set 1 with a range, an effort and drops; set 2 with nothing planned; set 3 with drops only. */
+    private val predefined =
+        listOf(
+            PredefinedSet(1, 9, 0, values, PredefinedSetPlan(12, Effort.of(8), drops)),
+            PredefinedSet(2, 9, 1, values),
+            PredefinedSet(3, 9, 2, values, PredefinedSetPlan(drops = drops)),
+        )
+
+    /** The review of [predefined]: set 1 changed to 110 kg, set 2 unticked, set 3 changed to 6 reps. */
+    private val review =
+        listOf(
+            LogReviewExercise(
+                9,
+                1,
+                listOf(
+                    LogReviewSet(values.copy(weightKg = 110.0)),
+                    LogReviewSet(values, isTicked = false),
+                    LogReviewSet(values.copy(reps = 6)),
+                ),
+            ),
+        )
+    private val range = SetPlan(RepRange.of(8, 12), Effort.of(8))
+
+    private fun plannedDrop(
+        kg: Double,
+        reps: Int,
+        parentIndex: Int,
+        percent: Int,
+    ) = RoutineLogSet(
+        1,
+        SetValues(weightKg = kg, reps = reps),
+        isPlanned = true,
+        parentIndex = parentIndex,
+        dropPercent = percent,
+    )
+
     @Test
     fun `log all as planned sets writes each set planned with its planned drops after it`() {
-        val drops = PlannedDrops.of(listOf(50, 70))!!
-        val predefined =
-            listOf(
-                PredefinedSet(
-                    1,
-                    9,
-                    0,
-                    PredefinedSetValues(weightKg = 100.0, reps = 8),
-                    PredefinedSetPlan(12, Effort.of(8), drops),
-                ),
-                PredefinedSet(2, 9, 1, PredefinedSetValues(weightKg = 100.0, reps = 8)),
-                PredefinedSet(
-                    3,
-                    9,
-                    2,
-                    PredefinedSetValues(weightKg = 100.0, reps = 8),
-                    PredefinedSetPlan(drops = drops),
-                ),
-            )
-        val review =
-            listOf(
-                LogReviewExercise(
-                    9,
-                    1,
-                    listOf(
-                        LogReviewSet(PredefinedSetValues(weightKg = 110.0, reps = 8)),
-                        LogReviewSet(PredefinedSetValues(weightKg = 100.0, reps = 8), isTicked = false),
-                        LogReviewSet(PredefinedSetValues(weightKg = 100.0, reps = 6)),
-                    ),
-                ),
-            )
         val types = { _: Long -> ExerciseType.WEIGHT_AND_REPS }
 
         val sets = RoutineLogRules.toPlanned(review, types, { predefined }) { tenPercent }
 
-        val range = SetPlan(RepRange.of(8, 12), Effort.of(8))
         assertEquals(
             listOf(
                 RoutineLogSet(1, SetValues(weightKg = 110.0, reps = 8), range, isPlanned = true),
-                RoutineLogSet(
-                    1,
-                    SetValues(weightKg = 77.0, reps = 8),
-                    isPlanned = true,
-                    parentIndex = 0,
-                    dropPercent = 70,
-                ),
-                RoutineLogSet(
-                    1,
-                    SetValues(weightKg = 55.0, reps = 8),
-                    isPlanned = true,
-                    parentIndex = 0,
-                    dropPercent = 50,
-                ),
+                plannedDrop(77.0, 8, parentIndex = 0, percent = 70),
+                plannedDrop(55.0, 8, parentIndex = 0, percent = 50),
                 RoutineLogSet(1, SetValues(weightKg = 100.0, reps = 6), isPlanned = true),
-                RoutineLogSet(
-                    1,
-                    SetValues(weightKg = 70.0, reps = 6),
-                    isPlanned = true,
-                    parentIndex = 3,
-                    dropPercent = 70,
-                ),
-                RoutineLogSet(
-                    1,
-                    SetValues(weightKg = 50.0, reps = 6),
-                    isPlanned = true,
-                    parentIndex = 3,
-                    dropPercent = 50,
-                ),
+                plannedDrop(70.0, 6, parentIndex = 3, percent = 70),
+                plannedDrop(50.0, 6, parentIndex = 3, percent = 50),
             ),
             sets,
         )
-        // Done sets ("Log all" today) carry the plan, never drops.
+        // A type without weight gets no planned drops.
+        val reps = { _: Long -> ExerciseType.REPS }
+        assertEquals(2, RoutineLogRules.toPlanned(review, reps, { predefined }) { tenPercent }.size)
+    }
+
+    @Test
+    fun `log all as done sets carries the plan and never drops`() {
         assertEquals(
             listOf(
                 RoutineLogSet(1, SetValues(weightKg = 110.0, reps = 8), range),
                 RoutineLogSet(1, SetValues(weightKg = 100.0, reps = 6)),
             ),
-            RoutineLogRules.toLogWithPlans(review, types) { predefined },
+            RoutineLogRules.toLogWithPlans(review, { ExerciseType.WEIGHT_AND_REPS }) { predefined },
         )
-        // A type without weight gets no planned drops.
-        val reps = { _: Long -> ExerciseType.REPS }
-        assertEquals(2, RoutineLogRules.toPlanned(review, reps, { predefined }) { tenPercent }.size)
     }
 }

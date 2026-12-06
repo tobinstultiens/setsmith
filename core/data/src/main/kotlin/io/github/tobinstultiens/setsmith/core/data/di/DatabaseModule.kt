@@ -15,7 +15,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.applySetsmithConfiguration
 import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.ExerciseDao
-import io.github.tobinstultiens.setsmith.core.data.db.dao.PredefinedSetDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.PredefinedSetPlanDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.RoutineDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
@@ -133,7 +133,7 @@ internal abstract class DatabaseModule {
         fun provideRoutineDao(database: SetsmithDatabase): RoutineDao = database.routineDao()
 
         @Provides
-        fun providePredefinedSetDao(database: SetsmithDatabase): PredefinedSetDao = database.routineDao()
+        fun providePredefinedSetPlanDao(database: SetsmithDatabase): PredefinedSetPlanDao = database.routineDao()
 
         @Provides
         fun provideWorkoutCommentDao(database: SetsmithDatabase): WorkoutCommentDao = database.workoutCommentDao()

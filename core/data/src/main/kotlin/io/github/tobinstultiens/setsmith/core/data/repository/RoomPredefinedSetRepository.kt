@@ -1,6 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.data.repository
 
-import io.github.tobinstultiens.setsmith.core.data.db.dao.PredefinedSetDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.PredefinedSetPlanDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.toDomain
 import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
@@ -16,11 +16,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** The predefined sets of the routine exercises (RTN-02), on [PredefinedSetDao]. */
+/** The predefined sets of the routine exercises (RTN-02) and their plans (EFF-01), on [PredefinedSetPlanDao]. */
 internal class RoomPredefinedSetRepository
     @Inject
     constructor(
-        private val dao: PredefinedSetDao,
+        private val dao: PredefinedSetPlanDao,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : PredefinedSetRepository {
         override fun observePredefinedSets(routineExerciseId: Long): Flow<List<PredefinedSet>> =

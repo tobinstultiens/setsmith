@@ -273,9 +273,7 @@ internal interface ExerciseDao {
         // Written only if the user confirmed what this would do to the sets logged now.
         val confirmed = sameBasis && impact == typeChange
         if (confirmed) {
-            // A deleted set takes its drops with it (EFF-01, TypeChangeRules.deletedIds).
-            val deleted = if (impact != null) TypeChangeRules.deletedIds(sets, from, to) else emptySet()
-            for (set in sets) rewrite(set, from, to.takeIf { impact != null }, keepNumbers, set.id in deleted)
+            rewriteSets(sets, from, to.takeIf { impact != null }, keepNumbers)
             rewritePredefinedSets(exercise.id, from, to.takeIf { it != from }, keepNumbers)
             if (impact != null) {
                 val lost = goals.filter { (_, type) -> TypeChangeRules.isGoalDeleted(type, to) }.map { it.first }
@@ -310,6 +308,20 @@ internal interface ExerciseDao {
         if (current == confirmed) deleteById(id)
         return current
     }
+}
+
+/**
+ * Applies a confirmed change to the logged [sets] of an exercise ([rewrite]); with a type change to [to], a deleted
+ * set takes its drops with it (EFF-01, [TypeChangeRules.deletedIds]).
+ */
+private suspend fun ExerciseDao.rewriteSets(
+    sets: List<WorkoutSet>,
+    from: ExerciseType,
+    to: ExerciseType?,
+    keepNumbers: WeightRewrite?,
+) {
+    val deleted = if (to != null) TypeChangeRules.deletedIds(sets, from, to) else emptySet()
+    for (set in sets) rewrite(set, from, to, keepNumbers, set.id in deleted)
 }
 
 /**

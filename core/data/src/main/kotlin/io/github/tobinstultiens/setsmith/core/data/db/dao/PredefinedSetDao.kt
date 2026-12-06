@@ -6,11 +6,8 @@ import androidx.room3.Transaction
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.entity.PredefinedSetEntity
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
-import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedPlanRules
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
-import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
-import io.github.tobinstultiens.setsmith.core.domain.model.PlanWriteResult
 import io.github.tobinstultiens.setsmith.core.domain.model.PlannedDrops
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
@@ -71,15 +68,6 @@ internal interface PredefinedSetDao {
         durationSeconds: Long?,
     ): Int
 
-    /** Writes only the plan columns of the set [id] (EFF-01). */
-    @Query("UPDATE predefined_set SET reps_max = :repsMax, effort = :effort, drops = :drops WHERE id = :id")
-    suspend fun setPredefinedSetPlan(
-        id: Long,
-        repsMax: Int?,
-        effort: Int?,
-        drops: String?,
-    )
-
     @Query("UPDATE predefined_set SET position = :position WHERE id = :id")
     suspend fun setPredefinedSetPosition(
         id: Long,
@@ -100,61 +88,6 @@ internal interface PredefinedSetDao {
         if (!routineExerciseExists(routineExerciseId)) return null
         val position = (lastPredefinedSetPosition(routineExerciseId) ?: -1) + 1
         return insertPredefinedSet(values.toEntity(routineExerciseId, position))
-    }
-
-    /**
-     * Writes [values] over the stored values of the set [id] and lets its plan follow them
-     * ([PredefinedPlanRules.afterValues]) in one transaction; returns the number of rows changed (0 if it is gone).
-     */
-    @Transaction
-    suspend fun updatePredefinedSetAndPlan(
-        id: Long,
-        values: PredefinedSetValues,
-    ): Int {
-        val row = predefinedSet(id) ?: return 0
-        val written = updatePredefinedSet(id, values)
-        val plan = row.plan()
-        val after = PredefinedPlanRules.afterValues(values, plan)
-        if (after != plan) writePlan(id, after)
-        return written
-    }
-
-    /**
-     * Writes [plan] as the plan of the set [id] (EFF-01) if it goes with the set's stored values
-     * ([PredefinedPlanRules.error]), normalised for them and for [type] ([PredefinedPlanRules.normalized]), in one
-     * transaction.
-     */
-    @Transaction
-    suspend fun updatePredefinedSetPlan(
-        id: Long,
-        plan: PredefinedSetPlan,
-        type: ExerciseType,
-    ): PlanWriteResult {
-        val row = predefinedSet(id) ?: return PlanWriteResult.NotFound
-        val values = row.values()
-        PredefinedPlanRules.error(values, plan)?.let { return PlanWriteResult.Refused(it) }
-        val normalized = PredefinedPlanRules.normalized(values, plan, type)
-        writePlan(id, normalized)
-        return PlanWriteResult.Saved(normalized)
-    }
-
-    /**
-     * "Use for all sets" (EFF-04): every other set of the routine exercise of [fromSetId] gets its reps, most reps and
-     * target effort ([PredefinedPlanRules.withRangeAndEffortOf]) in one transaction; how many changed, null if gone.
-     */
-    @Transaction
-    suspend fun applyRangeAndEffortToAll(fromSetId: Long): Int? {
-        val source = predefinedSet(fromSetId)?.toDomain() ?: return null
-        var changed = 0
-        for (target in predefinedSetsOf(source.routineExerciseId).map { it.toDomain() }) {
-            if (target.id == source.id) continue
-            val after = PredefinedPlanRules.withRangeAndEffortOf(target, source)
-            if (after == target) continue
-            updatePredefinedSet(target.id, after.values)
-            writePlan(target.id, after.plan)
-            changed++
-        }
-        return changed
     }
 
     /** Gives the sets positions 0, 1, 2, ... in the order [ListOrdering.reconcile] makes of [ids]. */
@@ -183,12 +116,6 @@ internal suspend fun PredefinedSetDao.updatePredefinedSet(
         distanceUnit = values.distanceUnit?.let(StorageCodes::of),
         durationSeconds = values.durationSeconds,
     )
-
-/** Writes [plan] to the plan columns of the set [id]. */
-internal suspend fun PredefinedSetDao.writePlan(
-    id: Long,
-    plan: PredefinedSetPlan,
-) = setPredefinedSetPlan(id, plan.repsMax, plan.effort?.value, plan.drops.code)
 
 /**
  * The plan of the row (EFF-01). Stored values the rules do not accept read as nothing planned: an effort outside 6 to

@@ -117,7 +117,8 @@ fun SetColumnsRow(
         rowDescription(lead, texts, effortTexts?.spoken, comment, recordDescription.takeIf { isRecord })
     val start = drop?.arrow ?: number?.toString()
     val mark = drop?.mark ?: effortTexts?.mark
-    val values = RowValues(texts, widths, start, mark, comment.takeIf { showComment }, isError, isDrop, isPlanned)
+    val values =
+        RowValues(texts, widths, start, mark, comment.takeIf { showComment }, RowLook(isError, isDrop, isPlanned))
     val merged =
         Modifier.semantics(mergeDescendants = true) {
             contentDescription = description
@@ -180,8 +181,8 @@ private fun rowDescription(
 
 /**
  * What the middle of a row shows: the texts, what stands at the start ([start]: the set number, the arrow of a drop,
- * or null), the mark of the effort column ([effortMark]: "@8", "drop", or null) and the comment text (only when
- * [commentText] is not null).
+ * or null), the mark of the effort column ([effortMark]: "@8", "drop", or null), the comment text (only when
+ * [commentText] is not null) and how the row is drawn ([look]).
  */
 private class RowValues(
     val texts: SetColumnTexts,
@@ -189,6 +190,15 @@ private class RowValues(
     val start: String?,
     val effortMark: String?,
     val commentText: String?,
+    val look: RowLook,
+) {
+    val isError: Boolean get() = look.isError
+    val isDrop: Boolean get() = look.isDrop
+    val isPlanned: Boolean get() = look.isPlanned
+}
+
+/** A set that misses a value ([isError]), a drop ([isDrop]) or a planned set ([isPlanned], EFF-06). */
+private class RowLook(
     val isError: Boolean,
     val isDrop: Boolean,
     val isPlanned: Boolean,

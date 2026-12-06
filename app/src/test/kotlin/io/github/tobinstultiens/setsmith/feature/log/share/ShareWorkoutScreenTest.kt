@@ -194,6 +194,29 @@ class ShareWorkoutScreenTest {
     }
 
     @Test
+    fun `a planned set is listed grey without a box, is not shared, and a day of planned sets only cannot be shared`() {
+        runBlocking {
+            workouts.addSet(WorkoutSet(exerciseId = 1, date = day, weightKg = 85.0, reps = 5, isPlanned = true))
+            workouts.addSet(WorkoutSet(exerciseId = 2, date = day, weightKg = 40.0, reps = 10, isPlanned = true))
+        }
+        show(viewModel())
+
+        // Read as planned, with its number, and not a checkbox.
+        composeRule.onNodeWithContentDescription("3, planned, 85 kg, 5 reps", substring = true).assertExists()
+        composeRule
+            .onAllNodes(hasContentDescription("Share set", substring = true) and isToggleable())
+            .assertCountEquals(3)
+        composeRule.onNodeWithText("Share").performClick()
+        composeRule.waitForIdle()
+        assertTrue(shared.last().first, "85 kg" !in shared.last().first && "40 kg" !in shared.last().first)
+
+        // With every done set unticked, only planned sets are left: nothing to share.
+        tick("Share Bench Press").performClick()
+        tick("Share Squat").performClick()
+        composeRule.onNodeWithText("Share").assertIsNotEnabled()
+    }
+
+    @Test
     fun `an unticked set and an unticked exercise are not in the shared text`() {
         show(viewModel())
 

@@ -21,14 +21,14 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.MutableClock
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
-import io.github.tobinstultiens.setsmith.core.domain.usecase.MarkPlannedSetDoneUseCase
-import io.github.tobinstultiens.setsmith.core.domain.usecase.completeSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.MarkPlannedSetDoneUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.completeSetUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 import io.github.tobinstultiens.setsmith.shared.FakeNotificationPermissionPrompt

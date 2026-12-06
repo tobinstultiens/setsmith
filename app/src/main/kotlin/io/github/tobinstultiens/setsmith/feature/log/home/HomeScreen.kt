@@ -102,7 +102,6 @@ fun HomeScreen(
     transfer: HomeTransferActions = HomeTransferActions(),
     supersets: HomeSupersetActions = HomeSupersetActions(),
     timer: HomeTimerActions = HomeTimerActions(),
-    planned: HomePlannedActions = HomePlannedActions(),
     updateNotice: @Composable () -> Unit = {},
 ) {
     val snackbar = rememberHomeMessages(state, transfer, supersets, timer)
@@ -130,7 +129,6 @@ fun HomeScreen(
                     transfer = transfer,
                     onCopySupersetClick = supersets.onCopyClick,
                     timer = timer,
-                    onRemovePlannedClick = planned.onRemoveClick,
                 )
             },
             snackbarHost = { SnackbarHost(snackbar) },
@@ -166,7 +164,6 @@ fun HomeScreen(
         onCommentDismiss = onCommentDismiss,
     )
     HomeDialogs(state, transfer, supersets, timer)
-    state.removePlanned?.let { RemovePlannedDialog(it, planned) }
 }
 
 /** The dialogs of the workout comment and of selection mode (the reorder list and the delete question). */
@@ -279,7 +276,6 @@ private fun HomeTopBar(
     transfer: HomeTransferActions,
     onCopySupersetClick: () -> Unit,
     timer: HomeTimerActions,
-    onRemovePlannedClick: () -> Unit,
 ) {
     val selected = state.selection
     if (selected != null) {
@@ -298,7 +294,6 @@ private fun HomeTopBar(
             transfer = transfer,
             onCopySupersetClick = onCopySupersetClick,
             timer = timer,
-            onRemovePlannedClick = onRemovePlannedClick,
         )
     }
 }
@@ -318,7 +313,6 @@ private fun DayTopBar(
     transfer: HomeTransferActions,
     onCopySupersetClick: () -> Unit,
     timer: HomeTimerActions,
-    onRemovePlannedClick: () -> Unit,
 ) {
     Column {
         OneLineTopBar(
@@ -348,7 +342,6 @@ private fun DayTopBar(
                     transfer = transfer,
                     onCopySupersetClick = onCopySupersetClick,
                     timer = timer,
-                    onRemovePlannedClick = onRemovePlannedClick,
                 )
             },
         )
@@ -443,7 +436,6 @@ private fun OverflowMenu(
     transfer: HomeTransferActions,
     onCopySupersetClick: () -> Unit,
     timer: HomeTimerActions,
-    onRemovePlannedClick: () -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
 
@@ -491,7 +483,7 @@ private fun OverflowMenu(
                     Item(R.string.menu_share_workout, transfer.onShareWorkoutClick)
                 }
                 // Planned sets of a logged routine day (EFF-06), only while the day has any.
-                if (state.plannedCount > 0) Item(R.string.menu_remove_planned, onRemovePlannedClick)
+                if (state.plannedCount > 0) Item(R.string.menu_remove_planned, transfer.planned.onRemoveClick)
             }
         }
     }

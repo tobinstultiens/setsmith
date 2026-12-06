@@ -340,7 +340,13 @@ class TrainingViewModel
                 // A planned set selected by hand, else the one the form stands on by itself (EFF-06).
                 val sets = workouts.observeSetsOn(date, exerciseId).first()
                 val target =
-                    if (selected != null) sets.firstOrNull { it.id == selected && it.isPlanned } else planned.target(sets)
+                    if (selected !=
+                        null
+                    ) {
+                        sets.firstOrNull { it.id == selected && it.isPlanned }
+                    } else {
+                        planned.target(sets)
+                    }
                 if (target != null) {
                     val effortEdit = if (trackEffort) EffortEdit.To(chosen) else EffortEdit.Keep
                     return@launch saveAsDone(exercise, target.id, values, effortEdit)

@@ -92,12 +92,6 @@ fun HomeRoute(
         transfer = transferActions(state, viewModel, onNavigate),
         supersets = supersetActions(viewModel.supersets),
         timer = timerActions(viewModel),
-        planned =
-            HomePlannedActions(
-                onRemoveClick = viewModel::onRemovePlannedClick,
-                onRemoveConfirm = viewModel::onRemovePlannedConfirm,
-                onRemoveDismiss = viewModel::onRemovePlannedDismiss,
-            ),
         updateNotice = updateNotice,
     )
     TimerPermissionRequest(state.timer?.permission, viewModel.timer.permission::onRequestShown)
@@ -221,6 +215,12 @@ private fun transferActions(
     onMessageShown = viewModel::onTransferMessageShown,
     onMoveConfirm = viewModel::onMoveConfirm,
     onMoveDismiss = viewModel::onMoveDismiss,
+    planned =
+        HomePlannedActions(
+            onRemoveClick = viewModel::onRemovePlannedClick,
+            onRemoveConfirm = viewModel::onRemovePlannedConfirm,
+            onRemoveDismiss = viewModel::onRemovePlannedDismiss,
+        ),
 )
 
 /**

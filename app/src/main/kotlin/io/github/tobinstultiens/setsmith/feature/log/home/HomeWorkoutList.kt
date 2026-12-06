@@ -25,9 +25,9 @@ import io.github.tobinstultiens.setsmith.core.ui.format.SetValueFormat
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.PlannedFoot
 import io.github.tobinstultiens.setsmith.shared.SupersetHeader
+import io.github.tobinstultiens.setsmith.shared.rememberColumnFormatter
 import io.github.tobinstultiens.setsmith.shared.setCountDescription
 import io.github.tobinstultiens.setsmith.shared.setCountText
-import io.github.tobinstultiens.setsmith.shared.rememberColumnFormatter
 import io.github.tobinstultiens.setsmith.shared.supersetBarTag
 import io.github.tobinstultiens.setsmith.shared.supersetMembership
 

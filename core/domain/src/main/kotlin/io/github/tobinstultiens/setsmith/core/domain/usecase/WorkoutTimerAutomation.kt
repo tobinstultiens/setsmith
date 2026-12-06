@@ -108,13 +108,17 @@ class CompleteSetUseCase
             setId: Long,
             isCompleted: Boolean,
         ) {
-            var set = workouts.getSet(setId) ?: return
-            if (isCompleted && set.isPlanned) {
-                val exercise = exercises.getExercise(set.exerciseId) ?: return
-                val result = markDone(exercise, setId, SetValues.of(set), EffortEdit.Keep)
-                set = (result as? SetDoneResult.Done)?.set ?: return
-            }
+            val stored = workouts.getSet(setId) ?: return
+            val set = if (isCompleted && stored.isPlanned) madeDone(stored) else stored
+            if (set == null) return
             workouts.updateSetCompleted(setId, isCompleted)
             automation.afterTick(set, isCompleted)
+        }
+
+        /** The planned [set] made done with its own values and effort, or null when it cannot be (EFF-06). */
+        private suspend fun madeDone(set: WorkoutSet): WorkoutSet? {
+            val exercise = exercises.getExercise(set.exerciseId) ?: return null
+            val result = markDone(exercise, set.id, SetValues.of(set), EffortEdit.Keep)
+            return (result as? SetDoneResult.Done)?.set
         }
     }

@@ -204,12 +204,7 @@ class HomeViewModel
                 ),
                 timer.state(date, today),
                 combine(
-                    combine(
-                        workouts.observeWorkoutComment(date),
-                        savedStateHandle.getStateFlow(COMMENT_DIALOG_OPEN, false),
-                        savedStateHandle.getStateFlow(COMMENT_DRAFT, ""),
-                        ::CommentState,
-                    ),
+                    commentState(date),
                     combine(selectedIds, isReordering, deletion, deletionChanged, ::SelectionState),
                     planned.question,
                     ::Triple,
@@ -250,6 +245,15 @@ class HomeViewModel
                 )
             }
         }
+
+        /** The stored comment of [date] with the comment dialog's state. */
+        private fun commentState(date: LocalDate): Flow<CommentState> =
+            combine(
+                workouts.observeWorkoutComment(date),
+                savedStateHandle.getStateFlow(COMMENT_DIALOG_OPEN, false),
+                savedStateHandle.getStateFlow(COMMENT_DRAFT, ""),
+                ::CommentState,
+            )
 
         /** Opens the dialog for the comment of the selected day, filled with the stored comment, if any. */
         fun onCommentWorkoutClick() {

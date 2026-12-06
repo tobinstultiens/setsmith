@@ -262,6 +262,8 @@ class LogRoutineDayViewModelTest {
             assertEquals("the bench press keeps its own set first", 1L, day.first().id)
             assertEquals(listOf(60.0, 100.0, 0.0), day.take(3).map { it.weightKg })
             assertTrue(day.none { it.isCompleted })
+            // The routine's sets are planned until they are done (EFF-06); the day's own set stays done.
+            assertEquals(listOf(false, true, true, true), day.map { it.isPlanned })
             val superset = workouts.supersetsOn(tuesday).single()
             assertEquals("Push pull", superset.name)
             assertEquals(PURPLE, superset.color)

@@ -359,9 +359,12 @@ class TrainingViewModelDropTest {
             viewModel.onSaveClick()
             val drop = stored().single { it.isDrop }
 
+            assertTrue("the effort row is there for a set", viewModel.uiState.value.showEffortRow)
             viewModel.onSetClick(drop.id)
             assertTrue(viewModel.uiState.value.isEditing)
             assertTrue("Drop is there with a selected drop", viewModel.drop.canDrop)
+            assertFalse("a drop has no effort row", viewModel.uiState.value.showEffortRow)
+            assertTrue("the sets keep their effort marks", viewModel.uiState.value.showEffort)
             viewModel.onRepsChange(12.0)
             viewModel.onUpdateClick()
             assertEquals(12, stored().single { it.isDrop }.reps)

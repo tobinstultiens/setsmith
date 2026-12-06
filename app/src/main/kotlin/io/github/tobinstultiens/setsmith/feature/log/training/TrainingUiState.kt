@@ -88,6 +88,10 @@ data class TrainingUiState(
 ) {
     val isEditing: Boolean get() = selectedSetId != null
 
+    /** Whether the form shows the effort row: with [showEffort], but not for a selected drop, which has none (EFF-03). */
+    val showEffortRow: Boolean
+        get() = showEffort && sets.none { it.set.id == selectedSetId && it.set.isDrop }
+
     /** Whether the notes action is shown filled: the exercise has notes or a link. */
     val hasNotesOrLink: Boolean get() = exerciseNotes.isNotEmpty() || exerciseLink.isNotEmpty()
 }

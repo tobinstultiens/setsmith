@@ -110,6 +110,8 @@ private fun ActionButton(
                             MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_BORDER_ALPHA)
                         },
                     ),
+                // The accent colour for the label, as for the border (Material's default is a neutral tone).
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                 contentPadding = padding,
             ) { label() }
         }

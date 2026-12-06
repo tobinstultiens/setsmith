@@ -93,7 +93,7 @@ internal fun TypeFields(
         }
         if (dropping != null) {
             DropStateRow(dropping, drops.onNotADrop)
-        } else if (state.showEffort) {
+        } else if (state.showEffortRow) {
             EffortRow(state.effort, onEffortSelect)
         }
         state.saveError?.let { error ->

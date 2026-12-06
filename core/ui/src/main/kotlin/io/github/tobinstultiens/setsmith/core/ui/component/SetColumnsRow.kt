@@ -108,8 +108,8 @@ fun SetColumnsRow(
     val description =
         rowDescription(lead, texts, effortTexts?.spoken, comment, recordDescription.takeIf { isRecord })
     val start = drop?.arrow ?: number?.toString()
-    val values =
-        RowValues(texts, widths, start, drop?.mark ?: effortTexts?.mark, comment.takeIf { showComment }, isError)
+    val mark = drop?.mark ?: effortTexts?.mark
+    val values = RowValues(texts, widths, start, mark, comment.takeIf { showComment }, isError, isDrop)
     val merged =
         Modifier.semantics(mergeDescendants = true) {
             contentDescription = description
@@ -182,6 +182,7 @@ private class RowValues(
     val effortMark: String?,
     val commentText: String?,
     val isError: Boolean,
+    val isDrop: Boolean,
 )
 
 /** The end slot of a touch row: the record button, a plain mark for a record without an action, or empty. */
@@ -216,9 +217,12 @@ private fun ValueColumns(
     Column(modifier = modifier.fillMaxHeight()) {
         Row(modifier = Modifier.heightIn(min = lineHeight), verticalAlignment = Alignment.CenterVertically) {
             if (number != null) {
+                // The arrow glyph is drawn small in the body font: a larger size makes it about as tall as a number.
+                val startStyle =
+                    if (values.isDrop) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyMedium
                 Text(
                     text = number,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = startStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     softWrap = false,

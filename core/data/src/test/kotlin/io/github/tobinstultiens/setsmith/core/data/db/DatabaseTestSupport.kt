@@ -123,7 +123,7 @@ internal const val PLATE_TABLE = "plate"
 /** The tables that hold the user's data at version 14. */
 internal val version14Tables = (version13Tables + PLATE_TABLE).sorted()
 
-/** The tables that hold the user's data, every one but Room's own; version 15 added columns, no table. */
+/** The tables that hold the user's data, every one but Room's own; versions 15 and 16 added columns, no table. */
 internal val dataTables = version14Tables
 
 /** The triggers of version 8 (workout supersets, LOG-11). */

@@ -108,7 +108,13 @@ class BuildWorkoutShareUseCaseTest {
     @Test
     fun `a set's effort is shared while Track effort is on and not while it is off (EFF-02)`() =
         runTest {
-            assertEquals(Effort.of(9), build(day, both).exercises[0].sets[1].set.effort)
+            assertEquals(
+                Effort.of(9),
+                build(day, both)
+                    .exercises[0]
+                    .sets[1]
+                    .set.effort,
+            )
 
             settings.setTrackEffort(false)
 

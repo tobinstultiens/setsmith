@@ -107,7 +107,8 @@ class EffortChoiceRowTest {
         )
         for (value in 6..10) {
             choice(value).assertHasClickAction()
-            assertFalse("$value has a role", choice(value).fetchSemanticsNode().config.contains(SemanticsProperties.Role))
+            val config = choice(value).fetchSemanticsNode().config
+            assertFalse("$value has a role", config.contains(SemanticsProperties.Role))
         }
         choice(8).assertIsSelected()
     }

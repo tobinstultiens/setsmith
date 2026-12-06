@@ -83,7 +83,15 @@ class MoveWorkoutScreenTest {
         FakeWorkoutRepository(
             initialSets =
                 listOf(
-                    WorkoutSet(id = 1, exerciseId = 1, date = day, order = 1, weightKg = 80.0, reps = 8, effort = Effort.of(8)),
+                    WorkoutSet(
+                        id = 1,
+                        exerciseId = 1,
+                        date = day,
+                        order = 1,
+                        weightKg = 80.0,
+                        reps = 8,
+                        effort = Effort.of(8),
+                    ),
                     WorkoutSet(id = 2, exerciseId = 1, date = day, order = 2, weightKg = 82.5, reps = 6),
                     WorkoutSet(
                         id = 3,

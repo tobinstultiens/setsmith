@@ -86,14 +86,7 @@ internal fun TypeFields(
                 label = stringResource(R.string.training_time_label),
             )
         }
-        if (state.showEffort) {
-            EffortChoiceRow(
-                label = stringResource(R.string.training_effort_label),
-                selected = state.effort,
-                onSelect = onEffortSelect,
-                groupDescription = stringResource(R.string.training_effort_group),
-            )
-        }
+        if (state.showEffort) EffortRow(state.effort, onEffortSelect)
         state.saveError?.let { error ->
             Text(
                 text = stringResource(error.messageRes()),
@@ -105,6 +98,20 @@ internal fun TypeFields(
         ActionButtons(state, onSaveClick, onClearClick, onUpdateClick, onDeleteClick)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
+}
+
+/** The effort row of the Track tab (EFF-02): "Effort" and the choices 6 to 10, read as the group "Effort, 6 to 10". */
+@Composable
+private fun EffortRow(
+    effort: Effort?,
+    onEffortSelect: (Effort?) -> Unit,
+) {
+    EffortChoiceRow(
+        label = stringResource(R.string.training_effort_label),
+        selected = effort,
+        onSelect = onEffortSelect,
+        groupDescription = stringResource(R.string.training_effort_group),
+    )
 }
 
 @Composable

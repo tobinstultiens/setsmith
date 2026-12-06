@@ -92,7 +92,9 @@ private fun HomeExerciseBlock(
     // The effort marker's column only while "Track effort" is on and a set of the block has an effort (EFF-02).
     val hasEffort = showEffort && exercise.sets.any { it.set.effort != null }
     val widths =
-        remember(exercise.type, hasEffort) { SetColumnWidths.of(SetColumns.kindsOf(exercise.type)).withEffort(hasEffort) }
+        remember(exercise.type, hasEffort) {
+            SetColumnWidths.of(SetColumns.kindsOf(exercise.type)).withEffort(hasEffort)
+        }
     val progress = exercise.progress
     ExerciseBlock(
         name = exercise.name,

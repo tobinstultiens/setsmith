@@ -44,8 +44,8 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
  * One logged set in columns, never as running text: a comment marker, the optional set [number], value 1 and value 2
- * right-aligned each with its unit in small type, the effort marker, a record mark. [texts] come from `SetColumnFormatter` and [widths]
- * from `SetColumnWidths.of`, one per list, so the rows of a list line up. An exercise type with one value has only
+ * right-aligned each with its unit in small type, the effort marker, a record mark. [texts] come from
+ * `SetColumnFormatter` and [widths] from `SetColumnWidths.of`, one per list, so the rows of a list line up. An exercise type with one value has only
  * the second column ([SetColumnTexts.first] is null). Text never wraps or is cut off; units stay at most 1.3 times
  * their size so two values, a set number and the two 48 dp controls fit a 320 dp row at the largest font size.
  *
@@ -62,9 +62,9 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  *
  * A set with a [comment] shows the marker; the text under the row only with [showComment] (up to three lines), and in
  * the error colour with [isError], which also tints the row (a set of a routine review that misses a value: the
- * comment says what). The row is read by TalkBack as one item, "4, 62.5 kg, 8 reps, Felt heavy, Personal record";
- * [contentModifier] is applied to that item, so semantics such as `moveActions` belong to it. The controls are
- * separate items, as in [SetRow].
+ * comment says what). The row is read by TalkBack as one item, "4, 62.5 kg, 8 reps, effort 8, Felt heavy, Personal
+ * record"; [contentModifier] is applied to that item, so semantics such as `moveActions` belong to it. The controls
+ * are separate items, as in [SetRow].
  *
  * The [effort] of the set (EFF-02) is the marker "@8" after the values, in small type in the accent colour, read as
  * "effort 8". Its column is there only when [widths] has one ([SetColumnWidths.withEffort]), so every row of a list
@@ -96,12 +96,10 @@ fun SetColumnsRow(
     contentModifier: Modifier = Modifier,
 ) {
     val recordDescription = stringResource(R.string.set_row_record)
-    val shownEffort = effort?.takeIf { widths.effort.value > 0f }
-    val effortMark = shownEffort?.let { stringResource(R.string.set_row_effort_mark, it.value) }
-    val effortSpoken = shownEffort?.let { stringResource(R.string.set_row_effort, it.value) }
+    val effortTexts = effortTexts(effort, widths)
     val description =
-        rowDescription(number, texts, effortSpoken, comment, recordDescription.takeIf { isPersonalRecord })
-    val values = RowValues(texts, widths, number, effortMark, comment.takeIf { showComment }, isError)
+        rowDescription(number, texts, effortTexts?.spoken, comment, recordDescription.takeIf { isPersonalRecord })
+    val values = RowValues(texts, widths, number, effortTexts?.mark, comment.takeIf { showComment }, isError)
     val merged =
         Modifier.semantics(mergeDescendants = true) {
             contentDescription = description
@@ -227,7 +225,7 @@ private fun ValueColumns(
                 minNumber = widths.secondNumber,
                 modifier = Modifier.padding(start = Spacing.Md),
             )
-            if (widths.effort.value > 0f) EffortMark(values.effortMark, widths.effort)
+            if (widths.effort.value > 0f) EffortMark(values.effortMark, widths.effort, MAX_UNIT_FONT_SCALE)
         }
         if (comment != null) {
             Text(
@@ -284,35 +282,6 @@ private fun Value(
                 )
             }
         }
-    }
-}
-
-/**
- * The effort marker "@8" in its column, [width] wide at least so the rows of a list line up, right-aligned. Small type
- * that grows with the font size only up to [MAX_UNIT_FONT_SCALE], as the units do. Empty for a set without effort.
- */
-@Composable
-private fun EffortMark(
-    mark: String?,
-    width: TextUnit,
-) {
-    val density = LocalDensity.current
-    val markDensity = Density(density.density, density.fontScale.coerceAtMost(MAX_UNIT_FONT_SCALE))
-    CompositionLocalProvider(LocalDensity provides markDensity) {
-        Text(
-            text = mark.orEmpty(),
-            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR_FIGURES),
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            softWrap = false,
-            modifier =
-                // 4 dp after the reps' unit: with the comment, record and checkbox controls a row of 1000 kg and 100
-                // reps still fits 360 dp at font scale 1.
-                Modifier
-                    .padding(start = Spacing.Xs)
-                    .widthIn(min = with(markDensity) { width.toDp() }),
-        )
     }
 }
 

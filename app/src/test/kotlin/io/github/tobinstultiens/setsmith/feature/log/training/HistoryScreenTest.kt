@@ -464,7 +464,9 @@ class HistoryScreenTest {
     @Test
     fun `a set with an effort shows @8 in the History tab and its day panel, and none with Track effort off`() {
         runBlocking {
-            workouts.addSet(WorkoutSet(exerciseId = 1, date = earlier, weightKg = 80.0, reps = 8, effort = Effort.of(8)))
+            workouts.addSet(
+                WorkoutSet(exerciseId = 1, date = earlier, weightKg = 80.0, reps = 8, effort = Effort.of(8)),
+            )
             workouts.addSet(WorkoutSet(exerciseId = 1, date = earlier, weightKg = 82.5, reps = 6))
         }
         setContent()

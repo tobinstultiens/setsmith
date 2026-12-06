@@ -74,6 +74,7 @@ class HistoryViewModel
         private val detailsSetId = savedState.getStateFlow<Long?>(KEY_DETAILS_SET, null)
 
         private val unitSystem = settings.unitSystem.stateIn(viewModelScope, SharingStarted.Eagerly, UnitSystem.Default)
+
         // What the rows show: the trophy ("Track personal records") and the effort marker ("Track effort", EFF-02).
         private val display =
             combine(settings.trackPersonalRecords, settings.trackEffort, ::Pair)

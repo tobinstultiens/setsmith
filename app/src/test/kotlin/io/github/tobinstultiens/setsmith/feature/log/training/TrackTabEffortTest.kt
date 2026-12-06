@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -99,6 +100,15 @@ class TrackTabEffortTest {
         return results.first()
     }
 
+    /** The width [node]'s text needs on one line. */
+    private fun neededWidth(node: SemanticsNodeInteraction): Dp =
+        with(composeRule.density) {
+            node
+                .textLayout()
+                .multiParagraph.intrinsics.maxIntrinsicWidth
+                .toDp()
+        }
+
     /** The unmerged text node of [value] whose centre lies inside [circle]. */
     private fun numberIn(
         value: Int,
@@ -126,17 +136,17 @@ class TrackTabEffortTest {
         // The cached text layout of a FlowRow item can be the one of its intrinsic measurement, so compare the drawn
         // width with the width the word needs on one line instead: drawn at least that wide, it is neither cut nor
         // wrapped.
-        val needed = with(composeRule.density) { label().textLayout().multiParagraph.intrinsics.maxIntrinsicWidth.toDp() }
+        val needed = neededWidth(label())
         assertTrue("$what: label drawn ${label.width} wide, needs $needed", label.width >= needed - 0.5.dp)
         assertEquals("$what: label clipped", label.width.value, label().getUnclippedBoundsInRoot().width.value, 0.5f)
         for ((index, value) in (6..10).withIndex()) {
             // The number is merged into its choice; its own text layout is on the unmerged node inside the circle.
             val number = numberIn(value, choices[index])
-            val needed =
-                with(composeRule.density) { number.textLayout().multiParagraph.intrinsics.maxIntrinsicWidth.toDp() }
+            val needed = neededWidth(number)
             val drawn = number.getUnclippedBoundsInRoot()
             assertTrue("$what: $value drawn ${drawn.width} wide, needs $needed", drawn.width >= needed - 0.5.dp)
-            assertTrue("$what: $value leaves its circle", drawn.left >= choices[index].left && drawn.right <= choices[index].right)
+            val circle = choices[index]
+            assertTrue("$what: $value leaves its circle", drawn.left >= circle.left && drawn.right <= circle.right)
         }
         assertTrue("$what: row ends inside the screen", choices.last().right <= 360.dp)
     }
@@ -232,7 +242,7 @@ class TrackTabEffortTest {
         val choices = (6..10).map { choice(it).bounds() }
         assertTrue("choices under the label", choices.first().top >= label.bottom)
         for (each in choices) assertTrue("choice inside the screen", each.left >= 0.dp && each.right <= 360.dp)
-        val needed = with(composeRule.density) { label().textLayout().multiParagraph.intrinsics.maxIntrinsicWidth.toDp() }
+        val needed = neededWidth(label())
         assertTrue("label drawn ${label.width} wide, needs $needed", label.width >= needed - 0.5.dp)
     }
 

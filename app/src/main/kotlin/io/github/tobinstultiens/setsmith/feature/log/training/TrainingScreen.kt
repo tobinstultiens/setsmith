@@ -363,6 +363,17 @@ private fun TrainingTabs(
     SiblingTabs(TrainingTab.entries.map { stringResource(it.title) }, selectedTab, onTabClick)
 }
 
+/** Closes the keyboard and takes the focus off the field that was typed in. */
+@Composable
+private fun closeInputAction(): () -> Unit {
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    return {
+        focusManager.clearFocus()
+        keyboard?.hide()
+    }
+}
+
 @Composable
 private fun TrackTab(
     state: TrainingUiState,
@@ -391,12 +402,7 @@ private fun TrackTab(
     val shownSets =
         drag.shownIds(storedIds).mapIndexedNotNull { index, id -> setsById[id]?.copy(number = index + 1) }
     // Saving or updating a set closes the keyboard and takes the focus off the field that was typed in.
-    val focusManager = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
-    val closeInput = {
-        focusManager.clearFocus()
-        keyboard?.hide()
-    }
+    val closeInput = closeInputAction()
     // The list ends above the keyboard, so every set row stays reachable (and scrollable) while typing.
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().imePadding()) {
         item(key = "input") {

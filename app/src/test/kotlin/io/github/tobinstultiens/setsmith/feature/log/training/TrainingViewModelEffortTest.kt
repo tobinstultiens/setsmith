@@ -124,7 +124,12 @@ class TrainingViewModelEffortTest {
             assertNull(state.effort)
             assertEquals(60.0, state.weight, 0.0)
             assertEquals(8, state.reps)
-            assertEquals(eight, state.sets.single().set.effort)
+            assertEquals(
+                eight,
+                state.sets
+                    .single()
+                    .set.effort,
+            )
         }
 
     @Test
@@ -235,7 +240,14 @@ class TrainingViewModelEffortTest {
 
             viewModel.onSaveClick()
 
-            assertEquals(Effort.of(10), workouts.observeSetsOn(today, plank.id).first().single().effort)
+            assertEquals(
+                Effort.of(10),
+                workouts
+                    .observeSetsOn(today, plank.id)
+                    .first()
+                    .single()
+                    .effort,
+            )
         }
 
     @Test

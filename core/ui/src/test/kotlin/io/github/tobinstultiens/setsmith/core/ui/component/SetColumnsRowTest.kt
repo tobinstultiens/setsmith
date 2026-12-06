@@ -153,7 +153,9 @@ class SetColumnsRowTest {
             }
         }
 
-        composeRule.onNodeWithContentDescription("4, 62.5 kg, 8 reps, effort 8, Felt heavy, Personal record").assertExists()
+        composeRule
+            .onNodeWithContentDescription("4, 62.5 kg, 8 reps, effort 8, Felt heavy, Personal record")
+            .assertExists()
         val reps = composeRule.onNodeWithText("reps", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val mark = composeRule.onNodeWithText("@8", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val record =
@@ -402,8 +404,7 @@ class SetColumnsRowTest {
                 val layout = node.textLayout()
                 val label = "$text at font scale ${case.fontScale}, ${case.widthDp} dp"
                 assertEquals("$label wraps", 1, layout.lineCount)
-                val needed = layout.getLineRight(0) - layout.getLineLeft(0)
-                assertTrue("$label is cut off: needs $needed px, has ${layout.size.width}", needed <= layout.size.width + 1)
+                assertTrue("$label is cut off", layout.getLineRight(0) - layout.getLineLeft(0) <= layout.size.width + 1)
                 val bounds = node.getUnclippedBoundsInRoot()
                 assertTrue("$label starts outside", bounds.left >= 0.dp)
                 assertTrue("$label ends outside", bounds.right <= case.widthDp.dp)
@@ -467,7 +468,13 @@ class SetColumnsRowTest {
     ) {
         for (text in texts) {
             val node = composeRule.onNodeWithText(text, useUnmergedTree = true)
-            val needed = with(composeRule.density) { node.textLayout().multiParagraph.intrinsics.maxIntrinsicWidth.toDp() }
+            val needed =
+                with(composeRule.density) {
+                    node
+                        .textLayout()
+                        .multiParagraph.intrinsics.maxIntrinsicWidth
+                        .toDp()
+                }
             val drawn = node.getUnclippedBoundsInRoot()
             assertTrue("$text $what: drawn ${drawn.width}, needs $needed", drawn.width >= needed - 0.5.dp)
             assertTrue("$text $what ends outside", drawn.right <= 360.dp)
@@ -475,7 +482,7 @@ class SetColumnsRowTest {
     }
 
     @Test
-    fun `with effort 10, 1000 kg and 100 reps fit 360 dp with every control at font scale 1, without the checkbox at 1_3`() {
+    fun `effort 10, 1000 kg and 100 reps fit 360 dp with every control at font 1, without the checkbox at 1_3`() {
         val big = set(weightKg = 1000.0, reps = 100)
         var scale by mutableStateOf(1f)
         var checkbox by mutableStateOf(true)

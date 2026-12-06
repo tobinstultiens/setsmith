@@ -76,7 +76,10 @@ class WorkoutShareText(
             lines += ""
             lines += exercise.name
             for (numbered in exercise.sets) {
-                val effort = numbered.set.effort?.let { " ${labels.effort(it.value)}" }.orEmpty()
+                val effort =
+                    numbered.set.effort
+                        ?.let { " ${labels.effort(it.value)}" }
+                        .orEmpty()
                 lines += "${numbered.number}. ${sets.format(numbered.set, exercise.type)}$effort"
                 if (numbered.set.comment.isNotBlank()) {
                     lines +=

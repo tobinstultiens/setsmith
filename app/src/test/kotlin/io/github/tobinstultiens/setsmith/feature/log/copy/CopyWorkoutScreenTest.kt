@@ -116,7 +116,8 @@ class CopyWorkoutScreenTest {
                                 ),
                             showEffort = showEffort,
                         ),
-                    actions = CopyWorkoutActions(onSetTickChange = { _, _ -> }, onExerciseTickToggle = {}, onSetClick = {}),
+                    actions =
+                        CopyWorkoutActions(onSetTickChange = { _, _ -> }, onExerciseTickToggle = {}, onSetClick = {}),
                 )
             }
         }

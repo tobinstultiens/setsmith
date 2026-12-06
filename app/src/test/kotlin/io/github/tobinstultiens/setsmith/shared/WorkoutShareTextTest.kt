@@ -119,6 +119,7 @@ class WorkoutShareTextTest {
     fun `a set's effort follows its values, before its comment, and is left out with Track effort off (EFF-02)`() {
         val efforts = mapOf(1L to Effort.of(8), 4L to Effort.of(10))
         val withEffort = sets(withComments = true).map { it.copy(effort = efforts[it.id]) }
+
         fun share(includeEffort: Boolean) =
             WorkoutShareText(workoutShareLabels(resources), Locale.US).format(
                 WorkoutSharing.content(

@@ -33,9 +33,10 @@ sealed interface HistoryScope {
 /**
  * What a delete of one [HistoryScope] removes, counted at one moment.
  *
- * @property sets the logged sets that are deleted, with their comments, ticks and record marks.
- * @property setsWithComments how many of [sets] carry a comment.
- * @property emptiedDays the days that have sets now and are left without any.
+ * @property sets the logged sets that are deleted, with their comments, ticks and record marks: done sets, a set with
+ * its drops once (EFF-01). Planned sets are not deleted (`HistoryCoverage.deletedSets`).
+ * @property setsWithComments how many of the deleted done sets (drops included) carry a comment.
+ * @property emptiedDays the days that have sets now and are left without any; a day that keeps planned sets is not.
  * @property workoutComments the per-day workout comments that are deleted.
  * @property workoutTimes the per-day workout times (LOG-10) that are deleted, a running timer included.
  */

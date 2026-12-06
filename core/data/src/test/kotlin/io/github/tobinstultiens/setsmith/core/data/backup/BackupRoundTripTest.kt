@@ -277,11 +277,6 @@ class BackupRoundTripTest {
     }
 
     /**
-     * Routines (schema version 5) are in the compared data: two routines, four days and ten day exercises; and their
-     * predefined sets (schema version 11): four in the routine and four in its copy, blank fields as NULL.
-     */
-
-    /**
      * Effort, drops, plans and planned sets (EFF-01) are compared with the rest of the tables; read back, the planned
      * set is still planned with its drop under it, and the lift's plan is in the routine and in its copy.
      */
@@ -302,6 +297,10 @@ class BackupRoundTripTest {
         assertEquals(planned[0].id, planned[1].parentSetId)
     }
 
+    /**
+     * Routines (schema version 5) are in the compared data: two routines, four days and ten day exercises; and their
+     * predefined sets (schema version 11): four in the routine and four in its copy, blank fields as NULL.
+     */
     private fun assertRoutinesAreCompared(tables: Map<String, List<String>>) {
         assertEquals(2, tables.getValue("routine").size)
         assertEquals(4, tables.getValue("routine_day").size)

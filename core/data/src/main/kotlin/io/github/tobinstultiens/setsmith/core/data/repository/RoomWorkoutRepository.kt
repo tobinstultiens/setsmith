@@ -3,10 +3,16 @@ package io.github.tobinstultiens.setsmith.core.data.repository
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutCommentDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.WorkoutSetDao
 import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropWeightRule
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.SetDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult
+import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRangeRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -104,9 +110,52 @@ internal class RoomWorkoutRepository
             setDao.updateCompleted(id, isCompleted)
         }
 
-        override suspend fun deleteSet(id: Long) =
+        override suspend fun deleteSet(id: Long): SetDeletion =
             withContext(ioDispatcher) {
-                setDao.deleteById(id)
+                setDao.deleteChain(id)
+            }
+
+        override suspend fun getDatesWithSets(): Set<LocalDate> =
+            withContext(ioDispatcher) {
+                setDao.getDatesWithSets().toSet()
+            }
+
+        override suspend fun addDrop(
+            parentId: Long,
+            drop: WorkoutSet,
+        ): WorkoutSet? =
+            withContext(ioDispatcher) {
+                setDao.insertDrop(parentId, drop.toEntity())?.toDomain()
+            }
+
+        override suspend fun addSetWithDrops(
+            set: WorkoutSet,
+            drops: List<WorkoutSet>,
+        ): WorkoutSet =
+            withContext(ioDispatcher) {
+                setDao.insertWithDrops(set.toEntity(), drops.map { it.toEntity() }).toDomain()
+            }
+
+        override suspend fun updateSetEffort(
+            id: Long,
+            effort: Effort?,
+        ) = withContext(ioDispatcher) {
+            setDao.updateEffort(id, effort?.value)
+        }
+
+        override suspend fun markSetDone(
+            id: Long,
+            values: SetValues,
+            dropWeight: DropWeightRule,
+            records: RecordRule,
+        ): SetDoneResult =
+            withContext(ioDispatcher) {
+                setDao.markDone(id, values, dropWeight, records)
+            }
+
+        override suspend fun deletePlannedSets(date: LocalDate): Int =
+            withContext(ioDispatcher) {
+                setDao.deletePlanned(date)
             }
 
         override suspend fun reorderSets(

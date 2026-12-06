@@ -50,7 +50,7 @@ internal class RoomExerciseRepository
 
         override suspend fun getLoggedSets(exerciseId: Long): List<WorkoutSet> =
             withContext(ioDispatcher) {
-                dao.setsOf(exerciseId).map { it.toDomain() }
+                dao.doneSetsOf(exerciseId).map { it.toDomain() }
             }
 
         override suspend fun updateExercise(update: ExerciseUpdate): ExerciseUpdateResult =

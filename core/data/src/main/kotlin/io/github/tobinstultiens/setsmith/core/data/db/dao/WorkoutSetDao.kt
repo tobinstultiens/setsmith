@@ -7,10 +7,18 @@ import androidx.room3.Transaction
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import io.github.tobinstultiens.setsmith.core.data.repository.toDomain
+import io.github.tobinstultiens.setsmith.core.domain.calc.DoneRefusal
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropChainWrites
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropWeightRule
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseReplacement
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutRemoval
+import io.github.tobinstultiens.setsmith.core.domain.model.SetDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult
+import io.github.tobinstultiens.setsmith.core.domain.model.SetType
+import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
@@ -47,13 +55,14 @@ internal abstract class WorkoutSetDao {
     ): Flow<List<WorkoutSetEntity>>
 
     /**
-     * The sets from [from] to [to], both included, by date and then in workout order within each date, as
-     * [observeByDate]. Dates are stored as ISO text, which sorts by date.
+     * The done sets from [from] to [to], both included, by date and then in workout order within each date, as
+     * [observeByDate]. Dates are stored as ISO text, which sorts by date. Planned sets (EFF-01) count nowhere, so
+     * this read of history leaves them out.
      */
     @Query(
         """
         SELECT * FROM workout_set
-        WHERE date BETWEEN :from AND :to
+        WHERE date BETWEEN :from AND :to AND is_planned = 0
         ORDER BY
             date,
             exercise_position,
@@ -68,18 +77,26 @@ internal abstract class WorkoutSetDao {
         to: LocalDate,
     ): Flow<List<WorkoutSetEntity>>
 
-    @Query("SELECT DISTINCT date FROM workout_set")
+    /** The dates with a done set (planned sets do not make a workout, EFF-01). */
+    @Query("SELECT DISTINCT date FROM workout_set WHERE is_planned = 0")
     abstract suspend fun getDates(): List<LocalDate>
+
+    /** The dates with any set, done or planned: the days that are not empty for day navigation (EFF-01). */
+    @Query("SELECT DISTINCT date FROM workout_set")
+    abstract suspend fun getDatesWithSets(): List<LocalDate>
 
     @Query("SELECT * FROM workout_set WHERE id = :id")
     abstract suspend fun getById(id: Long): WorkoutSetEntity?
 
-    /** The first set of the latest date before [date] on which [exerciseId] was logged, or null. */
+    /** The first done set of the latest date before [date] on which [exerciseId] was done, or null. */
     @Query(
         """
         SELECT * FROM workout_set
-        WHERE exercise_id = :exerciseId
-            AND date = (SELECT MAX(date) FROM workout_set WHERE exercise_id = :exerciseId AND date < :date)
+        WHERE exercise_id = :exerciseId AND is_planned = 0
+            AND date = (
+                SELECT MAX(date) FROM workout_set
+                WHERE exercise_id = :exerciseId AND date < :date AND is_planned = 0
+            )
         ORDER BY set_order, id
         LIMIT 1
         """,
@@ -89,11 +106,11 @@ internal abstract class WorkoutSetDao {
         date: LocalDate,
     ): WorkoutSetEntity?
 
-    /** The last set of the latest date on which [exerciseId] was logged, or null. */
+    /** The last done set of the latest date on which [exerciseId] was done, or null. */
     @Query(
         """
         SELECT * FROM workout_set
-        WHERE exercise_id = :exerciseId
+        WHERE exercise_id = :exerciseId AND is_planned = 0
         ORDER BY date DESC, set_order DESC, id DESC
         LIMIT 1
         """,
@@ -101,19 +118,20 @@ internal abstract class WorkoutSetDao {
     abstract suspend fun getLatest(exerciseId: Long): WorkoutSetEntity?
 
     /**
-     * The sets of the [limit] latest dates before [before] on which [exerciseId] has sets, newest date first and in
-     * set order within a date. The inner query walks the (exercise_id, date) index, so a page costs the same however
-     * much history lies behind it.
+     * The done sets of the [limit] latest dates before [before] on which [exerciseId] has done sets, newest date first
+     * and in set order within a date. The inner query walks the (exercise_id, date) index, so a page costs the same
+     * however much history lies behind it. Planned sets (EFF-01) are not history.
      */
     @Query(
         """
         SELECT * FROM workout_set
         WHERE exercise_id = :exerciseId
+            AND is_planned = 0
             AND date < :before
             AND date >= (
                 SELECT MIN(page_date) FROM (
                     SELECT DISTINCT date AS page_date FROM workout_set
-                    WHERE exercise_id = :exerciseId AND date < :before
+                    WHERE exercise_id = :exerciseId AND date < :before AND is_planned = 0
                     ORDER BY date DESC
                     LIMIT :limit
                 )
@@ -199,7 +217,8 @@ internal abstract class WorkoutSetDao {
 
     /**
      * Renumbers the sets of [exerciseId] on [date] 1, 2, 3, ... in the order [WorkoutOrder.renumbered] makes of
-     * [setIds] and the sets stored now. Only set orders that change are written.
+     * [setIds] and the sets stored now, with every set's drops kept directly after it ([DropChainWrites.reorder]).
+     * Only set orders that change are written.
      */
     @Transaction
     open suspend fun reorderSets(
@@ -208,7 +227,9 @@ internal abstract class WorkoutSetDao {
         setIds: List<Long>,
     ) {
         val stored = getByDateAndExercise(date, exerciseId)
-        val orders = WorkoutOrder.renumbered(setIds, stored.map { it.id })
+        // A set moves with its drops and never lands between a set and its drops (EFF-01).
+        val chained = DropChainWrites.reorder(setIds, stored.map { it.toDomain() })
+        val orders = WorkoutOrder.renumbered(chained, stored.map { it.id })
         for (set in stored) {
             val order = orders.getValue(set.id)
             if (order != set.order) setOrder(set.id, order)
@@ -322,6 +343,140 @@ internal abstract class WorkoutSetDao {
     @Query("DELETE FROM workout_set WHERE id = :id")
     abstract suspend fun deleteById(id: Long)
 
+    @Query("DELETE FROM workout_set WHERE id IN (:ids)")
+    abstract suspend fun deleteByIds(ids: List<Long>)
+
+    /** Writes only the effort of the set [id] (EFF-01). */
+    @Query("UPDATE workout_set SET effort = :effort WHERE id = :id")
+    abstract suspend fun updateEffort(
+        id: Long,
+        effort: Int?,
+    )
+
+    /** Writes only the weight of the set [id]. */
+    @Query("UPDATE workout_set SET weight_kg = :weightKg WHERE id = :id")
+    abstract suspend fun updateWeight(
+        id: Long,
+        weightKg: Double,
+    )
+
+    /** Makes the set [id] done (EFF-01): only the planned flag changes. */
+    @Query("UPDATE workout_set SET is_planned = 0 WHERE id = :id")
+    abstract suspend fun setDone(id: Long)
+
+    /**
+     * Deletes the set [id] with its drops ([DropChainWrites.deletion]) in one transaction and returns what that
+     * removed; the remaining sets keep their order.
+     */
+    @Transaction
+    open suspend fun deleteChain(id: Long): SetDeletion {
+        val set = getById(id) ?: return SetDeletion.Nothing
+        val day = getByDateAndExercise(set.date, set.exerciseId).map { it.toDomain() }
+        val ids = DropChainWrites.deletion(id, day)
+        ids.chunked(MAX_IDS_PER_STATEMENT).forEach { deleteByIds(it) }
+        return SetDeletion(deleted = true, drops = ids.size - 1)
+    }
+
+    /**
+     * Stores [drop] as a drop of the set [parentId] where [DropChainWrites.dropPlacement] puts it, renumbering the
+     * sets after it, in one transaction; null (nothing written) when there is no such set or it is a drop.
+     */
+    @Transaction
+    open suspend fun insertDrop(
+        parentId: Long,
+        drop: WorkoutSetEntity,
+    ): WorkoutSetEntity? {
+        val parent = getById(parentId) ?: return null
+        val day = getByDateAndExercise(parent.date, parent.exerciseId)
+        val placement = DropChainWrites.dropPlacement(parentId, day.map { it.toDomain() }) ?: return null
+        for ((id, order) in placement.renumbered) setOrder(id, order)
+        val placed =
+            drop.copy(
+                id = 0,
+                exerciseId = parent.exerciseId,
+                date = parent.date,
+                order = placement.order,
+                exercisePosition = parent.exercisePosition,
+                setType = StorageCodes.of(SetType.DROP),
+                parentSetId = parent.id,
+                isCompleted = false,
+                isPersonalRecord = false,
+                isPlanned = false,
+            )
+        return placed.copy(id = insert(placed))
+    }
+
+    /**
+     * Stores [set] after the sets of its exercise on its date ([insertAtEnd]) and [drops] directly after it as its
+     * drops, in the order given, in one transaction. Returns the stored set.
+     */
+    @Transaction
+    open suspend fun insertWithDrops(
+        set: WorkoutSetEntity,
+        drops: List<WorkoutSetEntity>,
+    ): WorkoutSetEntity {
+        val head = insertAtEnd(set)
+        drops.forEachIndexed { index, drop ->
+            insert(
+                drop.copy(
+                    id = 0,
+                    exerciseId = head.exerciseId,
+                    date = head.date,
+                    order = head.order + index + 1,
+                    exercisePosition = head.exercisePosition,
+                    setType = StorageCodes.of(SetType.DROP),
+                    parentSetId = head.id,
+                    isCompleted = false,
+                    isPersonalRecord = false,
+                    isPlanned = head.isPlanned,
+                ),
+            )
+        }
+        return head
+    }
+
+    /**
+     * Makes the planned set [id] done with [values] (EFF-01, [PlannedSets.doneRefusal]), gives its drops that are
+     * still planned the weight [dropWeight] gives for their percentage of the new weight
+     * ([PlannedSets.dropWeightsAfterDone]) and rebuilds the record marks of its exercise with [records], in one
+     * transaction.
+     */
+    @Transaction
+    open suspend fun markDone(
+        id: Long,
+        values: SetValues,
+        dropWeight: DropWeightRule,
+        records: RecordRule,
+    ): SetDoneResult {
+        val set = getById(id) ?: return SetDoneResult.Refused(DoneRefusal.NOT_FOUND)
+        val day = getByDateAndExercise(set.date, set.exerciseId).map { it.toDomain() }
+        PlannedSets.doneRefusal(id, day)?.let { return SetDoneResult.Refused(it) }
+        updateValues(
+            id = id,
+            weightKg = values.weightKg,
+            reps = values.reps,
+            distanceMetres = values.distanceMetres,
+            distanceUnit = StorageCodes.of(values.distanceUnit),
+            durationSeconds = values.durationSeconds,
+        )
+        setDone(id)
+        val weights = PlannedSets.dropWeightsAfterDone(set.toDomain(), values.weightKg, day, dropWeight)
+        for ((dropId, weightKg) in weights) updateWeight(dropId, weightKg)
+        rebuildMarks(set.exerciseId, records)
+        return SetDoneResult.Done(checkNotNull(getById(id)).toDomain(), weights.size)
+    }
+
+    /**
+     * Deletes every planned set of [date] ([PlannedSets.removal]) in one transaction and returns how many sets that
+     * was, a set with its drops once ([PlannedSets.plannedCount]).
+     */
+    @Transaction
+    open suspend fun deletePlanned(date: LocalDate): Int {
+        val day = getByDate(date).map { it.toDomain() }
+        PlannedSets.removal(day).chunked(MAX_IDS_PER_STATEMENT).forEach { deleteByIds(it) }
+        return PlannedSets.plannedCount(day)
+    }
+
     @Query("SELECT * FROM workout_set WHERE exercise_id = :exerciseId ORDER BY date, set_order, id")
     abstract suspend fun getByExercise(exerciseId: Long): List<WorkoutSetEntity>
 
@@ -363,13 +518,16 @@ internal abstract class WorkoutSetDao {
      * all five numbers describe the same moment. A set is covered if its exercise is [exerciseId] (any when null)
      * and its date lies from [from] to [to] (open on a null side); a workout comment and a workout time (LOG-10) if
      * [comments] and its date lies in the same dates. A day is emptied if it has covered sets and no set that is not
-     * covered.
+     * covered. The sets are counted as sets are counted everywhere (EFF-01, `SetCounting`): done sets, a set with its
+     * drops once ([COUNTED_S]); planned sets in the range are deleted too but not counted, and neither are their
+     * comments.
      */
     @Query(
         """
         SELECT
-            (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S) AS sets,
-            (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S AND s.comment != '') AS setsWithComments,
+            (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S AND $COUNTED_S) AS sets,
+            (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S AND s.is_planned = 0 AND s.comment != '')
+                AS setsWithComments,
             (SELECT COUNT(DISTINCT s.date) FROM workout_set AS s
                 WHERE $COVERS_S
                     AND NOT EXISTS (SELECT 1 FROM workout_set AS o WHERE o.date = s.date AND NOT ($COVERS_O))
@@ -389,8 +547,9 @@ internal abstract class WorkoutSetDao {
     @Query(
         """
         SELECT
-            (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S) AS sets,
-            (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S AND s.comment != '') AS setsWithComments,
+            (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S AND $COUNTED_S) AS sets,
+            (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S AND s.is_planned = 0 AND s.comment != '')
+                AS setsWithComments,
             (SELECT COUNT(DISTINCT s.date) FROM workout_set AS s
                 WHERE $COVERS_S
                     AND NOT EXISTS (SELECT 1 FROM workout_set AS o WHERE o.date = s.date AND NOT ($COVERS_O))
@@ -405,6 +564,14 @@ internal abstract class WorkoutSetDao {
         exerciseId: Long?,
         comments: Boolean,
     ): HistoryCountsRow
+
+    /** How many rows [deleteHistorySets] deletes with these filters: every covered set, drops and planned sets too. */
+    @Query("SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S")
+    abstract suspend fun historyRows(
+        from: LocalDate?,
+        to: LocalDate?,
+        exerciseId: Long?,
+    ): Int
 
     /** Deletes the sets [historyCounts] counts, with their comments, ticks and marks (all columns of the row). */
     @Query(
@@ -467,15 +634,16 @@ internal abstract class WorkoutSetDao {
     ): HistoryCountsRow {
         val current = historyCounts(from, to, exerciseId, comments)
         if (current != confirmed) return current
+        val rows = historyRows(from, to, exerciseId)
         val sets = deleteHistorySets(from, to, exerciseId)
         val removedComments = deleteHistoryComments(from, to, comments)
         val removedTimes = deleteHistoryTimes(from, to, comments)
         // The statements delete what the count counted; anything else would be a mistake in the SQL, and the whole
         // transaction is undone rather than leaving a different delete than the one confirmed.
         check(
-            sets == current.sets && removedComments == current.workoutComments && removedTimes == current.workoutTimes,
+            sets == rows && removedComments == current.workoutComments && removedTimes == current.workoutTimes,
         ) {
-            "Deleted $sets sets, $removedComments comments and $removedTimes times, counted $current"
+            "Deleted $sets of $rows sets, $removedComments comments and $removedTimes times, counted $current"
         }
         if (exerciseId == null) rebuildAllMarks(rule) else rebuildMarks(exerciseId, rule)
         return current
@@ -491,6 +659,15 @@ internal abstract class WorkoutSetDao {
         const val COVERS_O =
             "(:exerciseId IS NULL OR o.exercise_id = :exerciseId) AND (:from IS NULL OR o.date >= :from) " +
                 "AND (:to IS NULL OR o.date <= :to)"
+
+        /**
+         * Whether the covered set `s` counts as a set (EFF-01, `SetCounting.count`): it is done, and it is not a drop of
+         * a set that is not a drop itself (a chain counts once). A drop's set is of its exercise and date, so it is
+         * covered exactly when the drop is.
+         */
+        const val COUNTED_S =
+            "s.is_planned = 0 AND NOT (s.set_type = 'DROP' AND EXISTS " +
+                "(SELECT 1 FROM workout_set AS p WHERE p.id = s.parent_set_id AND p.set_type != 'DROP'))"
 
         /** Whether the workout comment (or workout time) `c` is covered. */
         const val COVERS_C = ":comments AND (:from IS NULL OR c.date >= :from) AND (:to IS NULL OR c.date <= :to)"

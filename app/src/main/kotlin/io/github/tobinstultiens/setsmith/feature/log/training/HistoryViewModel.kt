@@ -7,7 +7,8 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropChains
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetCounting
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetDetails
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTotals
@@ -117,7 +118,7 @@ class HistoryViewModel
             val units = WeightUnitRules.resolve(exercise?.weightUnit ?: ExerciseWeightUnit.APP_DEFAULT, appSystem)
             val days =
                 loaded.days.map { workout ->
-                    val totals = type?.let { WorkoutTotals.of(it, workout.sets) } ?: WorkoutTotals(workout.sets.size)
+                    val totals = type?.let { WorkoutTotals.of(it, workout.sets) } ?: WorkoutTotals(SetCounting.count(workout.sets))
                     HistoryDay(workout.date, numbered(workout), totals)
                 }
             val allIds = days.flatMap { day -> day.sets.map { it.set.id } }.toSet()
@@ -151,8 +152,8 @@ class HistoryViewModel
             )
         }
 
-        private fun numbered(workout: ExerciseWorkout) =
-            workout.sets.mapIndexed { index, set -> NumberedSet(index + 1, set) }
+        // A set and its drops are numbered as one set, the drops directly under it (EFF-03).
+        private fun numbered(workout: ExerciseWorkout) = DropChains.numbered(workout.sets)
 
         /**
          * The tab is shown: reads the pages again, as many workouts as are loaded (at least one page, and after the
@@ -197,7 +198,10 @@ class HistoryViewModel
             savedState[KEY_TOTALS_DATE] = if (totalsDate.value == text) null else text
         }
 
-        /** While selecting, selects or deselects the set; otherwise opens its details, or closes them if open. */
+        /**
+         * While selecting, selects or deselects the set (a drop: its set, which takes its drops along, EFF-03);
+         * otherwise opens its details, or closes them if open.
+         */
         fun onSetClick(setId: Long) {
             if (isSelecting.value) {
                 toggleSelected(setId)
@@ -217,17 +221,24 @@ class HistoryViewModel
                 toggleSelected(setId)
             } else {
                 savedState[KEY_SELECTING] = true
-                savedState[KEY_SELECTED] = arrayListOf(setId)
+                savedState[KEY_SELECTED] = arrayListOf(chainHead(setId))
                 savedState[KEY_DETAILS_SET] = null
             }
         }
 
-        // Deselecting the last set ends the selection, as on the home screen.
-        private fun toggleSelected(setId: Long) {
+        // Deselecting the last set ends the selection, as on the home screen. A drop is selected with its set.
+        private fun toggleSelected(id: Long) {
+            val setId = chainHead(id)
             val selected = selectedIds.value
             val next = if (setId in selected) selected - setId else selected + setId
             savedState[KEY_SELECTED] = ArrayList(next)
             if (next.isEmpty()) savedState[KEY_SELECTING] = false
+        }
+
+        /** The set whose chain [setId] belongs to: the set itself, or the set of a drop (EFF-03). */
+        private fun chainHead(setId: Long): Long {
+            val day = pages.value.days.firstOrNull { day -> day.sets.any { it.id == setId } }?.sets.orEmpty()
+            return DropChains.dropParentFor(day.firstOrNull { it.id == setId }, day)?.id ?: setId
         }
 
         fun onDetailsDismiss() {
@@ -245,7 +256,8 @@ class HistoryViewModel
          * While a copy is running a second tap does nothing, so the sets are never copied twice.
          */
         fun onCopyClick() {
-            val ids = selectedIds.value.toSet()
+            // A selected set takes its drops along (EFF-03).
+            val ids = DropChains.followHeads(selectedIds.value, allSets())
             copy(allSets().filter { it.id in ids }) {
                 savedState[KEY_SELECTING] = false
                 savedState[KEY_SELECTED] = arrayListOf<Long>()

@@ -22,8 +22,11 @@ import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import javax.inject.Inject
 
-/** The drop weight rule of [exercise] under the app's current unit system and weight increment ([DropWeight.ruleFor]). */
-internal suspend fun SettingsRepository.dropWeightRule(exercise: Exercise): DropWeightRule {
+/**
+ * The drop weight rule of [exercise] under the app's current unit system and weight increment ([DropWeight.ruleFor]):
+ * the rule `AddDropUseCase` saves with and the training screen fills the weight of a chosen drop step with (EFF-03).
+ */
+suspend fun SettingsRepository.dropWeightRule(exercise: Exercise): DropWeightRule {
     val appSystem = unitSystem.first()
     val unit = WeightUnitRules.resolve(exercise.weightUnit, appSystem)
     return DropWeight.ruleFor(exercise, appSystem, weightIncrement(unit).first())

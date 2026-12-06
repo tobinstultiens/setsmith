@@ -195,6 +195,7 @@ private fun CopyList(
                                 set.shown,
                                 set.isTicked,
                                 changed.takeIf { set.isChanged },
+                                isDrop = set.isDrop,
                             )
                         },
                 )

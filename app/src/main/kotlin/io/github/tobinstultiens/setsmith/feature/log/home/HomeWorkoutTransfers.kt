@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
 import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetCounting
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTransfer
 import io.github.tobinstultiens.setsmith.core.domain.model.MoveRefusal
@@ -113,7 +114,7 @@ internal class HomeTransfers(
             val result = transfers.copyPrevious(target)
             show(
                 if (result is WorkoutCopyResult.Copied) {
-                    HomeTransferMessage.CopiedPrevious(result.source, result.sets.size)
+                    HomeTransferMessage.CopiedPrevious(result.source, SetCounting.count(result.sets))
                 } else {
                     HomeTransferMessage.NoPreviousWorkout
                 },

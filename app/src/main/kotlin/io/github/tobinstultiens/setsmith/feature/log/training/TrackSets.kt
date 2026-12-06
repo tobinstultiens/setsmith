@@ -28,8 +28,8 @@ import io.github.tobinstultiens.setsmith.shared.recordHistoryLabel
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 
 /**
- * The column widths of the set list of an exercise of [type], one per list so the rows line up; with the effort
- * marker's column while "Track effort" is on and a set of [state] has an effort (EFF-02).
+ * The column widths of the set list of an exercise of [type], one per list so the rows line up; with the marks'
+ * column while "Track effort" is on and a set of [state] has an effort (EFF-02), or a set has a drop (EFF-03).
  */
 internal fun trackColumnWidths(
     type: ExerciseType,
@@ -37,7 +37,48 @@ internal fun trackColumnWidths(
 ): SetColumnWidths =
     SetColumnWidths
         .of(SetColumns.kindsOf(type))
-        .withEffort(state.showEffort && state.sets.any { it.set.effort != null })
+        .withMarks(
+            effort = state.showEffort && state.sets.any { it.set.effort != null },
+            drops = state.sets.any { it.isDrop },
+        )
+
+/** [sets] (in chain order) as chains: each set with the drops shown under it (EFF-03). */
+internal fun trackChains(sets: List<NumberedSet>): List<List<NumberedSet>> =
+    sets.fold(mutableListOf<MutableList<NumberedSet>>()) { chains, numbered ->
+        if (numbered.isDrop && chains.isNotEmpty()) chains.last() += numbered else chains += mutableListOf(numbered)
+        chains
+    }
+
+/** What the rows of the Track tab's list do. */
+internal class TrackRowActions(
+    val onSetClick: (Long) -> Unit,
+    val onCommentClick: (Long) -> Unit,
+    val onSetCompletedChange: (Long, Boolean) -> Unit,
+    val onSetMove: (setId: Long, by: Int) -> Unit,
+    val onRecordClick: (reps: Int) -> Unit,
+)
+
+/**
+ * One set and its drops at [place] (index and count of the shown chains), one item of the list: dragging the set
+ * moves its drops along, and a drop cannot be dragged or moved on its own (EFF-03). A drop is selected, its comment
+ * changed, like a set's; it has no checkbox and no record mark.
+ */
+@Composable
+internal fun TrackChainRows(
+    chain: List<NumberedSet>,
+    columns: TrackColumns,
+    place: Pair<Int, Int>,
+    state: TrainingUiState,
+    drag: DragReorderState,
+    actions: TrackRowActions,
+) {
+    val head = chain.first()
+    Column(modifier = Modifier.reorderableItem(drag, head.set.id)) {
+        for (numbered in chain) {
+            TrackSetRow(numbered, columns, place, state, drag, actions)
+        }
+    }
+}
 
 /** The hint under the set list: tapping selects a set, pressing and holding reorders. */
 @Composable
@@ -55,28 +96,27 @@ internal fun SetsHint() {
  * set number, values, record mark, and the checkbox while "Mark sets complete" is on. Tapping the row selects the set;
  * pressing and holding it drags it to another place (LOG-07; no mode, no handle), and TalkBack offers "Move set N up"
  * and "Move set N down" on the row. The comment marker, the trophy of a record set of a weight-and-reps exercise
- * (which calls [onRecordClick] with the set's rep count) and the checkbox are buttons of their own. A thin divider
- * ends the row, as in the Track mock-up; it moves with the row while it is dragged.
+ * (which calls [TrackRowActions.onRecordClick] with the set's rep count) and the checkbox are buttons of their own. A
+ * thin divider ends the row, as in the Track mock-up; it moves with the row while it is dragged. A drop (EFF-03) is
+ * drawn as one ([NumberedSet.isDrop]) and has no drag and no moves of its own.
  */
 @Composable
-internal fun TrackSetRow(
+private fun TrackSetRow(
     numbered: NumberedSet,
     columns: TrackColumns,
     place: Pair<Int, Int>,
     state: TrainingUiState,
     drag: DragReorderState,
-    onSetClick: (Long) -> Unit,
-    onCommentClick: (Long) -> Unit,
-    onSetCompletedChange: (Long, Boolean) -> Unit,
-    onSetMove: (setId: Long, by: Int) -> Unit,
-    onRecordClick: (reps: Int) -> Unit,
+    actions: TrackRowActions,
 ) {
     val id = numbered.set.id
     val moveUp = stringResource(R.string.training_set_move_up, numbered.number)
     val moveDown = stringResource(R.string.training_set_move_down, numbered.number)
     // The trophy opens the record history of the set's rep count; only weight and reps exercises have one.
     val hasHistory = state.exerciseType == ExerciseType.WEIGHT_AND_REPS
-    Column(modifier = Modifier.reorderableItem(drag, id)) {
+    val onRecordClick = actions.onRecordClick
+    val onSetCompletedChange = actions.onSetCompletedChange
+    Column {
         SetColumnsRow(
             texts = columns.formatter.format(SetColumns.of(numbered.set, columns.type)),
             widths = columns.widths,
@@ -85,9 +125,10 @@ internal fun TrackSetRow(
             showComment = true,
             isPersonalRecord = state.showRecords && numbered.set.isPersonalRecord,
             effort = numbered.set.effort.takeIf { state.showEffort },
+            isDrop = numbered.isDrop,
             isSelected = id == state.selectedSetId,
-            onClick = { onSetClick(id) },
-            onCommentClick = { onCommentClick(id) },
+            onClick = { actions.onSetClick(id) },
+            onCommentClick = { actions.onCommentClick(id) },
             onRecordClick = if (hasHistory) ({ onRecordClick(numbered.set.reps) }) else null,
             recordClickLabel = recordHistoryLabel(numbered.set.reps),
             isCompleted = numbered.set.isCompleted,
@@ -98,9 +139,13 @@ internal fun TrackSetRow(
                     null
                 },
             contentModifier =
-                Modifier
-                    .dragAfterLongPress(drag, id)
-                    .moveActions(moveUp, moveDown, place.first, place.second) { by -> onSetMove(id, by) },
+                if (numbered.isDrop) {
+                    Modifier
+                } else {
+                    Modifier
+                        .dragAfterLongPress(drag, id)
+                        .moveActions(moveUp, moveDown, place.first, place.second) { by -> actions.onSetMove(id, by) }
+                },
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }

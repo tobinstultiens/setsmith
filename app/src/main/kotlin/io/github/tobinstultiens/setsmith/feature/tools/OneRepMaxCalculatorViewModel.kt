@@ -8,6 +8,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMaxCalculator
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetCounting
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
@@ -29,7 +30,7 @@ import kotlin.math.roundToInt
  * 2RM to 15RM (`OneRepMaxCalculator`, the formulas of the estimated records). The inputs, the chosen row and the
  * reps of the set to add are kept in [SavedStateHandle], so they survive rotation and the app being killed; so does
  * the message about an added set until it has been shown. The fields start with the weight and reps of the set the
- * training screen had selected, otherwise of the day's last set, otherwise empty.
+ * training screen had selected, otherwise of the day's last done set that is not a drop, otherwise empty.
  */
 @HiltViewModel(assistedFactory = OneRepMaxCalculatorViewModel.Factory::class)
 class OneRepMaxCalculatorViewModel
@@ -66,7 +67,8 @@ class OneRepMaxCalculatorViewModel
             val unit = exercise.first().unitSystem
             val source =
                 key.setId?.let { workouts.getSet(it) }?.takeIf { it.exerciseId == key.exerciseId }
-                    ?: workouts.observeSetsOn(date, key.exerciseId).first().lastOrNull()
+                    // The day's last done set that may hold a best: never a drop or a planned set (EFF-01, EFF-03).
+                    ?: SetCounting.bests(workouts.observeSetsOn(date, key.exerciseId).first()).lastOrNull()
             // Do not overwrite what the user managed to type meanwhile.
             if (savedState.get<Double>(KEY_WEIGHT) != null) return
             savedState[KEY_WEIGHT] = source?.let { UnitConverter.toDisplayWeight(it.weightKg, unit) } ?: 0.0

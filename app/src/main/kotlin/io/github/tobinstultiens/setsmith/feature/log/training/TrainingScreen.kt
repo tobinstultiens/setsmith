@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
@@ -117,6 +118,7 @@ fun TrainingScreen(
     notes: TrainingNotesActions = TrainingNotesActions(),
     restTimer: RestTimerActions = RestTimerActions(),
     exerciseList: DayExerciseActions = DayExerciseActions(),
+    drops: TrainingDropActions = TrainingDropActions(),
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     // Kept across rotation; the sheet is only composed while open, so it is not read out or found behind the screen.
@@ -149,10 +151,12 @@ fun TrainingScreen(
         onNotesClick = notes.onOpen,
         onRestTimerClick = restTimer.onOpen,
         reordering = reordering,
+        drops = drops,
         historyTab = historyTab,
         graphTab = graphTab,
         modifier = modifier,
     )
+    state.drop.sheet?.let { sheet -> DropSheet(sheet, state.unitSystem, drops) }
     state.notesPanel?.let { panel -> TrainingNotesSheet(state, panel, notes) }
     if (state.restTimer.isPanelOpen) RestTimerPanelSheet(state.restTimer, restTimer)
     if (state.restTimer.permission == RestTimerPermissionStep.REASON) RestTimerPermissionDialog(restTimer)
@@ -207,9 +211,31 @@ private fun TrainingDialogs(
     onCommentDismiss: () -> Unit,
 ) {
     if (state.isConfirmingDelete) {
+        val deletion = state.deletion
         ConfirmationDialog(
-            title = stringResource(R.string.training_delete_title),
-            message = stringResource(R.string.training_delete_message),
+            title =
+                stringResource(
+                    if (deletion.isDrop) R.string.training_delete_drop_title else R.string.training_delete_title,
+                ),
+            // A set takes its drops along (EFF-03): the message says how many.
+            message =
+                when {
+                    deletion.isDrop -> {
+                        stringResource(R.string.training_delete_drop_message)
+                    }
+
+                    deletion.drops > 0 -> {
+                        pluralStringResource(
+                            R.plurals.training_delete_with_drops_message,
+                            deletion.drops,
+                            deletion.drops,
+                        )
+                    }
+
+                    else -> {
+                        stringResource(R.string.training_delete_message)
+                    }
+                },
             confirmLabel = stringResource(R.string.training_delete),
             dismissLabel = stringResource(R.string.action_cancel),
             onConfirm = onDeleteConfirm,
@@ -257,6 +283,7 @@ private fun TrainingContent(
     onNotesClick: () -> Unit,
     onRestTimerClick: () -> Unit,
     reordering: TrainingReorderActions,
+    drops: TrainingDropActions,
     historyTab: @Composable (showTrack: () -> Unit) -> Unit,
     graphTab: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -300,6 +327,7 @@ private fun TrainingContent(
                             onSetCompletedChange = onSetCompletedChange,
                             onRecordClick = onRecordHistoryClick,
                             reordering = reordering,
+                            drops = drops,
                         )
                     }
                 }
@@ -392,15 +420,20 @@ private fun TrackTab(
     onSetCompletedChange: (Long, Boolean) -> Unit,
     onRecordClick: (reps: Int) -> Unit,
     reordering: TrainingReorderActions,
+    drops: TrainingDropActions,
 ) {
     val formatter = rememberColumnFormatter(state.unitSystem)
     val listState = rememberLazyListState()
-    val storedIds = state.sets.map { it.set.id }
+    // A set and its drops are one item of the list (EFF-03): dragged together by the set, a drop never on its own.
+    val chains = trackChains(state.sets)
+    val storedIds = chains.map { it.first().set.id }
     val drag = rememberDragReorderState(listState, storedIds, reordering.onSetsReorder)
-    val setsById = state.sets.associateBy { it.set.id }
+    val chainsById = chains.associateBy { it.first().set.id }
     // While dragging, the rows follow the finger; the numbers stay with the places (renumbered on the drop).
-    val shownSets =
-        drag.shownIds(storedIds).mapIndexedNotNull { index, id -> setsById[id]?.copy(number = index + 1) }
+    val shownChains =
+        drag.shownIds(storedIds).mapIndexedNotNull { index, id ->
+            chainsById[id]?.map { it.copy(number = index + 1) }
+        }
     // Saving or updating a set closes the keyboard and takes the focus off the field that was typed in.
     val closeInput = closeInputAction()
     // The list ends above the keyboard, so every set row stays reachable (and scrollable) while typing.
@@ -426,24 +459,28 @@ private fun TrackTab(
                         onUpdateClick()
                     },
                     onDeleteClick = onDeleteClick,
+                    drops = drops,
                 )
             }
         }
         val type = state.exerciseType
         if (type != null && state.sets.isNotEmpty()) {
             val columns = TrackColumns(type, trackColumnWidths(type, state), formatter)
-            itemsIndexed(shownSets, key = { _, numbered -> numbered.set.id }) { index, numbered ->
-                TrackSetRow(
-                    numbered = numbered,
+            itemsIndexed(shownChains, key = { _, chain -> chain.first().set.id }) { index, chain ->
+                TrackChainRows(
+                    chain = chain,
                     columns = columns,
-                    place = index to shownSets.size,
+                    place = index to shownChains.size,
                     state = state,
                     drag = drag,
-                    onSetClick = onSetClick,
-                    onCommentClick = onCommentClick,
-                    onSetCompletedChange = onSetCompletedChange,
-                    onSetMove = reordering.onSetMove,
-                    onRecordClick = onRecordClick,
+                    actions =
+                        TrackRowActions(
+                            onSetClick = onSetClick,
+                            onCommentClick = onCommentClick,
+                            onSetCompletedChange = onSetCompletedChange,
+                            onSetMove = reordering.onSetMove,
+                            onRecordClick = onRecordClick,
+                        ),
                 )
             }
             if (state.sets.size > 1) item(key = "hint") { SetsHint() }

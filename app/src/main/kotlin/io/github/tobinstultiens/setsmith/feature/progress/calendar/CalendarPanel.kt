@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import io.github.tobinstultiens.setsmith.R
@@ -60,6 +61,9 @@ internal fun ExerciseSets(exercises: List<CalendarExerciseUi>) {
         val formatter = formatters.getValue(exercise.weightUnit)
         for (numbered in exercise.sets) {
             val summary = formatter.format(numbered.set, exercise.type)
+            // A drop sits under its set with an arrow instead of a number (EFF-03).
+            val dropOf = stringResource(R.string.set_drop_of, numbered.number)
+            val lead = if (numbered.isDrop) stringResource(R.string.set_drop_arrow) else numbered.number.toString()
             Row(
                 modifier =
                     Modifier
@@ -70,10 +74,13 @@ internal fun ExerciseSets(exercises: List<CalendarExerciseUi>) {
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
             ) {
                 Text(
-                    text = numbered.number.toString(),
+                    text = lead,
+                    modifier =
+                        Modifier.width(Spacing.Xl).semantics {
+                            if (numbered.isDrop) contentDescription = dropOf
+                        },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(Spacing.Xl),
                 )
                 Column {
                     Text(text = summary, style = MaterialTheme.typography.bodyLarge)

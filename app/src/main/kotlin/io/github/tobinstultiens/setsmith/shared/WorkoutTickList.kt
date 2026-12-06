@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.shared
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -50,13 +51,17 @@ data class TickExerciseUi(
     val isNoneTicked: Boolean get() = sets.none { it.isTicked }
 }
 
-/** One set of a tick list, numbered from 1 within its exercise; [set] is what the row shows, [note] its comment. */
+/**
+ * One set of a tick list, numbered from 1 within its exercise; [set] is what the row shows, [note] its comment. A drop
+ * ([isDrop], EFF-03) carries its set's number, follows its set and has no tick of its own.
+ */
 data class TickSetUi(
     val id: Long,
     val number: Int,
     val set: WorkoutSet,
     val isTicked: Boolean,
     val note: String? = null,
+    val isDrop: Boolean = false,
 )
 
 /**
@@ -77,7 +82,8 @@ class TickListActions(
  * part of a day: one rounded block per exercise on the page background, its name and a tri-state box that ticks all
  * of its sets or unticks them all (a tap on a partly ticked exercise ticks all), then its sets in the set columns
  * with a box each. Every box is 48 dp. With [showEffort] ("Track effort", EFF-02) a set with an effort shows its
- * marker "@8". [header] is the first item of the list, above the blocks.
+ * marker "@8". A drop (EFF-03) is shown under its set with an arrow, has no box of its own and is ticked with its set.
+ * [header] is the first item of the list, above the blocks.
  */
 @Composable
 fun WorkoutTickList(
@@ -102,11 +108,12 @@ private fun TickExerciseBlock(
     showEffort: Boolean,
 ) {
     val formatter = rememberColumnFormatter(exercise.weightUnits)
-    // The effort marker's column only when a set of the block has an effort to show.
+    // The marks' column only when a set of the block has an effort to show or the block has a drop.
     val hasEffort = showEffort && exercise.sets.any { it.set.effort != null }
+    val hasDrop = exercise.sets.any { it.isDrop }
     val widths =
-        remember(exercise.type, hasEffort) {
-            SetColumnWidths.of(SetColumns.kindsOf(exercise.type)).withEffort(hasEffort)
+        remember(exercise.type, hasEffort, hasDrop) {
+            SetColumnWidths.of(SetColumns.kindsOf(exercise.type)).withMarks(hasEffort, hasDrop)
         }
     ExerciseBlock(
         name = exercise.name,
@@ -119,7 +126,9 @@ private fun TickExerciseBlock(
             val comment = set.note ?: set.set.comment.takeIf { it.isNotBlank() }
             val effort = set.set.effort.takeIf { showEffort }
             val onClick = actions.onSetClick
-            if (onClick == null) {
+            if (set.isDrop) {
+                DropTickRow(set, TickRowContent(texts, widths, comment, effort), onClick)
+            } else if (onClick == null) {
                 ToggleSetRow(set, TickRowContent(texts, widths, comment, effort), actions)
             } else {
                 // The row opens the editor and the box ticks: two actions, so two controls.
@@ -187,6 +196,28 @@ private class TickRowContent(
     val comment: String?,
     val effort: Effort?,
 )
+
+/**
+ * A drop in a tick list: under its set with the arrow, no box of its own (an empty place keeps the columns in line),
+ * ticked with its set. Where a tap on a row opens an editor ([onClick], the copy screen) it opens the drop's.
+ */
+@Composable
+private fun DropTickRow(
+    set: TickSetUi,
+    content: TickRowContent,
+    onClick: ((setId: Long) -> Unit)?,
+) {
+    SetColumnsRow(
+        texts = content.texts,
+        widths = content.widths,
+        number = set.number,
+        comment = content.comment,
+        showComment = true,
+        isDrop = true,
+        onClick = onClick?.let { { it(set.id) } },
+        trailing = { Spacer(Modifier.padding(end = Spacing.Sm).size(Spacing.MinTouchTarget)) },
+    )
+}
 
 /**
  * A set whose row is its only control: the whole row, box included, is one checkbox for TalkBack and for touch

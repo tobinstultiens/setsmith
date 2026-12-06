@@ -24,6 +24,27 @@
     <!-- The effort row of the Track tab (EFF-02): its label, and the name TalkBack reads for its five choices. -->
     <string name="training_effort_label">Effort</string>
     <string name="training_effort_group">Effort, 6 to 10</string>
+    <!-- Drop sets (EFF-03): the Drop button, its pop-up "Drop to", the drop state of the form and the delete
+         confirmation of a drop or of a set with drops. -->
+    <string name="set_drop_arrow">↳</string>
+    <string name="set_drop_of">drop of set %1$d</string>
+    <string name="training_drop">Drop</string>
+    <string name="training_save_drop">Save drop</string>
+    <string name="training_drop_weight_note">%1$d%% of %2$s</string>
+    <string name="training_drop_weight_typed_note">from %1$s</string>
+    <string name="training_drop_reps_note">as many as you can</string>
+    <string name="training_drop_line">Drop of set %1$d: to failure</string>
+    <string name="training_not_a_drop">Not a drop</string>
+    <string name="drop_sheet_title">Drop to</string>
+    <string name="drop_sheet_from">From set %1$d, %2$s. Rounded to your weight step.</string>
+    <string name="drop_sheet_percent">%1$d%%</string>
+    <string name="drop_sheet_step_description">%1$s, %2$s</string>
+    <string name="training_delete_drop_title">Delete drop?</string>
+    <string name="training_delete_drop_message">This drop will be removed from the workout.</string>
+    <plurals name="training_delete_with_drops_message">
+        <item quantity="one">This set and its drop will be removed from the workout.</item>
+        <item quantity="other">This set and its %1$d drops will be removed from the workout.</item>
+    </plurals>
     <string name="training_error_empty">Enter at least one value above zero to save this set.</string>
     <string name="training_error_negative">Values cannot be below zero.</string>
     <string name="training_title_show_exercises">show today\'s exercises</string>

@@ -21,11 +21,14 @@ import io.github.tobinstultiens.setsmith.shared.SupersetLabel
  * @property weight the weight field, in the weight unit of [unitSystem].
  * @property distance the distance field, in [distanceUnit].
  * @property durationSeconds the time entry, in seconds.
- * @property sets the exercise's sets of the day, numbered from 1.
+ * @property sets the exercise's sets of the day, numbered from 1, each set's drops directly under it with its number
+ *   (`DropChains.numbered`, EFF-03).
  * @property selectedSetId the set loaded into the fields, or null when the fields are for a new set.
  * @property canSave whether the field values may be stored as a set (see `SetValidation`).
  * @property saveError why the field values cannot be stored, or null when they can.
  * @property isConfirmingDelete whether the "delete this set?" dialog is open.
+ * @property deletion what deleting the selected set takes along, for the confirmation: its drops (EFF-03).
+ * @property drop the Drop button, its pop-up and the drop state of the form (EFF-03).
  * @property commentDialog the set comment dialog while it is open, or null.
  * @property markSetsComplete whether set rows have a checkbox and progress is shown (LOG-09).
  * @property dayExercises the day's exercises in workout order, for the exercise list; the current one is marked.
@@ -64,6 +67,8 @@ data class TrainingUiState(
     val canSave: Boolean = false,
     val saveError: SetError? = null,
     val isConfirmingDelete: Boolean = false,
+    val deletion: SetDeletionUi = SetDeletionUi(),
+    val drop: DropUi = DropUi(),
     val commentDialog: SetCommentDialogUi? = null,
     val markSetsComplete: Boolean = false,
     val dayExercises: List<DayExerciseUi> = emptyList(),
@@ -86,6 +91,12 @@ data class TrainingUiState(
     /** Whether the notes action is shown filled: the exercise has notes or a link. */
     val hasNotesOrLink: Boolean get() = exerciseNotes.isNotEmpty() || exerciseLink.isNotEmpty()
 }
+
+/** The selected set as its delete confirmation names it: a drop ([isDrop]), or a set with [drops] drops. */
+data class SetDeletionUi(
+    val isDrop: Boolean = false,
+    val drops: Int = 0,
+)
 
 /**
  * The dialog to add, change or delete the comment of set [setId]. [text] is what is in the field (the stored comment

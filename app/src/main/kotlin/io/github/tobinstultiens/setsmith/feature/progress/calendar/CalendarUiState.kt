@@ -62,6 +62,8 @@ data class DayDotsUi(
  * One exercise of a day; [weightUnit] is the unit system its weight is shown in. [superset] is the superset (LOG-11)
  * it belongs to that day; only the day panel fills it, the list view shows no supersets. [topSet] is the set the
  * panel's one-line summary names ([io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords.topSet]).
+ * [sets] are numbered with each set's drops under it, and [setCount] counts a set with its drops once (EFF-03,
+ * `SetCounting.count`).
  */
 data class CalendarExerciseUi(
     val exerciseId: Long,
@@ -71,6 +73,7 @@ data class CalendarExerciseUi(
     val sets: List<NumberedSet>,
     val superset: SupersetLabel? = null,
     val topSet: WorkoutSet? = null,
+    val setCount: Int = sets.size,
 )
 
 /** A workout in the list view. */

@@ -62,7 +62,7 @@ internal fun HomeSection(
 }
 
 /**
- * The section "Workout": ticking sets, empty days, effort (EFF-02) and personal records. The workout timer's options
+ * The section "Workout": ticking sets, empty days, effort (EFF-02), drop steps (EFF-03) and personal records. The workout timer's options
  * are in its own sheet on Home and nowhere else.
  */
 @Composable
@@ -98,6 +98,7 @@ internal fun WorkoutSection(
         checked = state.trackEffort,
         onCheckedChange = actions.onTrackEffortChange,
     )
+    DropStepsRow(state.dropSteps, actions.onDropStepsChange)
     SwitchRow(
         title = stringResource(R.string.settings_track_records),
         summary = stringResource(R.string.settings_track_records_summary),

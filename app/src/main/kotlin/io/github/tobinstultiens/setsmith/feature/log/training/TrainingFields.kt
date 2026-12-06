@@ -1,14 +1,21 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
@@ -25,12 +32,18 @@ import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryActionRow
 import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryActionStyle
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.DistanceUnitChoice
+import io.github.tobinstultiens.setsmith.shared.SetFormatter
+import io.github.tobinstultiens.setsmith.shared.unitLabels
 
 /**
  * The input area of the Track tab for one exercise type: per field a label above with a rule and the large centred
  * stepper below it (the time entry for a time), always in the order weight, reps, distance, time, then the effort row
  * (EFF-02, every type, while "Track effort" is on), then the primary action row directly under them: Save and Clear,
- * or Update and Delete while a set is selected.
+ * or Update and Delete while a set is selected, with Drop between them for an exercise that logs weight (EFF-03).
+ *
+ * In the drop state (EFF-03) the weight's label line ends in "50% of 60 kg", the reps' in "as many as you can", the
+ * effort row gives way to the line "Drop of set 3: to failure" with the action "Not a drop" (also while "Track
+ * effort" is off), and Save reads "Save drop".
  */
 @Composable
 internal fun TypeFields(
@@ -46,7 +59,9 @@ internal fun TypeFields(
     onClearClick: () -> Unit,
     onUpdateClick: () -> Unit,
     onDeleteClick: () -> Unit,
+    drops: TrainingDropActions = TrainingDropActions(),
 ) {
+    val dropping = state.drop.active
     Column(modifier = Modifier.fillMaxWidth()) {
         if (type.hasWeight) {
             val unit =
@@ -58,6 +73,7 @@ internal fun TypeFields(
                 onValueChange = onWeightChange,
                 increment = state.weightIncrement,
                 label = stringResource(R.string.training_weight_label, unit),
+                note = dropping?.let { dropWeightNote(it, state.unitSystem) },
             )
         }
         if (type.hasReps) {
@@ -66,6 +82,7 @@ internal fun TypeFields(
                 onValueChange = onRepsChange,
                 increment = Stepping.REPS_INCREMENT,
                 label = stringResource(R.string.training_reps_label),
+                note = dropping?.let { stringResource(R.string.training_drop_reps_note) },
             )
         }
         if (type.hasDistance) {
@@ -86,7 +103,11 @@ internal fun TypeFields(
                 label = stringResource(R.string.training_time_label),
             )
         }
-        if (state.showEffort) EffortRow(state.effort, onEffortSelect)
+        if (dropping != null) {
+            DropStateRow(dropping, drops.onNotADrop)
+        } else if (state.showEffort) {
+            EffortRow(state.effort, onEffortSelect)
+        }
         state.saveError?.let { error ->
             Text(
                 text = stringResource(error.messageRes()),
@@ -95,7 +116,7 @@ internal fun TypeFields(
                 modifier = Modifier.padding(horizontal = Spacing.Lg),
             )
         }
-        ActionButtons(state, onSaveClick, onClearClick, onUpdateClick, onDeleteClick)
+        ActionButtons(state, onSaveClick, onClearClick, onUpdateClick, onDeleteClick, drops.onDropClick)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
@@ -114,6 +135,49 @@ private fun EffortRow(
     )
 }
 
+/** "50% of 60 kg", or "from 60 kg" once the step's weight was changed: the weight's note in the drop state. */
+@Composable
+private fun dropWeightNote(
+    drop: DropStateUi,
+    units: UnitSystem,
+): String {
+    val locale = LocalLocale.current.platformLocale
+    val labels = unitLabels()
+    val from = remember(units, locale, labels) { SetFormatter(units, locale, labels) }.weight(drop.setWeightKg)
+    return drop.percent?.let { stringResource(R.string.training_drop_weight_note, it, from) }
+        ?: stringResource(R.string.training_drop_weight_typed_note, from)
+}
+
+/**
+ * The drop state's row in the place of the effort row (EFF-03, mock-up `Main.dc.html`): "Drop of set 3: to failure"
+ * where the effort label is, and the action "Not a drop" at the end, which leaves the drop state.
+ */
+@Composable
+private fun DropStateRow(
+    drop: DropStateUi,
+    onNotADrop: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = Spacing.Lg, end = Spacing.Sm, top = Spacing.Xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+    ) {
+        Text(
+            text = stringResource(R.string.training_drop_line, drop.setNumber),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onNotADrop, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
+            Text(stringResource(R.string.training_not_a_drop))
+        }
+    }
+}
+
+/**
+ * Save and Clear, or Update and Delete while a set is selected; for an exercise that logs weight Drop sits between
+ * them (EFF-03), outlined, disabled while there is no set to drop from. In the drop state Save reads "Save drop".
+ */
 @Composable
 private fun ActionButtons(
     state: TrainingUiState,
@@ -121,18 +185,33 @@ private fun ActionButtons(
     onClearClick: () -> Unit,
     onUpdateClick: () -> Unit,
     onDeleteClick: () -> Unit,
+    onDropClick: () -> Unit,
 ) {
+    val drop =
+        PrimaryAction(
+            stringResource(R.string.training_drop),
+            onDropClick,
+            PrimaryActionStyle.Outlined,
+            enabled = state.drop.canDrop,
+        ).takeIf { state.drop.isAvailable }
     if (state.isEditing) {
-        PrimaryActionRow(
-            first = PrimaryAction(stringResource(R.string.training_update), onUpdateClick, enabled = state.canSave),
-            second =
-                PrimaryAction(stringResource(R.string.training_delete), onDeleteClick, PrimaryActionStyle.Destructive),
-        )
+        val update = PrimaryAction(stringResource(R.string.training_update), onUpdateClick, enabled = state.canSave)
+        val delete =
+            PrimaryAction(stringResource(R.string.training_delete), onDeleteClick, PrimaryActionStyle.Destructive)
+        if (drop == null) {
+            PrimaryActionRow(first = update, second = delete)
+        } else {
+            PrimaryActionRow(first = update, second = drop, third = delete)
+        }
     } else {
-        PrimaryActionRow(
-            first = PrimaryAction(stringResource(R.string.training_save), onSaveClick, enabled = state.canSave),
-            second = PrimaryAction(stringResource(R.string.training_clear), onClearClick, PrimaryActionStyle.Tonal),
-        )
+        val saveLabel = if (state.drop.active != null) R.string.training_save_drop else R.string.training_save
+        val save = PrimaryAction(stringResource(saveLabel), onSaveClick, enabled = state.canSave)
+        val clear = PrimaryAction(stringResource(R.string.training_clear), onClearClick, PrimaryActionStyle.Tonal)
+        if (drop == null) {
+            PrimaryActionRow(first = save, second = clear)
+        } else {
+            PrimaryActionRow(first = save, second = drop, third = clear)
+        }
     }
 }
 

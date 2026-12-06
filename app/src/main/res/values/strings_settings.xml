@@ -47,6 +47,15 @@
   <string name="settings_skip_empty_days">Skip empty days</string>
   <string name="settings_skip_empty_days_summary">The arrows and swipes on the home screen jump over days without a workout</string>
   <string name="settings_track_effort">Track effort</string>
+  <string name="settings_drop_steps">Drop steps</string>
+  <string name="settings_drop_steps_value">%1$s%%</string>
+  <string name="settings_drop_steps_explanation">The Drop button offers these percentages of the set\'s weight.</string>
+  <string name="settings_drop_step_value">%1$d%%</string>
+  <string name="settings_drop_step_lower">Lower %1$d%%</string>
+  <string name="settings_drop_step_raise">Raise %1$d%%</string>
+  <string name="settings_drop_step_remove">Remove</string>
+  <string name="settings_drop_step_remove_description">Remove %1$d%%</string>
+  <string name="settings_drop_steps_add">Add step</string>
   <string name="settings_track_effort_summary">A row of 6 to 10 under the reps. 10 is nothing left, 8 is two more reps possible.</string>
   <string name="settings_track_records">Track personal records</string>
   <string name="settings_track_records_summary">Show a trophy on record sets and tell me when I set one</string>

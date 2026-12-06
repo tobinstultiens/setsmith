@@ -9,6 +9,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropChains
 import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseIncrement
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
@@ -16,13 +17,17 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetCounting
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetJump
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
+import io.github.tobinstultiens.setsmith.core.domain.model.AddDropResult
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.DropAmount
+import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -35,6 +40,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.SupersetReposito
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
@@ -42,6 +48,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.dropWeightRule
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 import io.github.tobinstultiens.setsmith.shared.SupersetLabel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,6 +73,12 @@ import kotlin.math.roundToInt
  * is kept the same way; it belongs to one set, so it is cleared once that set is saved, updated or deleted, by Clear,
  * and when a selected set is deselected, and selecting a set shows that set's effort.
  *
+ * Drop (EFF-03, [TrainingDrops]) opens the pop-up for the set a drop would follow ([DropChains.dropParentFor]); a step
+ * fills the weight by the drop weight rule, empties the other fields and puts the form in its drop state, which keeps
+ * the form as it was so "Not a drop" and Clear can restore it. Saving a drop adds it under its set
+ * (`AddDropUseCase`, which restarts the rest timer like any saved set) and jumps to the next member of a superset like
+ * any saved set.
+ *
  * The order of the sets (Track tab) and of the day's exercises (the "Exercises" panel) is changed here (LOG-07): each
  * drop or TalkBack move is one write, and the writes are made one after the other, each against the order stored
  * when it runs, so quick moves never undo each other.
@@ -88,6 +101,7 @@ class TrainingViewModel
         // Ticks go through the use case that may also stop the workout timer (LOG-10) and start the rest timer (TLS-01).
         private val completeSet: CompleteSetUseCase,
         restTimerTools: RestTimerTools,
+        private val addDrop: AddDropUseCase,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -129,6 +143,9 @@ class TrainingViewModel
 
         // The notes panel (EXR-03): open only through the notes action, its edit kept across rotation.
         private val notesPanel = TrainingNotesPanel(exerciseId, savedState, exercises, viewModelScope)
+
+        // The Drop button's pop-up and the drop state of the form (EFF-03).
+        private val drops = TrainingDrops(savedState)
 
         /** The rest timer's action, panel and permission question (TLS-01); the Route binds its callbacks. */
         internal val restTimer =
@@ -179,7 +196,8 @@ class TrainingViewModel
                     combine(weightKg, reps, distanceMetres, distanceUnitName, durationSeconds, ::Entry),
                     combine(selectedSetId, isConfirmingDelete, commentSetId, commentDraft, ::Selection),
                     combine(settings.trackEffort, effortValue, ::Pair),
-                    ::Triple,
+                    combine(drops.state, settings.dropSteps, ::Pair),
+                    ::FormInputs,
                 ),
                 combine(
                     combine(settings.trackPersonalRecords, recordNotice, ::Pair),
@@ -192,7 +210,7 @@ class TrainingViewModel
                 (allExercises, sets),
                 (units, appIncrement, keepScreenOn),
                 completion,
-                (entry, selection, effortRow),
+                form,
                 panels,
                 ->
                 val (trackRecords, notice) = panels.display
@@ -202,15 +220,13 @@ class TrainingViewModel
                     exercise,
                     date,
                     sets,
-                    units,
                     // The exercise's own increment, else the app's for its unit (EXR-03).
-                    ExerciseIncrement.resolve(exercise?.weightIncrementKg, units, appIncrement),
-                    entry,
-                    selection,
+                    WeightScale(units, ExerciseIncrement.resolve(exercise?.weightIncrementKg, units, appIncrement)),
+                    form,
                 ).copy(
                     keepScreenOn = keepScreenOn,
-                    showEffort = effortRow.first,
-                    effort = Effort.ofStored(effortRow.second),
+                    showEffort = form.effortRow.first,
+                    effort = Effort.ofStored(form.effortRow.second),
                     showRecords = trackRecords,
                     recordNotice = notice && trackRecords,
                     exerciseNotes = exercise?.notes.orEmpty(),
@@ -290,6 +306,7 @@ class TrainingViewModel
          * member ([SupersetJump]); a record notice goes along to it, so it is still seen.
          */
         fun onSaveClick() {
+            drops.parentId?.let { parentId -> return saveDrop(parentId) }
             val values = currentValues
             val chosen = Effort.ofStored(effortValue.value)
             viewModelScope.launch {
@@ -308,6 +325,82 @@ class TrainingViewModel
                     savedState[KEY_JUMP] = longArrayOf(next, if (isNotedRecord(result)) 1L else 0L)
                 }
             }
+        }
+
+        /**
+         * "Save drop": adds the field values as a drop under [parentId], after its drops, with the step's percentage
+         * while the weight is the one the step gave, else with the typed weight (EFF-03). The form then goes back to
+         * what it was before Drop, without a selected set; a drop never is a record, and the superset jump follows as
+         * after any saved set.
+         */
+        private fun saveDrop(parentId: Long) {
+            val values = currentValues
+            val percent = drops.percent
+            val amount =
+                if (percent != null && values.weightKg == drops.ruleWeightKg) {
+                    DropAmount.Percent(percent)
+                } else {
+                    DropAmount.Weight(values.weightKg)
+                }
+            viewModelScope.launch {
+                val exercise = exercises.getExercise(exerciseId) ?: return@launch
+                val result = addDrop(exercise, parentId, amount, values)
+                // Values the exercise does not allow keep the drop state, as a refused set keeps the form.
+                if (result is AddDropResult.Invalid) return@launch
+                drops.leave()?.let { restore(it.copy(effort = null, selectedSetId = null)) }
+                if (result is AddDropResult.Added) {
+                    SupersetJump.next(supersets.observeSupersetsOn(date).first(), exerciseId)?.let { next ->
+                        savedState[KEY_JUMP] = longArrayOf(next, 0L)
+                    }
+                }
+            }
+        }
+
+        /**
+         * Drop was tapped: opens the pop-up for the set a drop would follow (EFF-03): in the drop state the same set,
+         * else the selected set (or its set when it is a drop), else the day's last set. Nothing happens without one.
+         */
+        fun onDropClick() {
+            viewModelScope.launch {
+                val sets = workouts.observeSetsOn(date, exerciseId).first()
+                val parent =
+                    drops.parentId?.let { id -> sets.firstOrNull { it.id == id } }
+                        ?: DropChains.dropParentFor(sets.firstOrNull { it.id == selectedSetId.value }, sets)
+                if (parent != null && !parent.isPlanned) drops.openSheet(parent.id)
+            }
+        }
+
+        /** The pop-up was closed with Cancel or Back; the form stays as it was. */
+        fun onDropDismiss() = drops.closeSheet()
+
+        /**
+         * A step of the pop-up was chosen: the weight is [percent] of the set's by the drop weight rule, the other
+         * fields and the effort row are emptied, no set is selected, and the form is in its drop state.
+         */
+        fun onDropStepSelect(percent: Int) {
+            val parentId = drops.sheetParentId ?: return
+            val before = FormSnapshot(currentValues, effortValue.value, selectedSetId.value)
+            viewModelScope.launch {
+                val exercise = exercises.getExercise(exerciseId) ?: return@launch
+                val parent = workouts.getSet(parentId)
+                if (parent == null || parent.isDrop) return@launch drops.closeSheet()
+                val kg = settings.dropWeightRule(exercise).kilograms(parent.weightKg, percent)
+                drops.enter(parent.id, percent, kg, before)
+                setFields(SetValues.Empty.copy(weightKg = kg, distanceUnit = currentUnit))
+                clearEffort()
+                savedState[KEY_SELECTED_SET] = null
+            }
+        }
+
+        /** "Not a drop": leaves the drop state and puts the form back as it was before Drop. */
+        fun onNotADropClick() {
+            drops.leave()?.let(::restore)
+        }
+
+        private fun restore(snapshot: FormSnapshot) {
+            setFields(snapshot.values)
+            savedState[KEY_EFFORT] = snapshot.effort
+            savedState[KEY_SELECTED_SET] = snapshot.selectedSetId
         }
 
         /** The screen is switching to the member [SupersetJumpUi.exerciseId]: clears the jump so it happens once. */
@@ -368,8 +461,13 @@ class TrainingViewModel
         /** Stores the edited notes and link (a refused link stores nothing) and shows them again. */
         fun onNotesSave() = notesPanel.save()
 
-        /** Empties the fields and the effort row; the distance unit stays as chosen. */
+        /**
+         * Empties the fields and the effort row; the distance unit stays as chosen. In the drop state it leaves it
+         * instead and puts the form back as it was before Drop, as "Not a drop" does.
+         */
         fun onClearClick() {
+            val before = drops.leave()
+            if (before != null) return restore(before)
             setFields(SetValues.Empty.copy(distanceUnit = currentUnit))
             clearEffort()
         }
@@ -400,6 +498,8 @@ class TrainingViewModel
         }
 
         private fun select(set: WorkoutSet) {
+            // Selecting a set leaves the drop state: the form is now that set's.
+            drops.leave()
             setFields(SetValues.of(set))
             savedState[KEY_EFFORT] = set.effort?.value
             savedState[KEY_SELECTED_SET] = set.id
@@ -424,7 +524,8 @@ class TrainingViewModel
                 if (settings.autoSelectNextSet.first()) {
                     SetCompletion.nextSetToSelect(sets, setId)?.let { select(it) }
                 }
-                if (sets.all { it.isCompleted || it.id == setId }) {
+                // A drop has no tick of its own: the set's tick stands for its chain (EFF-03).
+                if (SetCounting.counted(sets).all { it.isCompleted || it.id == setId }) {
                     val day = SetCompletion.dayProgress(workouts.observeSetsOn(date).first())
                     savedState[KEY_OFFERED_EXERCISE] = SetCompletion.nextExerciseWithIncompleteSets(day, exerciseId)
                 }
@@ -487,12 +588,16 @@ class TrainingViewModel
         /** The sets were dropped in the order [setIds]: stores it, renumbered 1, 2, 3, ... */
         fun onSetsReorder(setIds: List<Long>) = changeOrder { reorderSets(date, exerciseId, setIds) }
 
-        /** Moves the set [setId] one place up ([by] -1) or down (1), as TalkBack's "Move up" and "Move down" do. */
+        /**
+         * Moves the set [setId] one place up ([by] -1) or down (1), as TalkBack's "Move up" and "Move down" do: past a
+         * whole set with its drops, and with its own drops along.
+         */
         fun onSetMove(
             setId: Long,
             by: Int,
         ) = changeOrder {
-            val ids = workouts.observeSetsOn(date, exerciseId).first().map { it.id }
+            val sets = DropChains.ordered(workouts.observeSetsOn(date, exerciseId).first())
+            val ids = DropChains.heads(sets).map { it.id }
             moved(ids, setId, by)?.let { reorderSets(date, exerciseId, it) }
         }
 
@@ -563,6 +668,14 @@ private data class Selection(
     val isConfirmingDelete: Boolean,
     val commentSetId: Long?,
     val commentDraft: String,
+)
+
+/** The inputs of the form: the fields, the selection, the effort row and the drop state with the drop steps. */
+private data class FormInputs(
+    val entry: Entry,
+    val selection: Selection,
+    val effortRow: Pair<Boolean, Int?>,
+    val drop: Pair<DropSaved, DropSteps>,
 )
 
 private data class Completion(
@@ -642,12 +755,14 @@ private fun stateFor(
     exercise: Exercise?,
     date: LocalDate,
     sets: List<WorkoutSet>,
-    units: UnitSystem,
-    increment: Double,
-    entry: Entry,
-    selection: Selection,
+    scale: WeightScale,
+    form: FormInputs,
 ): TrainingUiState {
-    val numbered = sets.mapIndexed { index, set -> NumberedSet(index + 1, set) }
+    val entry = form.entry
+    val selection = form.selection
+    val units = scale.units
+    // A set and its drops are numbered as one set, the drops directly under it (EFF-03).
+    val numbered = DropChains.numbered(sets)
     val selected = selection.selectedSetId?.takeIf { id -> sets.any { it.id == id } }
     val unit = DistanceUnit.valueOf(entry.distanceUnitName)
     val values =
@@ -678,7 +793,7 @@ private fun stateFor(
         exerciseName = exercise?.name.orEmpty(),
         exerciseType = exercise?.type,
         unitSystem = units,
-        weightIncrement = increment,
+        weightIncrement = scale.increment,
         weight = UnitConverter.toDisplayWeight(values.weightKg, units),
         reps = values.reps,
         distance = DistanceConversion.toDisplay(values.distanceMetres, unit),
@@ -689,6 +804,9 @@ private fun stateFor(
         canSave = exercise != null && error == null,
         saveError = error,
         isConfirmingDelete = selection.isConfirmingDelete && selected != null,
+        deletion = deletionOf(selected, numbered),
+        drop =
+            dropUiFor(exercise?.type, numbered, selected, form.drop.first, form.drop.second, scale, entry.weightKg),
         commentDialog =
             sets.firstOrNull { it.id == selection.commentSetId }?.let { set ->
                 SetCommentDialogUi(setId = set.id, text = selection.commentDraft, canDelete = set.comment.isNotEmpty())
@@ -702,3 +820,15 @@ private fun TrainingUiState.withCompletion(completion: CompletionState) =
         dayExercises = completion.dayExercises,
         nextExerciseQuestion = completion.question,
     )
+
+/** What deleting the [selected] set of [numbered] takes along, for the confirmation (EFF-03). */
+private fun deletionOf(
+    selected: Long?,
+    numbered: List<NumberedSet>,
+): SetDeletionUi {
+    val set = numbered.firstOrNull { it.set.id == selected } ?: return SetDeletionUi()
+    return SetDeletionUi(
+        isDrop = set.isDrop,
+        drops = numbered.count { it.isDrop && it.set.parentSetId == selected },
+    )
+}

@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.feature.settings
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
+import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
@@ -48,6 +49,7 @@ data class WorkoutSettingsUi(
     val skipEmptyDays: Boolean = false,
     val trackRecords: Boolean = true,
     val trackEffort: Boolean = true,
+    val dropSteps: DropSteps = DropSteps.Default,
     val repCap: Int = OneRepMax.DEFAULT_REP_CAP,
     val recalculation: Recalculation = Recalculation.Idle,
 )

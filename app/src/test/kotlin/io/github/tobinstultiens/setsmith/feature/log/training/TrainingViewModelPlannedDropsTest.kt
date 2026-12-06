@@ -1,6 +1,10 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -18,13 +22,13 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsReposi
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
-import io.github.tobinstultiens.setsmith.core.domain.usecase.FinishPlannedDropsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.MarkPlannedSetDoneUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.completeSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.finishPlannedDropsUseCase
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,7 +91,12 @@ class TrainingViewModelPlannedDropsTest {
                 restTimerTools = restTimerTools(),
                 addDrop = AddDropUseCase(workouts, settings, automation),
                 markDone = MarkPlannedSetDoneUseCase(workouts, settings, automation),
-                finishPlannedDrops = FinishPlannedDropsUseCase(workouts, automation),
+                finishPlannedDrops =
+                    finishPlannedDropsUseCase(
+                        workouts,
+                        automation,
+                        backgroundScope + UnconfinedTestDispatcher(testScheduler),
+                    ),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
@@ -270,6 +279,46 @@ class TrainingViewModelPlannedDropsTest {
                 listOf(drop.id to RestTrigger.SET_TICKED),
                 automation.afterDrops.map { it.first.id to it.second },
             )
+        }
+
+    @Test
+    fun `leaving the screen on a planned drop lets the rest timer go without a jump`() =
+        runTest {
+            val set = plannedWithDrops(60.0, 50)
+            workouts.addSet(WorkoutSet(exerciseId = row.id, date = today, weightKg = 40.0, reps = 8))
+            supersets.createSuperset(
+                today,
+                listOf(pulldown.id, row.id),
+                SupersetSettings("Pair", CategoryRules.palette[0], true),
+            )
+            val store = ViewModelStore()
+            val created = viewModel()
+            val viewModel =
+                ViewModelProvider.create(store, viewModelFactory { initializer { created } })[TrainingViewModel::class]
+            viewModel.onSaveClick()
+            assertTrue("the rest timer still waits", automation.afterDrops.isEmpty())
+
+            store.clear()
+
+            assertEquals(
+                listOf(set.id to RestTrigger.SET_SAVED),
+                automation.afterDrops.map { it.first.id to it.second },
+            )
+            assertTrue(drops(set.id).single().isPlanned)
+            assertNull(viewModel.state.jump)
+        }
+
+    @Test
+    fun `leaving the screen outside the planned drops lets nothing go`() =
+        runTest {
+            plannedWithDrops(60.0, 50)
+            val store = ViewModelStore()
+            val created = viewModel()
+            ViewModelProvider.create(store, viewModelFactory { initializer { created } })[TrainingViewModel::class]
+
+            store.clear()
+
+            assertTrue(automation.afterDrops.isEmpty())
         }
 
     @Test

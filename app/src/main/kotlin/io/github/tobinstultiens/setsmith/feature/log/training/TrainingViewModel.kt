@@ -472,6 +472,15 @@ class TrainingViewModel
             return null
         }
 
+        /**
+         * The screen is left (EFF-04): if the form stood on planned drops, the rest timer they held back goes as if
+         * "Not a drop" was tapped; the superset jump is not needed any more, the user has left.
+         */
+        override fun onCleared() {
+            drops.leavePlanned()?.let { finishPlannedDrops.afterLeaving(it.setId, it.trigger) }
+            super.onCleared()
+        }
+
         /** The superset jump after a saved set, with its record notice, else the notice alone ([isRecord]). */
         private suspend fun jumpOrNotice(isRecord: Boolean) {
             val next = SupersetJump.next(supersets.observeSupersetsOn(date).first(), exerciseId)

@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.core.domain.usecase
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
 import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
+import io.github.tobinstultiens.setsmith.core.domain.di.ApplicationScope
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -14,6 +15,8 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -81,14 +84,24 @@ class RemovePlannedSetsUseCase
  * The planned drops of a set are saved or left (EFF-04): the training screen's form stood on them after the set was
  * saved or ticked ([trigger]), with the rest timer held back; now what that save or tick would have started starts
  * ([SetAutomation.afterPlannedDrops]) for the set [setId] (the last one saved of the chain). Nothing for a set that is
- * gone.
+ * gone. When the screen is left while the form stands on them, [afterLeaving] does the same on [scope], which outlives
+ * the screen.
  */
 class FinishPlannedDropsUseCase
     @Inject
     constructor(
         private val workouts: WorkoutRepository,
         private val automation: SetAutomation,
+        @param:ApplicationScope private val scope: CoroutineScope,
     ) {
+        /** [invoke] for a screen that is being left, so it cannot wait for the work itself. */
+        fun afterLeaving(
+            setId: Long,
+            trigger: RestTrigger,
+        ) {
+            scope.launch { invoke(setId, trigger) }
+        }
+
         suspend operator fun invoke(
             setId: Long,
             trigger: RestTrigger,

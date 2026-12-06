@@ -23,7 +23,9 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 /**
  * The top bar of every form editor: back at the start, the [title], Save as the check icon at the right (named
  * "Save" for TalkBack, dimmed while [saveEnabled] is false) and, when there are [menu] items, the overflow menu after
- * it ("Delete" of an existing item, "Save and new"). A form has no Save button at its bottom.
+ * it ("Delete" of an existing item, "Save and new"). A form has no Save button at its bottom. [extraActions] are
+ * icon actions of the form itself (the favourite star of the exercise editor); they sit before Save, and with Save
+ * they stay within the top bar's budget of three icons.
  */
 @Composable
 fun FormTopBar(
@@ -33,6 +35,7 @@ fun FormTopBar(
     modifier: Modifier = Modifier,
     saveEnabled: Boolean = true,
     menu: List<FormMenuItem> = emptyList(),
+    extraActions: List<TopBarAction> = emptyList(),
 ) {
     OneLineTopBar(
         title = title,
@@ -43,14 +46,13 @@ fun FormTopBar(
             }
         },
         actions =
-            listOf(
+            extraActions +
                 TopBarAction(
                     icon = SetsmithIcons.Check,
                     description = stringResource(R.string.form_save),
                     enabled = saveEnabled,
                     onClick = onSave,
                 ),
-            ),
         overflow = if (menu.isEmpty()) null else ({ FormMenu(menu) }),
     )
 }

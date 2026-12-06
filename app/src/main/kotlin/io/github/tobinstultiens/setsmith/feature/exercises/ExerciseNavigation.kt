@@ -47,7 +47,7 @@ fun ExerciseEditorRoute(
                 onNameChange = viewModel::onNameChange,
                 onNotesChange = viewModel::onNotesChange,
                 onCategoryChange = viewModel::onCategoryChange,
-                onTypeChange = viewModel::onTypeChange,
+                onMeasureToggle = viewModel::onMeasureToggle,
                 onWeightUnitChange = viewModel::onWeightUnitChange,
                 onSave = viewModel::save,
                 onSaveAndNew = viewModel::saveAndNew,
@@ -65,6 +65,7 @@ fun ExerciseEditorRoute(
                         onRestChange = viewModel::onRestChange,
                         onDefaultGraphChange = viewModel::onDefaultGraphChange,
                         onFavouriteChange = viewModel::onFavouriteChange,
+                        onMoreOptionsChange = viewModel::onMoreOptionsChange,
                     ),
                 newCategory =
                     NewCategoryActions(

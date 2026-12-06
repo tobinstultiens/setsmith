@@ -10,8 +10,8 @@
   <string name="settings_week_start_phone_default">Phone default (%1$s)</string>
   <string name="settings_week_start_phone_default_unknown">Phone default</string>
   <string name="settings_week_start_phone_summary">%1$s (phone default)</string>
-  <string name="settings_weight_increment">Default weight increment</string>
-  <string name="settings_weight_increment_summary">Used for exercises without an increment of their own.</string>
+  <string name="settings_weight_increment">Default weight step</string>
+  <string name="settings_weight_increment_summary">Used for exercises without a step of their own.</string>
   <string name="settings_weight_increment_error">Enter a number above zero, up to %1$s.</string>
   <string name="settings_keep_screen_on">Keep screen on</string>
   <string name="settings_keep_screen_on_summary">Keep the screen awake while the training screen is shown</string>

@@ -96,7 +96,7 @@ class SettingsScreenTest {
         text("Units").performClick()
         composeRule.onNodeWithText("Imperial (lb, miles)").performClick()
         assertEquals(UnitSystem.IMPERIAL, runBlocking { settings.unitSystem.first() })
-        text("Default weight increment").assertIsDisplayed()
+        text("Default weight step").assertIsDisplayed()
         text("5 lb").assertIsDisplayed()
     }
 
@@ -151,7 +151,7 @@ class SettingsScreenTest {
     fun `general, a number setting is a row with its value and unit, with no text field in the list`() {
         setContent()
 
-        text("Default weight increment").assertIsDisplayed()
+        text("Default weight step").assertIsDisplayed()
         text("2.5 kg").assertIsDisplayed()
         text("Default bar weight").assertIsDisplayed()
         text("20 kg").assertIsDisplayed()
@@ -162,9 +162,9 @@ class SettingsScreenTest {
     fun `general, the increment dialog stores a valid number with OK`() {
         setContent()
 
-        openDialog("Default weight increment")
-        field("Default weight increment").performTextClearance()
-        field("Default weight increment").performTextInput("1.25")
+        openDialog("Default weight step")
+        field("Default weight step").performTextClearance()
+        field("Default weight step").performTextInput("1.25")
         composeRule.onNodeWithText("OK").assertIsEnabled().performClick()
         composeRule.waitForIdle()
 
@@ -177,14 +177,14 @@ class SettingsScreenTest {
     fun `general, an invalid number shows the error and keeps OK disabled, so the last value stays`() {
         setContent()
 
-        openDialog("Default weight increment")
-        field("Default weight increment").performTextClearance()
+        openDialog("Default weight step")
+        field("Default weight step").performTextClearance()
         composeRule.onNodeWithText("Enter a number above zero, up to 1000.").assertIsDisplayed()
         composeRule.onNodeWithText("OK").assertIsNotEnabled()
-        field("Default weight increment").performTextInput("0")
+        field("Default weight step").performTextInput("0")
         composeRule.onNodeWithText("OK").assertIsNotEnabled()
-        field("Default weight increment").performTextClearance()
-        field("Default weight increment").performTextInput("1000.5")
+        field("Default weight step").performTextClearance()
+        field("Default weight step").performTextInput("1000.5")
         composeRule.onNodeWithText("OK").assertIsNotEnabled()
 
         assertEquals(2.5, runBlocking { settings.weightIncrement(UnitSystem.METRIC).first() }, 0.0)
@@ -194,9 +194,9 @@ class SettingsScreenTest {
     fun `general, Cancel closes the dialog without storing what was typed`() {
         setContent()
 
-        openDialog("Default weight increment")
-        field("Default weight increment").performTextClearance()
-        field("Default weight increment").performTextInput("7")
+        openDialog("Default weight step")
+        field("Default weight step").performTextClearance()
+        field("Default weight step").performTextInput("7")
         composeRule.onNodeWithText("Cancel").performClick()
         composeRule.waitForIdle()
 

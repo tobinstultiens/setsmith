@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New exercise: short form</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;color:#1B1F1F}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit;border:0;background:none;outline:0;padding:0;width:100%}
+a{color:#00695C;text-decoration:none}a:hover{color:#004D43}
+.ib{width:44px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;color:#1B1F1F}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.fld{display:block;background:#F1F4F4;border-radius:6px 6px 0 0;border-bottom:1px solid #475252;padding:8px 16px;box-sizing:border-box}
+.fl{display:block;font-size:12px;color:#475252}
+.sec{margin:0;font-size:13px;font-weight:500;color:#00695C}
+.chip{height:44px;padding:0 14px;border:1px solid #AEB8B8;border-radius:22px;display:flex;align-items:center;gap:8px;font-size:14px;box-sizing:border-box}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.ms{height:48px;border:1px solid #AEB8B8;border-radius:10px;font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box}
+.seg{flex:1;height:44px;font-size:14px;font-weight:500;color:#475252;border-right:1px solid #AEB8B8}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #fff; display: flex; flex-direction: column; overflow: hidden">
+  <header style="height: 56px; display: flex; align-items: center; padding: 0 2px; flex: none">
+    <button class="ib" aria-label="Back"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h1 style="margin: 0 0 0 4px; flex: 1; font-size: 20px; font-weight: 500">New exercise</h1>
+    <button class="ib" aria-label="Save" style="color: #00695C"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12.5l5 5 9-11"/></svg></button>
+    <button class="ib" aria-label="More: Save and new"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg></button>
+  </header>
+  <div style="padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 20px">
+    <label class="fld" style="border-bottom: 2px solid #00695C">
+      <span class="fl" style="color: #00695C">Name</span>
+      <input type="text" value="Cable Crunch" style="font-size: 17px; height: 26px">
+    </label>
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <h2 class="sec">Category</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{ cats }}" as="c" hint-placeholder-count="8">
+          <button class="chip" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="background: {{ c.bg }}; border-color: {{ c.line }}; font-weight: {{ c.weight }}">
+            <span class="dot" style="background: {{ c.color }}"></span>{{ c.name }}
+          </button>
+        </sc-for>
+        <button class="chip" style="color: #00695C; border-style: dashed; border-color: #00695C"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="width: 18px; height: 18px"><path d="M12 5v14M5 12h14"/></svg>New</button>
+      </div>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2 class="sec">What you log</h2>
+        <span style="font-size: 12px; color: #475252">Pick one or two</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{ measures }}" as="m" hint-placeholder-count="4">
+          <button class="ms" aria-pressed="{{ m.on }}" onClick="{{ m.pick }}" style="background: {{ m.bg }}; border-color: {{ m.line }}; color: {{ m.fg }}">{{ m.name }}</button>
+        </sc-for>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #F1F4F4; border-radius: 10px">
+        <span style="font-size: 12px; color: #475252; flex: 1">A set will look like</span>
+        <span style="font-size: 16px; font-variant-numeric: tabular-nums">{{ sample }}</span>
+      </div>
+    </section>
+    <section style="border-top: 1px solid #D0D7D7; display: flex; flex-direction: column; gap: 8px">
+      <button aria-expanded="{{ more }}" onClick="{{ toggleMore }}" style="height: 48px; display: flex; align-items: center; gap: 8px; text-align: left; width: 100%">
+        <span style="flex: 1"><span style="display: block; font-size: 15px; font-weight: 500">More options</span><span style="display: block; font-size: 12px; color: #475252">{{ moreHint }}</span></span>
+        <svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="color: #475252"><path d="{{ caret }}"/></svg>
+      </button>
+      <sc-if value="{{ more }}" hint-placeholder-val="{{ false }}">
+        <label class="fld"><span class="fl">Notes</span><input type="text" placeholder="Cues you want to see every time" style="font-size: 15px; height: 24px"></label>
+        <label class="fld"><span class="fl">Link</span><input type="url" placeholder="https:// video or image" style="font-size: 15px; height: 24px"></label>
+        <sc-if value="{{ hasWeight }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="font-size: 14px; width: 86px">Weight unit</span>
+            <div role="group" aria-label="Weight unit" style="flex: 1; display: flex; border: 1px solid #AEB8B8; border-radius: 22px; overflow: hidden">
+              <button class="seg" aria-pressed="true" style="background: #D5EBE7; color: #00695C">App (kg)</button>
+              <button class="seg">kg</button>
+              <button class="seg" style="border-right: 0">lb</button>
+            </div>
+          </div>
+        </sc-if>
+        <button style="height: 48px; display: flex; align-items: center; width: 100%; text-align: left">
+          <span style="flex: 1; font-size: 14px">Rest time</span>
+          <span style="font-size: 14px; color: #475252">App default (2:00)</span>
+          <svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="color: #475252"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </sc-if>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const cat = st.cat || 'Abs';
+    const picked = st.picked || ['weight', 'reps'];
+    const more = !!st.more;
+    const cats = [['Abs', '#5C6BC0'], ['Back', '#00897B'], ['Biceps', '#F4511E'], ['Cardio', '#8E24AA'], ['Chest', '#E53935'], ['Legs', '#6D4C41'], ['Shoulders', '#F9A825'], ['Triceps', '#3949AB']];
+    const names = { weight: 'Weight', reps: 'Reps', distance: 'Distance', time: 'Time' };
+    const samples = { weight: '60 kg', reps: '8 reps', distance: '5 km', time: '25:00' };
+    const order = ['weight', 'reps', 'distance', 'time'];
+    const shown = order.filter((k) => picked.includes(k));
+    const toggle = (k) => {
+      if (picked.includes(k)) {
+        if (picked.length > 1) this.setState({ picked: picked.filter((p) => p !== k) });
+      } else {
+        this.setState({ picked: picked.length === 2 ? [picked[1], k] : [...picked, k] });
+      }
+    };
+    return {
+      cats: cats.map(([name, color]) => ({
+        name, color, on: name === cat,
+        bg: name === cat ? '#D5EBE7' : '#ffffff',
+        line: name === cat ? '#00695C' : '#AEB8B8',
+        weight: name === cat ? 500 : 400,
+        pick: () => this.setState({ cat: name })
+      })),
+      measures: order.map((k) => ({
+        name: names[k], on: picked.includes(k),
+        bg: picked.includes(k) ? '#00695C' : '#ffffff',
+        line: picked.includes(k) ? '#00695C' : '#AEB8B8',
+        fg: picked.includes(k) ? '#ffffff' : '#1B1F1F',
+        pick: () => toggle(k)
+      })),
+      sample: shown.map((k) => samples[k]).join('  ×  '),
+      hasWeight: picked.includes('weight'),
+      more,
+      moreHint: more ? 'All optional' : 'Notes, link, weight unit, rest time',
+      caret: more ? 'M7 14l5-5 5 5' : 'M7 10l5 5 5-5',
+      toggleMore: () => this.setState({ more: !more })
+    };
+  }
+}
+</script>
+</body>
+</html>

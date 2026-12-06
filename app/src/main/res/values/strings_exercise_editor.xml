@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The exercise editor's short form for a new exercise and the Defaults of an existing one (UI-14). -->
+<resources>
+    <string name="exercise_category_new_chip">New</string>
+    <string name="exercise_what_you_log">What you log</string>
+    <string name="exercise_pick_one_or_two">Pick one or two</string>
+    <string name="exercise_sample_label">A set will look like</string>
+    <string name="exercise_measure_on">On</string>
+    <string name="exercise_measure_off">Off</string>
+    <plurals name="exercise_logged_as">
+        <item quantity="one">%1$d set is logged as %2$s. Changing this asks first.</item>
+        <item quantity="other">%1$d sets are logged as %2$s. Changing this asks first.</item>
+    </plurals>
+    <string name="exercise_more_options">More options</string>
+    <string name="exercise_more_options_summary">Notes, link, weight unit, rest time</string>
+    <string name="exercise_more_options_open">Open</string>
+    <string name="exercise_more_options_closed">Closed</string>
+    <string name="exercise_unit_app_short">App (%1$s)</string>
+    <string name="exercise_app_default_value">App default (%1$s)</string>
+    <string name="exercise_defaults">Defaults</string>
+    <string name="exercise_weight_unit_dialog_title">Weight unit of this exercise</string>
+    <string name="exercise_step_dialog_title">Weight step</string>
+    <string name="exercise_step_dialog_hint">Empty uses the app\'s step, %1$s.</string>
+    <string name="exercise_rest_dialog_title">Rest time</string>
+    <string name="exercise_favourite_on">On</string>
+    <string name="exercise_favourite_off">Off</string>
+</resources>

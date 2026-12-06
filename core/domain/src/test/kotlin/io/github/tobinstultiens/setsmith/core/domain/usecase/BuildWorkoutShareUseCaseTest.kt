@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.core.domain.usecase
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.SharedDayTotals
 import io.github.tobinstultiens.setsmith.core.domain.calc.SharedVolume
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
@@ -49,7 +50,15 @@ class BuildWorkoutShareUseCaseTest {
                         reps = 8,
                         comment = "Paused",
                     ),
-                    WorkoutSet(id = 2, exerciseId = 1, date = day, order = 2, weightKg = 82.5, reps = 6),
+                    WorkoutSet(
+                        id = 2,
+                        exerciseId = 1,
+                        date = day,
+                        order = 2,
+                        weightKg = 82.5,
+                        reps = 6,
+                        effort = Effort.of(9),
+                    ),
                     WorkoutSet(id = 3, exerciseId = 1, date = day, order = 3, weightKg = 85.0, reps = 4),
                     WorkoutSet(
                         id = 4,
@@ -94,6 +103,18 @@ class BuildWorkoutShareUseCaseTest {
 
             assertEquals(listOf("Bench Press", "Row", "Run"), shared.exercises.map { it.name })
             assertEquals(6, shared.totals?.setCount)
+        }
+
+    @Test
+    fun `a set's effort is shared while Track effort is on and not while it is off (EFF-02)`() =
+        runTest {
+            assertEquals(Effort.of(9), build(day, both).exercises[0].sets[1].set.effort)
+
+            settings.setTrackEffort(false)
+
+            assertEquals(listOf(null, null, null), build(day, both).exercises[0].sets.map { it.set.effort })
+            // The stored effort stays.
+            assertEquals(Effort.of(9), workouts.getSet(2)?.effort)
         }
 
     @Test

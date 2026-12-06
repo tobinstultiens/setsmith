@@ -307,8 +307,10 @@ private fun EffortMark(
             maxLines = 1,
             softWrap = false,
             modifier =
+                // 4 dp after the reps' unit: with the comment, record and checkbox controls a row of 1000 kg and 100
+                // reps still fits 360 dp at font scale 1.
                 Modifier
-                    .padding(start = Spacing.Sm)
+                    .padding(start = Spacing.Xs)
                     .widthIn(min = with(markDensity) { width.toDp() }),
         )
     }

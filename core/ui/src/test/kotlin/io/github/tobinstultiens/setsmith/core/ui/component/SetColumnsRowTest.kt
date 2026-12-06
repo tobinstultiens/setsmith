@@ -41,6 +41,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.ui.format.RangeFormats
 import io.github.tobinstultiens.setsmith.core.ui.format.SetColumnFormatter
 import io.github.tobinstultiens.setsmith.core.ui.format.SetValueFormat
 import io.github.tobinstultiens.setsmith.core.ui.format.UnitLabels
@@ -66,6 +67,7 @@ class SetColumnsRowTest {
         SetColumnFormatter(
             SetValueFormat(UnitSystem.METRIC, Locale.US, UnitLabels("kg", "lb", "m", "km", "mi", "ft", "reps")),
             blank = "–",
+            ranges = RangeFormats("%1\$d–%2\$d", "%1\$d to %2\$d"),
         )
 
     private fun set(

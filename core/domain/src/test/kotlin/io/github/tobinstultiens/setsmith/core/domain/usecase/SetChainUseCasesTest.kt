@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.usecase
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.DoneRefusal
+import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineLogReview
 import io.github.tobinstultiens.setsmith.core.domain.model.AddDropResult
 import io.github.tobinstultiens.setsmith.core.domain.model.DropAmount
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
@@ -22,6 +23,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.SetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.SetType
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepository
@@ -283,17 +285,19 @@ class SetChainUseCasesTest {
                 bench.type,
             )
             val transfers = FakeWorkoutTransferRepository(workouts) { workouts.exerciseTypes(it) }
+            // The review takes each set's plan when it opens (EFF-04).
             val review =
-                listOf(
-                    LogReviewExercise(
-                        entry,
-                        bench.id,
-                        listOf(LogReviewSet(PredefinedSetValues(weightKg = 100.0, reps = 8))),
-                    ),
+                RoutineLogReview.start(
+                    ResolveRoutineDayUseCase(
+                        routines,
+                        routines,
+                        exercises,
+                        FakeExerciseHistoryRepository(workouts),
+                    )(dayId, day),
                 )
             val range = SetPlan(RepRange.of(8, 12), Effort.of(8))
 
-            val done = LogRoutineDayUseCase(transfers, exercises, routines)(day, review, emptyList())
+            val done = LogRoutineDayUseCase(transfers, exercises)(day, review, emptyList())
 
             assertTrue(done is RoutineLogResult.Logged)
             assertEquals(listOf(false), benchDay().map { it.isPlanned })
@@ -301,7 +305,7 @@ class SetChainUseCasesTest {
 
             val target = day.plusDays(1)
             val planned =
-                LogPlannedRoutineDayUseCase(transfers, exercises, routines, settings)(target, review, emptyList())
+                LogPlannedRoutineDayUseCase(transfers, exercises, settings)(target, review, emptyList())
 
             assertTrue(planned is RoutineLogResult.Logged)
             val sets = benchDay(target)

@@ -34,7 +34,7 @@ class LogRoutineDayUseCaseTest {
     private val exercises = FakeExerciseRepository(FixtureDataset.exercises)
     private val typeOf = FixtureDataset.exercises.associate { it.id to it.type }
     private val transfers = FakeWorkoutTransferRepository(workouts, typeOf::get)
-    private val log = LogRoutineDayUseCase(transfers, exercises, FakeRoutineRepository())
+    private val log = LogRoutineDayUseCase(transfers, exercises)
 
     private fun exercise(
         routineExerciseId: Long,

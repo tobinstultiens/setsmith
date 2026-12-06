@@ -209,19 +209,25 @@ class PlannedSetsTest {
             PredefinedSet(3, 9, 2, values, PredefinedSetPlan(drops = drops)),
         )
 
-    /** The review of [predefined]: set 1 changed to 110 kg, set 2 unticked, set 3 changed to 6 reps. */
+    /**
+     * The review of [predefined] as `RoutineLogReview.start` takes it, with each set's plan: set 1 changed to 110 kg,
+     * set 2 unticked, set 3 changed to 6 reps.
+     */
     private val review =
         listOf(
             LogReviewExercise(
                 9,
                 1,
                 listOf(
-                    LogReviewSet(values.copy(weightKg = 110.0)),
+                    LogReviewSet(values.copy(weightKg = 110.0), plan = reviewPlan(0), drops = drops),
                     LogReviewSet(values, isTicked = false),
-                    LogReviewSet(values.copy(reps = 6)),
+                    LogReviewSet(values.copy(reps = 6), drops = drops),
                 ),
             ),
         )
+
+    private fun reviewPlan(index: Int) = PredefinedPlanRules.planOf(predefined[index], ExerciseType.WEIGHT_AND_REPS)
+
     private val range = SetPlan(RepRange.of(8, 12), Effort.of(8))
 
     private fun plannedDrop(
@@ -241,7 +247,7 @@ class PlannedSetsTest {
     fun `log all as planned sets writes each set planned with its planned drops after it`() {
         val types = { _: Long -> ExerciseType.WEIGHT_AND_REPS }
 
-        val sets = RoutineLogRules.toPlanned(review, types, { predefined }) { tenPercent }
+        val sets = RoutineLogRules.toPlanned(review, types) { tenPercent }
 
         assertEquals(
             listOf(
@@ -256,7 +262,7 @@ class PlannedSetsTest {
         )
         // A type without weight gets no planned drops.
         val reps = { _: Long -> ExerciseType.REPS }
-        assertEquals(2, RoutineLogRules.toPlanned(review, reps, { predefined }) { tenPercent }.size)
+        assertEquals(2, RoutineLogRules.toPlanned(review, reps) { tenPercent }.size)
     }
 
     @Test
@@ -266,7 +272,7 @@ class PlannedSetsTest {
                 RoutineLogSet(1, SetValues(weightKg = 110.0, reps = 8), range),
                 RoutineLogSet(1, SetValues(weightKg = 100.0, reps = 6)),
             ),
-            RoutineLogRules.toLogWithPlans(review, { ExerciseType.WEIGHT_AND_REPS }) { predefined },
+            RoutineLogRules.toLogWithPlans(review) { ExerciseType.WEIGHT_AND_REPS },
         )
     }
 }

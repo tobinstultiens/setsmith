@@ -4,11 +4,15 @@ import java.time.LocalDate
 
 /**
  * One set of the "Log all" review of a routine day (RTN-03): its [values], each field a value or null (no value), and
- * whether it is logged ([isTicked]).
+ * whether it is logged ([isTicked]). EFF-04 adds what its predefined set plans, taken when the review opened and
+ * logged with the set: [plan] (rep range and target effort, `PredefinedPlanRules.planOf`) and [drops] (each becomes a
+ * planned drop under it). Changing the set's values in the review leaves both alone.
  */
 data class LogReviewSet(
     val values: PredefinedSetValues,
     val isTicked: Boolean = true,
+    val plan: SetPlan = SetPlan.None,
+    val drops: PlannedDrops = PlannedDrops.None,
 )
 
 /**

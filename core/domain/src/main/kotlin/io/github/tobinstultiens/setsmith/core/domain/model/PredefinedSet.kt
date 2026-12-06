@@ -56,12 +56,15 @@ data class PlannedExercise(
 /**
  * A routine exercise as it would be logged on a day (RTN-02, used by "Log all" of RTN-03): the [routineExercise], its
  * [exercise], and its predefined sets in order with every blank field resolved from the last workout where
- * possible ([sets]; a field that is still null has no value to log).
+ * possible ([sets]; a field that is still null has no value to log). EFF-04: [plans] and [drops] are what each set
+ * plans (same index as [sets]): its rep range and target effort as a logged set keeps them, and its planned drops.
  */
 data class ResolvedRoutineExercise(
     val routineExercise: RoutineExercise,
     val exercise: Exercise,
     val sets: List<PredefinedSetValues>,
+    val plans: List<SetPlan> = emptyList(),
+    val drops: List<PlannedDrops> = emptyList(),
 )
 
 /** The outcome of writing a predefined set's plan (EFF-01, `PredefinedSetRepository.updatePredefinedSetPlan`). */

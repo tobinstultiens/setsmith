@@ -13,12 +13,14 @@ import java.time.LocalDate
 import java.util.Locale
 
 class SetColumnFormatterTest {
+    private val ranges = RangeFormats("%1\$d–%2\$d", "%1\$d to %2\$d")
+
     private val labels = UnitLabels("kg", "lb", "m", "km", "mi", "ft", "reps")
 
     private fun formatter(
         system: UnitSystem = UnitSystem.METRIC,
         locale: Locale = Locale.US,
-    ) = SetColumnFormatter(SetValueFormat(system, locale, labels), blank = "–")
+    ) = SetColumnFormatter(SetValueFormat(system, locale, labels), blank = "–", ranges = ranges)
 
     private fun set(
         weightKg: Double = 80.0,

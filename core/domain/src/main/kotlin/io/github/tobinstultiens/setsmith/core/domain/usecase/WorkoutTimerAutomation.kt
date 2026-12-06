@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.domain.usecase
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTimeRules
 import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult
@@ -94,7 +95,8 @@ class AutoStopWorkoutTimerUseCase
  * Ticking a planned set (EFF-06) first makes it done with its own values and effort ([markDone]: the record marks are
  * rebuilt and the workout timer and rest timer react as to a saved set), then ticks it; when the set cannot be made
  * done (gone, done meanwhile, a drop whose set is still planned, values the exercise does not allow) nothing is ticked.
- * Unticking never makes a set planned again.
+ * Unticking never makes a set planned again. With `holdForPlannedDrops` (the training screen, EFF-04) a planned set
+ * with planned drops holds the rest timer back: its drops come next, and `FinishPlannedDropsUseCase` lets it go.
  */
 class CompleteSetUseCase
     @Inject
@@ -104,21 +106,32 @@ class CompleteSetUseCase
         private val exercises: ExerciseRepository,
         private val markDone: MarkPlannedSetDoneUseCase,
     ) {
+        /** Returns whether the rest timer was held back for the set's planned drops (EFF-04). */
         suspend operator fun invoke(
             setId: Long,
             isCompleted: Boolean,
-        ) {
-            val stored = workouts.getSet(setId) ?: return
-            val set = if (isCompleted && stored.isPlanned) madeDone(stored) else stored
-            if (set == null) return
+            holdForPlannedDrops: Boolean = false,
+        ): Boolean {
+            val stored = workouts.getSet(setId) ?: return false
+            val becomesDone = isCompleted && stored.isPlanned
+            val hold =
+                becomesDone &&
+                    holdForPlannedDrops &&
+                    PlannedSets.hasPlannedDrops(workouts.observeSetsOn(stored.date, stored.exerciseId).first(), setId)
+            val set = if (becomesDone) madeDone(stored, hold) else stored
+            if (set == null) return false
             workouts.updateSetCompleted(setId, isCompleted)
-            automation.afterTick(set, isCompleted)
+            automation.afterTick(set, isCompleted, hold)
+            return hold
         }
 
         /** The planned [set] made done with its own values and effort, or null when it cannot be (EFF-06). */
-        private suspend fun madeDone(set: WorkoutSet): WorkoutSet? {
+        private suspend fun madeDone(
+            set: WorkoutSet,
+            holdRest: Boolean,
+        ): WorkoutSet? {
             val exercise = exercises.getExercise(set.exerciseId) ?: return null
-            val result = markDone(exercise, set.id, SetValues.of(set), EffortEdit.Keep)
+            val result = markDone(exercise, set.id, SetValues.of(set), EffortEdit.Keep, holdRest)
             return (result as? SetDoneResult.Done)?.set
         }
     }

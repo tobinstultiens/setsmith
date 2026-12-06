@@ -1,5 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.calc
 
+import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.PlannedDrops
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
@@ -109,4 +111,67 @@ object PredefinedPlanRules {
             values = target.values.copy(reps = source.values.reps),
             plan = target.plan.copy(repsMax = source.plan.repsMax, effort = source.plan.effort),
         )
+
+    /**
+     * The toggles of the Drops row of a set planning [planned] (EFF-04): one per drop step of the settings ([steps])
+     * and, besides them, each planned percentage that is no longer a step (it stays visible on that set until it is
+     * turned off), largest first.
+     */
+    fun dropOptions(
+        steps: DropSteps,
+        planned: PlannedDrops,
+    ): List<Int> = (steps.percents + planned.percents).distinct().sortedDescending()
+
+    /** [planned] with [percent] turned off when it is on, else on; kept largest first. */
+    fun toggledDrop(
+        planned: PlannedDrops,
+        percent: Int,
+    ): PlannedDrops {
+        val percents = planned.percents
+        return if (percent in percents) {
+            PlannedDrops.of(percents - percent) ?: planned
+        } else {
+            PlannedDrops.of(percents + percent) ?: planned
+        }
+    }
+
+    /**
+     * What the summary of a predefined set shows (EFF-04): the list line of the routine's form, the routine's day view
+     * and the "Log all" review all show this one. [values] are the set's values (in the review, as they will be
+     * logged), [range] and [effort] what it plans, [drops] its planned drops. Only what the exercise's [type] has: a
+     * range only with reps, drops only with a weight; the effort only while [showEffort] ("Track effort").
+     */
+    fun summary(
+        values: PredefinedSetValues,
+        range: RepRange?,
+        effort: Effort?,
+        drops: PlannedDrops,
+        type: ExerciseType,
+        showEffort: Boolean,
+    ): PlanSummary =
+        PlanSummary(
+            values = PredefinedSetRules.forType(values, type),
+            range = range.takeIf { type.hasReps },
+            effort = effort.takeIf { showEffort },
+            drops = if (type.hasWeight) drops.percents else emptyList(),
+        )
+
+    /** The [summary] of the predefined [set] of an exercise of [type]. */
+    fun summary(
+        set: PredefinedSet,
+        type: ExerciseType,
+        showEffort: Boolean,
+    ): PlanSummary = summary(set.values, range(set.values, set.plan), set.plan.effort, set.plan.drops, type, showEffort)
 }
+
+/**
+ * The plan of a routine's set as its summary shows it (EFF-04, [PredefinedPlanRules.summary]): [values] (a blank
+ * field is null), the rep [range] that takes the reps' place, the target [effort] ("@8") and the [drops]' percentages,
+ * largest first ("then drop to 70%, 50%").
+ */
+data class PlanSummary(
+    val values: PredefinedSetValues,
+    val range: RepRange?,
+    val effort: Effort?,
+    val drops: List<Int>,
+)

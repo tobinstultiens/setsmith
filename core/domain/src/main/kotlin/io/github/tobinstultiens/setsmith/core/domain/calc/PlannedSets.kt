@@ -124,8 +124,8 @@ object PlannedSets {
      * The planned set the training screen's form stands on by itself (EFF-06) in [exerciseDay], when the form was
      * standing on [standingId] (or on none): that set while it is still planned; else the next planned set after it
      * ([nextPlanned], so after saving set 3 the form goes on to set 4); null when none is left, and the form then adds
-     * sets. A planned drop is never stood on this way: it waits under its set (the form's drop state for planned drops
-     * is #166).
+     * sets. A planned drop is never stood on this way: it waits under its set, and the form's drop state takes it
+     * after its set is saved ([nextPlannedDrop], EFF-04).
      */
     fun formTarget(
         exerciseDay: List<WorkoutSet>,
@@ -134,4 +134,36 @@ object PlannedSets {
         val sets = DropChains.withoutDrops(exerciseDay)
         return sets.firstOrNull { it.id == standingId && it.isPlanned } ?: nextPlanned(sets, standingId)
     }
+
+    /**
+     * The planned drop the form's drop state takes next (EFF-04) after the set [setId] of [exerciseDay] (a set, or one
+     * of its drops) was saved: the first drop of that set's chain that is still planned, in the order they were added;
+     * null when none is left, or while the set itself is still planned (a set is done before its drops).
+     */
+    fun nextPlannedDrop(
+        exerciseDay: List<WorkoutSet>,
+        setId: Long,
+    ): WorkoutSet? {
+        val byId = exerciseDay.associateBy { it.id }
+        val set = byId[setId] ?: return null
+        val headId = if (DropChains.isChained(set, byId)) set.parentSetId else set.id
+        val chain = DropChains.chains(exerciseDay).firstOrNull { it.set.id == headId } ?: return null
+        if (chain.set.isPlanned) return null
+        return chain.drops.firstOrNull { it.isPlanned && it.id != setId }
+    }
+
+    /**
+     * Whether the planned set [setId] of [exerciseDay] has planned drops under it (EFF-04): once it is done its planned
+     * drops come next, so the rest timer and a superset's jump wait for them.
+     */
+    fun hasPlannedDrops(
+        exerciseDay: List<WorkoutSet>,
+        setId: Long,
+    ): Boolean =
+        DropChains
+            .chains(exerciseDay)
+            .firstOrNull { it.set.id == setId }
+            ?.drops
+            .orEmpty()
+            .any { it.isPlanned }
 }

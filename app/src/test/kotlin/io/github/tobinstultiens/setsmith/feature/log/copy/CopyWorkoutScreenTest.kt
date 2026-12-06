@@ -136,6 +136,44 @@ class CopyWorkoutScreenTest {
         assertEquals(listOf(3L to false), ticked)
     }
 
+    @Test
+    fun `with only planned sets ticked the button names only the planned ones, as the exercise counts do`() {
+        val planned = set(1, 105.0).let { it.copy(logged = it.logged.copy(isPlanned = true), isChanged = false) }
+        composeRule.setContent {
+            SetsmithTheme {
+                CopyWorkoutScreen(
+                    state =
+                        CopyWorkoutUiState(
+                            source = day,
+                            target = day.plusDays(2),
+                            isLoading = false,
+                            exercises =
+                                listOf(
+                                    CopyExerciseUi(
+                                        1,
+                                        "Bench Press",
+                                        ExerciseType.WEIGHT_AND_REPS,
+                                        UnitSystem.METRIC,
+                                        listOf(planned),
+                                    ),
+                                ),
+                            tickedCount = 0,
+                            tickedPlannedCount = 1,
+                        ),
+                    actions =
+                        CopyWorkoutActions(onSetTickChange = {
+                            _,
+                            _,
+                            ->
+                        }, onExerciseTickToggle = {}, onSetClick = {}),
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Copy 1 planned").assertExists()
+        composeRule.onNodeWithText("Copy 0 sets", substring = true).assertDoesNotExist()
+    }
+
     private fun showEfforts(showEffort: Boolean) {
         composeRule.setContent {
             SetsmithTheme {

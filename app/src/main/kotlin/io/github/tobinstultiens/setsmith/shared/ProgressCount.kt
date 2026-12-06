@@ -66,8 +66,7 @@ fun SetCountText(
  */
 @Composable
 fun setCountText(count: SetCount): String {
-    plannedOnly(count)?.let { return it }
-    val done =
+    val doneText =
         when (count) {
             is SetCount.CompletedOfTotal -> {
                 stringResource(R.string.progress_count, count.progress.completed, count.progress.total)
@@ -77,17 +76,19 @@ fun setCountText(count: SetCount): String {
                 pluralStringResource(R.plurals.set_count, count.sets, count.sets)
             }
         }
-    return withPlanned(done, count.planned)
+    return withPlanned(doneSets(count), doneText, count.planned, R.string.set_count_planned_only)
 }
 
 /** What TalkBack reads for [count]: "2 of 3 sets done", "3 sets", with the planned ones beside them. */
 @Composable
 fun setCountDescription(count: SetCount): String =
-    plannedOnly(count) ?: when (count) {
+    when (count) {
         is SetCount.CompletedOfTotal -> {
             withPlanned(
+                doneSets(count),
                 stringResource(R.string.progress_count_description, count.progress.completed, count.progress.total),
                 count.planned,
+                R.string.set_count_planned_only,
             )
         }
 
@@ -96,13 +97,9 @@ fun setCountDescription(count: SetCount): String =
         }
     }
 
-/** "3 planned" while [count] has planned sets and no done one (EFF-06), else null. */
-@Composable
-private fun plannedOnly(count: SetCount): String? {
-    val done =
-        when (count) {
-            is SetCount.CompletedOfTotal -> count.progress.total
-            is SetCount.Total -> count.sets
-        }
-    return if (done == 0 && count.planned > 0) stringResource(R.string.set_count_planned_only, count.planned) else null
-}
+/** How many done sets [count] counts, ticked or not. */
+private fun doneSets(count: SetCount): Int =
+    when (count) {
+        is SetCount.CompletedOfTotal -> count.progress.total
+        is SetCount.Total -> count.sets
+    }

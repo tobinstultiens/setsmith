@@ -38,7 +38,7 @@ Also looked at on the device and not kept: the home screen and the share review'
 
 Screenshots of the built screens of issue 168, taken the same way (emulator `setsmith_current`, 360 x 640 dp, scaled to 540 px wide, font scale 1.0 unless named). The days come from "Log all" of a routine day with Barbell Bench Press (60, 62.5, 65 kg; for 8, 8, 6 or 8, 8, 8 reps) and Barbell Squat (3 x 100 kg for 5). The rep range, the target text, the dashed ring, the planned drop row and "Try" are issues 166 and 167, not this one.
 
-Planned rows are drawn in the theme's planned grey (`plannedColor`: `#687272` light, `#8A9494` dark) since the review of pull request 175. The first four pictures were taken after that change. The five marked "earlier grey" were taken before it and show planned rows in `onSurfaceVariant`, which reads darker; the rest of what they show has not changed.
+Planned rows are drawn in the theme's planned grey (`plannedColor`: `#687272` light, `#8A9494` dark) since the review of pull request 175. The first four pictures were taken after that change. The four marked "earlier grey" were taken before it and show planned rows in `onSurfaceVariant`, which reads darker; the rest of what they show has not changed.
 
 | File | What it shows |
 |---|---|

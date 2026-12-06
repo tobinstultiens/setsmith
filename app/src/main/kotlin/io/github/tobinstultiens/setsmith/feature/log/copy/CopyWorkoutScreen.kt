@@ -95,8 +95,10 @@ fun CopyWorkoutScreen(
                 TickListBottomBar(
                     text =
                         withPlanned(
+                            state.tickedCount,
                             pluralStringResource(R.plurals.copy_action, state.tickedCount, state.tickedCount),
                             state.tickedPlannedCount,
+                            R.string.copy_action_planned_only,
                         ),
                     onClick = actions.onCopyClick,
                     enabled = state.canCopy,

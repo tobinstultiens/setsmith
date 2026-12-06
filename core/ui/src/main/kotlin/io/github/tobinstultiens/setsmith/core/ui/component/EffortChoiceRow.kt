@@ -21,12 +21,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.ui.R
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
@@ -38,6 +45,10 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * number with its selected state; [label] is only drawn, the group's name says it. At 360 dp the row is one line up
  * to font scale 1.3; when the label and the choices do not fit one line (larger fonts) the choices go under the
  * label instead of cutting it. The Track tab's effort row; a routine's target effort reuses it (EFF-04).
+ *
+ * A [note] stands under the label in small secondary type ("target 8" on the Track tab, "target for this set" in a
+ * routine's plan); a longer one wraps under the label instead of pushing the choices off the label's line. The [target] (EFF-04, mock-up `Main.dc.html`) is drawn with a dashed
+ * accent outline while it is not chosen, and TalkBack reads it as "8, the target".
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -47,6 +58,8 @@ fun EffortChoiceRow(
     onSelect: (Effort?) -> Unit,
     groupDescription: String,
     modifier: Modifier = Modifier,
+    note: String? = null,
+    target: Effort? = null,
 ) {
     FlowRow(
         modifier =
@@ -57,14 +70,29 @@ fun EffortChoiceRow(
         verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
-            // The group's name says "Effort"; TalkBack skips the drawn label so it is not read twice.
-            modifier = Modifier.padding(end = Spacing.Sm).semantics { hideFromAccessibility() },
-        )
+        // The group's name says "Effort" and the target choice says it is the target; TalkBack skips the drawn label
+        // and note so they are not read twice.
+        // The label's column takes what the choices leave on the line, so a longer note ("target for this set")
+        // wraps under the label instead of pushing the choices to the next line; only a label too wide for that
+        // room (large fonts) puts them under it.
+        Column(modifier = Modifier.weight(1f, fill = false).padding(end = Spacing.Sm)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                modifier = Modifier.semantics { hideFromAccessibility() },
+            )
+            if (note != null) {
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    modifier = Modifier.semantics { hideFromAccessibility() },
+                )
+            }
+        }
         Row(
             modifier = Modifier.selectableGroup().semantics { contentDescription = groupDescription },
             horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
@@ -73,6 +101,7 @@ fun EffortChoiceRow(
                 EffortChoice(
                     effort = effort,
                     isSelected = effort == selected,
+                    isTarget = effort == target,
                     onClick = { onSelect(if (effort == selected) null else effort) },
                 )
             }
@@ -80,21 +109,33 @@ fun EffortChoiceRow(
     }
 }
 
-/** One choice: its number in a 48 dp circle, filled in the accent colour when chosen, else outlined. */
+/**
+ * One choice: its number in a 48 dp circle, filled in the accent colour when chosen, else outlined; the target, not
+ * chosen, has a dashed accent outline.
+ */
 @Composable
 private fun EffortChoice(
     effort: Effort,
     isSelected: Boolean,
+    isTarget: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val dashed = isTarget && !isSelected
+    val targetDescription = stringResource(R.string.effort_choice_target, effort.value)
     Box(
         modifier =
             Modifier
                 .size(Spacing.MinTouchTarget)
                 .clip(CircleShape)
                 .background(if (isSelected) colors.primary else colors.surface)
-                .border(1.dp, if (isSelected) colors.primary else colors.outline, CircleShape)
+                .then(
+                    if (dashed) {
+                        Modifier.dashedCircle(colors.primary)
+                    } else {
+                        Modifier.border(1.dp, if (isSelected) colors.primary else colors.outline, CircleShape)
+                    },
+                )
                 // No radio button role: Android gives a chosen radio button no click action, and a tap on the chosen
                 // effort has to clear it, with TalkBack too. TalkBack reads "8, selected" or "8, not selected".
                 .selectable(selected = isSelected, onClick = onClick),
@@ -106,9 +147,36 @@ private fun EffortChoice(
             color = if (isSelected) colors.onPrimary else colors.onSurface,
             maxLines = 1,
             softWrap = false,
+            // The target is read "8, the target" in the place of its number.
+            modifier =
+                if (isTarget) Modifier.clearAndSetSemantics { contentDescription = targetDescription } else Modifier,
         )
     }
 }
+
+/** A 1 dp dashed circle in [color] just inside the bounds: the target's outline. */
+private fun Modifier.dashedCircle(color: Color): Modifier =
+    drawBehind {
+        val stroke = 1.dp.toPx()
+        drawCircle(
+            color = color,
+            radius = size.minDimension / 2 - stroke / 2,
+            style =
+                Stroke(
+                    width = stroke,
+                    pathEffect =
+                        PathEffect.dashPathEffect(
+                            floatArrayOf(
+                                DASH * stroke,
+                                GAP * stroke,
+                            ),
+                        ),
+                ),
+        )
+    }
+
+private const val DASH = 4f
+private const val GAP = 3f
 
 @PreviewLightDark
 @Composable
@@ -118,6 +186,14 @@ private fun EffortChoiceRowPreview() {
             Column {
                 EffortChoiceRow("Effort", selected = null, onSelect = {}, groupDescription = "Effort, 6 to 10")
                 EffortChoiceRow("Effort", selected = Effort.of(8), onSelect = {}, groupDescription = "Effort, 6 to 10")
+                EffortChoiceRow(
+                    "Effort",
+                    selected = null,
+                    onSelect = {},
+                    groupDescription = "Effort, 6 to 10",
+                    note = "target 8",
+                    target = Effort.of(8),
+                )
             }
         }
     }

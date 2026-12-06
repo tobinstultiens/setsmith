@@ -60,6 +60,27 @@ internal class RoomPredefinedSetRepository
                 dao.updatePredefinedSetPlan(id, plan, type)
             }
 
+        override suspend fun addPredefinedSetWithPlan(
+            routineExerciseId: Long,
+            values: PredefinedSetValues,
+            plan: PredefinedSetPlan,
+            type: ExerciseType,
+        ): Long? =
+            withContext(ioDispatcher) {
+                dao.insertPredefinedSetWithPlan(routineExerciseId, values, plan, type)
+            }
+
+        override suspend fun updatePredefinedSetWithPlan(
+            id: Long,
+            values: PredefinedSetValues,
+            plan: PredefinedSetPlan,
+            type: ExerciseType,
+            rangeAndEffortForAll: Boolean,
+        ): Boolean =
+            withContext(ioDispatcher) {
+                dao.updatePredefinedSetWithPlan(id, values, plan, type, rangeAndEffortForAll)
+            }
+
         override suspend fun applyRangeAndEffortToAll(fromSetId: Long): Int? =
             withContext(ioDispatcher) {
                 dao.applyRangeAndEffortToAll(fromSetId)

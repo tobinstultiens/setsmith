@@ -1,19 +1,16 @@
 package io.github.tobinstultiens.setsmith.core.domain.usecase
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
-import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedPlanRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineLogRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineSupersetRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTransfer
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.LogReviewExercise
-import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogRequest
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogResult
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogSet
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineSuperset
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
-import io.github.tobinstultiens.setsmith.core.domain.repository.PredefinedSetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutTransferRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
@@ -30,16 +27,15 @@ import javax.inject.Inject
  *
  * Nothing is written while a ticked set lacks a value ([RoutineLogRules.isMissing], the Track tab's rule).
  * Exercises deleted since the review opened are left out. Like a copy, logging never starts the workout timer or the
- * rest timer: it does not go through [SaveSetUseCase]. Each set keeps what its predefined set planned (EFF-01: rep
- * range and target effort, [PredefinedPlanRules.planOf]), copied now so later changes to the routine leave it alone;
- * the sets are done sets, as before planned sets existed.
+ * rest timer: it does not go through [SaveSetUseCase]. Each set keeps what its set of the review plans (EFF-01: rep
+ * range and target effort, taken from the predefined set when the review opened), copied so later changes to the
+ * routine leave it alone; the sets are done sets, as before planned sets existed.
  */
 class LogRoutineDayUseCase
     @Inject
     constructor(
         private val transfers: WorkoutTransferRepository,
         private val exercises: ExerciseRepository,
-        private val predefinedSets: PredefinedSetRepository,
     ) {
         suspend operator fun invoke(
             date: LocalDate,
@@ -47,24 +43,22 @@ class LogRoutineDayUseCase
             supersets: List<RoutineSuperset>,
         ): RoutineLogResult =
             logRoutineDay(transfers, exercises, date, review, supersets) { present, typeOf ->
-                val planned = predefinedSetsOf(predefinedSets, present)
-                RoutineLogRules.toLogWithPlans(present, typeOf) { planned[it].orEmpty() }
+                RoutineLogRules.toLogWithPlans(present, typeOf)
             }
     }
 
 /**
- * "Log all" of a routine day as planned sets (EFF-01; called by nothing until EFF-06 switches the routine log to it):
- * exactly [LogRoutineDayUseCase], with the same review, checks, landing, supersets and record marks, but every set is
- * written planned, and every drop percentage its predefined set plans becomes a planned drop under it with its weight
- * by the drop weight rule ([RoutineLogRules.toPlanned]). Planned sets count nowhere until they are done
- * ([MarkPlannedSetDoneUseCase]).
+ * "Log all" of a routine day as planned sets (EFF-01, the routine log since EFF-06): exactly [LogRoutineDayUseCase],
+ * with the same review, checks, landing, supersets and record marks, but every set is written planned with its range
+ * and target effort, and every drop percentage its set of the review plans (EFF-04) becomes a planned drop under it
+ * with its weight by the drop weight rule from the set's weight ([RoutineLogRules.toPlanned]). Planned sets count
+ * nowhere until they are done ([MarkPlannedSetDoneUseCase]).
  */
 class LogPlannedRoutineDayUseCase
     @Inject
     constructor(
         private val transfers: WorkoutTransferRepository,
         private val exercises: ExerciseRepository,
-        private val predefinedSets: PredefinedSetRepository,
         private val settings: SettingsRepository,
     ) {
         suspend operator fun invoke(
@@ -73,28 +67,16 @@ class LogPlannedRoutineDayUseCase
             supersets: List<RoutineSuperset>,
         ): RoutineLogResult =
             logRoutineDay(transfers, exercises, date, review, supersets) { present, typeOf ->
-                val planned = predefinedSetsOf(predefinedSets, present)
                 val byId = exercises.observeExercises().first().associateBy { it.id }
                 val rules =
                     present.map { it.exerciseId }.distinct().associateWith {
-                        settings.dropWeightRule(
-                            byId.getValue(it),
-                        )
+                        settings.dropWeightRule(byId.getValue(it))
                     }
-                RoutineLogRules.toPlanned(present, typeOf, { planned[it].orEmpty() }, rules::getValue)
+                RoutineLogRules.toPlanned(present, typeOf, rules::getValue)
             }
     }
 
 private val routineLogRule = RecordRule(PersonalRecords::recordSetIds)
-
-/** The predefined sets of every routine exercise of [review], each in order, read now (the plan is copied at log time). */
-private suspend fun predefinedSetsOf(
-    predefinedSets: PredefinedSetRepository,
-    review: List<LogReviewExercise>,
-): Map<Long, List<PredefinedSet>> =
-    review.map { it.routineExerciseId }.distinct().associateWith { id ->
-        predefinedSets.observePredefinedSets(id).first().sortedWith(compareBy({ it.position }, { it.id }))
-    }
 
 /** The flow both "Log all" use cases share; [toSets] makes the sets to store from the exercises that still exist. */
 private suspend fun logRoutineDay(

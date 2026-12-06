@@ -22,6 +22,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.completeSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.finishPlannedDropsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.timerSetAutomation
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 import kotlinx.coroutines.Dispatchers
@@ -86,6 +87,7 @@ class TrainingViewModelTimerTest {
                 restTimerTools = restTimerTools(clock = clock),
                 addDrop = AddDropUseCase(workouts, settings, automation),
                 markDone = MarkPlannedSetDoneUseCase(workouts, settings, automation),
+                finishPlannedDrops = finishPlannedDropsUseCase(workouts, automation),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

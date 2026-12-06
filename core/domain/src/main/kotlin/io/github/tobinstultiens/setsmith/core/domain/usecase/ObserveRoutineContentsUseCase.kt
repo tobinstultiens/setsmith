@@ -41,7 +41,12 @@ class ObserveRoutineContentsUseCase
                 dayExercises.observeDayExercises(day.id),
                 predefinedSets.observeDayPredefinedSets(day.id),
                 routineSupersets.observeDaySupersets(day.id),
-            ) { exercises, sets, supersets -> DayContents(day, exercises, setCounts(sets), supersets) }
+            ) { exercises, sets, supersets ->
+                DayContents(day, exercises, setCounts(sets), supersets, setsByExercise(sets))
+            }
 
         private fun setCounts(sets: List<PredefinedSet>) = sets.groupingBy { it.routineExerciseId }.eachCount()
+
+        private fun setsByExercise(sets: List<PredefinedSet>) =
+            sets.sortedWith(compareBy({ it.position }, { it.id })).groupBy { it.routineExerciseId }
     }

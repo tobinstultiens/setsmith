@@ -124,8 +124,8 @@ object PlannedSets {
      * The planned set the training screen's form stands on by itself (EFF-06) in [exerciseDay], when the form was
      * standing on [standingId] (or on none): that set while it is still planned; else the next planned set after it
      * ([nextPlanned], so after saving set 3 the form goes on to set 4); null when none is left, and the form then adds
-     * sets. A planned drop is never stood on this way: it waits under its set (the form's drop state for planned drops
-     * is #166).
+     * sets. A planned drop is never stood on this way: it waits under its set, and the form's drop state takes it
+     * after its set is saved ([nextPlannedDrop], EFF-04).
      */
     fun formTarget(
         exerciseDay: List<WorkoutSet>,

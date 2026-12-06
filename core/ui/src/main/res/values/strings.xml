@@ -2,6 +2,8 @@
 <resources>
     <string name="stepper_decrease">Decrease %1$s</string>
     <string name="stepper_increase">Increase %1$s</string>
+    <!-- An effort choice that is the routine's target (EFF-04), as TalkBack reads it: "8, the target". -->
+    <string name="effort_choice_target">%1$d, the target</string>
     <string name="time_entry_hours">Hours</string>
     <string name="time_entry_minutes">Minutes</string>
     <string name="time_entry_seconds">Seconds</string>
@@ -21,6 +23,8 @@
          TalkBack reads in place of the number. -->
     <string name="set_row_drop_arrow">↳</string>
     <string name="set_row_drop_of">drop of set %1$d</string>
+    <!-- A planned drop's mark in a set row (EFF-04): the percentage it drops to, "50%". -->
+    <string name="set_row_drop_percent">%1$d%%</string>
     <string name="set_row_drop">drop</string>
     <!-- A planned set (EFF-06): what TalkBack reads after its number, "3, planned, 60 kg, 8 reps". -->
     <string name="set_row_planned">planned</string>

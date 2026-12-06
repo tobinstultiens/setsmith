@@ -20,6 +20,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.ui.format.RangeFormats
 import io.github.tobinstultiens.setsmith.core.ui.format.SetColumnFormatter
 import io.github.tobinstultiens.setsmith.core.ui.format.SetValueFormat
 import io.github.tobinstultiens.setsmith.core.ui.format.UnitLabels
@@ -36,7 +37,11 @@ import java.util.Locale
 
 private val PreviewLabels = UnitLabels("kg", "lb", "m", "km", "mi", "ft", "reps")
 private val PreviewFormatter =
-    SetColumnFormatter(SetValueFormat(UnitSystem.METRIC, Locale.US, PreviewLabels), blank = "–")
+    SetColumnFormatter(
+        SetValueFormat(UnitSystem.METRIC, Locale.US, PreviewLabels),
+        blank = "–",
+        ranges = RangeFormats("%1\$d–%2\$d", "%1\$d to %2\$d"),
+    )
 private val PreviewWidths = SetColumnWidths.of(SetColumns.kindsOf(ExerciseType.WEIGHT_AND_REPS))
 private val PreviewDate = LocalDate.of(2026, 12, 4)
 

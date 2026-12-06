@@ -16,6 +16,8 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedDropChains
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetJump
@@ -31,6 +33,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.RestTrigger
 import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Superset
@@ -43,6 +46,7 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.FinishPlannedDropsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.MarkPlannedSetDoneUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
@@ -87,6 +91,12 @@ import kotlin.math.roundToInt
  * once none is left. A planned set tapped by hand puts the form on that one (Save, Drop disabled, Delete); letting go
  * of a selected set puts the form back on the planned set it stood on.
  *
+ * Planned drops (EFF-04): after a planned set with planned drops is saved (or ticked), the form stands on its first
+ * planned drop in the drop state, its weight the one the domain recalculated from the weight just saved
+ * ([PlannedDropChains.nextPlannedDrop]); "Save drop" makes it done and goes on to the next. Meanwhile the rest timer and the
+ * superset jump wait ([TrainingDrops.held]); they follow once the last planned drop is saved or the state is left
+ * ("Not a drop", Clear, a set selected, Drop) through `FinishPlannedDropsUseCase`. The drops left stay planned.
+ *
  * The order of the sets (Track tab) and of the day's exercises (the "Exercises" panel) is changed here (LOG-07): each
  * drop or TalkBack move is one write, and the writes are made one after the other, each against the order stored
  * when it runs, so quick moves never undo each other.
@@ -111,6 +121,7 @@ class TrainingViewModel
         restTimerTools: RestTimerTools,
         private val addDrop: AddDropUseCase,
         private val markDone: MarkPlannedSetDoneUseCase,
+        private val finishPlannedDrops: FinishPlannedDropsUseCase,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -329,6 +340,7 @@ class TrainingViewModel
          * member ([SupersetJump]); a record notice goes along to it, so it is still seen.
          */
         fun onSaveClick() {
+            drops.plannedDropId?.let { dropId -> return savePlannedDrop(dropId) }
             drops.parentId?.let { parentId -> return saveDrop(parentId) }
             val values = currentValues
             val chosen = Effort.ofStored(effortValue.value)
@@ -379,11 +391,98 @@ class TrainingViewModel
         ) {
             savedState[KEY_SELECTED_SET] = null
             planned.saving(setId)
-            val result = markDone(exercise, setId, values, effort)
-            if (result is SetDoneResult.Done) clearEffort()
-            followPlan(workouts.observeSetsOn(date, exerciseId).first(), reload = false)
-            if (result !is SetDoneResult.Done) return
+            // Its planned drops come next (EFF-04): the rest timer waits for them.
+            val hold = PlannedDropChains.hasPlannedDrops(workouts.observeSetsOn(date, exerciseId).first(), setId)
+            val result = markDone(exercise, setId, values, effort, holdRest = hold)
+            if (result !is SetDoneResult.Done) {
+                followPlan(workouts.observeSetsOn(date, exerciseId).first(), reload = false)
+                return
+            }
+            clearEffort()
             val isRecord = result.set.isPersonalRecord && settings.trackPersonalRecords.first()
+            if (hold && enterPlannedDrop(setId, HeldFollowUps(setId, RestTrigger.SET_SAVED, isRecord))) return
+            followPlan(workouts.observeSetsOn(date, exerciseId).first(), reload = false)
+            jumpOrNotice(isRecord)
+        }
+
+        /**
+         * Puts the form on the next planned drop of the chain of [setId] (EFF-04) in the drop state, with [held]
+         * waiting; false when none is left.
+         */
+        private suspend fun enterPlannedDrop(
+            setId: Long,
+            held: HeldFollowUps,
+        ): Boolean {
+            val sets = workouts.observeSetsOn(date, exerciseId).first()
+            val drop = PlannedDropChains.nextPlannedDrop(sets, setId)
+            val parentId = drop?.parentSetId ?: return false
+            savedState[KEY_SELECTED_SET] = null
+            drops.enterPlanned(parentId, drop.id, drop.dropPercent, drop.weightKg, held)
+            setFields(SetValues.Empty.copy(weightKg = drop.weightKg, distanceUnit = currentUnit))
+            clearEffort()
+            return true
+        }
+
+        /**
+         * "Save drop" on a planned drop (EFF-04): stores the form's values on it and makes it done, then goes on to the
+         * next planned drop of the set, or lets the held rest timer and superset jump go after the last one.
+         */
+        private fun savePlannedDrop(dropId: Long) {
+            val values = currentValues
+            val held = drops.held
+            val parentId = drops.parentId
+            viewModelScope.launch {
+                val exercise = exercises.getExercise(exerciseId) ?: return@launch
+                val result = markDone(exercise, dropId, values, EffortEdit.Keep, holdRest = true)
+                // Values the exercise does not allow keep the drop state, as a refused set keeps the form.
+                if (result !is SetDoneResult.Done) return@launch
+                val waiting = (held ?: HeldFollowUps(dropId, RestTrigger.SET_SAVED, false)).copy(setId = dropId)
+                if (enterPlannedDrop(dropId, waiting)) return@launch
+                drops.leavePlanned()
+                release(waiting)
+                afterPlannedDrops(parentId)
+            }
+        }
+
+        /**
+         * The form after the planned drops' state of the set [parentId] ended (EFF-04): on the next planned set, else
+         * back on the values of that set, as after a drop the form goes back to what it was before (EFF-03).
+         */
+        private suspend fun afterPlannedDrops(parentId: Long?) {
+            val sets = workouts.observeSetsOn(date, exerciseId).first()
+            followPlan(sets, reload = true)
+            if (planned.target(sets) != null) return
+            sets.firstOrNull { it.id == parentId }?.let { setFields(SetValues.of(it)) }
+            clearEffort()
+        }
+
+        /** Lets go what waited for the planned drops (EFF-04): the rest timer, then the jump or the record notice. */
+        private suspend fun release(held: HeldFollowUps) {
+            finishPlannedDrops(held.setId, held.trigger)
+            if (held.trigger == RestTrigger.SET_SAVED) jumpOrNotice(held.isRecord)
+        }
+
+        /**
+         * Leaves the drop state (EFF-03), or the planned drops' state (EFF-04), whose held rest timer and jump then go.
+         * Returns the form as it was before Drop (null for planned drops and outside the drop state).
+         */
+        private fun leaveDropState(): FormSnapshot? {
+            if (drops.plannedDropId == null) return drops.leave()
+            drops.leavePlanned()?.let { held -> viewModelScope.launch { release(held) } }
+            return null
+        }
+
+        /**
+         * The screen is left (EFF-04): if the form stood on planned drops, the rest timer they held back goes as if
+         * "Not a drop" was tapped; the superset jump is not needed any more, the user has left.
+         */
+        override fun onCleared() {
+            drops.leavePlanned()?.let { finishPlannedDrops.afterLeaving(it.setId, it.trigger) }
+            super.onCleared()
+        }
+
+        /** The superset jump after a saved set, with its record notice, else the notice alone ([isRecord]). */
+        private suspend fun jumpOrNotice(isRecord: Boolean) {
             val next = SupersetJump.next(supersets.observeSupersetsOn(date).first(), exerciseId)
             if (next != null) {
                 savedState[KEY_JUMP] = longArrayOf(next, if (isRecord) 1L else 0L)
@@ -465,6 +564,8 @@ class TrainingViewModel
          */
         fun onDropStepSelect(percent: Int) {
             val parentId = drops.sheetParentId ?: return
+            // A drop chosen by hand leaves the planned drops (EFF-04).
+            if (drops.plannedDropId != null) leaveDropState()
             val before = FormSnapshot(currentValues, effortValue.value, selectedSetId.value)
             viewModelScope.launch {
                 val exercise = exercises.getExercise(exerciseId) ?: return@launch
@@ -478,8 +579,17 @@ class TrainingViewModel
             }
         }
 
-        /** "Not a drop": leaves the drop state and puts the form back as it was before Drop. */
+        /**
+         * "Not a drop": leaves the drop state and puts the form back as it was before Drop. On a planned drop (EFF-04)
+         * the drops left stay planned, the held rest timer and jump go, and the form goes on to the next planned set.
+         */
         fun onNotADropClick() {
+            if (drops.plannedDropId != null) {
+                val parentId = drops.parentId
+                leaveDropState()
+                viewModelScope.launch { afterPlannedDrops(parentId) }
+                return
+            }
             drops.leave()?.let(::restore)
         }
 
@@ -553,6 +663,7 @@ class TrainingViewModel
          * instead and puts the form back as it was before Drop, as "Not a drop" does.
          */
         fun onClearClick() {
+            if (drops.plannedDropId != null) return onNotADropClick()
             val before = drops.leave()
             if (before != null) return restore(before)
             setFields(SetValues.Empty.copy(distanceUnit = currentUnit))
@@ -587,7 +698,7 @@ class TrainingViewModel
 
         private fun select(set: WorkoutSet) {
             // Selecting a set leaves the drop state: the form is now that set's.
-            drops.leave()
+            leaveDropState()
             setFields(SetValues.of(set))
             savedState[KEY_EFFORT] = set.effort?.value
             savedState[KEY_SELECTED_SET] = set.id
@@ -606,10 +717,13 @@ class TrainingViewModel
         ) {
             viewModelScope.launch {
                 if (!settings.markSetsComplete.first()) return@launch
-                completeSet(setId, isCompleted)
+                val held = completeSet(setId, isCompleted, holdForPlannedDrops = true)
                 if (!isCompleted) return@launch
+                // A ticked planned set with planned drops: the form takes them first (EFF-04).
+                val takesDrops = held && takePlannedDropsAfterTick(setId)
+                if (held && !takesDrops) finishPlannedDrops(setId, RestTrigger.SET_TICKED)
                 val sets = workouts.observeSetsOn(date, exerciseId).first()
-                if (settings.autoSelectNextSet.first()) {
+                if (!takesDrops && settings.autoSelectNextSet.first()) {
                     // A planned set is not selected by hand: the form stands on the next planned set by itself.
                     SetCompletion.nextSetToSelect(sets, setId)?.let { next ->
                         if (next.isPlanned) deselectToPlan(sets) else select(next)
@@ -620,6 +734,11 @@ class TrainingViewModel
                     savedState[KEY_OFFERED_EXERCISE] = SetCompletion.nextExerciseWithIncompleteSets(day, exerciseId)
                 }
             }
+        }
+
+        private suspend fun takePlannedDropsAfterTick(setId: Long): Boolean {
+            planned.saving(setId)
+            return enterPlannedDrop(setId, HeldFollowUps(setId, RestTrigger.SET_TICKED, false))
         }
 
         private fun deselectToPlan(sets: List<WorkoutSet>) {

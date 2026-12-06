@@ -59,7 +59,8 @@ data class HistoryCoverage(
 
     /**
      * What deleting the covered part of [sets], [comments] and [times] (all that is stored) removes. The sets are
-     * counted as sets are counted everywhere ([SetCounting.count]: done sets, a set with its drops once); a day is
+     * counted as sets are counted everywhere ([SetCounting.count]: done sets, a set with its drops once); the sets with
+     * a comment are every deleted set that has one, also a planned drop that goes with its done set (EFF-04); a day is
      * emptied if the delete leaves it without any set, so a day that keeps its planned sets is not.
      */
     fun counts(
@@ -71,7 +72,7 @@ data class HistoryCoverage(
         val keptDays = kept.mapTo(mutableSetOf()) { it.date }
         return HistoryCounts(
             sets = SetCounting.count(deleted),
-            setsWithComments = PlannedSets.done(deleted).count { it.comment.isNotEmpty() },
+            setsWithComments = deleted.count { it.comment.isNotEmpty() },
             emptiedDays = deleted.mapTo(mutableSetOf()) { it.date }.count { it !in keptDays },
             workoutComments = comments.count(::coversWorkoutComment),
             workoutTimes = times.count(::coversWorkoutTime),

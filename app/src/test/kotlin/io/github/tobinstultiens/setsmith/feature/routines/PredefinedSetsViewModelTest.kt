@@ -12,6 +12,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SavePredefinedSetUseCase
 import io.github.tobinstultiens.setsmith.navigation.RoutineExerciseKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -71,7 +72,17 @@ class PredefinedSetsViewModelTest {
         savedState: SavedStateHandle = SavedStateHandle(),
     ): PredefinedSetsViewModel {
         val viewModel =
-            PredefinedSetsViewModel(RoutineExerciseKey(entry), routines, routines, exercises, settings, savedState)
+            PredefinedSetsViewModel(
+                RoutineExerciseKey(entry),
+                routines,
+                routines,
+                routines,
+                routines,
+                exercises,
+                settings,
+                SavePredefinedSetUseCase(routines, settings),
+                savedState,
+            )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
     }

@@ -80,7 +80,8 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.plannedColor
  * A planned set ([isPlanned], EFF-06: a routine put it on the day and it is not done yet) has its number and values
  * in the theme's planned grey ([plannedColor]; `onSurfaceVariant` while [isSelected]) and in italics, so it is told
  * apart from a done set by more than colour, and TalkBack reads
- * "planned" after its number: "3, planned, 60 kg, 8 reps". It shows no record mark.
+ * "planned" after its number: "3, planned, 60 kg, 8 reps". It shows no record mark. A planned drop (EFF-04) shows its
+ * [dropPercent] ("50%") in the place of the word "drop", also read out.
  */
 @Composable
 fun SetColumnsRow(
@@ -107,20 +108,16 @@ fun SetColumnsRow(
     onCompletedChange: ((Boolean) -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     contentModifier: Modifier = Modifier,
+    dropPercent: Int? = null,
 ) {
     val recordDescription = stringResource(R.string.set_row_record)
     // A drop holds no record and no effort of its own (EFF-01); a planned set counts nowhere (EFF-06).
     val isRecord = isPersonalRecord && !isDrop && !isPlanned
-    val effortTexts = effortTexts(effort.takeUnless { isDrop }, widths)
-    val drop = if (isDrop) dropTexts(number) else null
-    val planned = stringResource(R.string.set_row_planned).takeIf { isPlanned }
-    val lead = listOfNotNull(drop?.lead ?: number?.toString(), planned).joinToString(", ").ifEmpty { null }
+    val marks = rowMarks(number, effort, isDrop, isPlanned, dropPercent, widths)
     val description =
-        rowDescription(lead, texts, effortTexts?.spoken, comment, recordDescription.takeIf { isRecord })
-    val start = drop?.arrow ?: number?.toString()
-    val mark = drop?.mark ?: effortTexts?.mark
+        rowDescription(marks.lead, texts, marks.spoken, comment, recordDescription.takeIf { isRecord })
     val look = RowLook(isError, isDrop, plannedTextColor(isPlanned, isSelected))
-    val values = RowValues(texts, widths, start, mark, comment.takeIf { showComment }, look)
+    val values = RowValues(texts, widths, marks.start, marks.mark, comment.takeIf { showComment }, look)
     val merged =
         Modifier.semantics(mergeDescendants = true) {
             contentDescription = description

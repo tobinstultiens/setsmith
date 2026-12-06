@@ -3,8 +3,10 @@ package io.github.tobinstultiens.setsmith.core.domain.calc
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.LogReviewExercise
 import io.github.tobinstultiens.setsmith.core.domain.model.LogReviewSet
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedDrops
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.ResolvedRoutineExercise
+import io.github.tobinstultiens.setsmith.core.domain.model.SetPlan
 
 /**
  * The rules of the review "Log all" opens on a routine day (RTN-03); `docs/calculations.md`, "Logging a routine day".
@@ -16,13 +18,23 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ResolvedRoutineExerci
  * - What can be saved and what is saved: [RoutineLogRules].
  */
 object RoutineLogReview {
-    /** The review of the [resolved] routine day: every exercise in order with its sets, all ticked. */
+    /**
+     * The review of the [resolved] routine day: every exercise in order with its sets, all ticked, each with what its
+     * predefined set plans (EFF-04), so the plan is taken once with the values.
+     */
     fun start(resolved: List<ResolvedRoutineExercise>): List<LogReviewExercise> =
         resolved.map { entry ->
             LogReviewExercise(
                 routineExerciseId = entry.routineExercise.id,
                 exerciseId = entry.exercise.id,
-                sets = entry.sets.map { LogReviewSet(it) },
+                sets =
+                    entry.sets.mapIndexed { index, values ->
+                        LogReviewSet(
+                            values = values,
+                            plan = entry.plans.getOrNull(index) ?: SetPlan.None,
+                            drops = entry.drops.getOrNull(index) ?: PlannedDrops.None,
+                        )
+                    },
             )
         }
 

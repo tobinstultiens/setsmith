@@ -48,6 +48,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyRoutineUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.LogPlannedRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ResolveRoutineDayUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SavePredefinedSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
@@ -132,7 +133,17 @@ class RoutinesFlowTest {
             @Composable
             override fun exercise(key: RoutineExerciseKey) =
                 viewModel(key = key.toString()) {
-                    PredefinedSetsViewModel(key, routines, routines, exercises, settings, createSavedStateHandle())
+                    PredefinedSetsViewModel(
+                        key,
+                        routines,
+                        routines,
+                        routines,
+                        routines,
+                        exercises,
+                        settings,
+                        SavePredefinedSetUseCase(routines, settings),
+                        createSavedStateHandle(),
+                    )
                 }
 
             @Composable
@@ -150,7 +161,7 @@ class RoutinesFlowTest {
                             exercises,
                             FakeExerciseHistoryRepository(workouts),
                         ),
-                        LogPlannedRoutineDayUseCase(transfers, exercises, routines, settings),
+                        LogPlannedRoutineDayUseCase(transfers, exercises, settings),
                         createSavedStateHandle(),
                     )
                 }
@@ -471,21 +482,22 @@ class RoutinesFlowTest {
         composeRule.onNodeWithText("Bench Press").performClick()
         composeRule.onNodeWithText("No sets yet", substring = true).assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("Weight").performTextReplacement("100")
-        composeRule.onNodeWithContentDescription("Reps").performTextReplacement("5")
-        composeRule.onNodeWithContentDescription("Save").performClick()
-        composeRule.onNodeWithContentDescription("Reps").performTextReplacement("3")
-        composeRule.onNodeWithContentDescription("Save").performClick()
-        composeRule.onNodeWithText("100 kg × 3").assertIsDisplayed()
+        // The plan form (EFF-04): large steppers, the reps as a range, Add and Update under the fields.
+        composeRule.onNodeWithContentDescription("Weight (kg)").performTextReplacement("100")
+        composeRule.onNodeWithContentDescription("Fewest reps").performTextReplacement("5")
+        composeRule.onNodeWithText("Add").performClick()
+        composeRule.onNodeWithContentDescription("Fewest reps").performTextReplacement("3")
+        composeRule.onNodeWithText("Add").performClick()
+        composeRule.onNodeWithText("100 kg × 3 reps").assertIsDisplayed()
         assertEquals(
             listOf(PredefinedSetValues(100.0, 5), PredefinedSetValues(100.0, 3)),
             stored().map { it.values },
         )
 
-        composeRule.onNodeWithText("100 kg × 5").performClick()
-        composeRule.onNodeWithContentDescription("Weight").performTextReplacement("")
-        composeRule.onNodeWithContentDescription("Save").performClick()
-        composeRule.onNodeWithText("– × 5").assertIsDisplayed()
+        composeRule.onNodeWithText("100 kg × 5 reps").performClick()
+        composeRule.onNodeWithContentDescription("Weight (kg)").performTextReplacement("")
+        composeRule.onNodeWithText("Update").performClick()
+        composeRule.onNodeWithText("– kg × 5 reps").assertIsDisplayed()
         assertEquals(PredefinedSetValues(reps = 5), stored().first().values)
 
         val (first, second) = stored().map { it.id }
@@ -497,10 +509,10 @@ class RoutinesFlowTest {
         assertEquals(listOf(second, first), stored().map { it.id })
         assertEquals(1, routines.reorders.size)
 
-        composeRule.onNodeWithText("– × 5").performClick()
-        menu("Delete")
+        composeRule.onNodeWithText("– kg × 5 reps").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
         dialogButton("Delete").performClick()
-        composeRule.onNodeWithText("– × 5").assertDoesNotExist()
+        composeRule.onNodeWithText("– kg × 5 reps").assertDoesNotExist()
         assertEquals(listOf(second), stored().map { it.id })
 
         composeRule.onNodeWithContentDescription("Back").performClick()
@@ -579,7 +591,7 @@ class RoutinesFlowTest {
         composeRule.onNodeWithText("Set 1 of Bench Press").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Reps").performTextReplacement("6")
         dialogButton("Done").performClick()
-        composeRule.onNodeWithText("100 kg × 6").assertIsDisplayed()
+        composeRule.onNodeWithText("100 kg × 6 reps").assertIsDisplayed()
 
         composeRule.onNodeWithText("Log 1 set").performClick()
 

@@ -134,11 +134,26 @@ class PickerRoutineFlowTest {
                             exercises,
                             FakeExerciseHistoryRepository(workouts),
                         ),
-                        LogPlannedRoutineDayUseCase(transfers, exercises, routines, settings),
+                        LogPlannedRoutineDayUseCase(transfers, exercises, settings),
                         createSavedStateHandle(),
                     )
                 }
         }
+
+    /** The picker's routine view on [date], wired as the app wires it. */
+    private fun routineViewModel(
+        date: LocalDate,
+        savedState: SavedStateHandle,
+    ) = PickerRoutineViewModel(
+        date,
+        savedState,
+        routines,
+        ObserveRoutineContentsUseCase(routines, routines, routines, routines),
+        exercises,
+        categories,
+        CountLoggedRoutineExercisesUseCase(routines, workouts),
+        settings,
+    )
 
     private fun setContent() {
         val home =
@@ -177,17 +192,7 @@ class PickerRoutineFlowTest {
                                 },
                             routineViewModel =
                                 if (key.mode == ExerciseListMode.ADD_TO_DAY) {
-                                    viewModel {
-                                        PickerRoutineViewModel(
-                                            LocalDate.parse(key.date),
-                                            createSavedStateHandle(),
-                                            routines,
-                                            ObserveRoutineContentsUseCase(routines, routines, routines, routines),
-                                            exercises,
-                                            categories,
-                                            CountLoggedRoutineExercisesUseCase(routines, workouts),
-                                        )
-                                    }
+                                    viewModel { routineViewModel(LocalDate.parse(key.date), createSavedStateHandle()) }
                                 } else {
                                     null
                                 },

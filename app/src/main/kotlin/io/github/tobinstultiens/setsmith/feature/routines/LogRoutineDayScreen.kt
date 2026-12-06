@@ -52,12 +52,12 @@ import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-import io.github.tobinstultiens.setsmith.shared.SetFormatter
+import io.github.tobinstultiens.setsmith.shared.PlanLine
 import io.github.tobinstultiens.setsmith.shared.SupersetHeader
 import io.github.tobinstultiens.setsmith.shared.SupersetLabel
 import io.github.tobinstultiens.setsmith.shared.dayLabel
+import io.github.tobinstultiens.setsmith.shared.rememberPlanSummaryFormatter
 import io.github.tobinstultiens.setsmith.shared.supersetBar
-import io.github.tobinstultiens.setsmith.shared.unitLabels
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -103,7 +103,7 @@ fun LogRoutineDayScreen(
                 }
 
                 else -> {
-                    LogList(state, actions, locale)
+                    LogList(state, actions)
                 }
             }
         }
@@ -164,10 +164,7 @@ private fun LogBar(
 private fun LogList(
     state: LogRoutineDayUiState,
     actions: LogRoutineDayActions,
-    locale: Locale,
 ) {
-    val labels = unitLabels()
-    val blank = stringResource(R.string.predefined_set_blank)
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         item {
             Text(
@@ -184,9 +181,9 @@ private fun LogList(
                 item(key = "superset-${superset.id}") { SupersetHeader(superset) }
             }
             item(key = "exercise-${exercise.index}") { ExerciseHeader(exercise, actions) }
-            val formatter = SetFormatter(exercise.weightUnits, locale, labels)
             items(exercise.sets, key = { "set-${exercise.index}-${it.index}" }) { set ->
-                LogSetRow(exercise, set, formatter.format(set.values, exercise.type, blank), actions)
+                val formatter = rememberPlanSummaryFormatter(exercise.weightUnits)
+                LogSetRow(exercise, set, formatter.format(set.summary, exercise.type), actions)
             }
         }
     }
@@ -244,13 +241,16 @@ private fun ExerciseHeader(
 private fun LogSetRow(
     exercise: LogExerciseUi,
     set: LogSetUi,
-    summary: String,
+    line: PlanLine,
     actions: LogRoutineDayActions,
 ) {
     val tickDescription = stringResource(R.string.routine_log_tick_set, set.number)
     SetRow(
         number = set.number,
-        summary = summary,
+        summary = line.text,
+        detail = line.detail,
+        endMark = line.mark,
+        endMarkSpoken = line.markSpoken,
         onClick = { actions.onSetClick(exercise.index, set.index) },
         modifier =
             Modifier

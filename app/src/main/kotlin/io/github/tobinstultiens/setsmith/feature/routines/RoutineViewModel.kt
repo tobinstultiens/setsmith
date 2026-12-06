@@ -36,6 +36,8 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineDayUseCa
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineResult
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineUseCase
 import io.github.tobinstultiens.setsmith.navigation.RoutinesKey
+import io.github.tobinstultiens.setsmith.shared.PlanSettings
+import io.github.tobinstultiens.setsmith.shared.exercisePlanOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -127,18 +129,22 @@ class RoutineViewModel
                 all.associateBy { it.id } to cats.associateBy { it.id }
             }
 
+        private val planSettings: Flow<PlanSettings> =
+            combine(settings.unitSystem, settings.trackEffort, ::PlanSettings)
+
         private val shown: Flow<RoutineShown> =
             combine(
                 shownId,
                 shownId.flatMapLatest { id -> if (id == null) flowOf(null) else routines.observeRoutine(id) },
                 contents,
                 catalog,
-            ) { id, routine, contents, (byId, categoriesById) ->
+                planSettings,
+            ) { id, routine, contents, (byId, categoriesById), plan ->
                 RoutineShown(
                     id,
                     routine?.name.orEmpty(),
                     routine?.notes.orEmpty(),
-                    blocks(contents, byId, categoriesById),
+                    blocks(contents, byId, categoriesById, plan),
                 )
             }
 
@@ -204,6 +210,7 @@ class RoutineViewModel
             contents: List<DayContents>,
             byId: Map<Long, Exercise>,
             categoriesById: Map<Long, Category>,
+            plan: PlanSettings,
         ): List<DayBlock> =
             contents.map { day ->
                 DayBlock(
@@ -221,6 +228,7 @@ class RoutineViewModel
                                 categoryColor = category?.color ?: 0,
                                 setCount = day.setCounts[entry.id] ?: 0,
                                 superset = RoutineSupersetRules.supersetOf(day.supersets, entry.id)?.label(),
+                                plan = exercisePlanOf(exercise, day.sets[entry.id].orEmpty(), plan),
                             )
                         },
                 )

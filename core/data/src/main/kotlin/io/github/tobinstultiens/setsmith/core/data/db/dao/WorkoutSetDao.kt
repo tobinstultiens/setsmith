@@ -564,13 +564,14 @@ internal abstract class WorkoutSetDao {
      * [comments] and its date lies in the same dates. A covered set is deleted if it is done, with every drop of a
      * deleted set ([DELETED_S], `HistoryCoverage.deletedSets`); planned sets stay (EFF-01). A day is emptied if the
      * delete leaves it without any set, so a day that keeps planned sets is not. The sets are counted as sets are
-     * counted everywhere (`SetCounting`): done sets, a set with its drops once ([COUNTED_S]).
+     * counted everywhere (`SetCounting`): done sets, a set with its drops once ([COUNTED_S]); the sets with a comment
+     * are all deleted rows that have one, a planned drop under a deleted set included (EFF-04).
      */
     @Query(
         """
         SELECT
             (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S AND $COUNTED_S) AS sets,
-            (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S AND s.is_planned = 0 AND s.comment != '')
+            (SELECT COUNT(*) FROM workout_set AS s WHERE $DELETED_S AND s.comment != '')
                 AS setsWithComments,
             (SELECT COUNT(DISTINCT s.date) FROM workout_set AS s
                 WHERE $DELETED_S
@@ -592,7 +593,7 @@ internal abstract class WorkoutSetDao {
         """
         SELECT
             (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S AND $COUNTED_S) AS sets,
-            (SELECT COUNT(*) FROM workout_set AS s WHERE $COVERS_S AND s.is_planned = 0 AND s.comment != '')
+            (SELECT COUNT(*) FROM workout_set AS s WHERE $DELETED_S AND s.comment != '')
                 AS setsWithComments,
             (SELECT COUNT(DISTINCT s.date) FROM workout_set AS s
                 WHERE $DELETED_S

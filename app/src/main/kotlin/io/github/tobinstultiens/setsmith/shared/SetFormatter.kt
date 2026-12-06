@@ -59,6 +59,21 @@ class SetFormatter(
     // Weight and reps, or weight and another value, read as "80 kg × 8"; a distance with a time as "5 km · 25:00".
     private fun separator(type: ExerciseType) = if (type.hasDistance && type.hasTime) " · " else " × "
 
+    /** The weight unit of the unit system: `kg`. */
+    val weightUnit: String get() = valueFormat.weightUnit
+
+    /** The reps unit: `reps`. */
+    val repsUnit: String get() = valueFormat.repsUnit
+
+    /** A distance of [metres] in [unit] with its unit: `5 km`. */
+    fun distanceText(
+        metres: Double,
+        unit: DistanceUnit,
+    ): String = distance(metres, unit)
+
+    /** A time of [seconds]: `25:00`. */
+    fun timeText(seconds: Long): String = time(seconds)
+
     /** A weight in kilograms in the weight unit of the unit system, with its unit: `82.5 kg`. */
     fun weight(kilograms: Double): String = "${valueFormat.weightNumber(kilograms)} ${valueFormat.weightUnit}"
 

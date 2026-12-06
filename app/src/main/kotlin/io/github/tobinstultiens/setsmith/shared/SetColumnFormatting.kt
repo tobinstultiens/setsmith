@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.ui.format.RangeFormats
 import io.github.tobinstultiens.setsmith.core.ui.format.SetColumnFormatter
 import io.github.tobinstultiens.setsmith.core.ui.format.SetValueFormat
 
@@ -18,7 +19,16 @@ fun rememberColumnFormatter(unitSystem: UnitSystem): SetColumnFormatter {
     val locale = LocalLocale.current.platformLocale
     val labels = unitLabels()
     val blank = stringResource(R.string.predefined_set_blank)
-    return remember(unitSystem, locale, labels, blank) {
-        SetColumnFormatter(SetValueFormat(unitSystem, locale, labels), blank)
+    val ranges = rangeFormats()
+    return remember(unitSystem, locale, labels, blank, ranges) {
+        SetColumnFormatter(SetValueFormat(unitSystem, locale, labels), blank, ranges)
     }
 }
+
+/** How a rep range is written and read (EFF-04): "8–12", "8 to 12". */
+@Composable
+fun rangeFormats(): RangeFormats =
+    RangeFormats(
+        shown = stringResource(R.string.rep_range_format),
+        spoken = stringResource(R.string.rep_range_spoken_format),
+    )

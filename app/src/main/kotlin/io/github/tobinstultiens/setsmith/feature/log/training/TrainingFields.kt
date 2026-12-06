@@ -45,6 +45,10 @@ import io.github.tobinstultiens.setsmith.shared.unitLabels
  * In the drop state (EFF-03) the weight's label line ends in "50% of 60 kg", the reps' in "as many as you can", the
  * effort row gives way to the line "Drop of set 3: to failure" with the action "Not a drop" (also while "Track
  * effort" is off), and Save reads "Save drop".
+ *
+ * A set a routine planned (EFF-04, [TrainingUiState.target]) adds its targets in the room the labels already have: the
+ * Reps label's line ends in "target 8–12" and the effort row's label has "target 8" under it, with that choice drawn
+ * dashed. They add no height.
  */
 @Composable
 internal fun TypeFields(
@@ -71,7 +75,17 @@ internal fun TypeFields(
                 onValueChange = onRepsChange,
                 increment = Stepping.REPS_INCREMENT,
                 label = stringResource(R.string.training_reps_label),
-                note = dropping?.let { stringResource(R.string.training_drop_reps_note) },
+                note =
+                    if (dropping != null) {
+                        stringResource(R.string.training_drop_reps_note)
+                    } else {
+                        state.target.range?.let { range ->
+                            stringResource(
+                                R.string.training_reps_target,
+                                stringResource(R.string.rep_range_format, range.min, range.max),
+                            )
+                        }
+                    },
             )
         }
         if (type.hasDistance) {
@@ -95,7 +109,7 @@ internal fun TypeFields(
         if (dropping != null) {
             DropStateRow(dropping, state.showEffort, drops.onNotADrop)
         } else if (state.showEffortRow) {
-            EffortRow(state.effort, onEffortSelect)
+            EffortRow(state.effort, state.target.effort, onEffortSelect)
         }
         state.saveError?.let { error ->
             Text(
@@ -110,10 +124,14 @@ internal fun TypeFields(
     }
 }
 
-/** The effort row of the Track tab (EFF-02): "Effort" and the choices 6 to 10, read as the group "Effort, 6 to 10". */
+/**
+ * The effort row of the Track tab (EFF-02): "Effort" and the choices 6 to 10, read as the group "Effort, 6 to 10";
+ * with a routine's [target] (EFF-04) "target 8" under the label and that choice dashed, read "8, the target".
+ */
 @Composable
 private fun EffortRow(
     effort: Effort?,
+    target: Effort?,
     onEffortSelect: (Effort?) -> Unit,
 ) {
     EffortChoiceRow(
@@ -121,6 +139,8 @@ private fun EffortRow(
         selected = effort,
         onSelect = onEffortSelect,
         groupDescription = stringResource(R.string.training_effort_group),
+        note = target?.let { stringResource(R.string.training_effort_target, it.value) },
+        target = target,
     )
 }
 

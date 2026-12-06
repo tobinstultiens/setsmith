@@ -46,6 +46,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.completeSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.finishPlannedDropsUseCase
 import io.github.tobinstultiens.setsmith.core.ui.chart.LineChartLayout
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.log.training.GRAPH_CHART_TAG
@@ -146,6 +147,7 @@ class GraphFlowTest {
                                 restTimerTools = restTimerTools(),
                                 addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
                                 markDone = MarkPlannedSetDoneUseCase(workouts, settings, FakeSetAutomation()),
+                                finishPlannedDrops = finishPlannedDropsUseCase(workouts, FakeSetAutomation()),
                             )
                         },
                     historyViewModel = {

@@ -24,6 +24,14 @@ sealed interface SetColumnValue {
         override val kind get() = SetValueKind.REPS
     }
 
+    /** The rep range a planned set shows in the reps' place until it is done (EFF-04): "8–12". */
+    data class RepRange(
+        val min: Int,
+        val max: Int,
+    ) : SetColumnValue {
+        override val kind get() = SetValueKind.REPS
+    }
+
     /** A distance in metres and the unit it was entered in, which is the unit it is shown in. */
     data class Distance(
         val metres: Double,
@@ -76,19 +84,52 @@ data class SetColumns(
             return if (kinds.size > 1) SetColumnKinds(kinds[0], kinds[1]) else SetColumnKinds(null, kinds.first())
         }
 
-        /** The columns of a logged [set] of an exercise of [type]. */
+        /**
+         * The columns of a logged [set] of an exercise of [type]. A planned set (EFF-04) shows what is planned until it
+         * is done: its rep range in the reps' place ("8–12"); a planned drop shows no reps (they are not planned: a
+         * drop goes to failure), and no weight when it has none (its set had none to work it out from).
+         */
         fun of(
             set: WorkoutSet,
             type: ExerciseType,
-        ): SetColumns =
-            build(type) { kind ->
+        ): SetColumns {
+            val plannedDrop = set.isPlanned && set.isDrop
+            return build(type) { kind ->
                 when (kind) {
-                    SetValueKind.WEIGHT -> SetColumnValue.Weight(set.weightKg)
-                    SetValueKind.REPS -> SetColumnValue.Reps(set.reps)
-                    SetValueKind.DISTANCE -> SetColumnValue.Distance(set.distanceMetres, set.distanceUnit)
-                    SetValueKind.TIME -> SetColumnValue.Time(set.durationSeconds)
+                    SetValueKind.WEIGHT -> {
+                        if (plannedDrop && set.weightKg <= 0.0) {
+                            SetColumnValue.Blank(kind)
+                        } else {
+                            SetColumnValue.Weight(set.weightKg)
+                        }
+                    }
+
+                    SetValueKind.REPS -> {
+                        repsOf(set, plannedDrop)
+                    }
+
+                    SetValueKind.DISTANCE -> {
+                        SetColumnValue.Distance(set.distanceMetres, set.distanceUnit)
+                    }
+
+                    SetValueKind.TIME -> {
+                        SetColumnValue.Time(set.durationSeconds)
+                    }
                 }
             }
+        }
+
+        private fun repsOf(
+            set: WorkoutSet,
+            plannedDrop: Boolean,
+        ): SetColumnValue {
+            val range = set.plan.range
+            return when {
+                plannedDrop -> SetColumnValue.Blank(SetValueKind.REPS)
+                set.isPlanned && range != null -> SetColumnValue.RepRange(range.min, range.max)
+                else -> SetColumnValue.Reps(set.reps)
+            }
+        }
 
         /** The columns of a predefined set of a routine; a blank field is a [SetColumnValue.Blank]. */
         fun of(

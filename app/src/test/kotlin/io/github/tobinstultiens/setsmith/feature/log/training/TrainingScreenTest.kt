@@ -44,6 +44,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.completeSetUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.finishPlannedDropsUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.navigation.TrainingKey
 import io.github.tobinstultiens.setsmith.shared.recordHistoryViewModel
@@ -98,6 +99,7 @@ class TrainingScreenTest {
                 restTimerTools = restTimerTools(),
                 addDrop = AddDropUseCase(workouts, FakeSettingsRepository(), FakeSetAutomation()),
                 markDone = MarkPlannedSetDoneUseCase(workouts, FakeSettingsRepository(), FakeSetAutomation()),
+                finishPlannedDrops = finishPlannedDropsUseCase(workouts, FakeSetAutomation()),
             )
         composeRule.setContent {
             SetsmithTheme {
@@ -433,6 +435,7 @@ class TrainingScreenTest {
                                     FakeSettingsRepository(),
                                     FakeSetAutomation(),
                                 ),
+                            finishPlannedDrops = finishPlannedDropsUseCase(workouts, FakeSetAutomation()),
                         )
                     }
                 TrainingRoute(

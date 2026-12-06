@@ -131,7 +131,7 @@ private fun ExerciseItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
     ) {
-        RoutineExerciseSummary(row.categoryColor, row.name, row.setCount)
+        RoutineExerciseSummary(row.categoryColor, row.name, row.setCount, row.plan)
     }
 }
 

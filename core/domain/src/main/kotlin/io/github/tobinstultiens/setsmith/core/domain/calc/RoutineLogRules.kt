@@ -3,7 +3,7 @@ package io.github.tobinstultiens.setsmith.core.domain.calc
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.LogReviewExercise
-import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
+import io.github.tobinstultiens.setsmith.core.domain.model.LogReviewSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogSet
 import io.github.tobinstultiens.setsmith.core.domain.model.SetPlan
@@ -85,55 +85,49 @@ object RoutineLogRules {
         }
 
     /**
-     * The sets of [toLog], each with what its predefined set plans (EFF-01, [PredefinedPlanRules.planOf]): [plannedOf]
-     * gives a routine exercise's predefined sets in order, and set *n* of the review is predefined set *n*.
+     * The sets of [toLog], each with what its set of the review plans (EFF-01, [LogReviewSet.plan]: the rep range and
+     * target effort its predefined set planned when the review opened).
      */
     fun toLogWithPlans(
         review: List<LogReviewExercise>,
         typeOf: (Long) -> ExerciseType?,
-        plannedOf: (Long) -> List<PredefinedSet>,
     ): List<RoutineLogSet> =
         review.flatMap { exercise ->
             val type = typeOf(exercise.exerciseId) ?: return@flatMap emptyList()
-            val planned = plannedOf(exercise.routineExerciseId)
-            exercise.sets.withIndex().filter { it.value.isTicked }.map { (index, set) ->
-                val plan = planned.getOrNull(index)?.let { PredefinedPlanRules.planOf(it, type) } ?: SetPlan.None
-                RoutineLogSet(exercise.exerciseId, stored(set.values, type), plan)
+            exercise.sets.filter { it.isTicked }.map { set ->
+                RoutineLogSet(exercise.exerciseId, stored(set.values, type), planFor(set.plan, type))
             }
         }
 
     /**
-     * The sets "Log all" adds for [review] as planned sets (EFF-01, switched on by EFF-06): the sets of
-     * [toLogWithPlans], each planned, followed by a planned drop for every drop percentage its predefined set plans
-     * (only for a type with a weight), largest first, each with that percentage, its set's values and the weight
-     * [dropRuleOf] gives for the percentage of its set's weight ([PlannedSets.routineDrops]). [plannedOf] gives a
-     * routine exercise's predefined sets in order; set *n* of the review is predefined set *n*.
+     * The sets "Log all" adds for [review] as planned sets (EFF-01, switched on by EFF-06, the plan from the review
+     * since EFF-04): the sets of [toLogWithPlans], each planned, followed by a planned drop for every drop percentage
+     * its set of the review plans ([LogReviewSet.drops]; only for a type with a weight), largest first, each with that
+     * percentage, its set's values and the weight [dropRuleOf] gives for the percentage of its set's weight
+     * ([PlannedSets.routineDrops]; a set without a weight gives drops without one).
      */
     fun toPlanned(
         review: List<LogReviewExercise>,
         typeOf: (Long) -> ExerciseType?,
-        plannedOf: (Long) -> List<PredefinedSet>,
         dropRuleOf: (Long) -> DropWeightRule,
     ): List<RoutineLogSet> =
         buildList {
             for (exercise in review) {
                 val type = typeOf(exercise.exerciseId) ?: continue
-                val planned = plannedOf(exercise.routineExerciseId)
-                for ((index, set) in exercise.sets.withIndex().filter { it.value.isTicked }) {
-                    val source = planned.getOrNull(index)
+                for (set in exercise.sets.filter { it.isTicked }) {
                     val values = stored(set.values, type)
                     val parentIndex = size
                     add(
                         RoutineLogSet(
                             exerciseId = exercise.exerciseId,
                             values = values,
-                            plan = source?.let { PredefinedPlanRules.planOf(it, type) } ?: SetPlan.None,
+                            plan = planFor(set.plan, type),
                             isPlanned = true,
                         ),
                     )
-                    val drops = source?.plan?.drops?.takeIf { type.hasWeight } ?: continue
+                    if (!type.hasWeight || set.drops.isEmpty) continue
                     val rule = dropRuleOf(exercise.exerciseId)
-                    for ((percent, weightKg) in PlannedSets.routineDrops(values.weightKg, drops, rule)) {
+                    for ((percent, weightKg) in PlannedSets.routineDrops(values.weightKg, set.drops, rule)) {
                         add(
                             RoutineLogSet(
                                 exerciseId = exercise.exerciseId,
@@ -147,6 +141,12 @@ object RoutineLogRules {
                 }
             }
         }
+
+    /** [plan] as a set of [type] keeps it: a rep range only for a type with reps. */
+    private fun planFor(
+        plan: SetPlan,
+        type: ExerciseType,
+    ): SetPlan = plan.copy(range = plan.range.takeIf { type.hasReps })
 
     /** The routine exercises of [review] that get at least one set, each with its exercise. */
     fun loggedExercises(review: List<LogReviewExercise>): Map<Long, Long> =

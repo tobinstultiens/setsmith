@@ -100,9 +100,10 @@ private fun HomeExerciseBlock(
     // has a drop, which says "drop" there (EFF-03).
     val hasEffort = showEffort && exercise.sets.any { it.set.effort != null }
     val hasDrop = exercise.sets.any { it.isDrop }
+    val hasRange = exercise.sets.any { it.set.isPlanned && it.set.plan.range != null }
     val widths =
-        remember(exercise.type, hasEffort, hasDrop) {
-            SetColumnWidths.of(SetColumns.kindsOf(exercise.type)).withMarks(hasEffort, hasDrop)
+        remember(exercise.type, hasEffort, hasDrop, hasRange) {
+            SetColumnWidths.of(SetColumns.kindsOf(exercise.type)).withMarks(hasEffort, hasDrop).withRange(hasRange)
         }
     val count = exercise.count(showProgress)
     ExerciseBlock(
@@ -133,6 +134,7 @@ private fun HomeExerciseBlock(
                 // A drop sits under its set with an arrow and no record (EFF-03).
                 isDrop = numbered.isDrop,
                 isPlanned = numbered.set.isPlanned,
+                dropPercent = numbered.set.dropPercent,
                 number = numbered.number.takeIf { numbered.isDrop },
                 // The rows paint their own background, so the selected tint of the block has to reach them.
                 isSelected = exercise.isSelected,

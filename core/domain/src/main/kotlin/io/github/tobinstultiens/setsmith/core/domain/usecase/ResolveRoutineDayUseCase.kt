@@ -1,6 +1,8 @@
 package io.github.tobinstultiens.setsmith.core.domain.usecase
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedPlanRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedSetRules
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedDrops
 import io.github.tobinstultiens.setsmith.core.domain.model.ResolvedRoutineExercise
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseHistoryRepository
@@ -17,7 +19,8 @@ import javax.inject.Inject
  * against the exercise's most recent workout before [date][invoke] ([PredefinedSetRules.previousWorkout]). An exercise
  * that appears twice in the day is resolved against the same workout both times. A set with a rep range (EFF-01) has
  * its reps resolved like a blank field, falling back to the range's "from". The most recent workout is made of done
- * sets only: a planned set is never "the last workout". Routine exercises whose exercise no longer exists are left
+ * sets only: a planned set is never "the last workout". Each set comes with what it plans (EFF-04: its range, target
+ * effort and planned drops), for the review to carry to the log. Routine exercises whose exercise no longer exists are left
  * out. It only reads; showing and saving the result is the caller's.
  */
 class ResolveRoutineDayUseCase
@@ -54,6 +57,8 @@ class ResolveRoutineDayUseCase
                             exercise.type,
                             planned.map { it.plan },
                         ),
+                    plans = planned.map { PredefinedPlanRules.planOf(it, exercise.type) },
+                    drops = planned.map { if (exercise.type.hasWeight) it.plan.drops else PlannedDrops.None },
                 )
             }
         }

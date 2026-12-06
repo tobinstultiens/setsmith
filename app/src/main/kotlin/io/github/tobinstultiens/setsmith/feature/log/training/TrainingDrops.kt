@@ -7,6 +7,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.RestTrigger
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import kotlinx.coroutines.flow.Flow
@@ -45,12 +46,13 @@ data class DropStepUi(
 /**
  * The form while it is for a drop of set [setNumber] (weighing [setWeightKg]): [percent] is the step that
  * filled the weight, or null once the weight was changed (the drop is then saved with that weight, without a
- * percentage).
+ * percentage). [isPlanned] is set while the form stands on a planned drop of that set (EFF-04).
  */
 data class DropStateUi(
     val setNumber: Int,
     val setWeightKg: Double,
     val percent: Int?,
+    val isPlanned: Boolean = false,
 )
 
 /** The form as it was before Drop: its values, its effort choice and its selected set; restored by "Not a drop". */
@@ -66,11 +68,24 @@ internal data class DropSaved(
     val parentId: Long?,
     val percent: Int?,
     val ruleWeightKg: Double?,
+    val plannedDropId: Long? = null,
+)
+
+/**
+ * The save or tick whose follow-ups wait while the form takes its set's planned drops (EFF-04): the rest timer
+ * ([trigger], for the set [setId], the last one saved of the chain) and the superset jump with its record notice
+ * ([isRecord]).
+ */
+internal data class HeldFollowUps(
+    val setId: Long,
+    val trigger: RestTrigger,
+    val isRecord: Boolean,
 )
 
 /**
  * The drop state of the training screen, kept in [savedState] so the pop-up, the drop state and the form as it was
- * before survive rotation and the app being restored. It holds no rule: the parent comes from
+ * before survive rotation and the app being restored. It also keeps the planned drop the form stands on after its set
+ * was saved or ticked (EFF-04) and what waits for those drops (the rest timer and the superset jump). It holds no rule: the parent comes from
  * [DropChains.dropParentFor], the weights from the drop weight rule ([DropWeight]), the save from `AddDropUseCase`.
  */
 internal class TrainingDrops(
@@ -82,8 +97,49 @@ internal class TrainingDrops(
             savedState.getStateFlow<Long?>(KEY_PARENT, null),
             savedState.getStateFlow<Int?>(KEY_PERCENT, null),
             savedState.getStateFlow<Double?>(KEY_RULE_WEIGHT, null),
+            savedState.getStateFlow<Long?>(KEY_PLANNED_DROP, null),
             ::DropSaved,
         )
+
+    /** The planned drop the form stands on (EFF-04), or null. */
+    val plannedDropId: Long? get() = savedState[KEY_PLANNED_DROP]
+
+    /** What waits for the planned drops (EFF-04), or null when nothing is held. */
+    val held: HeldFollowUps?
+        get() {
+            val setId = savedState.get<Long>(KEY_HELD_SET) ?: return null
+            val trigger = savedState.get<String>(KEY_HELD_TRIGGER)?.let(RestTrigger::valueOf) ?: return null
+            return HeldFollowUps(setId, trigger, savedState.get<Boolean>(KEY_HELD_RECORD) == true)
+        }
+
+    /**
+     * The form stands on the planned drop [dropId] of [parentId] ([percent] of its weight, [weightKg] by the drop
+     * weight rule), while [held] waits for the drops to be saved or left. Unlike [enter] the form before is not kept:
+     * leaving goes on to the next planned set.
+     */
+    fun enterPlanned(
+        parentId: Long,
+        dropId: Long,
+        percent: Int?,
+        weightKg: Double,
+        held: HeldFollowUps,
+    ) {
+        savedState[KEY_SHEET_PARENT] = null
+        savedState[KEY_PARENT] = parentId
+        savedState[KEY_PERCENT] = percent
+        savedState[KEY_RULE_WEIGHT] = weightKg
+        savedState[KEY_PLANNED_DROP] = dropId
+        savedState[KEY_HELD_SET] = held.setId
+        savedState[KEY_HELD_TRIGGER] = held.trigger.name
+        savedState[KEY_HELD_RECORD] = held.isRecord
+    }
+
+    /** Leaves the planned drops' state (EFF-04) and returns what waited for them, or null when nothing did. */
+    fun leavePlanned(): HeldFollowUps? {
+        val waiting = held
+        for (key in ALL_KEYS + PLANNED_KEYS) savedState[key] = null
+        return waiting
+    }
 
     /** The set the form is a drop of, or null while it is for a set. */
     val parentId: Long? get() = savedState[KEY_PARENT]
@@ -120,29 +176,38 @@ internal class TrainingDrops(
         savedState[KEY_RULE_WEIGHT] = ruleWeightKg
     }
 
-    /** Leaves the drop state; returns the form as it was before Drop, or null when the form was not in it. */
+    /**
+     * Leaves the drop state; returns the form as it was before Drop, or null when the form was not in it (or stood on
+     * a planned drop: see [leavePlanned]).
+     */
     fun leave(): FormSnapshot? {
-        if (savedState.get<Long>(KEY_PARENT) == null) return null
-        val values = savedState.get<DoubleArray>(KEY_BEFORE_VALUES)
-        val snapshot =
-            values?.let {
-                FormSnapshot(
-                    values =
-                        SetValues(
-                            weightKg = it[0],
-                            reps = it[1].toInt(),
-                            distanceMetres = it[2],
-                            distanceUnit =
-                                DistanceUnit.valueOf(savedState[KEY_BEFORE_UNIT] ?: DistanceUnit.METRES.name),
-                            durationSeconds = it[3].toLong(),
-                        ),
-                    effort = savedState[KEY_BEFORE_EFFORT],
-                    selectedSetId = savedState[KEY_BEFORE_SELECTED],
-                )
-            }
-        for (key in ALL_KEYS) savedState[key] = null
+        val inState = savedState.get<Long>(KEY_PARENT) != null
+        val planned = plannedDropId != null
+        val snapshot = if (inState && !planned) before() else null
+        when {
+            !inState -> Unit
+            planned -> leavePlanned()
+            else -> for (key in ALL_KEYS) savedState[key] = null
+        }
         return snapshot
     }
+
+    /** The form as it was before Drop, as [keep] stored it. */
+    private fun before(): FormSnapshot? =
+        savedState.get<DoubleArray>(KEY_BEFORE_VALUES)?.let {
+            FormSnapshot(
+                values =
+                    SetValues(
+                        weightKg = it[0],
+                        reps = it[1].toInt(),
+                        distanceMetres = it[2],
+                        distanceUnit = DistanceUnit.valueOf(savedState[KEY_BEFORE_UNIT] ?: DistanceUnit.METRES.name),
+                        durationSeconds = it[3].toLong(),
+                    ),
+                effort = savedState[KEY_BEFORE_EFFORT],
+                selectedSetId = savedState[KEY_BEFORE_SELECTED],
+            )
+        }
 
     private fun keep(before: FormSnapshot) {
         val values = before.values
@@ -167,6 +232,11 @@ internal class TrainingDrops(
         const val KEY_BEFORE_UNIT = "dropBeforeUnit"
         const val KEY_BEFORE_EFFORT = "dropBeforeEffort"
         const val KEY_BEFORE_SELECTED = "dropBeforeSelected"
+        const val KEY_PLANNED_DROP = "dropPlanned"
+        const val KEY_HELD_SET = "dropHeldSet"
+        const val KEY_HELD_TRIGGER = "dropHeldTrigger"
+        const val KEY_HELD_RECORD = "dropHeldRecord"
+        val PLANNED_KEYS = listOf(KEY_PLANNED_DROP, KEY_HELD_SET, KEY_HELD_TRIGGER, KEY_HELD_RECORD)
         val ALL_KEYS =
             listOf(
                 KEY_SHEET_PARENT,
@@ -231,6 +301,7 @@ internal fun dropUiFor(
                     setNumber = numberOf[set.id] ?: 0,
                     setWeightKg = set.weightKg,
                     percent = saved.percent?.takeIf { weightKg == saved.ruleWeightKg },
+                    isPlanned = saved.plannedDropId != null,
                 )
             },
     )

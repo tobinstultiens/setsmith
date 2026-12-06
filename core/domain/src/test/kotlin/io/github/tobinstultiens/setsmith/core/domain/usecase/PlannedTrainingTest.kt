@@ -2,14 +2,19 @@ package io.github.tobinstultiens.setsmith.core.domain.usecase
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.DropChains
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedDropChains
 import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCount
+import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTimeRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.RestTrigger
 import io.github.tobinstultiens.setsmith.core.domain.model.SetType
+import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import kotlinx.coroutines.test.runTest
@@ -18,7 +23,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 /**
  * Planned sets on the training screen and in the counts (EFF-06): where the form stands by itself, where Drop drops
@@ -145,4 +152,64 @@ class PlannedTrainingTest {
             assertFalse(workouts.getSet(drop.id)!!.isCompleted)
             assertTrue(automation.ticked.isEmpty())
         }
+
+    @Test
+    fun `ticking a planned set with planned drops on the training screen holds the rest timer until they are done`() =
+        runTest {
+            val workouts = FakeWorkoutRepository()
+            val automation = FakeSetAutomation()
+            val complete = completeSetUseCase(workouts, automation, FakeExerciseRepository(listOf(bench)))
+            workouts.addSetWithDrops(
+                WorkoutSet(exerciseId = bench.id, date = day, weightKg = 60.0, reps = 8, isPlanned = true),
+                listOf(WorkoutSet(exerciseId = bench.id, date = day, weightKg = 30.0, reps = 8, dropPercent = 50)),
+            )
+            val parent = workouts.allSets.first { it.parentSetId == null }
+
+            assertTrue(complete(parent.id, isCompleted = true, holdForPlannedDrops = true))
+
+            assertFalse(workouts.getSet(parent.id)!!.isPlanned)
+            // The save and the tick reached the automation with the rest timer held, once each.
+            assertEquals(listOf(parent.id, parent.id), automation.heldRest)
+
+            val drop = workouts.allSets.first { it.parentSetId != null }
+            assertEquals(drop.id, PlannedDropChains.nextPlannedDrop(workouts.allSets, parent.id)?.id)
+            finishPlannedDropsUseCase(workouts, automation)(parent.id, RestTrigger.SET_TICKED)
+            assertEquals(
+                listOf(parent.id to RestTrigger.SET_TICKED),
+                automation.afterDrops.map {
+                    it.first.id to
+                        it.second
+                },
+            )
+        }
+
+    @Test
+    fun `ticking elsewhere, or a set without planned drops, holds nothing`() =
+        runTest {
+            val workouts = FakeWorkoutRepository()
+            val automation = FakeSetAutomation()
+            val complete = completeSetUseCase(workouts, automation, FakeExerciseRepository(listOf(bench)))
+            workouts.addSetWithDrops(
+                WorkoutSet(exerciseId = bench.id, date = day, weightKg = 60.0, reps = 8, isPlanned = true),
+                listOf(WorkoutSet(exerciseId = bench.id, date = day, weightKg = 30.0, reps = 8, dropPercent = 50)),
+            )
+            val single =
+                workouts.addSet(
+                    WorkoutSet(exerciseId = bench.id, date = day, weightKg = 60.0, reps = 8, isPlanned = true),
+                )
+            val parent = workouts.allSets.first { it.parentSetId == null && it.id != single.id }
+
+            assertFalse(complete(parent.id, isCompleted = true))
+            assertFalse(complete(single.id, isCompleted = true, holdForPlannedDrops = true))
+            assertTrue(automation.heldRest.isEmpty())
+        }
+
+    @Test
+    fun `the workout timer does not stop while a planned drop is left`() {
+        val today = listOf(set(1, 1, completed = true), set(2, 2, 30.0, planned = true, parent = 1))
+        val running = WorkoutTime(day, TimePoint(Instant.parse("2026-12-06T10:00:00Z"), ZoneOffset.UTC))
+
+        assertFalse(WorkoutTimeRules.autoStops(true, true, true, day, day, today, running))
+        assertTrue(WorkoutTimeRules.autoStops(true, true, true, day, day, today.take(1), running))
+    }
 }

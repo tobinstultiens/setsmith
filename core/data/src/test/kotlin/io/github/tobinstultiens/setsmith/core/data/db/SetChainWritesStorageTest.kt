@@ -237,7 +237,8 @@ class SetChainWritesStorageTest {
         runBlocking {
             val kept = workouts.addSetWithDrops(set(100.0), listOf(set(70.0)))
             val moved = workouts.addSetWithDrops(set(102.5, effort = Effort.of(9)), listOf(set(72.5), set(52.5)))
-            val planned = workouts.addSetWithDrops(set(105.0, planned = true), listOf(set(75.0)))
+            val planned =
+                workouts.addSetWithDrops(set(105.0, planned = true).copy(comment = "Next week"), listOf(set(75.0)))
             val before = sets()
             val movedDrop = before.first { it.parentSetId == moved.id }
             // The user keeps set 1 and one drop of set 2: that drop still goes with its set.
@@ -270,11 +271,13 @@ class SetChainWritesStorageTest {
     fun deletingHistoryDeletesDoneSetsWithTheirDropsKeepsPlannedSetsAndCountsWhatItDeletes() =
         runBlocking {
             // A done set with a done drop; a set made done whose drop is still planned; a planned set with its drop.
-            val done = workouts.addSetWithDrops(set(100.0), listOf(set(70.0)))
+            // Comments on the done set, on the planned drop under the set made done (deleted with it, EFF-04) and on
+            // the planned set (it stays, so its comment is not counted).
+            val done = workouts.addSetWithDrops(set(100.0).copy(comment = "Felt heavy"), listOf(set(70.0)))
             val madeDone =
                 workouts.addSetWithDrops(
                     set(102.5, planned = true),
-                    listOf(set(72.5).copy(dropPercent = 70)),
+                    listOf(set(72.5).copy(dropPercent = 70, comment = "Grip gave out")),
                 )
             workouts.markSetDone(
                 madeDone.id,
@@ -292,9 +295,18 @@ class SetChainWritesStorageTest {
             val scope = HistoryScope.All
             val counts = deletions.observeCounts(scope).first()
 
-            // Three done sets, a chain once; only the day that held nothing but a done set is left without sets.
-            assertEquals(HistoryCounts(sets = 3, setsWithComments = 0, emptiedDays = 1, workoutComments = 0), counts)
+            // Three done sets, a chain once; two deleted rows with a comment, the planned drop's included; only the
+            // day that held nothing but a done set is left without sets.
+            assertEquals(HistoryCounts(sets = 3, setsWithComments = 2, emptiedDays = 1, workoutComments = 0), counts)
             assertEquals(HistoryCoverage.of(scope).counts(all, emptyList()), counts)
+            // The count read once, which the delete compares with what was confirmed, says the same.
+            val coverage = HistoryCoverage.of(scope)
+            val once =
+                database
+                    .workoutSetDao()
+                    .historyCounts(coverage.from, coverage.to, coverage.exerciseId, coverage.includesWorkoutComments)
+            assertEquals(2, once.setsWithComments)
+            assertEquals(3, once.sets)
 
             assertEquals(HistoryDeletion.Deleted(counts), deletions.deleteIfCountsAre(scope, counts, records))
 

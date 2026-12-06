@@ -142,6 +142,7 @@ Mapping happens at the boundary: entity to domain model in the repository, domai
 
 - Hilt with constructor injection everywhere. Use cases and calculations get `@Inject` constructors; repository bindings are in `core:data`'s Hilt modules.
 - Coroutines and `Flow` between all layers. Dispatchers and the `Clock` are injected, never referenced directly.
+- Short work that must outlast the screen that starts it runs in the injected `@ApplicationScope`, which lives as long as the process: a ViewModel's own scope is cancelled when its screen is left. Only a use case launches into it (`FinishPlannedDropsUseCase.afterLeaving`, EFF-04: the rest timer that planned drops held back starts when the training screen is left).
 - WorkManager for deferred work (automatic backup); a foreground service for running timers.
 - The `Application` does nothing when it is created: Android also creates it in the `:restart` process of the restore restart (DAT-01). It injects nothing; WorkManager is initialised on demand (its startup provider is removed in the manifest) and only in the main process, and the providers of the database and the DataStores refuse to run in `:restart`.
 

@@ -4,13 +4,18 @@ import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.LogReviewExercise
 import io.github.tobinstultiens.setsmith.core.domain.model.LogReviewSet
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedDrops
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.RepRange
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
+import io.github.tobinstultiens.setsmith.core.domain.model.SetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
@@ -388,6 +393,65 @@ class LogRoutineDayViewModelTest {
         assertEquals(review, LogReviewCodec.decode(LogReviewCodec.encode(review)))
         assertEquals(emptyList<LogReviewExercise>(), LogReviewCodec.decode(LogReviewCodec.encode(emptyList())))
     }
+
+    @Test
+    fun `the review keeps each set's plan as text, and reads a review written before plans`() {
+        val drops = PlannedDrops.of(listOf(70, 50))!!
+        val review =
+            listOf(
+                LogReviewExercise(
+                    routineExerciseId = 3,
+                    exerciseId = 10,
+                    sets =
+                        listOf(
+                            LogReviewSet(
+                                PredefinedSetValues(weightKg = 60.0, reps = 8),
+                                plan = SetPlan(RepRange.of(8, 12), Effort.of(8)),
+                                drops = drops,
+                            ),
+                            LogReviewSet(PredefinedSetValues(reps = 5), plan = SetPlan(effort = Effort.of(9))),
+                            LogReviewSet(PredefinedSetValues(reps = 5), isTicked = false),
+                        ),
+                ),
+            )
+
+        assertEquals(review, LogReviewCodec.decode(LogReviewCodec.encode(review)))
+        // The text of a review kept before EFF-04: six fields per set.
+        assertEquals(
+            listOf(LogReviewExercise(3, 10, listOf(LogReviewSet(PredefinedSetValues(weightKg = 60.0, reps = 8))))),
+            LogReviewCodec.decode("3;10;1,60.0,8,,,"),
+        )
+    }
+
+    @Test
+    fun `the review shows each set's plan and logs its range, target and planned drops`() =
+        runTest {
+            val set = routines.observePredefinedSets(benchEntry).first().first()
+            routines.updatePredefinedSetPlan(
+                set.id,
+                PredefinedSetPlan(8, Effort.of(8), PlannedDrops.of(listOf(50))!!),
+                ExerciseType.WEIGHT_AND_REPS,
+            )
+            val viewModel = viewModel()
+
+            val summary =
+                viewModel.uiState.value.exercises[0]
+                    .sets[0]
+                    .summary
+            assertEquals(RepRange.of(5, 8), summary.range)
+            assertEquals(Effort.of(8), summary.effort)
+            assertEquals(listOf(50), summary.drops)
+
+            viewModel.onExerciseTickChange(1, false)
+            viewModel.onSave()
+
+            val logged = workouts.allSets.filter { it.date == tuesday && it.isPlanned }
+            val head = logged.first { it.parentSetId == null && it.weightKg == 100.0 }
+            assertEquals(SetPlan(RepRange.of(5, 8), Effort.of(8)), head.plan)
+            val drop = logged.single { it.parentSetId == head.id }
+            assertEquals(50, drop.dropPercent)
+            assertEquals(50.0, drop.weightKg!!, 0.0)
+        }
 
     private companion object {
         val PURPLE = CategoryRules.palette[4]

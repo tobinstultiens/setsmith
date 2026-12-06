@@ -17,8 +17,8 @@ import java.time.LocalDate
  * comments are joined ([joinedComment]). See `docs/calculations.md`, "Copying and moving a workout".
  *
  * Part of a workout (GAP-02): the sets the user unticked in the review are kept on the day ([plan]'s `kept`); only the
- * others move, and the workout comment and time stay with the day unless every set moves. What the move writes is
- * [WorkoutMoveWrites].
+ * others move, and the workout comment and time stay with the day unless every set moves. A drop moves with its set
+ * (EFF-01), and a planned set stays planned. What the move writes is [WorkoutMoveWrites].
  */
 object WorkoutMove {
     /**
@@ -40,7 +40,9 @@ object WorkoutMove {
         toTime: WorkoutTime? = null,
         kept: Set<Long> = emptySet(),
     ): WorkoutMovePlan {
-        val (staying, moving) = fromSets.partition { it.id in kept }
+        // A drop goes with its set (EFF-01): it moves when its set moves, whatever was asked for the drop itself.
+        val movingIds = DropChains.followHeads(fromSets.map { it.id } - kept, fromSets)
+        val (moving, staying) = fromSets.partition { it.id in movingIds }
         val whole = staying.isEmpty()
         return WorkoutMovePlan(
             from = from,
@@ -73,6 +75,7 @@ object WorkoutMove {
         comment = comment,
         supersets = SupersetTransfer.fingerprint(supersets),
         time = time,
+        uncountedSets = sets.size - SetCounting.count(sets),
     )
 
     /**

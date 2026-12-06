@@ -37,6 +37,7 @@ internal object StorageCodes {
     fun of(type: SetType): String =
         when (type) {
             SetType.NORMAL -> "NORMAL"
+            SetType.DROP -> "DROP"
         }
 
     fun of(unit: ExerciseWeightUnit): String =

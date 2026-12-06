@@ -49,7 +49,8 @@ sealed interface WorkoutCopyResult {
  * One day of a move as the user was shown it (LOG-08): the ids of its sets (ascending), how many exercises they
  * belong to, its workout comment, its supersets (LOG-11) as `SupersetTransfer.fingerprint` writes them, so a
  * superset changed meanwhile on either day is noticed like a changed set, and its workout time (LOG-10), so a timer
- * started, stopped or corrected meanwhile is noticed too.
+ * started, stopped or corrected meanwhile is noticed too. [uncountedSets] of [setIds] are drops and planned sets
+ * (EFF-01), which are moved but not counted: a set with its drops is one set, a planned set counts nowhere.
  */
 data class WorkoutDaySnapshot(
     val setIds: List<Long>,
@@ -57,8 +58,10 @@ data class WorkoutDaySnapshot(
     val comment: String?,
     val supersets: String = "",
     val time: WorkoutTime? = null,
+    val uncountedSets: Int = 0,
 ) {
-    val setCount: Int get() = setIds.size
+    /** How many sets the day holds as sets are counted ([uncountedSets] left out). */
+    val setCount: Int get() = setIds.size - uncountedSets
 
     /** True when the day has neither sets nor a workout comment. */
     val isEmpty: Boolean get() = setIds.isEmpty() && comment == null

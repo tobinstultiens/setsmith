@@ -18,7 +18,8 @@ object WorkoutRemoval {
         val removed = daySets.filter { it.exerciseId in ids }
         return WorkoutExerciseRemoval(
             exerciseCount = removed.map { it.exerciseId }.distinct().size,
-            setCount = removed.size,
+            // Planned sets go too, but count nowhere; a set with its drops is one set (SetCounting).
+            setCount = SetCounting.count(removed),
             commentCount = removed.count { it.comment.isNotEmpty() },
         )
     }

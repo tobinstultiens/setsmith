@@ -8,7 +8,8 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
  * The totals of one exercise's sets on one day. A total is null when the exercise type does not record it, so the
  * screen shows exactly what applies (see `docs/calculations.md`, "History totals").
  *
- * @property setCount the number of sets.
+ * @property setCount the number of sets, a set with its drops counting once ([SetCounting]); planned sets count
+ *   nowhere, drops count in every total and never in the best estimated 1RM.
  * @property volumeKg the sum of weight times reps in kilograms; only for types with weight and reps.
  * @property bestOneRepMaxKg the best estimated 1RM of the sets ([OneRepMax]); only for types with weight and reps,
  *   and null when no set has both a weight and reps.
@@ -48,36 +49,37 @@ data class WorkoutTotals(
             type: ExerciseType,
             sets: List<WorkoutSet>,
         ): WorkoutTotals {
-            val mostRecent = sets.maxWithOrNull(compareBy({ it.order }, { it.id }))
+            val counted = SetCounting.totals(sets)
+            val mostRecent = counted.maxWithOrNull(compareBy({ it.order }, { it.id }))
             return WorkoutTotals(
-                setCount = sets.size,
+                setCount = SetCounting.count(sets),
                 volumeKg =
                     if (type.hasWeight && type.hasReps) {
-                        sets.sumOf { it.weightKg * it.reps }.roundedTo(UnitConverter.STORED_DECIMALS)
+                        counted.sumOf { it.weightKg * it.reps }.roundedTo(UnitConverter.STORED_DECIMALS)
                     } else {
                         null
                     },
                 bestOneRepMaxKg =
                     if (type.hasWeight && type.hasReps) {
-                        sets.mapNotNull { OneRepMax.estimate(it.weightKg, it.reps) }.maxOrNull()
+                        SetCounting.bests(sets).mapNotNull { OneRepMax.estimate(it.weightKg, it.reps) }.maxOrNull()
                     } else {
                         null
                     },
                 weightKg =
                     if (type.hasWeight && !type.hasReps) {
-                        sets.sumOf { it.weightKg }.roundedTo(UnitConverter.STORED_DECIMALS)
+                        counted.sumOf { it.weightKg }.roundedTo(UnitConverter.STORED_DECIMALS)
                     } else {
                         null
                     },
-                reps = if (type.hasReps) sets.sumOf { it.reps } else null,
+                reps = if (type.hasReps) counted.sumOf { it.reps } else null,
                 distanceMetres =
                     if (type.hasDistance) {
-                        sets.sumOf { it.distanceMetres }.roundedTo(UnitConverter.STORED_DECIMALS)
+                        counted.sumOf { it.distanceMetres }.roundedTo(UnitConverter.STORED_DECIMALS)
                     } else {
                         null
                     },
                 distanceUnit = if (type.hasDistance) mostRecent?.distanceUnit else null,
-                durationSeconds = if (type.hasTime) sets.sumOf { it.durationSeconds } else null,
+                durationSeconds = if (type.hasTime) counted.sumOf { it.durationSeconds } else null,
             )
         }
     }

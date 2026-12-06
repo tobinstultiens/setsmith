@@ -53,9 +53,14 @@ object WorkoutTransfer {
     /**
      * The new sets "Copy workout" stores on [target], which holds [targetDay], for the [picks] among the sets of
      * the source day [sourceDay]. A copy is a new set with the pick's values and the source set's set type; it is not
-     * completed, has no comment and no record mark of its own, and no link to the source ([WorkoutSet.parentSetId] is
-     * null). Copies are in the source day's workout order and land as [landings] says. Picks of sets that are not in
-     * [sourceDay] are left out.
+     * completed, has no comment, no effort and no record mark of its own. It keeps what was planned for the source set
+     * (its plan and drop percentage) and whether it is planned (EFF-01: a copy of a planned set is planned). Copies are
+     * in the source day's workout order and land as [landings] says. Picks of sets that are not in [sourceDay] are
+     * left out.
+     *
+     * Drops (EFF-01) go with their set ([DropChains.followHeads]): a picked set takes its drops (a drop without a pick
+     * of its own keeps its values), a picked drop whose set is not picked is left out. A copied drop names the copy of
+     * its set by its place among the copies ([DropChainWrites.batchRef]); the writer links them in its transaction.
      */
     fun copies(
         sourceDay: List<WorkoutSet>,
@@ -64,9 +69,13 @@ object WorkoutTransfer {
         target: LocalDate,
     ): List<WorkoutSet> {
         val values = picks.associate { it.setId to it.values }
-        val incoming = WorkoutOrder.sort(sourceDay).filter { it.id in values }
+        val taken = DropChains.followHeads(values.keys, sourceDay)
+        val incoming = WorkoutOrder.sort(sourceDay).filter { it.id in taken }
+        val byId = sourceDay.associateBy { it.id }
+        val indexOf = incoming.withIndex().associate { (index, set) -> set.id to index }
         return incoming.zip(landings(incoming, targetDay)) { source, landing ->
-            val copied = values.getValue(source.id)
+            val copied = values[source.id] ?: SetValues.of(source)
+            val parentIndex = source.takeIf { DropChains.isChained(it, byId) }?.parentSetId?.let(indexOf::get)
             WorkoutSet(
                 id = 0,
                 exerciseId = source.exerciseId,
@@ -81,8 +90,11 @@ object WorkoutTransfer {
                 isCompleted = false,
                 isPersonalRecord = false,
                 setType = source.setType,
-                parentSetId = null,
+                parentSetId = parentIndex?.let(DropChainWrites::batchRef),
                 exercisePosition = landing.exercisePosition,
+                plan = source.plan,
+                dropPercent = source.dropPercent,
+                isPlanned = source.isPlanned,
             )
         }
     }
@@ -92,7 +104,8 @@ object WorkoutTransfer {
      * the routine day's order): made like the copies of "Copy workout" ([copies]: values only, not completed, no
      * comment, no record mark, a normal set) and landing by the same rule ([landings]): an exercise the day already
      * has keeps its place and gets the sets after its own, the others follow the day's exercises in the routine's
-     * order.
+     * order. Each keeps what the routine planned for it ([RoutineLogSet.plan]) and its state ([RoutineLogSet.isPlanned]);
+     * a drop ([RoutineLogSet.parentIndex]) names its set by its place in [logged] ([DropChainWrites.batchRef]).
      */
     fun logged(
         logged: List<RoutineLogSet>,
@@ -109,6 +122,11 @@ object WorkoutTransfer {
                     distanceMetres = set.values.distanceMetres,
                     distanceUnit = set.values.distanceUnit,
                     durationSeconds = set.values.durationSeconds,
+                    setType = if (set.parentIndex != null) SetType.DROP else SetType.NORMAL,
+                    parentSetId = set.parentIndex?.let(DropChainWrites::batchRef),
+                    plan = set.plan,
+                    dropPercent = set.dropPercent,
+                    isPlanned = set.isPlanned,
                 )
             }
         return incoming.zip(landings(incoming, targetDay)) { set, landing ->
@@ -127,7 +145,8 @@ object WorkoutTransfer {
 
     /**
      * Whether the source day of a copy still holds what the user saw: the same sets, of the same exercises, with the
-     * same values and set types, in the same order. Ticks, comments and record marks do not matter to a copy.
+     * same values, set types, chains and states (done or planned), in the same order. Ticks, comments and record marks
+     * do not matter to a copy.
      */
     fun sourceIsUnchanged(
         seen: List<WorkoutSet>,
@@ -135,12 +154,16 @@ object WorkoutTransfer {
     ): Boolean = copiedContent(seen) == copiedContent(now)
 
     private fun copiedContent(day: List<WorkoutSet>): List<CopiedContent> =
-        WorkoutOrder.sort(day).map { CopiedContent(it.id, it.exerciseId, SetValues.of(it), it.setType) }
+        WorkoutOrder.sort(day).map {
+            CopiedContent(it.id, it.exerciseId, SetValues.of(it), it.setType, it.parentSetId, it.isPlanned)
+        }
 
     private data class CopiedContent(
         val id: Long,
         val exerciseId: Long,
         val values: SetValues,
         val setType: SetType,
+        val parentSetId: Long?,
+        val isPlanned: Boolean,
     )
 }

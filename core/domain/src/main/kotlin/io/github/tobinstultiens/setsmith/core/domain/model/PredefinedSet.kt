@@ -1,5 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.model
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlanError
+
 /**
  * The values of a predefined set of a routine exercise (RTN-02), in canonical units: kilograms, metres and seconds.
  * Each field is either a fixed value or null, which means blank: "use what I did last time" (resolved by
@@ -61,3 +63,19 @@ data class ResolvedRoutineExercise(
     val exercise: Exercise,
     val sets: List<PredefinedSetValues>,
 )
+
+/** The outcome of writing a predefined set's plan (EFF-01, `PredefinedSetRepository.updatePredefinedSetPlan`). */
+sealed interface PlanWriteResult {
+    /** The plan is stored, as [plan] (normalised for the set's values and the exercise's type). */
+    data class Saved(
+        val plan: PredefinedSetPlan,
+    ) : PlanWriteResult
+
+    /** There is no such set; nothing was written. */
+    data object NotFound : PlanWriteResult
+
+    /** The plan does not go with the set's values ([PlanError]); nothing was written. */
+    data class Refused(
+        val error: PlanError,
+    ) : PlanWriteResult
+}

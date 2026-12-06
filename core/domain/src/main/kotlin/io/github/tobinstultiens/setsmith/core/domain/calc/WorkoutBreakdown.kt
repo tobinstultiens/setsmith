@@ -99,14 +99,15 @@ object WorkoutBreakdowns {
 
     /**
      * The figures of [sets] (of any dates, any exercises of [exercises]; a set of an unknown exercise adds nothing).
-     * A workout is a day with at least one set, so a day with sets of two exercises is one workout.
+     * A workout is a day with at least one set, so a day with sets of two exercises is one workout. Planned sets
+     * count nowhere and a set with its drops is one set; the drops' reps and volume count ([SetCounting]).
      */
     fun figuresOf(
         sets: List<WorkoutSet>,
         exercises: List<Exercise>,
     ): BreakdownFigures {
         val types = exercises.associate { it.id to it.type }
-        val known = sets.filter { it.exerciseId in types }
+        val known = SetCounting.totals(sets).filter { it.exerciseId in types }
         if (known.isEmpty()) return BreakdownFigures.Zero
         val reps = known.filter { types.getValue(it.exerciseId).hasReps }.sumOf { it.reps }
         val volume =
@@ -115,7 +116,7 @@ object WorkoutBreakdowns {
                 .sumOf { it.weightKg * it.reps }
         return BreakdownFigures(
             workouts = known.map { it.date }.distinct().size,
-            sets = known.size,
+            sets = SetCounting.count(known),
             reps = reps,
             volumeKg = volume.roundedTo(UnitConverter.STORED_DECIMALS),
         )

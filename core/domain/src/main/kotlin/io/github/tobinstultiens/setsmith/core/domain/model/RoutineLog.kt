@@ -21,10 +21,21 @@ data class LogReviewExercise(
     val sets: List<LogReviewSet>,
 )
 
-/** One set to add to a day by "Log all" (RTN-03): of the exercise [exerciseId], with [values] as they are stored. */
+/**
+ * One set to add to a day by "Log all" (RTN-03): of the exercise [exerciseId], with [values] as they are stored.
+ *
+ * EFF-01 adds: [plan], what the routine planned for the set (copied, so later routine changes leave it alone);
+ * [isPlanned], whether it is written as a planned set rather than a done one (only `LogPlannedRoutineDayUseCase` sets
+ * it); and for a planned drop, [parentIndex] (the place in the request's sets of the set it follows, which comes before
+ * it) and [dropPercent] (the percentage its weight was worked out with).
+ */
 data class RoutineLogSet(
     val exerciseId: Long,
     val values: SetValues,
+    val plan: SetPlan = SetPlan.None,
+    val isPlanned: Boolean = false,
+    val parentIndex: Int? = null,
+    val dropPercent: Int? = null,
 )
 
 /**

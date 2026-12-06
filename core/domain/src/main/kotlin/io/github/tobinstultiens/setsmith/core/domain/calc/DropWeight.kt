@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.calc
 
 import io.github.tobinstultiens.setsmith.core.domain.model.DropPercents
+import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import java.math.BigDecimal
 
@@ -14,7 +15,8 @@ object DropWeight {
 
     /**
      * The kilograms to store for a drop to [percent] of a set of [parentKg] (stored kilograms), for an exercise whose
-     * weights are shown in [unit] ([WeightUnitRules.resolve]) and step by [step] in that unit ([ExerciseIncrement.resolve]):
+     * weights are shown in [unit] ([WeightUnitRules.resolve]) and step by [step] in that unit
+     * ([ExerciseIncrement.resolve]):
      *
      * 1. the parent's weight as shown ([UnitConverter.toDisplayWeight]) times the percentage;
      * 2. rounded to the nearest multiple of [step], a tie rounding down (exact decimal arithmetic);
@@ -41,5 +43,19 @@ object DropWeight {
         val nearest = (if (rest.multiply(TWO) > stepSize) whole.add(BigDecimal.ONE) else whole).multiply(stepSize)
         val belowParent = if (nearest >= parent) parent.subtract(stepSize) else nearest
         return UnitConverter.toStoredKilograms(belowParent.max(BigDecimal.ZERO).toDouble(), unit)
+    }
+
+    /**
+     * The drop weight rule of [exercise] ([kilograms] with its unit and step): its weights are shown in its resolved
+     * unit under [appSystem], and step by its own increment, else [appIncrement] (the app's increment for that unit).
+     */
+    fun ruleFor(
+        exercise: Exercise,
+        appSystem: UnitSystem,
+        appIncrement: Double,
+    ): DropWeightRule {
+        val unit = WeightUnitRules.resolve(exercise.weightUnit, appSystem)
+        val step = ExerciseIncrement.resolve(exercise.weightIncrementKg, unit, appIncrement)
+        return DropWeightRule { parentKg, percent -> kilograms(parentKg, percent, step, unit) }
     }
 }

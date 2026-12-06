@@ -9,7 +9,11 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
 import io.github.tobinstultiens.setsmith.core.domain.calc.GraphMetric
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.CategoryContents
+import io.github.tobinstultiens.setsmith.core.domain.model.DropPercents
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
+import io.github.tobinstultiens.setsmith.core.domain.model.RepRange
+import io.github.tobinstultiens.setsmith.core.domain.model.SetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 
@@ -73,6 +77,10 @@ internal fun WorkoutSetEntity.toDomain() =
         setType = StorageCodes.setType(setType),
         parentSetId = parentSetId,
         exercisePosition = exercisePosition,
+        effort = Effort.ofStored(effort),
+        plan = SetPlan(range = RepRange.of(planRepsMin, planRepsMax), effort = Effort.ofStored(planEffort)),
+        dropPercent = dropPercent?.takeIf(DropPercents::isValid),
+        isPlanned = isPlanned,
     )
 
 internal fun WorkoutSet.toEntity() =
@@ -92,6 +100,12 @@ internal fun WorkoutSet.toEntity() =
         setType = StorageCodes.of(setType),
         parentSetId = parentSetId,
         exercisePosition = exercisePosition,
+        effort = effort?.value,
+        planRepsMin = plan.range?.min,
+        planRepsMax = plan.range?.max,
+        planEffort = plan.effort?.value,
+        dropPercent = dropPercent,
+        isPlanned = isPlanned,
     )
 
 internal fun WorkoutCommentEntity.toDomain() = WorkoutComment(date = date, text = comment)

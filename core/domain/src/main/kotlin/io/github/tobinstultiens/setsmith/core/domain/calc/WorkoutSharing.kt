@@ -56,7 +56,9 @@ object WorkoutSharing {
      * - Volume ([WorkoutTotals.volumeKg]): per weight-and-reps exercise in its own unit, and for the day the sum of
      *   those exercises in the app's unit system; a day without such an exercise has no volume.
      *
-     * Sets of an exercise that is not in [exercises] are left out.
+     * Sets of an exercise that is not in [exercises] are left out, and so are planned sets (EFF-01). A set with its
+     * drops is one set in the counts; a drop carries the number of its set ([DropChains.numbered]) and counts in the
+     * volume.
      */
     fun content(
         date: LocalDate,
@@ -67,7 +69,7 @@ object WorkoutSharing {
         options: WorkoutShareOptions,
     ): WorkoutShare {
         val byId = exercises.associateBy { it.id }
-        val day = WorkoutOrder.sort(sets.filter { it.date == date && it.exerciseId in byId })
+        val day = WorkoutOrder.sort(PlannedSets.done(sets).filter { it.date == date && it.exerciseId in byId })
         val volumes = mutableListOf<Double>()
         val shared =
             day.groupBy { it.exerciseId }.map { (exerciseId, exerciseSets) ->
@@ -79,14 +81,14 @@ object WorkoutSharing {
                     name = exercise.name,
                     type = exercise.type,
                     weightUnits = units,
-                    sets = exerciseSets.mapIndexed { index, set -> NumberedSet(index + 1, set) },
-                    setCount = exerciseSets.size.takeIf { options.includeSetCounts },
+                    sets = DropChains.numbered(exerciseSets),
+                    setCount = DropChains.count(exerciseSets).takeIf { options.includeSetCounts },
                     volume = volumeKg?.takeIf { options.includeVolume }?.let { volumeIn(it, units) },
                 )
             }
         val totals =
             SharedDayTotals(
-                setCount = day.size.takeIf { options.includeSetCounts },
+                setCount = DropChains.count(day).takeIf { options.includeSetCounts },
                 volume =
                     if (options.includeVolume && volumes.isNotEmpty()) {
                         volumeIn(volumes.sum().roundedTo(UnitConverter.STORED_DECIMALS), appSystem)

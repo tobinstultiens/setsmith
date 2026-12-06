@@ -89,7 +89,9 @@ object WorkoutMoveWrites {
         fromSupersets: List<Superset>,
         toSupersets: List<Superset>,
     ): MoveWrites {
-        val (staying, moving) = fromSets.partition { it.id in kept }
+        // A drop goes with its set (EFF-01), as in WorkoutMove.plan.
+        val movingIds = DropChains.followHeads(fromSets.map { it.id } - kept, fromSets)
+        val (moving, staying) = fromSets.partition { it.id in movingIds }
         val stayingExercises = staying.mapTo(mutableSetOf()) { it.exerciseId }
         val arriving = moving.mapTo(mutableSetOf()) { it.exerciseId }
         val carried = SupersetTransfer.carried(fromSupersets, arriving, toSupersets).associateBy { it.source.id }

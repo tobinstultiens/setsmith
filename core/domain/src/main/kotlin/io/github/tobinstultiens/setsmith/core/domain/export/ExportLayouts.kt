@@ -25,6 +25,8 @@ object WorkoutLayout {
             "Time",
             "Set Type",
             "Comment",
+            "Effort",
+            "Drop Of Set",
         )
 
     /**
@@ -40,13 +42,16 @@ object WorkoutLayout {
      * The cells of [set] of [exercise] in the category named [categoryName]. Which values are filled is decided by
      * the exercise's type, not by the stored value: a value the type does not record is an empty cell, a recorded
      * zero is `0`. Weights are shown in [system], rounded as the screens round them; a distance is in the unit it
-     * was entered in.
+     * was entered in. The two columns of EFF-01 come last, so a reader of the older columns is not affected: the
+     * set's effort (6 to 10, empty without one) and, for a drop, [dropOfSet], the number of the set it follows among
+     * the exercise's sets that day as sets are numbered (`DropChains.numbered`; empty for every other set).
      */
     fun row(
         set: WorkoutSet,
         exercise: Exercise,
         categoryName: String,
         system: UnitSystem,
+        dropOfSet: Int? = null,
     ): List<String> {
         val type = exercise.type
         val decimals = UnitConverter.DISPLAY_DECIMALS
@@ -74,6 +79,8 @@ object WorkoutLayout {
             if (type.hasTime) ExportFormats.duration(set.durationSeconds) else "",
             ExportFormats.setType(set.setType),
             Csv.text(set.comment),
+            set.effort?.value?.toString().orEmpty(),
+            dropOfSet?.toString().orEmpty(),
         )
     }
 }

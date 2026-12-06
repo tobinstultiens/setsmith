@@ -6,8 +6,9 @@ import kotlinx.coroutines.flow.Flow
  * App-wide preferences. Reads that can change return a [Flow]; writes are main-safe. The picker's option is declared
  * in [PickerSettings], the share dialog's options in [WorkoutShareSettings], the Graph tab's in [GraphSettings], the
  * workout timer's in [WorkoutTimerSettings], the rest timer's in [RestTimerSettings], keep-screen-on and
- * confirm-before-exit in [BehaviourSettings] and the plate calculator's default bar weight in [PlateSettings], which
- * keeps this interface under the detekt limit of functions per interface.
+ * confirm-before-exit in [BehaviourSettings], the plate calculator's default bar weight in [PlateSettings] and the
+ * effort and drop set options in [EffortSettings], which keeps this interface under the detekt limit of functions per
+ * interface.
  */
 interface SettingsRepository :
     PickerSettings,
@@ -17,7 +18,8 @@ interface SettingsRepository :
     RestTimerSettings,
     BehaviourSettings,
     PlateSettings,
-    RoutineSettings {
+    RoutineSettings,
+    EffortSettings {
     /** The stored theme choice; [ThemeMode.Default] until one is stored. */
     val themeMode: Flow<ThemeMode>
 

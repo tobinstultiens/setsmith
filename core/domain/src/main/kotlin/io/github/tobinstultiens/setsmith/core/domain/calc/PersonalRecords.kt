@@ -33,7 +33,8 @@ data class EstimatedRecords(
 
 /**
  * Which sets are personal records, and the two records views (PRG-02). The rules are in `docs/calculations.md`.
- * All functions are pure: the same sets give the same answer, whatever order they come in.
+ * All functions are pure: the same sets give the same answer, whatever order they come in. Drops and planned sets
+ * never hold a record, an estimate or the top set ([SetCounting.bests]); every function leaves them out itself.
  */
 object PersonalRecords {
     /** Earliest first: by date, then position within the day, then id. */
@@ -64,7 +65,8 @@ object PersonalRecords {
         type: ExerciseType,
         sets: List<WorkoutSet>,
     ): WorkoutSet? =
-        sets
+        SetCounting
+            .bests(sets)
             .filter { mainMeasure(type, it) > 0.0 }
             .sortedWith(compareByDescending<WorkoutSet> { mainMeasure(type, it) }.then(earliestFirst))
             .firstOrNull()
@@ -90,7 +92,7 @@ object PersonalRecords {
      * are not part of any record. Ordered by rep count, lowest first.
      */
     fun actualRecords(sets: List<WorkoutSet>): List<ActualRecord> {
-        val lifted = sets.filter { it.weightKg > 0.0 && it.reps > 0 }
+        val lifted = SetCounting.bests(sets).filter { it.weightKg > 0.0 && it.reps > 0 }
         val best =
             lifted
                 .groupBy { it.reps }
@@ -112,7 +114,7 @@ object PersonalRecords {
         repCap: Int,
     ): EstimatedRecords? {
         val estimated =
-            sets.mapNotNull { set ->
+            SetCounting.bests(sets).mapNotNull { set ->
                 if (set.reps > repCap) null else OneRepMax.estimate(set.weightKg, set.reps)?.let { set to it }
             }
         val best =

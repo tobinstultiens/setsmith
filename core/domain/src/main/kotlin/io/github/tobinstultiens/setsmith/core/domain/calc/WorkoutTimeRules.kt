@@ -41,7 +41,7 @@ object WorkoutTimeRules {
      * Whether saving the set [saved] starts the timer of [today] (auto-start, off by default): only when the option is
      * on, the set was logged by the user ([SetOrigin.LOGGED]), it is a set of today, no other set of today existed
      * before it ([setsOfToday] are today's sets after the save), today has no record yet ([todayRecord], so a stopped
-     * or entered time is never replaced) and no other day's timer runs ([running]).
+     * or entered time is never replaced) and no other day's timer runs ([running]). Planned sets are not sets here.
      */
     fun autoStarts(
         enabled: Boolean,
@@ -55,7 +55,7 @@ object WorkoutTimeRules {
         enabled &&
             origin == SetOrigin.LOGGED &&
             saved.date == today &&
-            setsOfToday.none { it.id != saved.id } &&
+            PlannedSets.done(setsOfToday).none { it.id != saved.id } &&
             todayRecord == null &&
             running.isEmpty()
 
@@ -63,7 +63,7 @@ object WorkoutTimeRules {
      * Whether ticking a set of [date] stops the timer of [today] (auto-stop, off by default): only when the option and
      * "Mark sets complete" are on, the change was a tick (not an untick, so unticking never starts it again), the set
      * is a set of today, today's timer runs ([todayRecord]) and every set of today ([setsOfToday], after the tick) is
-     * ticked.
+     * ticked; a set with its drops is one set and planned sets do not count ([SetCounting.counted]).
      */
     fun autoStops(
         enabled: Boolean,
@@ -79,8 +79,7 @@ object WorkoutTimeRules {
             isCompleted &&
             date == today &&
             todayRecord?.isRunning == true &&
-            setsOfToday.isNotEmpty() &&
-            setsOfToday.all { it.isCompleted }
+            SetCounting.counted(setsOfToday).let { sets -> sets.isNotEmpty() && sets.all { it.isCompleted } }
 
     /** Today's finished [record] running again from its own start: the time since its end counts too. */
     fun resumed(record: WorkoutTime): WorkoutTime = record.copy(end = null)

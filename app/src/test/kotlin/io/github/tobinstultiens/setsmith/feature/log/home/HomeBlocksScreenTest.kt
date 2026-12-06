@@ -11,18 +11,21 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -79,6 +82,7 @@ class HomeBlocksScreenTest {
         isPersonalRecord: Boolean = false,
         distanceMetres: Double = 0.0,
         durationSeconds: Long = 0,
+        effort: Int? = null,
     ) = NumberedSet(
         number = id.toInt(),
         set =
@@ -93,6 +97,7 @@ class HomeBlocksScreenTest {
                 distanceMetres = distanceMetres,
                 distanceUnit = DistanceUnit.KILOMETRES,
                 durationSeconds = durationSeconds,
+                effort = Effort.ofStored(effort),
             ),
     )
 
@@ -148,6 +153,7 @@ class HomeBlocksScreenTest {
         previous: LocalDate? = null,
         showProgress: Boolean = false,
         unitSystem: UnitSystem = UnitSystem.Default,
+        showEffort: Boolean = true,
     ) = HomeUiState(
         date = today,
         relativeDay = RelativeDay.TODAY,
@@ -159,6 +165,7 @@ class HomeBlocksScreenTest {
         selection = selection,
         transfer = HomeTransferUi(previousWorkout = previous),
         timer = HomeTimerUi(date = today, today = today, time = time),
+        showEffort = showEffort,
     )
 
     private fun setContent(state: HomeUiState) {
@@ -201,6 +208,43 @@ class HomeBlocksScreenTest {
         )
 
     private fun line() = composeRule.onNodeWithTag(WORKOUT_LINE_TAG)
+
+    private fun withEfforts() =
+        bench().copy(
+            sets =
+                listOf(
+                    set(1, 1, 60.0, 8, effort = 8),
+                    set(2, 1, 62.5, 8, isPersonalRecord = true, effort = 9),
+                    set(3, 1, 65.0, 6),
+                ),
+        )
+
+    @Test
+    fun `a set with an effort shows @8 between its values and the record mark, read as effort 8 (EFF-02)`() {
+        setContent(state(listOf(withEfforts(), pullUps())))
+
+        composeRule.onNodeWithContentDescription("60 kg, 8 reps, effort 8").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("62.5 kg, 8 reps, effort 9, Personal record").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("65 kg, 6 reps").assertIsDisplayed()
+        val reps = composeRule.onAllNodesWithText("reps", useUnmergedTree = true)[1].getUnclippedBoundsInRoot()
+        val mark = composeRule.onNodeWithText("@9", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val row = composeRule.onNodeWithContentDescription("62.5 kg, 8 reps, effort 9, Personal record")
+        assertTrue("the mark after the reps", mark.left >= reps.right)
+        // The record mark is the row's last column, a 32 dp slot at its end: the mark ends before it.
+        assertTrue("the mark before the record mark", mark.right <= row.getUnclippedBoundsInRoot().right - 32.dp)
+        // A block without any effort keeps its columns as they were.
+        composeRule.onNodeWithContentDescription("12 reps").assertIsDisplayed()
+    }
+
+    @Test
+    fun `with Track effort off no set shows its effort (EFF-02)`() {
+        setContent(state(listOf(withEfforts()), showEffort = false))
+
+        composeRule.onNodeWithContentDescription("60 kg, 8 reps").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("62.5 kg, 8 reps, Personal record").assertIsDisplayed()
+        composeRule.onNodeWithText("@8", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithText("@9", useUnmergedTree = true).assertDoesNotExist()
+    }
 
     @Test
     fun `a block has the name and the category, and its sets in columns without set numbers`() {

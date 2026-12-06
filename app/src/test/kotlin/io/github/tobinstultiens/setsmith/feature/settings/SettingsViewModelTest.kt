@@ -54,6 +54,7 @@ class SettingsViewModelTest {
             assertEquals(2.5, state.general.weightIncrement, 0.0)
             assertEquals(false, state.general.keepScreenOn)
             assertEquals(false, state.general.confirmBeforeExit)
+            assertEquals(true, state.workout.trackEffort)
         }
 
     @Test
@@ -183,6 +184,21 @@ class SettingsViewModelTest {
             assertEquals(false, workout.trackRecords)
             assertEquals(8, workout.repCap)
             assertEquals(8, settings.recordRepCap.first())
+        }
+
+    @Test
+    fun `Track effort is on by default, and turning it off is stored and shown (EFF-02)`() =
+        runTest {
+            val viewModel = viewModel()
+            assertEquals(true, viewModel.uiState.value.workout.trackEffort)
+
+            viewModel.onTrackEffortChange(false)
+
+            assertEquals(false, viewModel.uiState.value.workout.trackEffort)
+            assertEquals(false, settings.trackEffort.first())
+
+            viewModel.onTrackEffortChange(true)
+            assertEquals(true, settings.trackEffort.first())
         }
 
     @Test

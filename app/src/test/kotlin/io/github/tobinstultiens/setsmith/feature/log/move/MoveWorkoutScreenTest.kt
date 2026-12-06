@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation3.runtime.NavKey
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -45,6 +46,7 @@ import io.github.tobinstultiens.setsmith.navigation.MoveRequest
 import io.github.tobinstultiens.setsmith.navigation.MoveWorkoutKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -81,7 +83,7 @@ class MoveWorkoutScreenTest {
         FakeWorkoutRepository(
             initialSets =
                 listOf(
-                    WorkoutSet(id = 1, exerciseId = 1, date = day, order = 1, weightKg = 80.0, reps = 8),
+                    WorkoutSet(id = 1, exerciseId = 1, date = day, order = 1, weightKg = 80.0, reps = 8, effort = Effort.of(8)),
                     WorkoutSet(id = 2, exerciseId = 1, date = day, order = 2, weightKg = 82.5, reps = 6),
                     WorkoutSet(
                         id = 3,
@@ -152,6 +154,19 @@ class MoveWorkoutScreenTest {
         composeRule.onAllNodesWithContentDescription("Move set 1", substring = true).assertCountEquals(2)
         composeRule.onNodeWithText("Everything is ticked", substring = true).assertExists()
         composeRule.onNodeWithText("Choose date").assertIsEnabled()
+    }
+
+    @Test
+    fun `a set with an effort shows @8 in the review, and none with Track effort off (EFF-02)`() {
+        show(viewModel())
+
+        tick("Move set 1, 80 kg, 8 reps, effort 8").assertIsOn()
+        composeRule.onNodeWithText("@8", useUnmergedTree = true).assertExists()
+
+        runBlocking { settings.setTrackEffort(false) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("@8", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("effort", substring = true).assertDoesNotExist()
     }
 
     @Test

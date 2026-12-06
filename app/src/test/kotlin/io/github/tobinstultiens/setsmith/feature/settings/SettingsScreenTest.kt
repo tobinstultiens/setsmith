@@ -4,6 +4,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -273,6 +276,25 @@ class SettingsScreenTest {
 
         assertEquals(true, runBlocking { settings.autoSelectNextSet.first() })
         assertEquals(true, runBlocking { settings.skipEmptyDays.first() })
+    }
+
+    @Test
+    fun `workout, Track effort is a switch with its scale explained, between Skip empty days and the records (EFF-02)`() {
+        setContent()
+
+        val summary = "A row of 6 to 10 under the reps. 10 is nothing left, 8 is two more reps possible."
+        text("Track effort").assertIsOn()
+        composeRule.onNodeWithText(summary).assertExists()
+        val tops =
+            listOf("Skip empty days", "Track effort", "Track personal records").map {
+                composeRule.onNodeWithText(it).getUnclippedBoundsInRoot().top
+            }
+        assertEquals(tops.sorted(), tops)
+
+        text("Track effort").performClick()
+
+        assertEquals(false, runBlocking { settings.trackEffort.first() })
+        text("Track effort").assertIsOff()
     }
 
     @Test

@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -40,6 +41,7 @@ import io.github.tobinstultiens.setsmith.navigation.ShareWorkoutKey
 import io.github.tobinstultiens.setsmith.shared.ShareSheet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -73,7 +75,7 @@ class ShareWorkoutScreenTest {
         FakeWorkoutRepository(
             initialSets =
                 listOf(
-                    WorkoutSet(id = 1, exerciseId = 1, date = day, order = 1, weightKg = 80.0, reps = 8),
+                    WorkoutSet(id = 1, exerciseId = 1, date = day, order = 1, weightKg = 80.0, reps = 8, effort = Effort.of(8)),
                     WorkoutSet(id = 2, exerciseId = 1, date = day, order = 2, weightKg = 82.5, reps = 6),
                     WorkoutSet(
                         id = 3,
@@ -160,6 +162,27 @@ class ShareWorkoutScreenTest {
         val text = shared.single().first
         assertTrue(text, "Bench Press" in text && "Squat" in text)
         assertTrue(text, "80 kg × 8" in text && "82.5 kg × 6" in text && "100 kg × 5" in text)
+    }
+
+    @Test
+    fun `a set with an effort shows @8 in the tick list and in the shared text, and neither with Track effort off`() {
+        show(viewModel())
+
+        tick("Share set 1, 80 kg, 8 reps, effort 8").assertIsOn()
+        composeRule.onNodeWithText("@8", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Share").performClick()
+        composeRule.waitForIdle()
+        assertTrue(shared.last().first, "1. 80 kg × 8 @8\n" in shared.last().first)
+        assertTrue(shared.last().first, "2. 82.5 kg × 6\n" in shared.last().first)
+
+        runBlocking { settings.setTrackEffort(false) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("@8", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("effort", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Share").performClick()
+        composeRule.waitForIdle()
+        assertTrue(shared.last().first, "@" !in shared.last().first)
+        assertTrue(shared.last().first, "1. 80 kg × 8\n" in shared.last().first)
     }
 
     @Test

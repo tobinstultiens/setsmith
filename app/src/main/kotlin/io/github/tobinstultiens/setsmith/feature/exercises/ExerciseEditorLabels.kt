@@ -110,3 +110,13 @@ internal fun ExerciseType.label(): Int =
         ExerciseType.DISTANCE -> R.string.exercise_type_distance
         ExerciseType.TIME -> R.string.exercise_type_time
     }
+
+/** The name on a "What you log" toggle. */
+@StringRes
+internal fun SetField.toggleLabel(): Int =
+    when (this) {
+        SetField.WEIGHT -> R.string.exercise_type_weight
+        SetField.REPS -> R.string.exercise_type_reps
+        SetField.DISTANCE -> R.string.exercise_type_distance
+        SetField.TIME -> R.string.exercise_type_time
+    }

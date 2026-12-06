@@ -9,6 +9,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseIncrement
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
+import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseMeasures
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseNameError
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.GraphMetric
@@ -16,6 +17,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.IncrementError
 import io.github.tobinstultiens.setsmith.core.domain.calc.LinkError
 import io.github.tobinstultiens.setsmith.core.domain.calc.RestTime
 import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimeError
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetField
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitChangeMode
@@ -68,6 +70,12 @@ data class EditorCategoryUi(
  * field in [incrementUnit] (the unit the form's weight unit resolves to), null when empty, with [appIncrement] (the
  * app's increment in that unit) as what an empty field means; [restSeconds] (0 means the app's default);
  * [defaultGraph] out of [graphOptions] (the metrics of the form's type, none for a type without any); [isFavourite].
+ *
+ * The rework (UI-14): [measures] are the one or two measures the type records, in the order they were chosen (the
+ * earliest first; a loaded type's own order), what the "What you log" toggles show. [loggedSets] and [storedType] are
+ * what an existing exercise holds now, for the line under the toggles. [moreOptionsOpen] is the state of the new
+ * page's "More options": the user's choice, and open whenever a field inside it has an error. [appRestSeconds] is
+ * what "App default" means for the rest time.
  */
 data class ExerciseEditorUiState(
     val isLoading: Boolean = true,
@@ -100,6 +108,11 @@ data class ExerciseEditorUiState(
     val graphOptions: List<GraphMetric> = emptyList(),
     val isFavourite: Boolean = false,
     val newCategory: NewCategoryUi? = null,
+    val measures: List<SetField> = ExerciseMeasures.measuresOf(ExerciseType.WEIGHT_AND_REPS),
+    val moreOptionsOpen: Boolean = false,
+    val loggedSets: Int = 0,
+    val storedType: ExerciseType = ExerciseType.WEIGHT_AND_REPS,
+    val appRestSeconds: Long = 0,
 ) {
     val showsWeightUnit: Boolean get() = type.hasWeight
 }
@@ -184,7 +197,31 @@ class ExerciseEditorViewModel
             val storedIncrementKg: Double?,
         )
 
+        /** What an existing exercise holds, as counted when the form opened, and the form's own view state. */
+        private data class View(
+            val measureOrder: String?,
+            val moreOptionsOpen: Boolean,
+            val loggedSets: Int,
+            val storedType: String?,
+        )
+
+        /** What "app default" means in the form: the unit its weights resolve to, the weight step and the rest time. */
+        private data class AppDefaults(
+            val unit: UnitSystem,
+            val increment: Double,
+            val restSeconds: Long,
+        )
+
         private val newCategory = NewCategoryDraft(savedState)
+
+        private val viewFlow: Flow<View> =
+            combine(
+                savedState.getStateFlow<String?>(KEY_MEASURES, null),
+                savedState.getStateFlow(KEY_MORE_OPEN, false),
+                savedState.getStateFlow(KEY_LOGGED_SETS, 0),
+                savedState.getStateFlow<String?>(KEY_STORED_TYPE, null),
+                ::View,
+            )
 
         private val fields: Flow<Fields> =
             combine(
@@ -244,10 +281,10 @@ class ExerciseEditorViewModel
 
         // The unit the form's weight unit resolves to, with the app's increment in it (what an empty field means).
         @OptIn(ExperimentalCoroutinesApi::class)
-        private val formUnit: Flow<Pair<UnitSystem, Double>> =
-            combine(fields, settings.unitSystem) { fields, appSystem ->
-                WeightUnitRules.resolve(ExerciseWeightUnit.valueOf(fields.weightUnit), appSystem)
-            }.flatMapLatest { unit -> settings.weightIncrement(unit).map { unit to it } }
+        private val formUnit: Flow<AppDefaults> =
+            combine(fields, settings.unitSystem, settings.lastRestSeconds) { fields, appSystem, rest ->
+                WeightUnitRules.resolve(ExerciseWeightUnit.valueOf(fields.weightUnit), appSystem) to rest
+            }.flatMapLatest { (unit, rest) -> settings.weightIncrement(unit).map { AppDefaults(unit, it, rest) } }
 
         val uiState: StateFlow<ExerciseEditorUiState> =
             combine(
@@ -255,8 +292,14 @@ class ExerciseEditorViewModel
                 orderedCategories(),
                 settings.unitSystem,
                 combine(fields, flags, dialogs, ::Triple),
-                combine(extras, formUnit, newCategory.ui(orderedCategories().map { it.categories }), ::Triple),
-            ) { all, ordered, appSystem, (fields, flags, dialogs), (extras, unit, newCategoryUi) ->
+                combine(
+                    combine(extras, viewFlow, ::Pair),
+                    formUnit,
+                    newCategory.ui(orderedCategories().map { it.categories }),
+                    ::Triple,
+                ),
+            ) { all, ordered, appSystem, (fields, flags, dialogs), (extrasAndView, unit, newCategoryUi) ->
+                val (extras, view) = extrasAndView
                 val name = fields.name
                 if (name == null) {
                     ExerciseEditorUiState(isNew = isNew, isFinished = flags.isFinished)
@@ -289,7 +332,7 @@ class ExerciseEditorViewModel
                         unitChange = dialogs.unitChange,
                         deletion = dialogs.deletion,
                         isFinished = flags.isFinished,
-                    ).withExtras(extras, type, unit).copy(newCategory = newCategoryUi)
+                    ).withExtras(extras, type, unit).withView(view, type).copy(newCategory = newCategoryUi)
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseEditorUiState(isNew = isNew))
 
@@ -297,9 +340,10 @@ class ExerciseEditorViewModel
         private fun ExerciseEditorUiState.withExtras(
             extras: Extras,
             type: ExerciseType,
-            unit: Pair<UnitSystem, Double>,
+            unit: AppDefaults,
         ): ExerciseEditorUiState {
-            val (incrementUnit, appIncrement) = unit
+            val incrementUnit = unit.unit
+            val appIncrement = unit.increment
             // An increment the user did not touch is the stored one, shown in the unit the form resolves to now.
             val increment =
                 if (extras.incrementEdited) {
@@ -319,8 +363,21 @@ class ExerciseEditorViewModel
                 defaultGraph = GraphMetric.keptFor(GraphMetric.fromCode(extras.graphCode), type),
                 graphOptions = GraphMetric.forType(type),
                 isFavourite = extras.isFavourite,
+                appRestSeconds = unit.restSeconds,
             )
         }
+
+        /** The toggles' order of choice, what an existing exercise holds, and "More options" (open on an error). */
+        private fun ExerciseEditorUiState.withView(
+            view: View,
+            type: ExerciseType,
+        ): ExerciseEditorUiState =
+            copy(
+                measures = ExerciseMeasures.orderFor(type, view.measureOrder?.let(::measuresOf)),
+                moreOptionsOpen = view.moreOptionsOpen || linkError != null || restError != null,
+                loggedSets = view.loggedSets,
+                storedType = view.storedType?.let(ExerciseType::valueOf) ?: type,
+            )
 
         init {
             // Not `contains`: getStateFlow above registers the key with its null default.
@@ -350,6 +407,8 @@ class ExerciseEditorViewModel
             savedState[KEY_REST] = stored.restSeconds ?: 0L
             savedState[KEY_GRAPH] = stored.defaultGraph?.code
             savedState[KEY_FAVOURITE] = stored.isFavourite
+            savedState[KEY_STORED_TYPE] = stored.type.name
+            savedState[KEY_LOGGED_SETS] = exercises.getExerciseContents(key.exerciseId)?.setCount ?: 0
             // Written last: its presence marks the draft as started.
             savedState[KEY_NAME] = stored.name
         }
@@ -406,8 +465,24 @@ class ExerciseEditorViewModel
             }
         }
 
+        /** Chooses the type directly; the order of choice of the toggles starts over with the type's own order. */
         fun onTypeChange(type: ExerciseType) {
             savedState[KEY_TYPE] = type.name
+            savedState[KEY_MEASURES] = null
+        }
+
+        /** Taps one of the "What you log" toggles; the rule and the resulting type are domain's. */
+        fun onMeasureToggle(measure: SetField) {
+            val type = ExerciseType.valueOf(savedState.get<String>(KEY_TYPE) ?: ExerciseType.WEIGHT_AND_REPS.name)
+            val order = ExerciseMeasures.orderFor(type, savedState.get<String>(KEY_MEASURES)?.let(::measuresOf))
+            val toggled = ExerciseMeasures.toggle(order, measure)
+            savedState[KEY_MEASURES] = toggled.joinToString(SEPARATOR) { it.name }
+            savedState[KEY_TYPE] = ExerciseMeasures.typeOf(toggled).name
+        }
+
+        /** Opens or closes the new page's "More options". */
+        fun onMoreOptionsChange(open: Boolean) {
+            savedState[KEY_MORE_OPEN] = open
         }
 
         fun onWeightUnitChange(unit: ExerciseWeightUnit) {
@@ -702,6 +777,10 @@ class ExerciseEditorViewModel
             const val KEY_GRAPH = "defaultGraph"
             const val KEY_FAVOURITE = "favourite"
             const val KEY_FINISHED = "finished"
+            const val KEY_MEASURES = "measures"
+            const val KEY_MORE_OPEN = "moreOptionsOpen"
+            const val KEY_LOGGED_SETS = "loggedSets"
+            const val KEY_STORED_TYPE = "storedType"
             const val SEPARATOR = "|"
         }
     }
@@ -727,6 +806,9 @@ private fun impactOf(
 }
 
 private const val GOAL_COUNT = 3
+
+/** The toggles' order of choice stored as its measures (`WEIGHT|REPS`). */
+private fun measuresOf(stored: String): List<SetField> = stored.split("|").map(SetField::valueOf)
 
 /** The weight-unit question stored as its two units (`FROM|TO`), or null when none is open. */
 private fun unitChangeOf(units: String?): PendingUnitChange? =

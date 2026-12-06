@@ -46,7 +46,6 @@
     <string name="exercise_category">Category</string>
     <string name="exercise_new_category">New category</string>
     <string name="exercise_no_categories">There are no categories. Add a category first.</string>
-    <string name="exercise_type">Type</string>
     <string name="exercise_weight_unit">Weight unit</string>
     <string name="exercise_unit_app_default">App default (%1$s)</string>
     <string name="exercise_save">Save</string>

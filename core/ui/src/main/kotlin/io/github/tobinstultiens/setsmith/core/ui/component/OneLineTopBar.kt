@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -92,7 +93,16 @@ fun OneLineTopBar(
 @Composable
 private fun ActionButton(action: TopBarAction) {
     if (action.text == null) {
-        IconButton(onClick = action.onClick, enabled = action.enabled) {
+        IconButton(
+            onClick = action.onClick,
+            enabled = action.enabled,
+            modifier =
+                if (action.stateDescription == null) {
+                    Modifier
+                } else {
+                    Modifier.semantics(mergeDescendants = true) { stateDescription = action.stateDescription }
+                },
+        ) {
             Icon(
                 imageVector = action.icon,
                 contentDescription = action.description,

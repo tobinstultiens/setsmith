@@ -102,15 +102,15 @@ private fun WeightUnitSegments(
     onSelect: (ExerciseWeightUnit) -> Unit,
 ) {
     val label = stringResource(R.string.exercise_weight_unit)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Md)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = Spacing.Xs))
+    // The label is above the row, so "App (kg)" has a third of the width and does not wrap next to its check mark.
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xs)) {
+        SectionLabel(label)
         SegmentedChoice(
             options = ExerciseWeightUnit.entries,
             selected = state.weightUnit,
             onSelect = onSelect,
             label = { unit -> weightUnitSegmentLabel(unit, state) },
             groupDescription = label,
-            modifier = Modifier.weight(1f),
         )
     }
 }

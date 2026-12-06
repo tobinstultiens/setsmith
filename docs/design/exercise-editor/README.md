@@ -17,7 +17,7 @@ Where the mock-up and the issue differ the issue wins; where the mock-up and the
 
 1. **Chips and toggles** are 48 dp high (mock-up 44 and 48); the chosen chip and the chosen toggle share one look (accent container fill, a 2 dp accent outline, a bold name, and TalkBack's selected or on state), where the mock-up fills the chosen toggle solid. The "New" chip is outlined solid, not dashed. At font scale 1.15 and above the four toggles wrap to two rows of two so no name is cut.
 2. **The sample set** is written with the app's set format ("60 kg × 8", "5 km · 25:00"), not the mock-up's "60 kg 8 reps".
-3. **The weight unit** of the new page is the shared `SegmentedChoice` (a check mark in the chosen segment), the label before it.
+3. **The weight unit** of the new page is the shared `SegmentedChoice` (a check mark in the chosen segment) with its label above it, not beside it, so "App (kg)" does not wrap.
 4. **More options** opens by itself while Notes, Link or Rest time has an error, and then cannot be closed; Rest time is a row that opens the same dialog as the edit page's.
 5. **Defaults rows** are the Settings list's rows (title and value, a chevron, a thin rule) opening a dialog or menu; "App default (2:00)" names the rest time the rest timer last used, which is what the app uses without an own one. The edit page keeps the hint "Pick one or two" (the mock-up has none there) and shows the "N sets are logged as ..." line only when sets exist.
 6. **The star** is the top bar's own icon action before Save, filled and in the accent colour when on.

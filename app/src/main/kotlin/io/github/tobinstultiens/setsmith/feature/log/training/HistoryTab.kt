@@ -123,8 +123,11 @@ private fun HistoryList(
     val labels = unitLabels()
     val formatter = remember(state.unitSystem, locale, labels) { HistoryFormatter(state.unitSystem, locale, labels) }
     val hasEffort = state.showEffort && state.days.any { day -> day.sets.any { it.set.effort != null } }
+    val hasDrop = state.days.any { day -> day.sets.any { it.isDrop } }
     val columns =
-        remember(type, hasEffort) { SetColumnWidths.of(SetColumns.kindsOf(type)).withEffort(hasEffort) }
+        remember(type, hasEffort, hasDrop) {
+            SetColumnWidths.of(SetColumns.kindsOf(type)).withMarks(hasEffort, hasDrop)
+        }
     val columnFormatter = rememberColumnFormatter(state.unitSystem)
     val nearEnd by remember(listState) {
         derivedStateOf {
@@ -217,7 +220,9 @@ private fun SetItem(
             showComment = true,
             isPersonalRecord = state.showRecords && set.isPersonalRecord,
             effort = set.effort.takeIf { state.showEffort },
-            isSelected = set.id in state.selectedSetIds,
+            isDrop = numbered.isDrop,
+            // A drop is selected with its set (EFF-03).
+            isSelected = set.id in state.selectedSetIds || (numbered.isDrop && set.parentSetId in state.selectedSetIds),
             onClick = { actions.onSetClick(set.id) },
             // Without selecting (the overview) a long press is swallowed: it must not count as a click.
             onLongClick = if (canSelect) ({ actions.onSetLongClick(set.id) }) else ({}),

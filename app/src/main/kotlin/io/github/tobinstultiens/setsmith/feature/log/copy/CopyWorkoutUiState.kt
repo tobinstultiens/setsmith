@@ -28,10 +28,9 @@ data class CopyWorkoutUiState(
     val isCopying: Boolean = false,
     val isFinished: Boolean = false,
     val showEffort: Boolean = true,
+    /** How many sets are ticked to be copied, a set with its drops once (`WorkoutTicks.tickedCount`, EFF-03). */
+    val tickedCount: Int = exercises.sumOf { exercise -> exercise.sets.count { it.isTicked && !it.isDrop } },
 ) {
-    /** How many sets are ticked to be copied. */
-    val tickedCount: Int get() = exercises.sumOf { exercise -> exercise.sets.count { it.isTicked } }
-
     val canCopy: Boolean get() = !isLoading && !isCopying && !isFinished && tickedCount > 0
 
     /** The source day has no sets (any more); there is nothing to copy. */
@@ -53,7 +52,8 @@ data class CopyExerciseUi(
 
 /**
  * One set of the source day, numbered from 1 within its exercise. [logged] is the set as it is stored; [values] are
- * what its copy gets, which differ from it when [isChanged]. [isTicked] is whether it is copied.
+ * what its copy gets, which differ from it when [isChanged]. [isTicked] is whether it is copied. A drop ([isDrop],
+ * EFF-03) carries the number of its set and is ticked with it.
  */
 data class CopySetUi(
     val number: Int,
@@ -61,6 +61,7 @@ data class CopySetUi(
     val values: SetValues,
     val isTicked: Boolean,
     val isChanged: Boolean,
+    val isDrop: Boolean = false,
 ) {
     /** The set as its copy will be, for showing it. */
     val shown: WorkoutSet

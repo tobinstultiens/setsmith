@@ -1,6 +1,6 @@
 # Effort and drop sets: example screens
 
-Four example boards for effort, drop sets and planned targets (issue 163, the design of EFF-02 to EFF-06). The owner approved them on 6 December 2026 ("It has my approval"). Like the other folders under `docs/design/` they are a **placement specification, not app code**: what sits where, in which order, with which sizes. Colours, type and component shapes come from the app's theme and its components ([`docs/style-guide.md`](../../style-guide.md), the rows "Effort row" and "Set row").
+Four example boards for effort, drop sets and planned targets (issue 163, the design of EFF-02 to EFF-06). The owner approved them on 6 December 2026 ("It has my approval"). Like the other folders under `docs/design/` they are a **placement specification, not app code**: what sits where, in which order, with which sizes. Colours, type and component shapes come from the app's theme and its components ([`docs/style-guide.md`](../../style-guide.md): the layout rule "Set columns" and the components `SetColumnsRow` and `EffortChoiceRow`).
 
 - **1 px is 1 dp**, at the 390 dp wide frame of the files.
 - **They need the design canvas to render.** The files are `.dc.html` pages written for a design canvas; [`canvas.json`](canvas.json) lays the four boards side by side. They load a `support.js` that is not part of the repository and do not render in a browser on their own. Read them as source: the inline styles and the `<style>` block of each file are the specification.
@@ -9,10 +9,10 @@ Four example boards for effort, drop sets and planned targets (issue 163, the de
 
 | Board | File | Built by |
 |---|---|---|
-| 1 Training: the effort row, the "@8" marker, the target texts and the Drop button | [`Main.dc.html`](Main.dc.html) | the effort row and the marker: EFF-02 (#164); target, suggestion and Drop: later issues |
+| 1 Training: the effort row, the "@8" marker, the target texts and the Drop button | [`Main.dc.html`](Main.dc.html) | the effort row and the marker: EFF-02 (#164); the Drop button, the drop state and the drop rows: EFF-03 (#165); target and suggestion: later issues |
 | 2 Training: the Drop pop-up | [`DropSheet.dc.html`](DropSheet.dc.html) | EFF-03 (#165) |
 | 3 Routine: planning the sets of an exercise | [`Plan.dc.html`](Plan.dc.html) | later issues |
-| 4 Settings: "Track effort", "Drop steps", "Suggest the next weight" | [`Settings.dc.html`](Settings.dc.html) | "Track effort": EFF-02 (#164); the other rows: later issues |
+| 4 Settings: "Track effort", "Drop steps", "Suggest the next weight" | [`Settings.dc.html`](Settings.dc.html) | "Track effort": EFF-02 (#164); "Drop steps": EFF-03 (#165); "Suggest the next weight": a later issue |
 
 ## What differs in the built screens (EFF-02)
 

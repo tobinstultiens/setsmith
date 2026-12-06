@@ -6,6 +6,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.SetType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
@@ -30,6 +31,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -292,6 +294,123 @@ class HistoryViewModelTest {
 
             viewModel.onExitHandled()
             assertNull(viewModel.uiState.value.exit)
+        }
+
+    private suspend fun drop(
+        parent: WorkoutSet,
+        weightKg: Double,
+    ) = checkNotNull(
+        workouts.addDrop(
+            parent.id,
+            WorkoutSet(exerciseId = parent.exerciseId, date = parent.date, weightKg = weightKg, reps = 10),
+        ),
+    )
+
+    @Test
+    fun `a set's drops are numbered with it, directly under it, and a set with drops counts once (EFF-03)`() =
+        runTest {
+            val first = log(today, 80.0, 8)
+            log(today, 82.5, 6)
+            drop(first, 60.0)
+            drop(first, 40.0)
+            val viewModel = viewModel()
+            viewModel.onShown()
+
+            val day =
+                viewModel.uiState.value.days
+                    .single()
+            assertEquals(listOf(80.0, 60.0, 40.0, 82.5), day.sets.map { it.set.weightKg })
+            assertEquals(listOf(1, 1, 1, 2), day.sets.map { it.number })
+            assertEquals(listOf(false, true, true, false), day.sets.map { it.isDrop })
+            assertEquals(2, day.totals.setCount)
+        }
+
+    @Test
+    fun `selecting a drop selects its set, and copying a set takes its drops along (EFF-03)`() =
+        runTest {
+            val first = log(today.minusDays(3), 80.0, 8)
+            val second = log(today.minusDays(3), 85.0, 5)
+            val firstDrop = drop(first, 60.0)
+            val viewModel = viewModel()
+            viewModel.onShown()
+
+            viewModel.onSetLongClick(firstDrop.id)
+            assertEquals(setOf(first.id), viewModel.uiState.value.selectedSetIds)
+            viewModel.onSetClick(second.id)
+            viewModel.onSetClick(firstDrop.id)
+            assertEquals(
+                "a tap on the drop deselects its set",
+                setOf(second.id),
+                viewModel.uiState.value.selectedSetIds,
+            )
+            viewModel.onSetClick(first.id)
+
+            viewModel.onCopyClick()
+
+            val onToday = workouts.observeSetsOn(today, bench.id).first()
+            assertEquals(listOf(80.0, 60.0, 85.0), onToday.map { it.weightKg })
+            assertEquals(listOf(false, true, false), onToday.map { it.isDrop })
+        }
+
+    @Test
+    fun `Copy in a set's details takes the set's drops along (EFF-03)`() =
+        runTest {
+            val set = log(today.minusDays(3), 80.0, 8)
+            drop(set, 60.0)
+            drop(set, 40.0)
+            log(today.minusDays(3), 85.0, 5)
+            val viewModel = viewModel()
+            viewModel.onShown()
+
+            viewModel.onCopySetClick(set.id)
+
+            val onToday = workouts.observeSetsOn(today, bench.id).first()
+            assertEquals(listOf(80.0, 60.0, 40.0), onToday.map { it.weightKg })
+            assertEquals(listOf(false, true, true), onToday.map { it.isDrop })
+            assertEquals(HistoryExit.ShowTrack, viewModel.uiState.value.exit)
+        }
+
+    @Test
+    fun `Copy in a drop's details copies its whole chain, the set and all its drops (EFF-03)`() =
+        runTest {
+            val set = log(today.minusDays(3), 80.0, 8)
+            drop(set, 60.0)
+            val second = drop(set, 40.0)
+            val viewModel = viewModel()
+            viewModel.onShown()
+
+            viewModel.onCopySetClick(second.id)
+
+            val onToday = workouts.observeSetsOn(today, bench.id).first()
+            assertEquals(listOf(80.0, 60.0, 40.0), onToday.map { it.weightKg })
+            assertEquals(listOf(false, true, true), onToday.map { it.isDrop })
+            assertEquals(HistoryExit.ShowTrack, viewModel.uiState.value.exit)
+        }
+
+    @Test
+    fun `a copy that stores nothing does not report success`() =
+        runTest {
+            // A drop whose set is gone (no write of the app leaves one, a restored backup might) is never copied alone.
+            val orphan =
+                workouts.addSet(
+                    WorkoutSet(
+                        exerciseId = bench.id,
+                        date = today.minusDays(3),
+                        weightKg = 60.0,
+                        reps = 8,
+                        setType = SetType.DROP,
+                        parentSetId = 9_999,
+                    ),
+                )
+            val viewModel = viewModel()
+            viewModel.onShown()
+            viewModel.onSetClick(orphan.id)
+
+            viewModel.onCopySetClick(orphan.id)
+
+            assertNotNull("the details stay open", viewModel.uiState.value.details)
+            assertNull(viewModel.uiState.value.exit)
+            assertTrue(workouts.observeSetsOn(today, bench.id).first().isEmpty())
         }
 
     @Test

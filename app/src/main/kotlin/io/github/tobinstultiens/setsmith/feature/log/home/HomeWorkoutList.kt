@@ -89,11 +89,13 @@ private fun HomeExerciseBlock(
     // The superset is said as well as shown: colour is never the only sign.
     val membership = supersetMembership(exercise.superset)
     val formatter = rememberColumnFormatter(exercise.weightUnits)
-    // The effort marker's column only while "Track effort" is on and a set of the block has an effort (EFF-02).
+    // The marks' column only while "Track effort" is on and a set of the block has an effort (EFF-02), or the block
+    // has a drop, which says "drop" there (EFF-03).
     val hasEffort = showEffort && exercise.sets.any { it.set.effort != null }
+    val hasDrop = exercise.sets.any { it.isDrop }
     val widths =
-        remember(exercise.type, hasEffort) {
-            SetColumnWidths.of(SetColumns.kindsOf(exercise.type)).withEffort(hasEffort)
+        remember(exercise.type, hasEffort, hasDrop) {
+            SetColumnWidths.of(SetColumns.kindsOf(exercise.type)).withMarks(hasEffort, hasDrop)
         }
     val progress = exercise.progress
     ExerciseBlock(
@@ -128,6 +130,9 @@ private fun HomeExerciseBlock(
                 comment = numbered.set.comment.takeIf { it.isNotEmpty() },
                 isPersonalRecord = numbered.set.isPersonalRecord,
                 effort = numbered.set.effort.takeIf { showEffort },
+                // A drop sits under its set with an arrow and no record (EFF-03).
+                isDrop = numbered.isDrop,
+                number = numbered.number.takeIf { numbered.isDrop },
                 // The rows paint their own background, so the selected tint of the block has to reach them.
                 isSelected = exercise.isSelected,
             )

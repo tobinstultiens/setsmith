@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -305,6 +306,42 @@ class CalendarScreenTest {
         composeRule.onNodeWithText("80 kg × 8").assertDoesNotExist()
         composeRule.onNodeWithText("Chest, Legs").assertDoesNotExist()
         composeRule.onAllNodesWithTag("calendar-list-dot-2026-12-01", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `a set with drops counts once in the day panel and its drops sit under it in the list (EFF-03)`() {
+        val first = log(bench, LocalDate.of(2026, 12, 15), 85.0, 4)
+        log(bench, LocalDate.of(2026, 12, 15), 82.5, 6)
+        runBlocking {
+            workouts.addDrop(
+                first.id,
+                WorkoutSet(exerciseId = bench.id, date = LocalDate.of(2026, 12, 15), weightKg = 60.0, reps = 10),
+            )
+        }
+        setCalendarContent()
+        composeRule.onNodeWithTag("calendar-day-2026-12-15").performClick()
+        composeRule.onNodeWithText("2 sets · top 85 kg × 4").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the list view shows a drop under its set with an arrow (EFF-03)`() {
+        val first = log(bench, LocalDate.of(2026, 12, 15), 85.0, 4)
+        log(bench, LocalDate.of(2026, 12, 15), 82.5, 6)
+        runBlocking {
+            workouts.addDrop(
+                first.id,
+                WorkoutSet(exerciseId = bench.id, date = LocalDate.of(2026, 12, 15), weightKg = 60.0, reps = 10),
+            )
+        }
+        useListView()
+        setCalendarContent()
+
+        val set = composeRule.onNodeWithText("85 kg × 4").getUnclippedBoundsInRoot()
+        val drop = composeRule.onNodeWithText("60 kg × 10").getUnclippedBoundsInRoot()
+        val next = composeRule.onNodeWithText("82.5 kg × 6").getUnclippedBoundsInRoot()
+        assertTrue(set.bottom <= drop.top && drop.bottom <= next.top)
+        composeRule.onNodeWithText("↳").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("drop of set 1", substring = true).assertExists()
     }
 
     @Test

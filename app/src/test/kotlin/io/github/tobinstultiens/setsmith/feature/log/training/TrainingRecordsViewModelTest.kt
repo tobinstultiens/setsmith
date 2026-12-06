@@ -8,6 +8,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRecordMarkRe
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
@@ -82,6 +83,7 @@ class TrainingRecordsViewModelTest {
                 supersets = FakeSupersetRepository(workouts),
                 completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
                 restTimerTools = restTimerTools(),
+                addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

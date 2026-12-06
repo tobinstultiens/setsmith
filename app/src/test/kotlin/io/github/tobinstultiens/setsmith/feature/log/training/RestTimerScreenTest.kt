@@ -20,6 +20,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepos
 import io.github.tobinstultiens.setsmith.core.domain.repository.rebuildRecords
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.MutableClock
+import io.github.tobinstultiens.setsmith.core.domain.usecase.AddDropUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CompleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
@@ -74,6 +75,7 @@ class RestTimerScreenTest {
                 supersets = FakeSupersetRepository(workouts),
                 completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
                 restTimerTools = restTimerTools(timer, clock, FakeNotificationPermissionPrompt(granted = true)),
+                addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
             )
         composeRule.setContent {
             CompositionLocalProvider(LocalClock provides clock) {

@@ -100,6 +100,7 @@ fun TrainingRoute(
         notes = notesActions(viewModel, onOpenLink = { link -> openLink(context, link) }),
         restTimer = restTimerActions(viewModel.restTimer),
         exerciseList = exerciseListActions(key, onNavigate),
+        drops = dropActions(viewModel),
     )
     RestTimerPermissionRequest(state.restTimer.permission, viewModel.restTimer.permission::onRequestShown)
     RecordHistorySheet(

@@ -74,6 +74,8 @@ class ChainTicksAndSharingTest {
             )
         val exercise = share.exercises.single()
         assertEquals(listOf(1 to 1L, 1 to 2L, 1 to 3L, 2 to 4L), exercise.sets.map { it.number to it.set.id })
+        // The drops are marked, so the text can put them under their set (EFF-03).
+        assertEquals(listOf(false, true, true, false), exercise.sets.map { it.isDrop })
         assertEquals(2, exercise.setCount)
         assertEquals(2, share.totals?.setCount)
         // 100 x 5 + 70 x 5 + 50 x 5 + 102.5 x 5 = 1612.5; the planned 105 is not in it.

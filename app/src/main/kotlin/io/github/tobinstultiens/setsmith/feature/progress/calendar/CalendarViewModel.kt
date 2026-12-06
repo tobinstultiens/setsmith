@@ -11,8 +11,9 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.CalendarFilter
 import io.github.tobinstultiens.setsmith.core.domain.calc.CalendarWorkoutSteps
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryMatch
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayDirection
-import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropChains
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetCounting
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutDay
@@ -385,8 +386,9 @@ class CalendarViewModel
                 name = entry.exercise.name,
                 type = entry.exercise.type,
                 weightUnit = weightUnitSystem(entry.exercise, unit),
-                sets = entry.sets.mapIndexed { index, set -> NumberedSet(index + 1, set) },
+                sets = DropChains.numbered(entry.sets),
                 topSet = PersonalRecords.topSet(entry.exercise.type, entry.sets),
+                setCount = SetCounting.count(entry.sets),
             )
         }
 

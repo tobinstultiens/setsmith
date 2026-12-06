@@ -8,6 +8,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.DistanceConversion
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropChains
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
@@ -109,7 +110,8 @@ class CopyWorkoutViewModel
                 ->
                 val (messageName, isFinished, isCopying) = status
                 val changed = CopyEdits.decode(editText)
-                val dayExercises = exerciseList(sets, allExercises, appSystem, untickedIds.toSet(), changed)
+                val ticks = WorkoutTicks.of(sets, untickedIds.toSet())
+                val dayExercises = exerciseList(sets, allExercises, appSystem, ticks, changed)
                 CopyWorkoutUiState(
                     source = source,
                     target = target,
@@ -124,6 +126,7 @@ class CopyWorkoutViewModel
                     isCopying = isCopying,
                     isFinished = isFinished,
                     showEffort = trackEffort,
+                    tickedCount = ticks.tickedCount,
                 )
             }.stateIn(
                 viewModelScope,
@@ -317,7 +320,7 @@ private fun exerciseList(
     sets: List<WorkoutSet>,
     allExercises: List<Exercise>,
     appSystem: UnitSystem,
-    unticked: Set<Long>,
+    ticks: WorkoutTicks,
     changed: Map<Long, SetValues>,
 ): List<CopyExerciseUi> {
     val byId = allExercises.associateBy { it.id }
@@ -331,15 +334,18 @@ private fun exerciseList(
                 name = exercise.name,
                 type = exercise.type,
                 weightUnits = WeightUnitRules.resolve(exercise.weightUnit, appSystem),
+                // A drop sits under its set with its number and is ticked with it (EFF-03).
                 sets =
-                    exerciseSets.mapIndexed { index, set ->
+                    DropChains.numbered(exerciseSets).map { numbered ->
+                        val set = numbered.set
                         val edit = changed[set.id]
                         CopySetUi(
-                            number = index + 1,
+                            number = numbered.number,
                             logged = set,
                             values = edit ?: SetValues.of(set),
-                            isTicked = set.id !in unticked,
+                            isTicked = ticks.isTicked(set.id),
                             isChanged = edit != null,
+                            isDrop = numbered.isDrop,
                         )
                     },
             )

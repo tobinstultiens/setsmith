@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
+import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.domain.settings.HomeDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RecordRepCap
@@ -71,15 +72,16 @@ class SettingsViewModel
             combine(
                 combine(settings.markSetsComplete, settings.autoSelectNextSet, settings.skipEmptyDays, ::Triple),
                 combine(settings.trackPersonalRecords, settings.recordRepCap, ::Pair),
-                settings.trackEffort,
+                combine(settings.trackEffort, settings.dropSteps, ::Pair),
                 recalculation,
-            ) { (markComplete, autoSelect, skipEmpty), (track, repCap), trackEffort, recalculated ->
+            ) { (markComplete, autoSelect, skipEmpty), (track, repCap), (trackEffort, dropSteps), recalculated ->
                 WorkoutSettingsUi(
                     markSetsComplete = markComplete,
                     autoSelectNextSet = autoSelect,
                     skipEmptyDays = skipEmpty,
                     trackRecords = track,
                     trackEffort = trackEffort,
+                    dropSteps = dropSteps,
                     repCap = repCap,
                     recalculation = recalculated,
                 )
@@ -168,6 +170,12 @@ class SettingsViewModel
         /** "Track effort" was switched (EFF-02): off hides the effort row and markers; stored efforts stay. */
         fun onTrackEffortChange(track: Boolean) {
             viewModelScope.launch { settings.setTrackEffort(track) }
+        }
+
+        /** "Drop steps" (EFF-03) were changed to [percents]; a list [DropSteps.of] refuses is ignored. */
+        fun onDropStepsChange(percents: List<Int>) {
+            val steps = DropSteps.of(percents) ?: return
+            viewModelScope.launch { settings.setDropSteps(steps) }
         }
 
         /** The rep cap of the estimated 1RM changed to [cap]; a value [RecordRepCap] refuses is ignored. */

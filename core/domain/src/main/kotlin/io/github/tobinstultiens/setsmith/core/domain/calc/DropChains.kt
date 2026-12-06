@@ -64,11 +64,12 @@ object DropChains {
 
     /**
      * The sets of one exercise on one day in chain order ([ordered]), numbered as if drops were not there: the sets
-     * that count are 1, 2, 3, ..., and each drop carries the number of the set it follows ("drop of set 2").
+     * that count are 1, 2, 3, ..., and each drop carries the number of the set it follows ("drop of set 2") and is
+     * marked [NumberedSet.isDrop].
      */
     fun numbered(exerciseDay: List<WorkoutSet>): List<NumberedSet> =
         chains(exerciseDay.sortedWith(setOrder)).flatMapIndexed { index, chain ->
-            chain.sets.map { NumberedSet(index + 1, it) }
+            listOf(NumberedSet(index + 1, chain.set)) + chain.drops.map { NumberedSet(index + 1, it, isDrop = true) }
         }
 
     /**

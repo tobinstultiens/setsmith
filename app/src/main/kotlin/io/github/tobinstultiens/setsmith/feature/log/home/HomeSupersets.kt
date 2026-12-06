@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.feature.log.home
 
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetCounting
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetSelection
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
@@ -274,7 +275,7 @@ internal class SupersetCopy(
         host.launch {
             val message =
                 when (val result = copy(SupersetCopyRequest(superset, target))) {
-                    is WorkoutCopyResult.Copied -> SupersetMessage.Copied(result.sets.size)
+                    is WorkoutCopyResult.Copied -> SupersetMessage.Copied(SetCounting.count(result.sets))
                     WorkoutCopyResult.SourceChanged -> SupersetMessage.CopyChanged
                     else -> SupersetMessage.NothingToCopy
                 }

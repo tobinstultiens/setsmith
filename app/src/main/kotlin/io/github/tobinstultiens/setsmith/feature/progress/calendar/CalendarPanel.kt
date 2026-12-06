@@ -14,11 +14,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
+import io.github.tobinstultiens.setsmith.core.ui.component.dropTexts
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.SupersetHeader
@@ -60,6 +62,10 @@ internal fun ExerciseSets(exercises: List<CalendarExerciseUi>) {
         val formatter = formatters.getValue(exercise.weightUnit)
         for (numbered in exercise.sets) {
             val summary = formatter.format(numbered.set, exercise.type)
+            // A drop sits under its set with an arrow instead of a number (EFF-03).
+            val drop = dropTexts(numbered.number)
+            val dropOf = drop.lead
+            val lead = if (numbered.isDrop) drop.arrow else numbered.number.toString()
             Row(
                 modifier =
                     Modifier
@@ -70,10 +76,13 @@ internal fun ExerciseSets(exercises: List<CalendarExerciseUi>) {
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
             ) {
                 Text(
-                    text = numbered.number.toString(),
+                    text = lead,
+                    modifier =
+                        Modifier.width(Spacing.Xl).semantics {
+                            if (numbered.isDrop) contentDescription = dropOf
+                        },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(Spacing.Xl),
                 )
                 Column {
                     Text(text = summary, style = MaterialTheme.typography.bodyLarge)

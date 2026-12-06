@@ -6,6 +6,7 @@ import io.github.tobinstultiens.setsmith.core.domain.fixture.FixtureDataset
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.SetType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
@@ -187,6 +188,40 @@ class OneRepMaxCalculatorViewModelTest {
             assertEquals(0.0, empty.weight, 0.0)
             assertEquals(0, empty.reps)
             assertNull(empty.result)
+        }
+
+    @Test
+    fun `the day's last set is never a drop, a drop after it is skipped (EFF-03)`() =
+        runTest {
+            useRepositories(
+                listOf(bench, plank),
+                listOf(
+                    set(1, 60.0, 8, order = 1),
+                    set(2, 80.0, 3, order = 2),
+                    set(3, 50.0, 10, order = 3).copy(parentSetId = 2, setType = SetType.DROP),
+                ),
+            )
+
+            val last = viewModel().uiState.value
+            assertEquals(80.0, last.weight, 0.0)
+            assertEquals(3, last.reps)
+        }
+
+    @Test
+    fun `with a drop selected the calculator starts from the drop's set (EFF-03)`() =
+        runTest {
+            useRepositories(
+                listOf(bench, plank),
+                listOf(
+                    set(1, 60.0, 8, order = 1),
+                    set(2, 80.0, 3, order = 2),
+                    set(3, 50.0, 10, order = 3).copy(parentSetId = 1, setType = SetType.DROP),
+                ),
+            )
+
+            val fromDrop = viewModel(OneRepMaxCalculatorKey(bench.id, day.toString(), setId = 3)).uiState.value
+            assertEquals(60.0, fromDrop.weight, 0.0)
+            assertEquals(8, fromDrop.reps)
         }
 
     @Test

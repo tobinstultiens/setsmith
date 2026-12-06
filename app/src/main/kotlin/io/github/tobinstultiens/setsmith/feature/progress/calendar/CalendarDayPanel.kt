@@ -241,7 +241,7 @@ private fun ExerciseLine(
     val superset = exercise.superset
     val membership = supersetMembership(superset)
     val label = stringResource(R.string.calendar_panel_open_exercise, exercise.name)
-    val sets = pluralStringResource(R.plurals.calendar_exercise_sets, exercise.sets.size, exercise.sets.size)
+    val sets = pluralStringResource(R.plurals.calendar_exercise_sets, exercise.setCount, exercise.setCount)
     val summary =
         exercise.topSet?.let {
             stringResource(R.string.calendar_exercise_summary_top, sets, formatter.format(it, exercise.type))

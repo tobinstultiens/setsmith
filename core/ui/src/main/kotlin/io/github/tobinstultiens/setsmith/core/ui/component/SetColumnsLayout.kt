@@ -31,6 +31,15 @@ class SetColumnWidths(
     fun withEffort(shown: Boolean): SetColumnWidths =
         SetColumnWidths(firstUnit, secondNumber, secondUnit, if (shown) EFFORT_WIDTH else 0.sp)
 
+    /**
+     * These widths with the column of the marks after the values when the list shows an effort ([effort]: "Track
+     * effort" is on and a set of the list has one) or has a drop ([drops], whose rows say "drop" there, EFF-03).
+     */
+    fun withMarks(
+        effort: Boolean,
+        drops: Boolean,
+    ): SetColumnWidths = withEffort(effort || drops)
+
     companion object {
         /** The widths that fit the values of the columns [kinds]. */
         fun of(kinds: SetColumnKinds): SetColumnWidths =

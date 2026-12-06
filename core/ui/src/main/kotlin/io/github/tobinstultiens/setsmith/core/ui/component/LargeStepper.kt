@@ -48,6 +48,8 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * [increment], never below zero, with the rules of [NumberStepperLogic] (up to two decimals, the locale's separator,
  * "." or "," accepted). [label] also names the field for TalkBack; the buttons are "Decrease Weight" and
  * "Increase Weight". An empty field counts as zero. The row grows with the font size instead of cutting the value.
+ * An optional [note] sits at the end of the label's line in small secondary type (the Track tab's drop state, EFF-03:
+ * "50% of 60.0 kg", "as many as you can").
  */
 @Composable
 fun LargeNumberStepper(
@@ -56,8 +58,9 @@ fun LargeNumberStepper(
     increment: Double,
     label: String,
     modifier: Modifier = Modifier,
+    note: String? = null,
 ) {
-    LargeStepper(value, { onValueChange(it ?: 0.0) }, increment, label, modifier)
+    LargeStepper(value, { onValueChange(it ?: 0.0) }, increment, label, modifier, note)
 }
 
 /**
@@ -82,33 +85,49 @@ private fun LargeStepper(
     increment: Double,
     label: String,
     modifier: Modifier,
+    note: String?,
 ) {
     val parts = rememberStepperParts(value, onValueChange, blankAllowed = false)
-    StepperFrame(label, modifier) {
+    StepperFrame(label, modifier, note) {
         StepButton(SetsmithIcons.Remove, stringResource(R.string.stepper_decrease, label)) { parts.stepBy(-increment) }
         LargeValueField(parts, label, Modifier.weight(1f, fill = false))
         StepButton(SetsmithIcons.Add, stringResource(R.string.stepper_increase, label)) { parts.stepBy(increment) }
     }
 }
 
-/** The label with its line, and under it [content] on a centred row. */
+/** The label with its line (and the [note] at the end of the label's line), and under it [content] on a centred row. */
 @Composable
 private fun StepperFrame(
     label: String,
     modifier: Modifier,
+    note: String? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
+        Row(
             modifier =
                 Modifier
+                    .fillMaxWidth()
                     .padding(horizontal = Spacing.Lg)
-                    .padding(top = Spacing.Md, bottom = Spacing.Xs)
-                    .semantics { heading() },
-        )
+                    .padding(top = Spacing.Md, bottom = Spacing.Xs),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.alignByBaseline().semantics { heading() },
+            )
+            if (note != null) {
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f).alignByBaseline(),
+                )
+            }
+        }
         HorizontalDivider(
             modifier = Modifier.padding(horizontal = Spacing.Lg),
             color = MaterialTheme.colorScheme.outlineVariant,

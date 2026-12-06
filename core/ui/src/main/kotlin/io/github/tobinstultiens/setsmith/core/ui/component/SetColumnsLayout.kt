@@ -14,14 +14,23 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.SetValueKind
  * cut off or wrapped.
  *
  * Make one with [of] for the exercise type of the list (the exercise block of the home screen, the Track and History
- * tabs), not per row.
+ * tabs), not per row. [effort] is the width of the effort marker's column ("@10"), 0 when the list has none
+ * ([withEffort]).
  */
 @Immutable
 class SetColumnWidths(
     val firstUnit: TextUnit,
     val secondNumber: TextUnit,
     val secondUnit: TextUnit,
+    val effort: TextUnit = 0.sp,
 ) {
+    /**
+     * These widths with the effort marker's column when [shown] (EFF-02: "Track effort" is on and a set of the list
+     * has an effort), else without it.
+     */
+    fun withEffort(shown: Boolean): SetColumnWidths =
+        SetColumnWidths(firstUnit, secondNumber, secondUnit, if (shown) EFFORT_WIDTH else 0.sp)
+
     companion object {
         /** The widths that fit the values of the columns [kinds]. */
         fun of(kinds: SetColumnKinds): SetColumnWidths =
@@ -50,6 +59,7 @@ class SetColumnWidths(
         private val TIME_NUMBER_WIDTH = 64.sp
         private val SHORT_UNIT_WIDTH = 14.sp
         private val REPS_UNIT_WIDTH = 24.sp
+        private val EFFORT_WIDTH = 26.sp
     }
 }
 

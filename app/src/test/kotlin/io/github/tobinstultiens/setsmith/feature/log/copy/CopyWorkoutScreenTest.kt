@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -34,9 +35,18 @@ class CopyWorkoutScreenTest {
     private fun set(
         id: Long,
         weightKg: Double,
+        effort: Int? = null,
     ) = CopySetUi(
         number = id.toInt(),
-        logged = WorkoutSet(id = id, exerciseId = 1, date = day, weightKg = weightKg, reps = 5),
+        logged =
+            WorkoutSet(
+                id = id,
+                exerciseId = 1,
+                date = day,
+                weightKg = weightKg,
+                reps = 5,
+                effort = Effort.ofStored(effort),
+            ),
         values = SetValues(weightKg = weightKg, reps = 5),
         isTicked = true,
         isChanged = id == 2L,
@@ -83,5 +93,52 @@ class CopyWorkoutScreenTest {
         assertEquals(listOf(1L), toggled)
         assertEquals(listOf(2L to false), ticked)
         assertEquals(listOf(2L), opened)
+    }
+
+    private fun showEfforts(showEffort: Boolean) {
+        composeRule.setContent {
+            SetsmithTheme {
+                CopyWorkoutScreen(
+                    state =
+                        CopyWorkoutUiState(
+                            source = day,
+                            target = day.plusDays(2),
+                            isLoading = false,
+                            exercises =
+                                listOf(
+                                    CopyExerciseUi(
+                                        1,
+                                        "Bench Press",
+                                        ExerciseType.WEIGHT_AND_REPS,
+                                        UnitSystem.METRIC,
+                                        listOf(set(1, 100.0, effort = 8), set(3, 105.0)),
+                                    ),
+                                ),
+                            showEffort = showEffort,
+                        ),
+                    actions =
+                        CopyWorkoutActions(onSetTickChange = { _, _ -> }, onExerciseTickToggle = {}, onSetClick = {}),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `a logged set with an effort shows @8 in the review (EFF-02)`() {
+        showEfforts(showEffort = true)
+
+        // The row opens the editor and is read with its values; its box is "Copy set 1".
+        composeRule.onNodeWithContentDescription("1, 100 kg, 5 reps, effort 8").assertExists()
+        composeRule.onNodeWithText("@8", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithContentDescription("3, 105 kg, 5 reps").assertExists()
+        composeRule.onNodeWithContentDescription("Copy set 1").assertIsOn()
+    }
+
+    @Test
+    fun `with Track effort off the review shows no effort (EFF-02)`() {
+        showEfforts(showEffort = false)
+
+        composeRule.onNodeWithContentDescription("1, 100 kg, 5 reps").assertExists()
+        composeRule.onNodeWithText("@8", useUnmergedTree = true).assertDoesNotExist()
     }
 }

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Routine: planning the sets of an exercise</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;color:#1B1F1F}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:#475252;text-decoration:none}a:hover{color:#00695C}
+.ib{width:44px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;color:#1B1F1F}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lbl{margin:0 16px;padding:12px 0 6px;font-size:13px;font-weight:500;color:#00695C;border-bottom:1px solid #D0D7D7;display:flex;align-items:baseline;justify-content:space-between}
+.tg{font-size:12px;font-weight:400;color:#475252}
+.stp{display:flex;align-items:center;justify-content:center;gap:16px;height:64px}
+.pm{width:64px;height:48px;border-radius:12px;background:#F1F4F4;display:flex;align-items:center;justify-content:center}
+.sm{width:44px;height:48px;border-radius:12px;background:#F1F4F4;display:flex;align-items:center;justify-content:center}
+.val{height:48px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:500;border-bottom:2px solid #00695C;box-sizing:border-box}
+.ef{width:48px;height:48px;border-radius:24px;border:1px solid #AEB8B8;font-size:16px;font-weight:500;box-sizing:border-box}
+.dp{height:48px;padding:0 16px;border-radius:24px;border:1px solid #AEB8B8;font-size:15px;font-weight:500;box-sizing:border-box}
+.act{flex:1;height:48px;border-radius:24px;font-size:15px;font-weight:500}
+.side{flex:1;min-width:0;font-size:13px;font-weight:500;color:#00695C}
+.row{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 16px;box-sizing:border-box;font-size:16px;border-bottom:1px solid #E6EAEA}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #fff; display: flex; flex-direction: column; overflow: hidden">
+  <header style="height: 56px; display: flex; align-items: center; padding: 0 2px; flex: none">
+    <button class="ib" aria-label="Back to the routine"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <div style="flex: 1; min-width: 0"><h1 style="margin: 0; font-size: 17px; font-weight: 500">Lat Pulldown</h1><div class="tg">Upper Lower, day Upper</div></div>
+    <button class="ib" aria-label="More: use these reps and this effort for all sets"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg></button>
+  </header>
+  <h2 class="lbl"><span>Weight (kg)</span><span class="tg">empty: from your last workout</span></h2>
+  <div class="stp">
+    <button class="pm" aria-label="Less weight"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <div class="val" style="width: 132px; color: #8A9494">–</div>
+    <button class="pm" aria-label="More weight"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <h2 class="lbl" style="padding-top: 2px"><span>Reps</span><span class="tg">same number twice: no range</span></h2>
+  <div class="stp" style="gap: 6px">
+    <button class="sm" onClick="{{ loDown }}" aria-label="Lower the fewest reps"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <div class="val" style="width: 56px">{{ lo }}</div>
+    <button class="sm" onClick="{{ loUp }}" aria-label="Raise the fewest reps"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <span style="font-size: 14px; color: #475252; padding: 0 6px">to</span>
+    <button class="sm" onClick="{{ hiDown }}" aria-label="Lower the most reps"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <div class="val" style="width: 56px">{{ hi }}</div>
+    <button class="sm" onClick="{{ hiUp }}" aria-label="Raise the most reps"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <div style="display: flex; align-items: center; gap: 8px; padding: 2px 16px; height: 56px; box-sizing: border-box">
+    <div class="side">Effort<div class="tg">{{ effortNote }}</div></div>
+    <div role="group" aria-label="Effort target, RPE 6 to 10" style="display: flex; gap: 6px">
+      <sc-for list="{{ efforts }}" as="e" hint-placeholder-count="5">
+        <button class="ef" aria-pressed="{{ e.on }}" onClick="{{ e.pick }}" style="background: {{ e.bg }}; color: {{ e.fg }}; border-color: {{ e.line }}">{{ e.n }}</button>
+      </sc-for>
+    </div>
+  </div>
+  <div style="display: flex; align-items: center; gap: 8px; padding: 2px 16px 6px; height: 56px; box-sizing: border-box">
+    <div class="side">Drops<div class="tg">{{ dropNote }}</div></div>
+    <div role="group" aria-label="Drops after this set" style="display: flex; gap: 6px">
+      <sc-for list="{{ drops }}" as="d" hint-placeholder-count="3">
+        <button class="dp" aria-pressed="{{ d.on }}" onClick="{{ d.pick }}" style="background: {{ d.bg }}; color: {{ d.fg }}; border-color: {{ d.line }}">{{ d.pct }}</button>
+      </sc-for>
+    </div>
+  </div>
+  <div style="display: flex; gap: 12px; padding: 4px 16px 12px; border-bottom: 1px solid #D0D7D7">
+    <button class="act" style="background: #00695C; color: #fff">Update</button>
+    <button class="act" style="background: #B3261E; color: #fff">Delete</button>
+  </div>
+  <div class="row"><span style="width: 24px; color: #475252; font-size: 14px">1</span><span style="flex: 1">– kg × 8–12 reps</span><span style="font-size: 13px; font-weight: 500; color: #00695C">@8</span></div>
+  <div class="row"><span style="width: 24px; color: #475252; font-size: 14px">2</span><span style="flex: 1">– kg × 8–12 reps</span><span style="font-size: 13px; font-weight: 500; color: #00695C">@8</span></div>
+  <div class="row" style="background: #D5EBE7"><span style="width: 24px; color: #475252; font-size: 14px">3</span><span style="flex: 1">– kg × {{ range }} reps<span style="display: block; font-size: 13px; color: #475252">{{ dropLine }}</span></span><span style="font-size: 13px; font-weight: 500; color: #00695C">{{ effortTag }}</span></div>
+  <p style="margin: 8px 16px 0; font-size: 12px; line-height: 17px; color: #475252">Set 3 is selected. A drop's reps are not planned: you log what you got. The menu at the top copies these reps and this effort to all sets.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const lo = st.lo ?? 8;
+    const hi = st.hi ?? 12;
+    const effort = st.effort ?? 10;
+    const drops = st.drops || [50];
+    const shown = [70, 50, 30].filter((p) => drops.includes(p));
+    return {
+      lo, hi,
+      loDown: () => this.setState({ lo: Math.max(1, lo - 1) }),
+      loUp: () => this.setState({ lo: lo + 1, hi: Math.max(hi, lo + 1) }),
+      hiDown: () => this.setState({ hi: Math.max(1, hi - 1), lo: Math.min(lo, Math.max(1, hi - 1)) }),
+      hiUp: () => this.setState({ hi: hi + 1 }),
+      range: lo === hi ? String(lo) : lo + '–' + hi,
+      effortNote: effort ? 'target for this set' : 'no target',
+      effortTag: effort ? '@' + effort : '',
+      efforts: [6, 7, 8, 9, 10].map((v) => ({
+        n: v, on: v === effort,
+        bg: v === effort ? '#00695C' : '#ffffff', fg: v === effort ? '#ffffff' : '#1B1F1F', line: v === effort ? '#00695C' : '#AEB8B8',
+        pick: () => this.setState({ effort: v === effort ? 0 : v })
+      })),
+      dropNote: shown.length ? 'after this set' : 'none',
+      dropLine: shown.length ? 'then drop to ' + shown.map((p) => p + '%').join(', ') : '',
+      drops: [70, 50, 30].map((p) => ({
+        pct: p + '%', on: drops.includes(p),
+        bg: drops.includes(p) ? '#00695C' : '#ffffff', fg: drops.includes(p) ? '#ffffff' : '#1B1F1F', line: drops.includes(p) ? '#00695C' : '#AEB8B8',
+        pick: () => this.setState({ drops: drops.includes(p) ? drops.filter((x) => x !== p) : [...drops, p] })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

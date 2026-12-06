@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
@@ -71,6 +72,7 @@ class HistoryScreenTest {
     private val workouts = FakeWorkoutRepository()
     private val exercises = FakeExerciseRepository(listOf(bench, running, pounds))
     private val navigated = mutableListOf<Any>()
+    private val settings = FakeSettingsRepository()
 
     private fun setContent(exercise: Exercise = bench) {
         val key = TrainingKey(exercise.id, today.toString())
@@ -78,7 +80,7 @@ class HistoryScreenTest {
             TrainingViewModel(
                 key = key,
                 savedState = SavedStateHandle(),
-                settings = FakeSettingsRepository(),
+                settings = settings,
                 workouts = workouts,
                 exercises = exercises,
                 getInitialValues = GetInitialSetValuesUseCase(workouts),
@@ -103,7 +105,7 @@ class HistoryScreenTest {
                             HistoryViewModel(
                                 key = key,
                                 savedState = SavedStateHandle(),
-                                settings = FakeSettingsRepository(),
+                                settings = settings,
                                 history = FakeExerciseHistoryRepository(workouts),
                                 exercises = exercises,
                                 copySets =
@@ -457,6 +459,32 @@ class HistoryScreenTest {
         composeRule.onNodeWithText("Volume: 1,135 kg").assertIsDisplayed()
         composeRule.onNodeWithText("2 selected").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Copy 2 sets to Dec 2, 2026").assertIsEnabled()
+    }
+
+    @Test
+    fun `a set with an effort shows @8 in the History tab and its day panel, and none with Track effort off`() {
+        runBlocking {
+            workouts.addSet(
+                WorkoutSet(exerciseId = 1, date = earlier, weightKg = 80.0, reps = 8, effort = Effort.of(8)),
+            )
+            workouts.addSet(WorkoutSet(exerciseId = 1, date = earlier, weightKg = 82.5, reps = 6))
+        }
+        setContent()
+        composeRule.onNodeWithText("History").performClick()
+
+        row("1, 80 kg, 8 reps, effort 8").assertIsDisplayed()
+        composeRule.onNodeWithText("@8", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("2, 82.5 kg, 6 reps").assertIsDisplayed()
+
+        // The day panel opens above the same rows; the marks stay.
+        composeRule.onNodeWithText("Saturday, November 28").performClick()
+        composeRule.onNodeWithText("View workout").assertIsDisplayed()
+        composeRule.onNodeWithText("@8", useUnmergedTree = true).assertIsDisplayed()
+
+        runBlocking { settings.setTrackEffort(false) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("@8", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("1, 80 kg, 8 reps").assertIsDisplayed()
     }
 
     @Test

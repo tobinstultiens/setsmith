@@ -51,6 +51,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.calc.Stepping
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -111,6 +112,7 @@ fun TrainingScreen(
     onOneRepMaxClick: () -> Unit = {},
     onSetCalculatorClick: () -> Unit = {},
     onPlateCalculatorClick: () -> Unit = {},
+    onEffortSelect: (Effort?) -> Unit = {},
     reordering: TrainingReorderActions = TrainingReorderActions(),
     notes: TrainingNotesActions = TrainingNotesActions(),
     restTimer: RestTimerActions = RestTimerActions(),
@@ -130,6 +132,7 @@ fun TrainingScreen(
         onDistanceChange = onDistanceChange,
         onDistanceUnitChange = onDistanceUnitChange,
         onDurationChange = onDurationChange,
+        onEffortSelect = onEffortSelect,
         onSaveClick = onSaveClick,
         onClearClick = onClearClick,
         onUpdateClick = onUpdateClick,
@@ -237,6 +240,7 @@ private fun TrainingContent(
     onDistanceChange: (Double) -> Unit,
     onDistanceUnitChange: (DistanceUnit) -> Unit,
     onDurationChange: (Long) -> Unit,
+    onEffortSelect: (Effort?) -> Unit,
     onSaveClick: () -> Unit,
     onClearClick: () -> Unit,
     onUpdateClick: () -> Unit,
@@ -286,6 +290,7 @@ private fun TrainingContent(
                             onDistanceChange = onDistanceChange,
                             onDistanceUnitChange = onDistanceUnitChange,
                             onDurationChange = onDurationChange,
+                            onEffortSelect = onEffortSelect,
                             onSaveClick = onSaveClick,
                             onClearClick = onClearClick,
                             onUpdateClick = onUpdateClick,
@@ -358,6 +363,17 @@ private fun TrainingTabs(
     SiblingTabs(TrainingTab.entries.map { stringResource(it.title) }, selectedTab, onTabClick)
 }
 
+/** Closes the keyboard and takes the focus off the field that was typed in. */
+@Composable
+private fun closeInputAction(): () -> Unit {
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    return {
+        focusManager.clearFocus()
+        keyboard?.hide()
+    }
+}
+
 @Composable
 private fun TrackTab(
     state: TrainingUiState,
@@ -366,6 +382,7 @@ private fun TrackTab(
     onDistanceChange: (Double) -> Unit,
     onDistanceUnitChange: (DistanceUnit) -> Unit,
     onDurationChange: (Long) -> Unit,
+    onEffortSelect: (Effort?) -> Unit,
     onSaveClick: () -> Unit,
     onClearClick: () -> Unit,
     onUpdateClick: () -> Unit,
@@ -385,12 +402,7 @@ private fun TrackTab(
     val shownSets =
         drag.shownIds(storedIds).mapIndexedNotNull { index, id -> setsById[id]?.copy(number = index + 1) }
     // Saving or updating a set closes the keyboard and takes the focus off the field that was typed in.
-    val focusManager = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
-    val closeInput = {
-        focusManager.clearFocus()
-        keyboard?.hide()
-    }
+    val closeInput = closeInputAction()
     // The list ends above the keyboard, so every set row stays reachable (and scrollable) while typing.
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().imePadding()) {
         item(key = "input") {
@@ -403,6 +415,7 @@ private fun TrackTab(
                     onDistanceChange = onDistanceChange,
                     onDistanceUnitChange = onDistanceUnitChange,
                     onDurationChange = onDurationChange,
+                    onEffortSelect = onEffortSelect,
                     onSaveClick = {
                         closeInput()
                         onSaveClick()
@@ -418,7 +431,7 @@ private fun TrackTab(
         }
         val type = state.exerciseType
         if (type != null && state.sets.isNotEmpty()) {
-            val columns = TrackColumns(type, trackColumnWidths(type), formatter)
+            val columns = TrackColumns(type, trackColumnWidths(type, state), formatter)
             itemsIndexed(shownSets, key = { _, numbered -> numbered.set.id }) { index, numbered ->
                 TrackSetRow(
                     numbered = numbered,

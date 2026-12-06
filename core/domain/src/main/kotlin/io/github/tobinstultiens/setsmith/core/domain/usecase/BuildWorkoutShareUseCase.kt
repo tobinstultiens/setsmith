@@ -15,7 +15,8 @@ import javax.inject.Inject
  * sets and comment, the exercises, the app's unit system and the share [WorkoutShareOptions] the user sees in the
  * share review (the remembered ones, passed in so a choice made just before sharing is not raced by its own write).
  * With [tickedSetIds] only those sets are shared (GAP-01): in the day's order, numbered and totalled over them, an
- * exercise without a ticked set left out; null shares the whole day. Nothing is sent anywhere; the screen hands the
+ * exercise without a ticked set left out; null shares the whole day. The sets' efforts are shared while "Track
+ * effort" is on (EFF-02). Nothing is sent anywhere; the screen hands the
  * text to the system share sheet.
  */
 class BuildWorkoutShareUseCase
@@ -41,5 +42,6 @@ class BuildWorkoutShareUseCase
                 workoutComment = workouts.observeWorkoutComment(date).first()?.text,
                 appSystem = settings.unitSystem.first(),
                 options = options,
+                includeEffort = settings.trackEffort.first(),
             )
     }

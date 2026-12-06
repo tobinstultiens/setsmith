@@ -16,6 +16,7 @@ import java.time.LocalDate
  * What the home screen shows: the selected day, the exercises logged on it and whether Back asks before the app
  * is left ([confirmBeforeExit], SET-01). [isLoading] is true until the first workout has been read, so the empty state does not flash.
  * [showProgress] is whether "Mark sets complete" is on, so each exercise shows its [HomeExerciseUi.progress].
+ * [showEffort] is whether "Track effort" is on, so a set with an effort shows its marker "@8" (EFF-02).
  * [workoutComment] is the comment on the day's workout, or null; [commentDialog] is the dialog to change it while
  * it is open. [selection] is selection mode (LOG-07) while it is on, else null. [transfer] is copying, moving and
  * sharing the workout (LOG-08). [supersets] are the superset dialogs and message (LOG-11); which superset each exercise
@@ -29,6 +30,7 @@ data class HomeUiState(
     val unitSystem: UnitSystem = UnitSystem.Default,
     val confirmBeforeExit: Boolean = false,
     val showProgress: Boolean = false,
+    val showEffort: Boolean = true,
     val workoutComment: String? = null,
     val commentDialog: WorkoutCommentDialogUi? = null,
     val selection: HomeSelectionUi? = null,

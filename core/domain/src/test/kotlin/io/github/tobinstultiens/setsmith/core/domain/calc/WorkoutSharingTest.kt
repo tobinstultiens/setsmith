@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.calc
 
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
@@ -89,6 +90,27 @@ class WorkoutSharingTest {
         assertNull("neither option: no totals at all", shared.totals)
         assertEquals(listOf(null, null, null), shared.exercises.map { it.setCount })
         assertEquals(listOf(null, null, null), shared.exercises.map { it.volume })
+    }
+
+    @Test
+    fun `a set's effort is shared while Track effort is on and left out while it is off, nothing else changes`() {
+        val withEffort = sets.map { if (it.id == 3L) it.copy(effort = Effort.of(8)) else it }
+        val options = WorkoutShareOptions(includeSetCounts = true, includeVolume = true)
+
+        val on = WorkoutSharing.content(day, withEffort, exercises, null, UnitSystem.METRIC, options)
+        val off =
+            WorkoutSharing.content(day, withEffort, exercises, null, UnitSystem.METRIC, options, includeEffort = false)
+
+        assertEquals(listOf(Effort.of(8), null), on.exercises[0].sets.map { it.set.effort })
+        assertEquals(listOf(null, null), off.exercises[0].sets.map { it.set.effort })
+        // The effort changes no number: the same sets, counts and volumes either way.
+        assertEquals(on.totals, off.totals)
+        assertEquals(on.exercises.map { it.volume }, off.exercises.map { it.volume })
+        assertEquals(on.exercises.map { it.setCount }, off.exercises.map { it.setCount })
+        assertEquals(
+            on.exercises.flatMap { it.sets.map { numbered -> numbered.set.copy(effort = null) } },
+            off.exercises.flatMap { it.sets.map { numbered -> numbered.set } },
+        )
     }
 
     @Test

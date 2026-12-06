@@ -189,7 +189,7 @@ class HomeViewModel
                 combine(
                     settings.homeDisplayOptions,
                     settings.unitSystem,
-                    combine(settings.confirmBeforeExit, settings.markSetsComplete, ::Pair),
+                    combine(settings.confirmBeforeExit, settings.markSetsComplete, settings.trackEffort, ::DaySwitches),
                     ::Triple,
                 ),
                 timer.state(date, today),
@@ -211,12 +211,11 @@ class HomeViewModel
                 ),
             ) {
                 (sets, allExercises, allCategories),
-                (options, unitSystem, exitAndProgress),
+                (options, unitSystem, switches),
                 timerState,
                 (comment, selecting),
                 (transferState, supersetList, supersetState),
                 ->
-                val (confirmBeforeExit, markSetsComplete) = exitAndProgress
                 val dayExercises = exerciseList(sets, allExercises, allCategories, options, unitSystem, supersetList)
                 // Exercises that left the day (deleted, replaced elsewhere) leave the selection too.
                 val selected = selecting.ids.filter { id -> dayExercises.any { it.exerciseId == id } }
@@ -227,8 +226,9 @@ class HomeViewModel
                     exercises = dayExercises.map { it.copy(isSelected = it.exerciseId in selected) },
                     selection = selectionUi(selecting, selected, allExercises, dayExercises, supersetList),
                     unitSystem = unitSystem,
-                    confirmBeforeExit = confirmBeforeExit,
-                    showProgress = markSetsComplete,
+                    confirmBeforeExit = switches.confirmBeforeExit,
+                    showProgress = switches.markSetsComplete,
+                    showEffort = switches.trackEffort,
                     workoutComment = comment.stored?.text,
                     commentDialog = comment.dialog(),
                     transfer = transferState,
@@ -512,6 +512,13 @@ private class SelectionState(
             )
         }
 }
+
+/** The settings the home screen shows as they are: "Confirm before exit", "Mark sets complete" and "Track effort". */
+private data class DaySwitches(
+    val confirmBeforeExit: Boolean,
+    val markSetsComplete: Boolean,
+    val trackEffort: Boolean,
+)
 
 private data class CommentState(
     val stored: WorkoutComment?,

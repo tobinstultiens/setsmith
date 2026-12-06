@@ -1,0 +1,16 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-06T12:00:00Z"},"title":"Setsmith effort and drop sets","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":390,"h":844,"title":"1 Training: effort row, target and Drop","is_interactive":true},
+"DropSheet.dc.html":{"x":470,"y":0,"w":390,"h":844,"title":"2 Training: the Drop pop-up"},
+"Plan.dc.html":{"x":940,"y":0,"w":390,"h":844,"title":"3 Routine: planning a set","is_interactive":true},
+"Settings.dc.html":{"x":1410,"y":0,"w":390,"h":420,"title":"4 Settings"}
+},
+"order":["Main.dc.html","DropSheet.dc.html","Plan.dc.html","Settings.dc.html"],
+"notes":{
+"t":{"x":0,"y":-560,"text":"Effort (RPE) and drop sets","kind":"title1","maxW":1800},
+"n1":{"x":0,"y":-300,"w":390,"text":"1 Training. One new row: Effort, 6 to 10, one tap or skip it. The routine's target sits on the label lines (reps 8-12, effort 8), so it costs no height. 'Try 62.5 kg' is the suggestion from last time. Press Play: pick an effort, Save, then Drop.","fill":"teal"},
+"n2":{"x":470,"y":-300,"w":390,"text":"2 Drop pop-up. Your steps with the weight already worked out from the set you just did. One tap fills the weight; you do the reps, type them, Save. Drops sit under their set and count as part of it.","fill":"teal"},
+"n3":{"x":940,"y":-300,"w":390,"text":"3 Routine. The same form as today's planned sets, with three additions: reps can be a range, an effort target, and which drops follow the set (tick 50% alone for a single drop). Press Play to try the toggles.","fill":"teal"},
+"n4":{"x":1410,"y":-300,"w":390,"text":"4 Settings. Effort can be switched off entirely, which removes the row. The drop steps are your list; the pop-up and the routine both offer exactly these.","fill":"gray"}
+},
+"designSystems":[]}

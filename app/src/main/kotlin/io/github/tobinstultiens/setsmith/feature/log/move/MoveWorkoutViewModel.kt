@@ -51,10 +51,10 @@ class MoveWorkoutViewModel
             combine(
                 workouts.observeSetsOn(date),
                 exercises.observeExercises(),
-                settings.unitSystem,
+                combine(settings.unitSystem, settings.trackEffort, ::Pair),
                 unticked,
                 requests,
-            ) { daySets, allExercises, appSystem, untickedIds, request ->
+            ) { daySets, allExercises, (appSystem, trackEffort), untickedIds, request ->
                 val ticks = WorkoutTicks.of(daySets, untickedIds.toSet())
                 MoveWorkoutUiState(
                     date = date,
@@ -62,6 +62,7 @@ class MoveWorkoutViewModel
                     exercises = tickExercisesOf(ticks, daySets, allExercises, appSystem),
                     ticks = ticks,
                     request = request,
+                    showEffort = trackEffort,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MoveWorkoutUiState(date = date))
 

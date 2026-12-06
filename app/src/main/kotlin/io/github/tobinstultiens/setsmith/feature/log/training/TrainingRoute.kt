@@ -65,6 +65,7 @@ fun TrainingRoute(
         onDistanceChange = viewModel::onDistanceChange,
         onDistanceUnitChange = viewModel::onDistanceUnitChange,
         onDurationChange = viewModel::onDurationChange,
+        onEffortSelect = viewModel::onEffortSelect,
         onSaveClick = viewModel::onSaveClick,
         onClearClick = viewModel::onClearClick,
         onUpdateClick = viewModel::onUpdateClick,

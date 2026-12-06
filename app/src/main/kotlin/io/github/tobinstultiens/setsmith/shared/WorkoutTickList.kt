@@ -16,12 +16,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
+import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetColumns
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -73,19 +76,21 @@ class TickListActions(
  * The tick list of a workout (GAP-01), shared by "Copy workout", "Share workout" and any later screen that picks a
  * part of a day: one rounded block per exercise on the page background, its name and a tri-state box that ticks all
  * of its sets or unticks them all (a tap on a partly ticked exercise ticks all), then its sets in the set columns
- * with a box each. Every box is 48 dp. [header] is the first item of the list, above the blocks.
+ * with a box each. Every box is 48 dp. With [showEffort] ("Track effort", EFF-02) a set with an effort shows its
+ * marker "@8". [header] is the first item of the list, above the blocks.
  */
 @Composable
 fun WorkoutTickList(
     exercises: List<TickExerciseUi>,
     actions: TickListActions,
+    showEffort: Boolean,
     modifier: Modifier = Modifier,
     header: @Composable () -> Unit = {},
 ) {
     LazyColumn(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
         item(key = "header") { header() }
         items(exercises, key = { "exercise-${it.exerciseId}" }) { exercise ->
-            TickExerciseBlock(exercise, actions)
+            TickExerciseBlock(exercise, actions, showEffort)
         }
     }
 }
@@ -94,9 +99,15 @@ fun WorkoutTickList(
 private fun TickExerciseBlock(
     exercise: TickExerciseUi,
     actions: TickListActions,
+    showEffort: Boolean,
 ) {
     val formatter = rememberColumnFormatter(exercise.weightUnits)
-    val widths = remember(exercise.type) { SetColumnWidths.of(SetColumns.kindsOf(exercise.type)) }
+    // The effort marker's column only when a set of the block has an effort to show.
+    val hasEffort = showEffort && exercise.sets.any { it.set.effort != null }
+    val widths =
+        remember(exercise.type, hasEffort) {
+            SetColumnWidths.of(SetColumns.kindsOf(exercise.type)).withEffort(hasEffort)
+        }
     ExerciseBlock(
         name = exercise.name,
         categoryColor = null,
@@ -106,9 +117,10 @@ private fun TickExerciseBlock(
         for (set in exercise.sets) {
             val texts = formatter.format(SetColumns.of(set.set, exercise.type))
             val comment = set.note ?: set.set.comment.takeIf { it.isNotBlank() }
+            val effort = set.set.effort.takeIf { showEffort }
             val onClick = actions.onSetClick
             if (onClick == null) {
-                ToggleSetRow(set, texts, widths, comment, actions)
+                ToggleSetRow(set, TickRowContent(texts, widths, comment, effort), actions)
             } else {
                 // The row opens the editor and the box ticks: two actions, so two controls.
                 SetColumnsRow(
@@ -117,6 +129,7 @@ private fun TickExerciseBlock(
                     number = set.number,
                     comment = comment,
                     showComment = true,
+                    effort = effort,
                     onClick = { onClick(set.id) },
                     trailing = {
                         val description = actions.setDescription(set.number)
@@ -167,20 +180,29 @@ private fun ExerciseTick(
     }
 }
 
+/** What the row of a set in a tick list shows: its [texts] in the list's [widths], its [comment] and its [effort]. */
+private class TickRowContent(
+    val texts: SetColumnTexts,
+    val widths: SetColumnWidths,
+    val comment: String?,
+    val effort: Effort?,
+)
+
 /**
  * A set whose row is its only control: the whole row, box included, is one checkbox for TalkBack and for touch
- * ("Share set 2, 7.5 kg, 2 reps"), 48 dp high. The box inside only shows the state.
+ * ("Share set 2, 7.5 kg, 2 reps, effort 8"), 48 dp high. The box inside only shows the state.
  */
 @Composable
 private fun ToggleSetRow(
     set: TickSetUi,
-    texts: SetColumnTexts,
-    widths: SetColumnWidths,
-    comment: String?,
+    content: TickRowContent,
     actions: TickListActions,
 ) {
+    val texts = content.texts
+    val comment = content.comment
+    val effort = content.effort?.let { stringResource(R.string.tick_set_effort, it.value) }
     val description =
-        listOfNotNull(actions.setDescription(set.number), texts.first?.spoken, texts.second.spoken, comment)
+        listOfNotNull(actions.setDescription(set.number), texts.first?.spoken, texts.second.spoken, effort, comment)
             .joinToString(", ")
     Box(
         modifier =
@@ -194,10 +216,11 @@ private fun ToggleSetRow(
         Box(modifier = Modifier.clearAndSetSemantics { }) {
             SetColumnsRow(
                 texts = texts,
-                widths = widths,
+                widths = content.widths,
                 number = set.number,
                 comment = comment,
                 showComment = true,
+                effort = content.effort,
                 trailing = {
                     Box(
                         modifier = Modifier.padding(end = Spacing.Sm).size(Spacing.MinTouchTarget),

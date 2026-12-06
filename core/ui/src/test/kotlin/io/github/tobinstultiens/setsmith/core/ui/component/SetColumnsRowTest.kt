@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetColumns
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -107,10 +108,13 @@ class SetColumnsRowTest {
         trailing: (@Composable () -> Unit)? = null,
         contentModifier: Modifier = Modifier,
         set: WorkoutSet = set(),
+        effort: Effort? = null,
+        effortColumn: Boolean = effort != null,
     ) {
         SetColumnsRow(
             texts = columns(type, set),
-            widths = widths(type),
+            widths = widths(type).withEffort(effortColumn),
+            effort = effort,
             modifier = modifier,
             height = height,
             number = number,
@@ -139,6 +143,49 @@ class SetColumnsRowTest {
         val row = composeRule.onNodeWithContentDescription("4, 62.5 kg, 8 reps, Felt heavy, Personal record")
         row.assertHasNoClickAction()
         assertEquals(32.dp, row.getUnclippedBoundsInRoot().height)
+    }
+
+    @Test
+    fun `an effort shows as @8 after the values and before the record mark, read as effort 8 (EFF-02)`() {
+        content {
+            Box(Modifier.width(360.dp)) {
+                Row(isPersonalRecord = true, comment = "Felt heavy", effort = Effort.of(8), onRecordClick = {})
+            }
+        }
+
+        composeRule
+            .onNodeWithContentDescription("4, 62.5 kg, 8 reps, effort 8, Felt heavy, Personal record")
+            .assertExists()
+        val reps = composeRule.onNodeWithText("reps", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val mark = composeRule.onNodeWithText("@8", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val record =
+            composeRule.onNodeWithContentDescription("Record history for 8 reps").getUnclippedBoundsInRoot()
+        assertTrue("after the reps", mark.left >= reps.right)
+        assertTrue("before the record mark", mark.right <= record.left)
+    }
+
+    @Test
+    fun `without the effort column no effort is shown, and rows of one list line up with and without one`() {
+        content {
+            Column(Modifier.width(360.dp)) {
+                Row(modifier = Modifier.testTag("none"), effort = Effort.of(9), effortColumn = false, number = 1)
+                Row(modifier = Modifier.testTag("a"), effortColumn = true, number = 2)
+                Row(modifier = Modifier.testTag("b"), effort = Effort.of(10), number = 3)
+            }
+        }
+
+        composeRule.onNodeWithText("@9", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("1, 62.5 kg, 8 reps").assertExists()
+
+        fun left(
+            tag: String,
+            unit: String,
+        ) = composeRule
+            .onNode(hasText(unit) and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+            .left
+        assertEquals(left("a", "kg"), left("b", "kg"))
+        assertEquals(left("a", "reps"), left("b", "reps"))
     }
 
     @Test
@@ -409,6 +456,63 @@ class SetColumnsRowTest {
                     }
                 }.toTypedArray(),
         )
+    }
+
+    /**
+     * Checks [texts] by their drawn width against the width they need on one line. The cached text layout of a value
+     * can be the one of an intrinsic measurement, so it is not used to decide whether a text is cut.
+     */
+    private fun assertDrawnWhole(
+        texts: List<String>,
+        what: String,
+    ) {
+        for (text in texts) {
+            val node = composeRule.onNodeWithText(text, useUnmergedTree = true)
+            val needed =
+                with(composeRule.density) {
+                    node
+                        .textLayout()
+                        .multiParagraph.intrinsics.maxIntrinsicWidth
+                        .toDp()
+                }
+            val drawn = node.getUnclippedBoundsInRoot()
+            assertTrue("$text $what: drawn ${drawn.width}, needs $needed", drawn.width >= needed - 0.5.dp)
+            assertTrue("$text $what ends outside", drawn.right <= 360.dp)
+        }
+    }
+
+    @Test
+    fun `effort 10, 1000 kg and 100 reps fit 360 dp with every control at font 1, without the checkbox at 1_3`() {
+        val big = set(weightKg = 1000.0, reps = 100)
+        var scale by mutableStateOf(1f)
+        var checkbox by mutableStateOf(true)
+        content {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
+                Box(Modifier.width(360.dp)) {
+                    Row(
+                        number = 12,
+                        set = big,
+                        comment = "Felt heavy",
+                        showComment = true,
+                        onCommentClick = {},
+                        isPersonalRecord = true,
+                        onRecordClick = {},
+                        onCompletedChange = if (checkbox) ({}) else null,
+                        effort = Effort.of(10),
+                    )
+                }
+            }
+        }
+        val texts = listOf("12", "1000", "kg", "100", "reps", "@10")
+        assertDrawnWhole(texts, "with every control at font scale 1")
+
+        composeRule.runOnIdle {
+            checkbox = false
+            scale = 1.3f
+        }
+        composeRule.waitForIdle()
+        assertDrawnWhole(texts, "without the checkbox at font scale 1.3")
     }
 
     @Test

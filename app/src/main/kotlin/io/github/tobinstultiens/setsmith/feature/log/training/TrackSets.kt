@@ -27,8 +27,17 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.recordHistoryLabel
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 
-/** The column widths of the set list of an exercise of [type], one per list so the rows line up. */
-internal fun trackColumnWidths(type: ExerciseType): SetColumnWidths = SetColumnWidths.of(SetColumns.kindsOf(type))
+/**
+ * The column widths of the set list of an exercise of [type], one per list so the rows line up; with the effort
+ * marker's column while "Track effort" is on and a set of [state] has an effort (EFF-02).
+ */
+internal fun trackColumnWidths(
+    type: ExerciseType,
+    state: TrainingUiState,
+): SetColumnWidths =
+    SetColumnWidths
+        .of(SetColumns.kindsOf(type))
+        .withEffort(state.showEffort && state.sets.any { it.set.effort != null })
 
 /** The hint under the set list: tapping selects a set, pressing and holding reorders. */
 @Composable
@@ -75,6 +84,7 @@ internal fun TrackSetRow(
             comment = numbered.set.comment.ifEmpty { null },
             showComment = true,
             isPersonalRecord = state.showRecords && numbered.set.isPersonalRecord,
+            effort = numbered.set.effort.takeIf { state.showEffort },
             isSelected = id == state.selectedSetId,
             onClick = { onSetClick(id) },
             onCommentClick = { onCommentClick(id) },

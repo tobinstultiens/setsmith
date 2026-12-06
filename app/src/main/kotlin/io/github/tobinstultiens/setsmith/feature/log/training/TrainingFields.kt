@@ -14,8 +14,10 @@ import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.calc.Stepping
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.ui.component.EffortChoiceRow
 import io.github.tobinstultiens.setsmith.core.ui.component.LargeNumberStepper
 import io.github.tobinstultiens.setsmith.core.ui.component.LargeTimeEntry
 import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryAction
@@ -26,8 +28,9 @@ import io.github.tobinstultiens.setsmith.shared.DistanceUnitChoice
 
 /**
  * The input area of the Track tab for one exercise type: per field a label above with a rule and the large centred
- * stepper below it (the time entry for a time), always in the order weight, reps, distance, time, then the primary
- * action row directly under them: Save and Clear, or Update and Delete while a set is selected.
+ * stepper below it (the time entry for a time), always in the order weight, reps, distance, time, then the effort row
+ * (EFF-02, every type, while "Track effort" is on), then the primary action row directly under them: Save and Clear,
+ * or Update and Delete while a set is selected.
  */
 @Composable
 internal fun TypeFields(
@@ -38,6 +41,7 @@ internal fun TypeFields(
     onDistanceChange: (Double) -> Unit,
     onDistanceUnitChange: (DistanceUnit) -> Unit,
     onDurationChange: (Long) -> Unit,
+    onEffortSelect: (Effort?) -> Unit,
     onSaveClick: () -> Unit,
     onClearClick: () -> Unit,
     onUpdateClick: () -> Unit,
@@ -82,6 +86,7 @@ internal fun TypeFields(
                 label = stringResource(R.string.training_time_label),
             )
         }
+        if (state.showEffort) EffortRow(state.effort, onEffortSelect)
         state.saveError?.let { error ->
             Text(
                 text = stringResource(error.messageRes()),
@@ -93,6 +98,20 @@ internal fun TypeFields(
         ActionButtons(state, onSaveClick, onClearClick, onUpdateClick, onDeleteClick)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
+}
+
+/** The effort row of the Track tab (EFF-02): "Effort" and the choices 6 to 10, read as the group "Effort, 6 to 10". */
+@Composable
+private fun EffortRow(
+    effort: Effort?,
+    onEffortSelect: (Effort?) -> Unit,
+) {
+    EffortChoiceRow(
+        label = stringResource(R.string.training_effort_label),
+        selected = effort,
+        onSelect = onEffortSelect,
+        groupDescription = stringResource(R.string.training_effort_group),
+    )
 }
 
 @Composable

@@ -100,7 +100,7 @@ private fun MoveList(
                 exerciseDescription = { resources.getString(R.string.move_tick_exercise, it) },
             )
         }
-    WorkoutTickList(state.exercises, tickActions) {
+    WorkoutTickList(state.exercises, tickActions, showEffort = state.showEffort) {
         Column(modifier = Modifier.padding(horizontal = Spacing.Lg, vertical = Spacing.Sm)) {
             Text(
                 text = stringResource(R.string.move_review_hint),

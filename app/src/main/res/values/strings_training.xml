@@ -21,6 +21,9 @@
     <string name="training_distance_label">Distance</string>
     <string name="training_distance">Distance</string>
     <string name="training_time_label">Time</string>
+    <!-- The effort row of the Track tab (EFF-02): its label, and the name TalkBack reads for its five choices. -->
+    <string name="training_effort_label">Effort</string>
+    <string name="training_effort_group">Effort, 6 to 10</string>
     <string name="training_error_empty">Enter at least one value above zero to save this set.</string>
     <string name="training_error_negative">Values cannot be below zero.</string>
     <string name="training_title_show_exercises">show today\'s exercises</string>

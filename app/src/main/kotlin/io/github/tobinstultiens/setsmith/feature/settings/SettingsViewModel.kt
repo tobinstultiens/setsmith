@@ -71,9 +71,18 @@ class SettingsViewModel
             combine(
                 combine(settings.markSetsComplete, settings.autoSelectNextSet, settings.skipEmptyDays, ::Triple),
                 combine(settings.trackPersonalRecords, settings.recordRepCap, ::Pair),
+                settings.trackEffort,
                 recalculation,
-            ) { (markComplete, autoSelect, skipEmpty), (track, repCap), recalculated ->
-                WorkoutSettingsUi(markComplete, autoSelect, skipEmpty, track, repCap, recalculated)
+            ) { (markComplete, autoSelect, skipEmpty), (track, repCap), trackEffort, recalculated ->
+                WorkoutSettingsUi(
+                    markSetsComplete = markComplete,
+                    autoSelectNextSet = autoSelect,
+                    skipEmptyDays = skipEmpty,
+                    trackRecords = track,
+                    trackEffort = trackEffort,
+                    repCap = repCap,
+                    recalculation = recalculated,
+                )
             }
 
         private fun exercisesSettings(): Flow<ExerciseSettingsUi> =
@@ -154,6 +163,11 @@ class SettingsViewModel
         /** "Track personal records" was switched; the stored marks are kept up to date either way. */
         fun onTrackRecordsChange(track: Boolean) {
             viewModelScope.launch { settings.setTrackPersonalRecords(track) }
+        }
+
+        /** "Track effort" was switched (EFF-02): off hides the effort row and markers; stored efforts stay. */
+        fun onTrackEffortChange(track: Boolean) {
+            viewModelScope.launch { settings.setTrackEffort(track) }
         }
 
         /** The rep cap of the estimated 1RM changed to [cap]; a value [RecordRepCap] refuses is ignored. */

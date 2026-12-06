@@ -59,6 +59,9 @@ object WorkoutSharing {
      * Sets of an exercise that is not in [exercises] are left out, and so are planned sets (EFF-01). A set with its
      * drops is one set in the counts; a drop carries the number of its set ([DropChains.numbered]) and counts in the
      * volume.
+     *
+     * A set keeps its effort (EFF-02, shown as "60 kg × 8 @8") only when [includeEffort] ("Track effort" is on);
+     * otherwise every shared set has none, and the stored efforts are not touched.
      */
     fun content(
         date: LocalDate,
@@ -67,6 +70,7 @@ object WorkoutSharing {
         workoutComment: String?,
         appSystem: UnitSystem,
         options: WorkoutShareOptions,
+        includeEffort: Boolean = true,
     ): WorkoutShare {
         val byId = exercises.associateBy { it.id }
         val day = WorkoutOrder.sort(PlannedSets.done(sets).filter { it.date == date && it.exerciseId in byId })
@@ -81,7 +85,10 @@ object WorkoutSharing {
                     name = exercise.name,
                     type = exercise.type,
                     weightUnits = units,
-                    sets = DropChains.numbered(exerciseSets),
+                    sets =
+                        DropChains.numbered(exerciseSets).map { numbered ->
+                            if (includeEffort) numbered else numbered.copy(set = numbered.set.copy(effort = null))
+                        },
                     setCount = DropChains.count(exerciseSets).takeIf { options.includeSetCounts },
                     volume = volumeKg?.takeIf { options.includeVolume }?.let { volumeIn(it, units) },
                 )

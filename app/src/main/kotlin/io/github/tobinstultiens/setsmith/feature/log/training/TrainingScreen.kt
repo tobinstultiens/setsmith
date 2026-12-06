@@ -477,7 +477,7 @@ private fun TrackTab(
                         ),
                 )
             }
-            if (state.sets.size > 1) item(key = "hint") { SetsHint() }
+            if (state.showsSetsHint) item(key = "hint") { SetsHint() }
         }
     }
 }

@@ -280,9 +280,19 @@ class HistoryViewModel
             copy(sets) { savedState[KEY_TOTALS_DATE] = null }
         }
 
-        /** "Copy" of a set's details: copies that one set the same way as [onCopyClick]. */
+        /**
+         * "Copy" of a set's details: copies that set's chain the same way as [onCopyClick] (EFF-03): a set with its
+         * drops, and for a drop its set with all of that set's drops, since a drop never exists without its set.
+         */
         fun onCopySetClick(setId: Long) {
-            copy(allSets().filter { it.id == setId }) { savedState[KEY_DETAILS_SET] = null }
+            val day =
+                pages.value.days
+                    .firstOrNull { workout -> workout.sets.any { it.id == setId } }
+                    ?.sets
+                    .orEmpty()
+            val head = DropChains.dropParentFor(day.firstOrNull { it.id == setId }, day) ?: return
+            val ids = DropChains.followHeads(listOf(head.id), day)
+            copy(day.filter { it.id in ids }) { savedState[KEY_DETAILS_SET] = null }
         }
 
         private fun allSets() = pages.value.days.flatMap { it.sets }
@@ -298,7 +308,8 @@ class HistoryViewModel
             viewModelScope.launch {
                 try {
                     val exercise = exercises.getExercise(exerciseId) ?: return@launch
-                    copySets(exercise, sets, target)
+                    // Nothing stored (every set refused by the save rule): no success, the tab stays as it is.
+                    if (copySets(exercise, sets, target) == 0) return@launch
                     onCopied()
                     exit.value = HistoryExit.ShowTrack
                 } finally {

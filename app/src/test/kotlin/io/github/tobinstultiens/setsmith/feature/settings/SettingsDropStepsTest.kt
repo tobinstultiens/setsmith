@@ -57,7 +57,10 @@ class SettingsDropStepsTest {
     fun `the row sits after Track effort and shows the steps`() {
         setContent()
         composeRule.onNodeWithText("Drop steps").performScrollTo()
-        composeRule.onNodeWithText("Offered by the Drop button, as a share of the set's weight.").assertExists()
+        composeRule
+            .onNodeWithText(
+                "Offered by the Drop button and in routines, as a share of the set's weight.",
+            ).assertExists()
         // The steps at the end of the row, as in the mock-up.
         val title = composeRule.onNodeWithText("Drop steps", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val steps = composeRule.onNodeWithText("70 · 50 · 30%", useUnmergedTree = true).getUnclippedBoundsInRoot()

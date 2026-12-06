@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -122,6 +124,24 @@ class TrackTabDropTest {
     }
 
     @Test
+    fun `the reorder hint needs two sets, a set with drops counting once`() {
+        show(benchSets(1) + listOf(dropOf(id = 4, weightKg = 40.0, reps = 10, order = 0)))
+        // The list's end: the drop's row.
+        composeRule
+            .onNode(
+                hasScrollToNodeAction(),
+            ).performScrollToNode(hasContentDescription("drop of set 1, 40 kg, 10 reps"))
+        composeRule.onNodeWithText(HINT).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the reorder hint shows with two sets and their drops`() {
+        show(chain)
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(HINT))
+        composeRule.onNodeWithText(HINT).assertExists()
+    }
+
+    @Test
     fun `Save, Drop and Clear share one row, Update, Drop and Delete with a set selected`() {
         show()
         assertThreeOnOneRow("Save", "Drop", "Clear")
@@ -194,6 +214,12 @@ class TrackTabDropTest {
         composeRule.onNodeWithText("as many as you can").assertExists()
         composeRule.onNodeWithText("Drop of set 3: to failure").assertExists()
         composeRule.onNodeWithContentDescription("Effort, 6 to 10").assertDoesNotExist()
+        // As on the board: "Effort" stays, the drop line under it, "Not a drop" at the end of the same row.
+        val effort = composeRule.onNodeWithText("Effort", useUnmergedTree = true).bounds()
+        val line = composeRule.onNodeWithText("Drop of set 3: to failure", useUnmergedTree = true).bounds()
+        val notADrop = composeRule.onNodeWithText("Not a drop", useUnmergedTree = true).bounds()
+        assertTrue("the line under Effort", line.top >= effort.bottom && line.left == effort.left)
+        assertTrue("Not a drop at the end of the row", notADrop.left > line.right && notADrop.top < line.bottom)
         assertThreeOnOneRow("Save drop", "Drop", "Clear")
         // The notes sit on the label's line, after the label.
         val label = composeRule.onNodeWithText("Weight (kg)").bounds()
@@ -265,3 +291,5 @@ class TrackTabDropTest {
         assertTrue("the set moves: $setActions", setActions.any { it.startsWith("Move") })
     }
 }
+
+private const val HINT = "Tap a set to change it. Press and hold to reorder."

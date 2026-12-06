@@ -25,7 +25,7 @@ data class SpeedAndPace(
 /**
  * What the history shows when a set is opened. The values are null when they do not apply to the exercise type;
  * [speedAndPace] is also null when the distance or the time is zero, and [oneRepMaxKg] (the estimated 1RM, see
- * [OneRepMax]) when the weight or the reps are zero.
+ * [OneRepMax]) when the weight or the reps are zero, and for a drop, which never holds a best (EFF-01, EFF-03).
  */
 data class SetDetails(
     val volumeKg: Double? = null,
@@ -46,7 +46,7 @@ data class SetDetails(
                 ExerciseType.WEIGHT_AND_REPS -> {
                     SetDetails(
                         volumeKg = (set.weightKg * set.reps).roundedTo(UnitConverter.STORED_DECIMALS),
-                        oneRepMaxKg = OneRepMax.estimate(set.weightKg, set.reps),
+                        oneRepMaxKg = OneRepMax.estimate(set.weightKg, set.reps).takeUnless { set.isDrop },
                     )
                 }
 

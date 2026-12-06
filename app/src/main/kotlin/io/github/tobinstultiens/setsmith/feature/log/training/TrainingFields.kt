@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.calc.Stepping
@@ -162,17 +163,29 @@ private fun DropStateRow(
     drop: DropStateUi,
     onNotADrop: () -> Unit,
 ) {
+    // As on the board: the effort row's label stays, the line under it in small grey type where the choices' note
+    // would be, and "Not a drop" at the end where the choices were.
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = Spacing.Lg, end = Spacing.Sm, top = Spacing.Xs),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Spacing.MinTouchTarget + Spacing.Xs * 2)
+                .padding(start = Spacing.Lg, end = Spacing.Sm, top = Spacing.Xs, bottom = Spacing.Xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
     ) {
-        Text(
-            text = stringResource(R.string.training_drop_line, drop.setNumber),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+            Text(
+                text = stringResource(R.string.training_effort_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = stringResource(R.string.training_drop_line, drop.setNumber),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         TextButton(onClick = onNotADrop, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
             Text(stringResource(R.string.training_not_a_drop))
         }

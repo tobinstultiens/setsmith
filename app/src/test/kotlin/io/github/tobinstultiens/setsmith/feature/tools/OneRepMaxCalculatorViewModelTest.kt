@@ -208,6 +208,23 @@ class OneRepMaxCalculatorViewModelTest {
         }
 
     @Test
+    fun `with a drop selected the calculator starts from the drop's set (EFF-03)`() =
+        runTest {
+            useRepositories(
+                listOf(bench, plank),
+                listOf(
+                    set(1, 60.0, 8, order = 1),
+                    set(2, 80.0, 3, order = 2),
+                    set(3, 50.0, 10, order = 3).copy(parentSetId = 1, setType = SetType.DROP),
+                ),
+            )
+
+            val fromDrop = viewModel(OneRepMaxCalculatorKey(bench.id, day.toString(), setId = 3)).uiState.value
+            assertEquals(60.0, fromDrop.weight, 0.0)
+            assertEquals(8, fromDrop.reps)
+        }
+
+    @Test
     fun `an lb exercise in a metric app shows and calculates in lb`() =
         runTest {
             val squat = bench.copy(weightUnit = ExerciseWeightUnit.POUNDS)

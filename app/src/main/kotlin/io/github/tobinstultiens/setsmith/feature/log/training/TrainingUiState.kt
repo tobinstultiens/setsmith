@@ -88,6 +88,12 @@ data class TrainingUiState(
 ) {
     val isEditing: Boolean get() = selectedSetId != null
 
+    /**
+     * Whether the hint "Tap a set to change it. Press and hold to reorder." is shown: with two sets or more to
+     * reorder, a set and its drops counting as one (EFF-03).
+     */
+    val showsSetsHint: Boolean get() = sets.count { !it.isDrop } > 1
+
     /** Whether the form shows the effort row: with [showEffort], but not for a selected drop, which has none (EFF-03). */
     val showEffortRow: Boolean
         get() = showEffort && sets.none { it.set.id == selectedSetId && it.set.isDrop }

@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,9 +37,11 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 internal fun dropStepTag(index: Int) = "drop_step_$index"
 
 /**
- * "Drop steps" (EFF-03): the row shows the steps the Drop pop-up offers ("70 · 50 · 30%"); a tap opens a small dialog
- * that changes them, like the other number settings. Only OK reports the steps, and every list the dialog can reach
- * is one [DropSteps.of] accepts ([DropStepEditing]), so the stored steps are always valid.
+ * "Drop steps" (EFF-03, the row of the mock-up `docs/design/effort-drop-sets/Settings.dc.html`): the title with what
+ * the steps are for under it, and the steps the Drop pop-up offers ("70 · 50 · 30%") at the end; TalkBack reads it as
+ * one button with the steps as its state. A tap opens a small dialog that changes them, like the other number
+ * settings. Only OK reports the steps, and every list the dialog can reach is one [DropSteps.of] accepts
+ * ([DropStepEditing]), so the stored steps are always valid.
  */
 @Composable
 internal fun DropStepsRow(
@@ -48,18 +51,25 @@ internal fun DropStepsRow(
     var open by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.settings_drop_steps)
     val shown = stringResource(R.string.settings_drop_steps_value, steps.percents.joinToString(" · "))
-    RowText(
-        title = title,
-        summary = shown,
-        enabled = true,
+    Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .clickable(role = Role.Button) { open = true }
                 .heightIn(min = Spacing.MinTouchTarget)
                 .padding(horizontal = Spacing.Lg, vertical = Spacing.Md)
-                .semantics { stateDescription = shown },
-    )
+                .semantics(mergeDescendants = true) { stateDescription = shown },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+    ) {
+        RowText(
+            title = title,
+            summary = stringResource(R.string.settings_drop_steps_summary),
+            enabled = true,
+            modifier = Modifier.weight(1f),
+        )
+        Text(text = shown, style = MaterialTheme.typography.titleSmall)
+    }
     RowDivider()
     if (open) {
         DropStepsDialog(

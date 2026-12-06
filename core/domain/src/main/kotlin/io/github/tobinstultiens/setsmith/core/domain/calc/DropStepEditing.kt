@@ -37,11 +37,10 @@ object DropStepEditing {
      * [DropSteps.MAX_COUNT] steps.
      */
     fun added(percents: List<Int>): List<Int>? {
-        if (percents.size >= DropSteps.MAX_COUNT) return null
         val free = (DropPercents.MAX downTo DropPercents.MIN step DropPercents.STEP).filterNot { it in percents }
         val smallest = percents.minOrNull() ?: Int.MAX_VALUE
-        val new = free.firstOrNull { it < smallest } ?: free.firstOrNull() ?: return null
-        return (percents + new).sortedDescending()
+        val new = free.firstOrNull { it < smallest } ?: free.firstOrNull()
+        return if (new == null || percents.size >= DropSteps.MAX_COUNT) null else (percents + new).sortedDescending()
     }
 
     /** [percents] without the step at [index]; null when it is the only one, as at least one step is kept. */

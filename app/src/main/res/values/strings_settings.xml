@@ -48,6 +48,7 @@
   <string name="settings_skip_empty_days_summary">The arrows and swipes on the home screen jump over days without a workout</string>
   <string name="settings_track_effort">Track effort</string>
   <string name="settings_drop_steps">Drop steps</string>
+  <string name="settings_drop_steps_summary">Offered by the Drop button, as a share of the set\'s weight.</string>
   <string name="settings_drop_steps_value">%1$s%%</string>
   <string name="settings_drop_steps_explanation">The Drop button offers these percentages of the set\'s weight.</string>
   <string name="settings_drop_step_value">%1$d%%</string>

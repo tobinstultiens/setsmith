@@ -49,6 +49,20 @@ internal fun trackChains(sets: List<NumberedSet>): List<List<NumberedSet>> =
         chains
     }
 
+/**
+ * [chains] as the list shows them: while one is dragged the rows follow the finger, and the numbers stay with the
+ * places (renumbered on the drop); a chain's drops keep the number of its set.
+ */
+internal fun shownChains(
+    drag: DragReorderState,
+    chains: List<List<NumberedSet>>,
+): List<List<NumberedSet>> {
+    val byId = chains.associateBy { it.first().set.id }
+    return drag.shownIds(chains.map { it.first().set.id }).mapIndexedNotNull { index, id ->
+        byId[id]?.map { it.copy(number = index + 1) }
+    }
+}
+
 /** What the rows of the Track tab's list do. */
 internal class TrackRowActions(
     val onSetClick: (Long) -> Unit,

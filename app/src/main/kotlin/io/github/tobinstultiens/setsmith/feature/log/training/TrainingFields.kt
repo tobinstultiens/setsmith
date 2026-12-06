@@ -63,19 +63,7 @@ internal fun TypeFields(
 ) {
     val dropping = state.drop.active
     Column(modifier = Modifier.fillMaxWidth()) {
-        if (type.hasWeight) {
-            val unit =
-                stringResource(
-                    if (state.unitSystem == UnitSystem.METRIC) R.string.unit_kilograms else R.string.unit_pounds,
-                )
-            LargeNumberStepper(
-                value = state.weight,
-                onValueChange = onWeightChange,
-                increment = state.weightIncrement,
-                label = stringResource(R.string.training_weight_label, unit),
-                note = dropping?.let { dropWeightNote(it, state.unitSystem) },
-            )
-        }
+        if (type.hasWeight) WeightField(state, onWeightChange)
         if (type.hasReps) {
             LargeNumberStepper(
                 value = state.reps.toDouble(),
@@ -132,6 +120,23 @@ private fun EffortRow(
         selected = effort,
         onSelect = onEffortSelect,
         groupDescription = stringResource(R.string.training_effort_group),
+    )
+}
+
+/** The weight's stepper, labelled with the unit; in the drop state its label line ends in the drop's note. */
+@Composable
+private fun WeightField(
+    state: TrainingUiState,
+    onWeightChange: (Double) -> Unit,
+) {
+    val unit =
+        stringResource(if (state.unitSystem == UnitSystem.METRIC) R.string.unit_kilograms else R.string.unit_pounds)
+    LargeNumberStepper(
+        value = state.weight,
+        onValueChange = onWeightChange,
+        increment = state.weightIncrement,
+        label = stringResource(R.string.training_weight_label, unit),
+        note = state.drop.active?.let { dropWeightNote(it, state.unitSystem) },
     )
 }
 

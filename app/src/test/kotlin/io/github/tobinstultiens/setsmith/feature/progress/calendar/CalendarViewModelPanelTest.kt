@@ -85,6 +85,24 @@ class CalendarViewModelPanelTest {
     ) = workouts.addSet(WorkoutSet(exerciseId = exercise.id, date = date, weightKg = weightKg, reps = reps))
 
     @Test
+    fun `the panel numbers a set's drops with it and counts the set once (EFF-03)`() =
+        runTest {
+            val first = log(bench, today, 80.0)
+            log(bench, today, 82.5)
+            workouts.addDrop(first.id, WorkoutSet(exerciseId = bench.id, date = today, weightKg = 60.0, reps = 10))
+            val viewModel = viewModel()
+            viewModel.onDayClick(today)
+
+            val exercise =
+                viewModel.uiState.value.panel!!
+                    .exercises
+                    .single()
+            assertEquals(listOf(1, 1, 2), exercise.sets.map { it.number })
+            assertEquals(listOf(false, true, false), exercise.sets.map { it.isDrop })
+            assertEquals(2, exercise.setCount)
+        }
+
+    @Test
     fun `the panel names the day's categories, its finished duration and the top set of each exercise`() =
         runTest {
             log(bench, today, weightKg = 60.0, reps = 8)

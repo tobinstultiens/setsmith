@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.shared
 
 import android.content.res.Resources
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SharedVolume
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutShare
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -72,6 +73,26 @@ class WorkoutShareText(
             isGroupingUsed = false
         }
 
+    /**
+     * The lines of one set: "2. 60 kg × 8 @9", or for a drop "   ↳ drop 42.5 kg × 10", then its comment indented
+     * under it, once more for a drop. [values] is the set's values as text.
+     */
+    private fun setLines(
+        numbered: NumberedSet,
+        values: String,
+    ): List<String> {
+        val set = numbered.set
+        val line =
+            if (numbered.isDrop) {
+                "$INDENT${labels.drop(values)}"
+            } else {
+                "${numbered.number}. $values${set.effort?.let { " ${labels.effort(it.value)}" }.orEmpty()}"
+            }
+        val commentIndent = if (numbered.isDrop) INDENT + INDENT else INDENT
+        val comment = if (set.comment.isBlank()) emptyList() else set.comment.lines().map { "$commentIndent$it" }
+        return listOf(line) + comment
+    }
+
     fun format(share: WorkoutShare): String {
         val lines = mutableListOf<String>()
         lines += share.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
@@ -80,26 +101,7 @@ class WorkoutShareText(
             val sets = SetFormatter(exercise.weightUnits, locale, labels.units)
             lines += ""
             lines += exercise.name
-            for (numbered in exercise.sets) {
-                val values = sets.format(numbered.set, exercise.type)
-                val commentIndent = if (numbered.isDrop) INDENT + INDENT else INDENT
-                lines +=
-                    if (numbered.isDrop) {
-                        "$INDENT${labels.drop(values)}"
-                    } else {
-                        val effort =
-                            numbered.set.effort
-                                ?.let { " ${labels.effort(it.value)}" }
-                                .orEmpty()
-                        "${numbered.number}. $values$effort"
-                    }
-                if (numbered.set.comment.isNotBlank()) {
-                    lines +=
-                        numbered.set.comment
-                            .lines()
-                            .map { "$commentIndent$it" }
-                }
-            }
+            for (numbered in exercise.sets) lines += setLines(numbered, sets.format(numbered.set, exercise.type))
             exercise.setCount?.let { lines += labels.setCount(it) }
             exercise.volume?.let { lines += labels.volume(weight(it)) }
         }

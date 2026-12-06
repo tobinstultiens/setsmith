@@ -1,12 +1,10 @@
 package io.github.tobinstultiens.setsmith.core.ui.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,8 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,12 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -110,12 +103,13 @@ fun SetColumnsRow(
     // A drop holds no record and no effort of its own (EFF-01).
     val isRecord = isPersonalRecord && !isDrop
     val effortTexts = effortTexts(effort.takeUnless { isDrop }, widths)
-    val lead = if (isDrop) dropLead(number) else number?.toString()
+    val drop = if (isDrop) dropTexts(number) else null
+    val lead = drop?.lead ?: number?.toString()
     val description =
         rowDescription(lead, texts, effortTexts?.spoken, comment, recordDescription.takeIf { isRecord })
-    val mark = if (isDrop) stringResource(R.string.set_row_drop_mark) else effortTexts?.mark
-    val start = if (isDrop) stringResource(R.string.set_row_drop_arrow) else number?.toString()
-    val values = RowValues(texts, widths, start, mark, comment.takeIf { showComment }, isError)
+    val start = drop?.arrow ?: number?.toString()
+    val values =
+        RowValues(texts, widths, start, drop?.mark ?: effortTexts?.mark, comment.takeIf { showComment }, isError)
     val merged =
         Modifier.semantics(mergeDescendants = true) {
             contentDescription = description
@@ -139,15 +133,7 @@ fun SetColumnsRow(
                 MarkSlot(Spacing.DenseRow) { if (isRecord) PlainMark(SetsmithIcons.Trophy) }
             }
         } else {
-            val click =
-                onClick?.let {
-                    Modifier.combinedClickable(
-                        role = Role.Button,
-                        onClick = it,
-                        onLongClick = onLongClick,
-                        onLongClickLabel = onLongClickLabel,
-                    )
-                }
+            val click = rowClick(onClick, onLongClick, onLongClickLabel)
             Row(
                 modifier = background.height(IntrinsicSize.Min).heightIn(min = Spacing.MinTouchTarget),
                 verticalAlignment = Alignment.Top,
@@ -163,27 +149,12 @@ fun SetColumnsRow(
                     Spacing.MinTouchTarget,
                 )
                 RecordSlot(isRecord, onRecordClick, recordClickLabel ?: recordDescription)
-                if (onCompletedChange != null) {
-                    if (isDrop) {
-                        Spacer(Modifier.size(Spacing.MinTouchTarget))
-                    } else {
-                        CompletedCheckbox(number, isCompleted, onCompletedChange)
-                    }
-                }
+                if (onCompletedChange != null) CompletedSlot(isDrop, number, isCompleted, onCompletedChange)
                 trailing?.invoke()
             }
         }
     }
 }
-
-/** What TalkBack reads first for a drop: "drop of set 3", or "drop" in a list without set numbers. */
-@Composable
-private fun dropLead(number: Int?): String =
-    if (number != null) {
-        stringResource(R.string.set_row_drop_of, number)
-    } else {
-        stringResource(R.string.set_row_drop)
-    }
 
 /**
  * What TalkBack reads for a row: "4, 62.5 kg, 8 reps, effort 8, Felt heavy, Personal record"; [lead] is the set number
@@ -198,18 +169,6 @@ private fun rowDescription(
 ): String =
     listOfNotNull(lead, texts.first?.spoken, texts.second.spoken, effort, comment, record)
         .joinToString(", ")
-
-/** The background of a row: [rowColor], and for a drop that is neither selected nor in error a light neutral tint. */
-private fun ColorScheme.setRowColor(
-    isError: Boolean,
-    isSelected: Boolean,
-    isDrop: Boolean,
-): Color =
-    if (isDrop && !isError && !isSelected) {
-        surfaceVariant.copy(alpha = DROP_TINT_ALPHA).compositeOver(surface)
-    } else {
-        rowColor(isError, isSelected)
-    }
 
 /**
  * What the middle of a row shows: the texts, what stands at the start ([start]: the set number, the arrow of a drop,
@@ -388,26 +347,6 @@ private fun RecordButton(
     }
 }
 
-/** The checkbox of a row, named after the set so TalkBack reads "Mark set 2 complete". */
-@Composable
-private fun CompletedCheckbox(
-    number: Int?,
-    isCompleted: Boolean,
-    onCompletedChange: (Boolean) -> Unit,
-) {
-    val description =
-        if (number != null) {
-            stringResource(R.string.set_row_complete, number)
-        } else {
-            stringResource(R.string.set_row_complete_unnumbered)
-        }
-    Checkbox(
-        checked = isCompleted,
-        onCheckedChange = onCompletedChange,
-        modifier = Modifier.semantics { contentDescription = description },
-    )
-}
-
 private const val MAX_COMMENT_LINES = 3
 
 /** Units are small type already: they follow the font size only up to this factor. */
@@ -416,6 +355,3 @@ private const val MAX_UNIT_FONT_SCALE = 1.3f
 private const val TABULAR_FIGURES = "tnum"
 
 private val MARK_SIZE = 18.dp
-
-/** How much of `surfaceVariant` tints a drop's row over `surface`: about the mock-up's #F7F9F9 on white. */
-private const val DROP_TINT_ALPHA = 0.5f

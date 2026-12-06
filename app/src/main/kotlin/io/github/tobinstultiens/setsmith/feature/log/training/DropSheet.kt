@@ -49,6 +49,15 @@ data class TrainingDropActions(
     val onNotADrop: () -> Unit = {},
 )
 
+/** The drop actions wired to [viewModel]. */
+internal fun dropActions(viewModel: TrainingViewModel) =
+    TrainingDropActions(
+        onDropClick = viewModel::onDropClick,
+        onDismiss = viewModel::onDropDismiss,
+        onStepSelect = viewModel::onDropStepSelect,
+        onNotADrop = viewModel::onNotADropClick,
+    )
+
 /**
  * The pop-up "Drop to" (EFF-03, mock-up `docs/design/effort-drop-sets/DropSheet.dc.html`): a bottom sheet with the
  * title, a line that says which set it drops from and that the weights are rounded to the weight step, one button per

@@ -42,6 +42,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.DeleteSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.FakeSetAutomation
 import io.github.tobinstultiens.setsmith.core.domain.usecase.GetInitialSetValuesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.RebuildPersonalRecordsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ReorderSetsUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.UpdateSetUseCase
@@ -113,6 +114,26 @@ class WorkoutOrderFlowTest {
         )
     }
 
+    private fun trainingViewModel(
+        key: TrainingKey,
+        rebuild: RebuildPersonalRecordsUseCase,
+    ) = TrainingViewModel(
+        key = key,
+        savedState = SavedStateHandle(),
+        settings = settings,
+        workouts = workouts,
+        exercises = exercises,
+        getInitialValues = GetInitialSetValuesUseCase(workouts),
+        saveSet = SaveSetUseCase(workouts, rebuild, FakeSetAutomation()),
+        updateSet = UpdateSetUseCase(workouts, rebuild),
+        deleteSet = DeleteSetUseCase(workouts, rebuild),
+        reorderSets = ReorderSetsUseCase(workouts, rebuild),
+        supersets = FakeSupersetRepository(workouts),
+        completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
+        restTimerTools = restTimerTools(),
+        addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
+    )
+
     private fun setContent() {
         val home =
             HomeViewModel(
@@ -131,26 +152,7 @@ class WorkoutOrderFlowTest {
             SetsmithTheme {
                 SetsmithNavDisplay(
                     home = { key, onNavigate -> HomeRoute(onNavigate = onNavigate, key = key, viewModel = home) },
-                    trainingViewModel = { key ->
-                        remember(key) {
-                            TrainingViewModel(
-                                key = key,
-                                savedState = SavedStateHandle(),
-                                settings = settings,
-                                workouts = workouts,
-                                exercises = exercises,
-                                getInitialValues = GetInitialSetValuesUseCase(workouts),
-                                saveSet = SaveSetUseCase(workouts, rebuild, FakeSetAutomation()),
-                                updateSet = UpdateSetUseCase(workouts, rebuild),
-                                deleteSet = DeleteSetUseCase(workouts, rebuild),
-                                reorderSets = ReorderSetsUseCase(workouts, rebuild),
-                                supersets = FakeSupersetRepository(workouts),
-                                completeSet = CompleteSetUseCase(workouts, FakeSetAutomation()),
-                                restTimerTools = restTimerTools(),
-                                addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
-                            )
-                        }
-                    },
+                    trainingViewModel = { key -> remember(key) { trainingViewModel(key, rebuild) } },
                     recordHistoryViewModel = { key -> remember(key) { recordHistoryViewModel(key.exerciseId) } },
                     // The real picker, limited as the key says, as the app's own wiring does.
                     exercisePicker = { key, onPicked, onBack, onNavigate ->

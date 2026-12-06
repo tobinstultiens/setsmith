@@ -426,14 +426,8 @@ private fun TrackTab(
     val listState = rememberLazyListState()
     // A set and its drops are one item of the list (EFF-03): dragged together by the set, a drop never on its own.
     val chains = trackChains(state.sets)
-    val storedIds = chains.map { it.first().set.id }
-    val drag = rememberDragReorderState(listState, storedIds, reordering.onSetsReorder)
-    val chainsById = chains.associateBy { it.first().set.id }
-    // While dragging, the rows follow the finger; the numbers stay with the places (renumbered on the drop).
-    val shownChains =
-        drag.shownIds(storedIds).mapIndexedNotNull { index, id ->
-            chainsById[id]?.map { it.copy(number = index + 1) }
-        }
+    val drag = rememberDragReorderState(listState, chains.map { it.first().set.id }, reordering.onSetsReorder)
+    val shownChains = shownChains(drag, chains)
     // Saving or updating a set closes the keyboard and takes the focus off the field that was typed in.
     val closeInput = closeInputAction()
     // The list ends above the keyboard, so every set row stays reachable (and scrollable) while typing.

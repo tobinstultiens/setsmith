@@ -57,6 +57,9 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  *
  * With [isError] the row is tinted with the error colour and its [comment] (which then says what is wrong, and is read
  * out with the row) is drawn in the error colour, so the problem is shown in words as well as in colour.
+ *
+ * A routine's planned set (EFF-04) adds a [detail] line under the summary ("then drop to 70%, 50%") and an [endMark]
+ * at the end of the text in the accent colour ("@8"), read by TalkBack as [endMarkSpoken] ("target effort 8").
  */
 @Composable
 fun SetRow(
@@ -77,11 +80,16 @@ fun SetRow(
     isError: Boolean = false,
     onRecordClick: (() -> Unit)? = null,
     recordClickLabel: String? = null,
+    detail: String? = null,
+    endMark: String? = null,
+    endMarkSpoken: String? = endMark,
 ) {
     val recordDescription = stringResource(R.string.set_row_record)
     val description =
         buildString {
             append(number).append(", ").append(summary)
+            if (endMarkSpoken != null) append(", ").append(endMarkSpoken)
+            if (detail != null) append(", ").append(detail)
             if (comment != null) append(", ").append(comment)
             if (isPersonalRecord) append(", ").append(recordDescription)
         }
@@ -119,7 +127,15 @@ fun SetRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.widthIn(min = Spacing.Xl),
                 )
-                SummaryAndComment(summary, comment, isError, Modifier.weight(1f))
+                SummaryAndComment(summary, comment, isError, Modifier.weight(1f), detail)
+                if (endMark != null) {
+                    Text(
+                        text = endMark,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                }
                 if (isPersonalRecord && recordClick == null) {
                     Icon(
                         imageVector = SetsmithIcons.Trophy,
@@ -154,9 +170,17 @@ private fun SummaryAndComment(
     comment: String?,
     isError: Boolean,
     modifier: Modifier = Modifier,
+    detail: String? = null,
 ) {
     Column(modifier = modifier) {
         Text(text = summary, style = MaterialTheme.typography.bodyLarge)
+        if (detail != null) {
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (comment != null) {
             Text(
                 text = comment,

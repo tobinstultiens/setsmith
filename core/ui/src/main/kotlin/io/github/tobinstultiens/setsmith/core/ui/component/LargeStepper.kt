@@ -32,10 +32,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.core.ui.R
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
@@ -64,6 +66,83 @@ fun LargeNumberStepper(
 }
 
 /**
+ * A [LargeNumberStepper] for a value that may be blank (a routine's predefined set, EFF-04): a null [value] shows
+ * [blankText] (a dash) in secondary colour, and emptying the field reports null; plus and minus step a blank field
+ * from zero. Everything else is as in [LargeNumberStepper].
+ */
+@Composable
+fun OptionalLargeNumberStepper(
+    value: Double?,
+    onValueChange: (Double?) -> Unit,
+    increment: Double,
+    label: String,
+    blankText: String,
+    modifier: Modifier = Modifier,
+    note: String? = null,
+) {
+    LargeStepper(value, onValueChange, increment, label, modifier, note, blankText)
+}
+
+/** The two values of a [LargeRangeStepper]: what each shows and how it reports a typed and a stepped change. */
+class RangeStepperValue(
+    val value: Int?,
+    val label: String,
+    val onTyped: (Int?) -> Unit,
+    val onStep: (Int) -> Unit,
+)
+
+/**
+ * Two whole numbers as a range in the place of a [LargeNumberStepper] (a routine's rep range, EFF-04, mock-up
+ * `docs/design/effort-drop-sets/Plan.dc.html`): [label] above with its line and [note] at its end, then on one centred
+ * row [from] with its own minus and plus, [toWord] ("to"), and [to] with its minus and plus. The buttons are 48 dp
+ * squares and the values 56 dp wide, so the row fits a 360 dp screen also at font scale 1.3. Each value may be blank
+ * ([blankText]); typing reports [RangeStepperValue.onTyped], a button [RangeStepperValue.onStep] with -1 or 1, so the
+ * caller applies its range rule to steps at once and to typed numbers when they are stored. TalkBack names each value
+ * by its own label ("Fewest reps"), the buttons "Decrease Fewest reps" and "Increase Fewest reps".
+ */
+@Composable
+fun LargeRangeStepper(
+    from: RangeStepperValue,
+    to: RangeStepperValue,
+    label: String,
+    toWord: String,
+    blankText: String,
+    modifier: Modifier = Modifier,
+    note: String? = null,
+) {
+    StepperFrame(label, modifier, note, spacing = Spacing.Xs) {
+        RangeValue(from, blankText)
+        Text(
+            text = toWord,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = Spacing.Xs),
+        )
+        RangeValue(to, blankText)
+    }
+}
+
+@Composable
+private fun RangeValue(
+    value: RangeStepperValue,
+    blankText: String,
+) {
+    val parts =
+        rememberStepperParts(
+            value.value?.toDouble(),
+            { value.onTyped(it?.let(Math::round)?.toInt()) },
+            blankAllowed = true,
+        )
+    StepButton(SetsmithIcons.Remove, stringResource(R.string.stepper_decrease, value.label), SMALL_BUTTON_WIDTH) {
+        value.onStep(-1)
+    }
+    LargeValueField(parts, value.label, Modifier, RANGE_VALUE_WIDTH, blankText, growsWithFont = false)
+    StepButton(SetsmithIcons.Add, stringResource(R.string.stepper_increase, value.label), SMALL_BUTTON_WIDTH) {
+        value.onStep(1)
+    }
+}
+
+/**
  * A [TimeEntry] in the position of a [LargeNumberStepper]: [label] above with a line, the hours, minutes and seconds
  * fields on one centred row below it. There is no plus and minus; the carry-over rules are those of [TimeEntry].
  */
@@ -86,21 +165,26 @@ private fun LargeStepper(
     label: String,
     modifier: Modifier,
     note: String?,
+    blankText: String? = null,
 ) {
-    val parts = rememberStepperParts(value, onValueChange, blankAllowed = false)
+    val parts = rememberStepperParts(value, onValueChange, blankAllowed = blankText != null)
     StepperFrame(label, modifier, note) {
         StepButton(SetsmithIcons.Remove, stringResource(R.string.stepper_decrease, label)) { parts.stepBy(-increment) }
-        LargeValueField(parts, label, Modifier.weight(1f, fill = false))
+        LargeValueField(parts, label, Modifier.weight(1f, fill = false), VALUE_WIDTH, blankText)
         StepButton(SetsmithIcons.Add, stringResource(R.string.stepper_increase, label)) { parts.stepBy(increment) }
     }
 }
 
-/** The label with its line (and the [note] at the end of the label's line), and under it [content] on a centred row. */
+/**
+ * The label with its line (and the [note] at the end of the label's line), and under it [content] on a centred row,
+ * its parts [spacing] apart.
+ */
 @Composable
 private fun StepperFrame(
     label: String,
     modifier: Modifier,
     note: String? = null,
+    spacing: Dp = Spacing.Lg,
     content: @Composable RowScope.() -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -134,23 +218,24 @@ private fun StepperFrame(
         )
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.Sm),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Lg, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) { content() }
     }
 }
 
-/** A minus or plus button: a rounded block, 64 dp wide and 48 dp high. */
+/** A minus or plus button: a rounded block, [width] wide (64 dp) and 48 dp high. */
 @Composable
 private fun StepButton(
     icon: ImageVector,
     description: String,
+    width: Dp = BUTTON_WIDTH,
     onClick: () -> Unit,
 ) {
     Box(
         modifier =
             Modifier
-                .size(width = BUTTON_WIDTH, height = Spacing.MinTouchTarget)
+                .size(width = width, height = Spacing.MinTouchTarget)
                 .clip(RoundedCornerShape(Spacing.BlockCorner))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .clickable(role = Role.Button, onClick = onClick)
@@ -161,18 +246,34 @@ private fun StepButton(
     }
 }
 
+/**
+ * The large value: [baseWidth] wide (wider with the font size when [growsWithFont]), the number centred over an accent
+ * underline; an empty field shows [blankText] when there is one.
+ */
 @Composable
 private fun LargeValueField(
     parts: StepperParts,
     label: String,
     modifier: Modifier,
+    baseWidth: Dp,
+    blankText: String?,
+    growsWithFont: Boolean = true,
 ) {
     // 132 dp, wider with the font size; the row never gives it more than what the buttons leave.
-    val width = VALUE_WIDTH * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val width = if (growsWithFont) baseWidth * LocalDensity.current.fontScale.coerceAtLeast(1f) else baseWidth
     Box(
         modifier = modifier.width(width).height(Spacing.MinTouchTarget),
         contentAlignment = Alignment.Center,
     ) {
+        if (blankText != null && parts.state.text.isEmpty()) {
+            Text(
+                text = blankText,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().semantics { hideFromAccessibility() },
+            )
+        }
         BasicTextField(
             state = parts.state,
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
@@ -196,6 +297,10 @@ private fun LargeValueField(
 private val BUTTON_WIDTH = 64.dp
 private val VALUE_WIDTH = 132.dp
 
+// The range's buttons and values (EFF-04): four 48 dp buttons, two 56 dp values and "to" fit 360 dp.
+private val SMALL_BUTTON_WIDTH = 48.dp
+private val RANGE_VALUE_WIDTH = 56.dp
+
 @PreviewLightDark
 @Composable
 private fun LargeStepperPreview() {
@@ -203,6 +308,22 @@ private fun LargeStepperPreview() {
         Surface {
             Column {
                 LargeNumberStepper(value = 67.5, onValueChange = {}, increment = 2.5, label = "Weight (kg)")
+                OptionalLargeNumberStepper(
+                    value = null,
+                    onValueChange = {},
+                    increment = 2.5,
+                    label = "Weight (kg)",
+                    blankText = "–",
+                    note = "empty: from your last workout",
+                )
+                LargeRangeStepper(
+                    from = RangeStepperValue(8, "Fewest reps", {}, {}),
+                    to = RangeStepperValue(12, "Most reps", {}, {}),
+                    label = "Reps",
+                    toWord = "to",
+                    blankText = "–",
+                    note = "same number twice: no range",
+                )
                 LargeTimeEntry(seconds = 1500, onSecondsChange = {}, label = "Time")
             }
         }

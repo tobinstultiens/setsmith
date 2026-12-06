@@ -40,6 +40,17 @@ class SetColumnWidths(
         drops: Boolean,
     ): SetColumnWidths = withEffort(effort || drops)
 
+    /**
+     * These widths with room for a rep range ("8–12", EFF-04) in the reps column when [shown] (a planned set of the
+     * list has one), so its rows line up with the others.
+     */
+    fun withRange(shown: Boolean): SetColumnWidths =
+        if (shown && secondNumber == REPS_NUMBER_WIDTH) {
+            SetColumnWidths(firstUnit, RANGE_NUMBER_WIDTH, secondUnit, effort)
+        } else {
+            this
+        }
+
     companion object {
         /** The widths that fit the values of the columns [kinds]. */
         fun of(kinds: SetColumnKinds): SetColumnWidths =
@@ -65,6 +76,7 @@ class SetColumnWidths(
 
         private val WEIGHT_NUMBER_WIDTH = 60.sp
         private val REPS_NUMBER_WIDTH = 28.sp
+        private val RANGE_NUMBER_WIDTH = 44.sp
         private val TIME_NUMBER_WIDTH = 64.sp
         private val SHORT_UNIT_WIDTH = 14.sp
         private val REPS_UNIT_WIDTH = 24.sp

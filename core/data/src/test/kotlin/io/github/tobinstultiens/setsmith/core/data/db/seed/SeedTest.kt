@@ -211,7 +211,12 @@ class SeedTest {
         runTest {
             val database = inMemoryDatabase(seeded = true)
             try {
-                val names = database.categoryDao().observeAll().first().associate { it.id to it.name }
+                val names =
+                    database
+                        .categoryDao()
+                        .observeAll()
+                        .first()
+                        .associate { it.id to it.name }
                 val perCategory =
                     database
                         .exerciseDao()
@@ -242,7 +247,9 @@ class SeedTest {
                 // The new categories hold only exercises of LIB-01.
                 StarterData.categories
                     .filter { it.name in listOf("Forearms", "Glutes") }
-                    .forEach { category -> assertTrue(category.exercises.all { it.addedIn == StarterData.LIB_01_EDITION }) }
+                    .forEach { category ->
+                        assertTrue(category.exercises.all { it.addedIn == StarterData.LIB_01_EDITION })
+                    }
             } finally {
                 database.close()
             }
@@ -265,7 +272,10 @@ class SeedTest {
             val database = inMemoryDatabase(seeded = true)
             try {
                 val typeOf =
-                    database.exerciseDao().observeAll().first().associate { it.name to StorageCodes.exerciseType(it.type) }
+                    database.exerciseDao().observeAll().first().associate {
+                        it.name to
+                            StorageCodes.exerciseType(it.type)
+                    }
                 assertTrue(typeOf.values.all { it in ExerciseType.entries })
                 // The types the issue names in brackets; everything else is weight and reps.
                 val named =
@@ -326,7 +336,12 @@ class SeedTest {
         runTest {
             val database = inMemoryDatabase(seeded = true)
             try {
-                val categories = database.categoryDao().observeAll().first().sortedBy { it.position }
+                val categories =
+                    database
+                        .categoryDao()
+                        .observeAll()
+                        .first()
+                        .sortedBy { it.position }
                 assertEquals(StarterData.categories.map { it.name }, categories.map { it.name })
                 assertEquals((0..9).toList(), categories.map { it.position })
                 assertTrue(categories.all { it.color in CategoryRules.palette })
@@ -348,7 +363,12 @@ class SeedTest {
         runTest {
             val database = inMemoryDatabase(seeded = true)
             try {
-                val categories = database.categoryDao().observeAll().first().sortedBy { it.position }
+                val categories =
+                    database
+                        .categoryDao()
+                        .observeAll()
+                        .first()
+                        .sortedBy { it.position }
                 val exercises = database.exerciseDao().observeAll().first()
                 assertEquals(
                     StarterLibrary.categories().map { Triple(it.name, it.color, it.position) },
@@ -359,7 +379,11 @@ class SeedTest {
                     assertEquals(
                         expected.name,
                         expected.exercises.map { (name, type) -> name to StorageCodes.of(type) }.sortedBy { it.first },
-                        exercises.filter { it.categoryId == stored.id }.map { it.name to it.type }.sortedBy { it.first },
+                        exercises
+                            .filter {
+                                it.categoryId == stored.id
+                            }.map { it.name to it.type }
+                            .sortedBy { it.first },
                     )
                 }
                 assertEquals(StarterLibrary.exercises().size, exercises.size)

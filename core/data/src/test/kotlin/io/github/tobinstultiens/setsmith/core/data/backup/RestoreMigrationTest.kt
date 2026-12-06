@@ -136,10 +136,12 @@ class RestoreMigrationTest {
                 val restored = TestApp()
                 assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
                 val database = restored.database
-                // A backup from before version 17 gets Forearms and Glutes from Migration16To17 (LIB-01).
+                // A backup from before version 17 gets Forearms and Glutes from Migration16To17 (LIB-01, see
+                // RestoreLibraryTest).
+                val library = if (version < libraryVersion) listOf("Forearms", "Glutes") else emptyList()
                 assertEquals(
                     "version $version",
-                    if (version < libraryVersion) listOf("Forearms", "Glutes", "Legacy Chest") else listOf("Legacy Chest"),
+                    library + "Legacy Chest",
                     database
                         .categoryDao()
                         .observeAll()
@@ -581,57 +583,6 @@ class RestoreMigrationTest {
         } else {
             assertEquals("version $version", DefaultPlates.all, plates.map { it.copy(id = 0) })
             assertNull(bench.barWeightKg)
-        }
-        restored.stop()
-    }
-
-    /**
-     * The larger library (LIB-01). A restore runs the registered migrations while the backup is checked, so a backup
-     * from before version 17 gets what an update gives an installed app, once: Forearms and Glutes, and the list's
-     * exercises for the categories it has under those names (here its own "Legs", where an own "goblet squat" keeps
-     * the list's Goblet Squat out), and nothing for the ones it lacks (no Chest: the list's chest exercises are not
-     * added). A backup at version 17 is installed as it is: nothing is added, so exercises deleted before it was made
-     * stay deleted.
-     */
-    @Test
-    fun `a backup from before the larger library gets it once, a later one keeps exactly its own exercises`() =
-        runBlocking {
-            for (version in libraryVersion - 1..SetsmithDatabase.VERSION) {
-                restoresLibrary(version)
-            }
-        }
-
-    private suspend fun restoresLibrary(version: Int) {
-        val backup =
-            backupAtVersion(version) { connection ->
-                connection.execSQL("INSERT INTO category (id, name, color, position) VALUES (4, 'Legs', -1, 1)")
-                connection.execSQL(
-                    "INSERT INTO exercise (id, name, category_id, type) VALUES (8, 'goblet squat', 4, 'WEIGHT_AND_REPS')",
-                )
-            }
-        wipeAppData()
-        val app = TestApp()
-        assertTrue(app.backups.prepareRestore(backup.absolutePath) is RestorePreparation.Ready)
-        assertTrue(app.backups.commitRestore())
-        app.stop()
-
-        val restored = TestApp()
-        assertEquals(RestoreInstaller.Outcome.INSTALLED, restored.installOutcome)
-        val categories = restored.database.categoryDao().observeAll().first()
-        val exercises = restored.database.exerciseDao().observeAll().first()
-        val perCategory = exercises.groupingBy { exercise -> categories.single { it.id == exercise.categoryId }.name }
-        if (version < libraryVersion) {
-            assertEquals(listOf("Forearms", "Glutes", "Legacy Chest", "Legs"), categories.map { it.name })
-            // After the backup's own categories in the manual order.
-            assertEquals(listOf(2, 3), categories.filter { it.name in listOf("Forearms", "Glutes") }.map { it.position })
-            assertEquals(
-                mapOf("Forearms" to 7, "Glutes" to 8, "Legacy Chest" to 1, "Legs" to 22),
-                perCategory.eachCount(),
-            )
-            assertEquals(1, exercises.count { it.name.trim().equals("goblet squat", ignoreCase = true) })
-        } else {
-            assertEquals("version $version", listOf("Legacy Chest", "Legs"), categories.map { it.name })
-            assertEquals(listOf("goblet squat", "Legacy Bench"), exercises.map { it.name })
         }
         restored.stop()
     }

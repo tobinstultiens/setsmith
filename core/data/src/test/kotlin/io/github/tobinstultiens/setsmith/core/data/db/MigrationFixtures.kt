@@ -20,8 +20,9 @@ internal fun SQLiteConnection.fillLikeAVersion16Installation() {
     execSQL("UPDATE workout_set SET effort = 9 WHERE id = $heaviest")
     execSQL(
         "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps, set_type, parent_set_id, " +
-            "exercise_position, drop_percent) SELECT exercise_id, date, set_order, weight_kg * 0.7, reps, 'DROP', id, " +
-            "exercise_position, 70 FROM workout_set WHERE id = $heaviest",
+            "exercise_position, drop_percent) " +
+            "SELECT exercise_id, date, set_order, weight_kg * 0.7, reps, 'DROP', id, exercise_position, 70 " +
+            "FROM workout_set WHERE id = $heaviest",
     )
     execSQL(
         "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps, plan_reps_min, plan_reps_max, " +

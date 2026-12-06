@@ -344,34 +344,32 @@ internal object StarterData {
      * - Then the exercises edition by edition, and within an edition category by category in list order.
      */
     fun insertInto(connection: SQLiteConnection) {
-        val insertCategory = connection.prepare("INSERT INTO category (name, color, position) VALUES (?, ?, ?)")
-        val insertExercise =
-            connection.prepare(
-                "INSERT INTO exercise (category_id, name, type) SELECT id, ?, ? FROM category WHERE name = ?",
-            )
-        try {
+        connection.prepare("INSERT INTO category (name, color, position) VALUES (?, ?, ?)").use { insert ->
             categories.forEachIndexed { position, category ->
-                insertCategory.reset()
-                insertCategory.bindText(1, category.name)
-                insertCategory.bindLong(2, category.color.toLong())
-                insertCategory.bindLong(index = 3, value = position.toLong())
-                insertCategory.step()
+                insert.reset()
+                insert.bindText(1, category.name)
+                insert.bindLong(2, category.color.toLong())
+                insert.bindLong(index = 3, value = position.toLong())
+                insert.step()
             }
-            for (edition in editions) {
-                for (category in categories) {
-                    category.exercises.filter { it.addedIn == edition }.forEach { exercise ->
-                        insertExercise.reset()
-                        insertExercise.bindText(1, exercise.name)
-                        insertExercise.bindText(2, StorageCodes.of(exercise.type))
-                        insertExercise.bindText(index = 3, value = category.name)
-                        insertExercise.step()
-                    }
+        }
+        val inInsertOrder =
+            editions.flatMap { edition ->
+                categories.flatMap { category ->
+                    category.exercises.filter { it.addedIn == edition }.map { category.name to it }
                 }
             }
-        } finally {
-            insertCategory.close()
-            insertExercise.close()
-        }
+        connection
+            .prepare("INSERT INTO exercise (category_id, name, type) SELECT id, ?, ? FROM category WHERE name = ?")
+            .use { insert ->
+                inInsertOrder.forEach { (category, exercise) ->
+                    insert.reset()
+                    insert.bindText(1, exercise.name)
+                    insert.bindText(2, StorageCodes.of(exercise.type))
+                    insert.bindText(index = 3, value = category)
+                    insert.step()
+                }
+            }
     }
 
     private fun category(

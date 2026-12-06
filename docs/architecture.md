@@ -70,6 +70,21 @@ data/
 - Blocking work switches to an injected `CoroutineDispatcher`; every public function is main-safe.
 - A schema change raises the version and adds a hand-written migration whose SQL is frozen at that version (it does not reuse entities or seed code). Rows that a new installation gets from the seed and an existing one from the migration are tested to be the same on both paths. There is no destructive fallback. See `db/migration/Migrations.kt`.
 
+#### The built-in exercise library
+
+The starter categories and exercises are a list in `core/data/.../db/seed/StarterData.kt` (`StarterData.categories`), stored by the seed when Room creates the database. The list grows in editions: every exercise is written inside an `edition(<schema version>, ...)` block, the version whose update added it. Edition 1 is the first 46 exercises in 8 categories; edition 17 (LIB-01) added Forearms and Glutes and 122 exercises, 168 in 10 categories in all.
+
+An installed app gets a new edition once, from the migration to that schema version (for edition 17, `Migration16To17`, which changes no table and only inserts rows). Its rules, which a later edition should keep:
+
+- The migration holds its own frozen copy of what the edition adds (category name, exercise name, type code; new categories with their colours), not a reference to the seed.
+- A new category is added unless a category of that name exists (names compared without surrounding whitespace and ignoring case); it goes after all others in the manual order (highest position + 1). An existing one is used as it is.
+- An exercise is added unless an exercise of that name exists in any category (same comparison), into the category of the list's category name (the first in the manual order if several have it). If the user no longer has that category under that name (renamed or deleted), the exercise is skipped; only the edition's own new categories are created.
+- Nothing existing changes: no rename, move, retype, recolour, reorder or delete. A new exercise gets only its category, name and type; every other column keeps its default, exactly as from the seed.
+- The seed stores the categories in list order at positions 0, 1, 2, ... and the exercises edition by edition, so a new installation and an updated one with untouched starter data end with the same rows and ids (`SetsmithDatabaseMigration16To17Test`). A new edition's categories therefore go at the end of the list, as the migration puts them. Categories are listed alphabetically until the user switches to the manual order, which then starts from the alphabetical one, so these positions only show once the user orders by hand.
+- A restore runs the registered migrations on the backup while it is checked (see `backup/RestoreStager.kt`), so a backup from before an edition gets the edition on restore, by the same rules; a backup from that version or later is installed as it is (`RestoreMigrationTest`).
+
+To add an edition in a later version: raise the schema version (its exported schema JSON is the previous one with the new version number), add the exercises to `StarterData` in an `edition(<new version>, ...)` block (new categories at the end of the list, with a palette colour no starter category has), write the migration with a frozen copy of the additions following the rules above, update the shared test fixture `core/domain/src/testFixtures/.../fixture/StarterLibrary.kt` (which tests of other modules use; `SeedTest` fails until it equals the seed) and the counts in `SeedTest`, and add a migration test like `SetsmithDatabaseMigration16To17Test`. The names are the project's own wording of common exercise names.
+
 ### UI (`:app` and `:core:ui`)
 
 ```

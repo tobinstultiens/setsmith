@@ -167,7 +167,12 @@ class SetsmithDatabaseMigrationTest {
                         .first()
                         .map { it.name },
                 )
-                val names = database.exerciseDao().observeAll().first().map { it.name }
+                val names =
+                    database
+                        .exerciseDao()
+                        .observeAll()
+                        .first()
+                        .map { it.name }
                 assertTrue("Bench" in names)
                 assertTrue(FirstEditionStarterData.categories.flatMap { it.exercises }.none { it.first in names })
                 val set =

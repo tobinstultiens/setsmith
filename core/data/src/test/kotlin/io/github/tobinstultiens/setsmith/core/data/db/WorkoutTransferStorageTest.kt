@@ -132,7 +132,7 @@ abstract class WorkoutTransferStorageTest {
             exercises.getExercise(
                 exercises.addExercise(
                     Exercise(
-                        name = "Landmine Press",
+                        name = "Landmine Twist",
                         categoryId = bench.categoryId,
                         type = ExerciseType.WEIGHT_AND_REPS,
                         weightUnit = ExerciseWeightUnit.POUNDS,

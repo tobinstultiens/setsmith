@@ -5,10 +5,35 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 import io.github.tobinstultiens.setsmith.core.data.db.migration.Migration11To12
 import io.github.tobinstultiens.setsmith.core.data.db.migration.Migration7To8
-import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 
 // What installations of earlier schema versions hold, for the migration tests: each version's data builds on
 // the one before. The SQL is frozen at the version it describes.
+
+/**
+ * What a version 16 installation holds: version 15's data with EFF-01's: an effort on the heaviest set and a drop of
+ * 70 % under it, a planned set with a rep range and a target effort on a later day, and a plan (a rep range's top, an
+ * effort and drops) on the first predefined set.
+ */
+internal fun SQLiteConnection.fillLikeAVersion16Installation() {
+    fillLikeAVersion15Installation()
+    val heaviest = "(SELECT id FROM workout_set ORDER BY weight_kg DESC, id LIMIT 1)"
+    execSQL("UPDATE workout_set SET effort = 9 WHERE id = $heaviest")
+    execSQL(
+        "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps, set_type, parent_set_id, " +
+            "exercise_position, drop_percent) " +
+            "SELECT exercise_id, date, set_order, weight_kg * 0.7, reps, 'DROP', id, exercise_position, 70 " +
+            "FROM workout_set WHERE id = $heaviest",
+    )
+    execSQL(
+        "INSERT INTO workout_set (exercise_id, date, set_order, weight_kg, reps, plan_reps_min, plan_reps_max, " +
+            "plan_effort, is_planned) SELECT id, '2026-02-10', 1, 100.0, 0, 5, 8, 8, 1 FROM exercise " +
+            "WHERE name = 'Barbell Squat'",
+    )
+    execSQL(
+        "UPDATE predefined_set SET reps_max = 8, effort = 8, drops = '70,50' " +
+            "WHERE id = (SELECT MIN(id) FROM predefined_set)",
+    )
+}
 
 /**
  * What a version 15 installation holds: version 14's data with body tracker goals (BDY-02): body weight to decrease
@@ -297,33 +322,9 @@ internal fun SQLiteConnection.fillLikeAVersion2Installation() {
 }
 
 /**
- * The starter categories and exercises with the SQL versions 1 and 2 seeded them with (categories had no
- * position yet). The rows come from today's [StarterData] definition, which has not changed since.
+ * Starter data as version 1 seeded it ([insertStarterDataAsVersion1Did], frozen in [FirstEditionStarterData]), plus a
+ * user's own category, sets and comment.
  */
-internal fun SQLiteConnection.insertStarterDataAsVersion1Did() {
-    val insertCategory = prepare("INSERT INTO category (name, color) VALUES (?, ?)")
-    val insertExercise =
-        prepare("INSERT INTO exercise (category_id, name, type) SELECT MAX(id), ?, ? FROM category")
-    try {
-        StarterData.categories.forEach { category ->
-            insertCategory.reset()
-            insertCategory.bindText(1, category.name)
-            insertCategory.bindLong(2, category.color.toLong())
-            insertCategory.step()
-            category.exercises.forEach { exercise ->
-                insertExercise.reset()
-                insertExercise.bindText(1, exercise.name)
-                insertExercise.bindText(2, StorageCodes.of(exercise.type))
-                insertExercise.step()
-            }
-        }
-    } finally {
-        insertCategory.close()
-        insertExercise.close()
-    }
-}
-
-/** Starter data as version 1 seeded it, plus a user's own category, sets and comment. */
 internal fun SQLiteConnection.fillLikeAVersion1Installation() {
     insertStarterDataAsVersion1Did()
     execSQL("INSERT INTO category (name, color) VALUES ('Mobility', -16777216)")

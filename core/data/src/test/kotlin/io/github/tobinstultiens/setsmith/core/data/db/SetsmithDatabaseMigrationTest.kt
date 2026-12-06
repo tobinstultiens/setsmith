@@ -157,14 +157,24 @@ class SetsmithDatabaseMigrationTest {
 
             val database = fileDatabase(databaseName)
             try {
+                // Forearms and Glutes come from Migration16To17, which brings the library's LIB-01 edition to every
+                // upgraded database; the seed did not run: no other starter category, no first-edition exercise.
                 assertEquals(
-                    listOf("Chest"),
+                    listOf("Chest", "Forearms", "Glutes"),
                     database
                         .categoryDao()
                         .observeAll()
                         .first()
                         .map { it.name },
                 )
+                val names =
+                    database
+                        .exerciseDao()
+                        .observeAll()
+                        .first()
+                        .map { it.name }
+                assertTrue("Bench" in names)
+                assertTrue(FirstEditionStarterData.categories.flatMap { it.exercises }.none { it.first in names })
                 val set =
                     database
                         .workoutSetDao()
@@ -276,7 +286,7 @@ class SetsmithDatabaseMigrationTest {
                     before.getValue("exercise").map { it + listOf("", "app") },
                     connection.dump("exercise"),
                 )
-                assertEquals(StarterData.categories.sumOf { it.exercises.size } + 2, connection.count("exercise"))
+                assertEquals(FirstEditionStarterData.exerciseCount + 2, connection.count("exercise"))
                 assertEquals(10, connection.count("workout_set"))
                 assertEquals(3, connection.count("measurement_entry"))
             }
@@ -364,7 +374,7 @@ class SetsmithDatabaseMigrationTest {
                 assertEquals(version7Tables, connection.tableNames())
                 // Every row of every existing table is kept exactly as it was.
                 version4Tables.forEach { table -> assertEquals(table, before.getValue(table), connection.dump(table)) }
-                assertEquals(StarterData.categories.sumOf { it.exercises.size } + 2, connection.count("exercise"))
+                assertEquals(FirstEditionStarterData.exerciseCount + 2, connection.count("exercise"))
                 assertEquals(10, connection.count("workout_set"))
                 assertEquals(3, connection.count("measurement_entry"))
                 assertTrue(before.getValue("exercise").any { it.containsAll(listOf("Wrist Curl", "Slow", "lb")) })
@@ -440,11 +450,14 @@ class SetsmithDatabaseMigrationTest {
             }
         }
 
-    /** The starter categories and exercises with the SQL version 3 seeded them with. */
+    /**
+     * The starter categories and exercises with the SQL version 3 seeded them with: each category at its alphabetical
+     * position, which is its place in the (alphabetical) first edition.
+     */
     private fun SQLiteConnection.insertStarterDataAsVersion3Did() {
         insertStarterDataAsVersion1Did()
-        StarterData.categories.forEachIndexed { index, category ->
-            execSQL("UPDATE category SET position = ${StarterData.positions[index]} WHERE name = '${category.name}'")
+        FirstEditionStarterData.categories.forEachIndexed { position, category ->
+            execSQL("UPDATE category SET position = $position WHERE name = '${category.name}'")
         }
     }
 

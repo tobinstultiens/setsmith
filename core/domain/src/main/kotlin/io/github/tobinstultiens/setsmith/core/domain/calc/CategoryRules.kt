@@ -22,13 +22,13 @@ enum class CategoryNameError {
  */
 object CategoryRules {
     /**
-     * The colours a category can have, in the order they are offered. The first eight are the starter
-     * categories' colours. Values and contrast ratios are listed in `docs/style-guide.md`.
+     * The colours a category can have, in the order they are offered. The starter categories' colours are marked
+     * with their category. Values and contrast ratios are listed in `docs/style-guide.md`.
      */
     val palette: List<Int> =
         listOf(
             0xFFE53935, // red (Chest)
-            0xFFD81B60, // pink
+            0xFFD81B60, // pink (Glutes)
             0xFF8E24AA, // purple (Biceps)
             0xFF5C6BC0, // indigo
             0xFF1E88E5, // blue (Back)
@@ -39,7 +39,7 @@ object CategoryRules {
             0xFFFB8C00, // orange (Shoulders)
             0xFFF4511E, // deep orange
             0xFF6D4C41, // brown (Legs)
-            0xFF546E7A, // blue grey
+            0xFF546E7A, // blue grey (Forearms)
         ).map { it.toInt() }
 
     /** [name] as it is stored: without leading and trailing whitespace. */

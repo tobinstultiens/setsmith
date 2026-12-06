@@ -82,7 +82,12 @@ class SetsmithDatabaseMigration6To7Test {
             try {
                 val repository = RoomExerciseRepository(upgraded.exerciseDao(), Dispatchers.IO)
                 val all = repository.observeExercises().first()
-                assertEquals(before.getValue("exercise").size, all.size)
+                // Every exercise there was, and the 122 that Migration16To17 adds on the way to the current version.
+                assertEquals(before.getValue("exercise").size + 122, all.size)
+                assertEquals(
+                    before.getValue("exercise").map { it[0].toLong() },
+                    all.map { it.id }.sorted().take(before.getValue("exercise").size),
+                )
                 all.forEach { assertNoExtras(it) }
                 val squat = all.single { it.name == "Barbell Squat" }
                 assertEquals("Knees out\nbrace", squat.notes)

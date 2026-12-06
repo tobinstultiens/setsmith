@@ -98,7 +98,7 @@ internal abstract class SetsmithDatabase : RoomDatabase() {
     abstract val plateDao: PlateDao
 
     companion object {
-        const val VERSION = 16
+        const val VERSION = 17
         const val FILE_NAME = "setsmith.db"
     }
 }

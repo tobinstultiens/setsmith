@@ -88,12 +88,12 @@ Colour is never the only carrier of meaning: a category colour is shown next to 
 
 ### Category colours
 
-A category's colour is picked from this fixed palette; there is no free colour picker. It is `CategoryRules.palette` in `:core:domain` (the rule that a chosen colour must come from it lives there too), offered in this order. The first column of names is what TalkBack reads for each swatch. The starter categories keep the colours they were seeded with, which are the eight marked below. A category that has a colour from outside the palette (stored before the palette existed) keeps it until the user picks another; the editor offers it first as "Current colour".
+A category's colour is picked from this fixed palette; there is no free colour picker. It is `CategoryRules.palette` in `:core:domain` (the rule that a chosen colour must come from it lives there too), offered in this order. The first column of names is what TalkBack reads for each swatch. The starter categories keep the colours they were seeded with, which are the ten marked below (Forearms and Glutes, added by LIB-01, took two of the five colours no starter category had). A category that has a colour from outside the palette (stored before the palette existed) keeps it until the user picks another; the editor offers it first as "Current colour".
 
 | Name | Colour | Starter category | Contrast on light background (`#FFFFFF`) | Contrast on dark background (`#121515`) |
 |---|---|---|---|---|
 | Red | `#E53935` | Chest | 4.2 | 4.3 |
-| Pink | `#D81B60` | | 4.9 | 3.7 |
+| Pink | `#D81B60` | Glutes | 4.9 | 3.7 |
 | Purple | `#8E24AA` | Biceps | 7.0 | 2.6 |
 | Indigo | `#5C6BC0` | | 4.9 | 3.8 |
 | Blue | `#1E88E5` | Back | 3.7 | 5.0 |
@@ -104,9 +104,9 @@ A category's colour is picked from this fixed palette; there is no free colour p
 | Orange | `#FB8C00` | Shoulders | 2.4 | 7.7 |
 | Deep orange | `#F4511E` | | 3.5 | 5.3 |
 | Brown | `#6D4C41` | Legs | 7.6 | 2.4 |
-| Blue grey | `#546E7A` | | 5.4 | 3.4 |
+| Blue grey | `#546E7A` | Forearms | 5.4 | 3.4 |
 
-The five colours added to the starter ones were chosen to reach at least 3:1 (the WCAG ratio for graphics) on both backgrounds and to stay apart from each other and from the teal accent. The starter colours are kept as they were, so four of them fall below 3:1 on one of the two backgrounds (lowest: amber on white, 2.0). The marker is decoration next to the category's name, never the only way to tell categories apart, so this does not hide information.
+The five colours added to the first eight starter ones (pink, indigo, olive, deep orange, blue grey) were chosen to reach at least 3:1 (the WCAG ratio for graphics) on both backgrounds and to stay apart from each other and from the teal accent. The starter colours are kept as they were, so four of them fall below 3:1 on one of the two backgrounds (lowest: amber on white, 2.0). The marker is decoration next to the category's name, never the only way to tell categories apart, so this does not hide information.
 
 ### Type scale
 

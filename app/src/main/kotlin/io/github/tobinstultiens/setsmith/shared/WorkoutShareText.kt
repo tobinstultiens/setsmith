@@ -17,6 +17,7 @@ class WorkoutShareLabels(
     val volume: (String) -> String,
     val daySetCount: (String) -> String,
     val dayVolume: (String) -> String,
+    val effort: (Int) -> String,
 )
 
 /** The words of a shared workout in the language of [resources]. */
@@ -27,6 +28,7 @@ fun workoutShareLabels(resources: Resources): WorkoutShareLabels =
         volume = { amount -> resources.getString(R.string.share_volume, amount) },
         daySetCount = { sets -> resources.getString(R.string.share_day_set_count, sets) },
         dayVolume = { amount -> resources.getString(R.string.share_day_volume, amount) },
+        effort = { value -> resources.getString(R.string.share_effort, value) },
     )
 
 /**
@@ -38,7 +40,7 @@ fun workoutShareLabels(resources: Resources): WorkoutShareLabels =
  * Short on time
  *
  * Bench Press
- * 1. 80 kg × 8
+ * 1. 80 kg × 8 @8
  *    Paused
  * 2. 82.5 kg × 6
  * 2 sets
@@ -50,8 +52,9 @@ fun workoutShareLabels(resources: Resources): WorkoutShareLabels =
  *
  * The date is written out in full; the workout comment follows it, as on the home screen. Each exercise follows
  * after an empty line with its sets numbered in the day's order, in the units the screens show them in
- * ([SetFormatter]: weights in the exercise's unit, distances in the unit they were entered in, two decimals at most);
- * a set comment follows its set, indented, one line per line of the comment. The set count and volume of an exercise
+ * ([SetFormatter]: weights in the exercise's unit, distances in the unit they were entered in, two decimals at most),
+ * each followed by its effort as " @8" when it has one (EFF-02; [WorkoutShare] holds none while "Track effort" is
+ * off); a set comment follows its set, indented, one line per line of the comment. The set count and volume of an exercise
  * and the day's totals are there only when the options add them.
  */
 class WorkoutShareText(
@@ -73,7 +76,8 @@ class WorkoutShareText(
             lines += ""
             lines += exercise.name
             for (numbered in exercise.sets) {
-                lines += "${numbered.number}. ${sets.format(numbered.set, exercise.type)}"
+                val effort = numbered.set.effort?.let { " ${labels.effort(it.value)}" }.orEmpty()
+                lines += "${numbered.number}. ${sets.format(numbered.set, exercise.type)}$effort"
                 if (numbered.set.comment.isNotBlank()) {
                     lines +=
                         numbered.set.comment

@@ -51,6 +51,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.calc.Stepping
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
@@ -111,6 +112,7 @@ fun TrainingScreen(
     onOneRepMaxClick: () -> Unit = {},
     onSetCalculatorClick: () -> Unit = {},
     onPlateCalculatorClick: () -> Unit = {},
+    onEffortSelect: (Effort?) -> Unit = {},
     reordering: TrainingReorderActions = TrainingReorderActions(),
     notes: TrainingNotesActions = TrainingNotesActions(),
     restTimer: RestTimerActions = RestTimerActions(),
@@ -130,6 +132,7 @@ fun TrainingScreen(
         onDistanceChange = onDistanceChange,
         onDistanceUnitChange = onDistanceUnitChange,
         onDurationChange = onDurationChange,
+        onEffortSelect = onEffortSelect,
         onSaveClick = onSaveClick,
         onClearClick = onClearClick,
         onUpdateClick = onUpdateClick,
@@ -237,6 +240,7 @@ private fun TrainingContent(
     onDistanceChange: (Double) -> Unit,
     onDistanceUnitChange: (DistanceUnit) -> Unit,
     onDurationChange: (Long) -> Unit,
+    onEffortSelect: (Effort?) -> Unit,
     onSaveClick: () -> Unit,
     onClearClick: () -> Unit,
     onUpdateClick: () -> Unit,
@@ -286,6 +290,7 @@ private fun TrainingContent(
                             onDistanceChange = onDistanceChange,
                             onDistanceUnitChange = onDistanceUnitChange,
                             onDurationChange = onDurationChange,
+                            onEffortSelect = onEffortSelect,
                             onSaveClick = onSaveClick,
                             onClearClick = onClearClick,
                             onUpdateClick = onUpdateClick,
@@ -366,6 +371,7 @@ private fun TrackTab(
     onDistanceChange: (Double) -> Unit,
     onDistanceUnitChange: (DistanceUnit) -> Unit,
     onDurationChange: (Long) -> Unit,
+    onEffortSelect: (Effort?) -> Unit,
     onSaveClick: () -> Unit,
     onClearClick: () -> Unit,
     onUpdateClick: () -> Unit,
@@ -403,6 +409,7 @@ private fun TrackTab(
                     onDistanceChange = onDistanceChange,
                     onDistanceUnitChange = onDistanceUnitChange,
                     onDurationChange = onDurationChange,
+                    onEffortSelect = onEffortSelect,
                     onSaveClick = {
                         closeInput()
                         onSaveClick()
@@ -418,7 +425,7 @@ private fun TrackTab(
         }
         val type = state.exerciseType
         if (type != null && state.sets.isNotEmpty()) {
-            val columns = TrackColumns(type, trackColumnWidths(type), formatter)
+            val columns = TrackColumns(type, trackColumnWidths(type, state), formatter)
             itemsIndexed(shownSets, key = { _, numbered -> numbered.set.id }) { index, numbered ->
                 TrackSetRow(
                     numbered = numbered,

@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.ui.R
 import io.github.tobinstultiens.setsmith.core.ui.format.SetColumnText
 import io.github.tobinstultiens.setsmith.core.ui.format.SetColumnTexts
@@ -43,7 +44,7 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
  * One logged set in columns, never as running text: a comment marker, the optional set [number], value 1 and value 2
- * right-aligned each with its unit in small type, a record mark. [texts] come from `SetColumnFormatter` and [widths]
+ * right-aligned each with its unit in small type, the effort marker, a record mark. [texts] come from `SetColumnFormatter` and [widths]
  * from `SetColumnWidths.of`, one per list, so the rows of a list line up. An exercise type with one value has only
  * the second column ([SetColumnTexts.first] is null). Text never wraps or is cut off; units stay at most 1.3 times
  * their size so two values, a set number and the two 48 dp controls fit a 320 dp row at the largest font size.
@@ -64,6 +65,11 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * comment says what). The row is read by TalkBack as one item, "4, 62.5 kg, 8 reps, Felt heavy, Personal record";
  * [contentModifier] is applied to that item, so semantics such as `moveActions` belong to it. The controls are
  * separate items, as in [SetRow].
+ *
+ * The [effort] of the set (EFF-02) is the marker "@8" after the values, in small type in the accent colour, read as
+ * "effort 8". Its column is there only when [widths] has one ([SetColumnWidths.withEffort]), so every row of a list
+ * lines up whether its set has an effort or not, and a list without any effort gives the values all the room; a
+ * caller whose "Track effort" is off gives no effort and no column.
  */
 @Composable
 fun SetColumnsRow(
@@ -75,6 +81,7 @@ fun SetColumnsRow(
     comment: String? = null,
     showComment: Boolean = false,
     isPersonalRecord: Boolean = false,
+    effort: Effort? = null,
     isSelected: Boolean = false,
     isError: Boolean = false,
     onClick: (() -> Unit)? = null,
@@ -89,8 +96,12 @@ fun SetColumnsRow(
     contentModifier: Modifier = Modifier,
 ) {
     val recordDescription = stringResource(R.string.set_row_record)
-    val description = rowDescription(number, texts, comment, recordDescription.takeIf { isPersonalRecord })
-    val values = RowValues(texts, widths, number, comment, comment.takeIf { showComment }, isError)
+    val shownEffort = effort?.takeIf { widths.effort.value > 0f }
+    val effortMark = shownEffort?.let { stringResource(R.string.set_row_effort_mark, it.value) }
+    val effortSpoken = shownEffort?.let { stringResource(R.string.set_row_effort, it.value) }
+    val description =
+        rowDescription(number, texts, effortSpoken, comment, recordDescription.takeIf { isPersonalRecord })
+    val values = RowValues(texts, widths, number, effortMark, comment.takeIf { showComment }, isError)
     val merged =
         Modifier.semantics(mergeDescendants = true) {
             contentDescription = description
@@ -144,21 +155,26 @@ fun SetColumnsRow(
     }
 }
 
-/** What TalkBack reads for a row: "4, 62.5 kg, 8 reps, Felt heavy, Personal record". */
+/** What TalkBack reads for a row: "4, 62.5 kg, 8 reps, effort 8, Felt heavy, Personal record". */
 private fun rowDescription(
     number: Int?,
     texts: SetColumnTexts,
+    effort: String?,
     comment: String?,
     record: String?,
 ): String =
-    listOfNotNull(number?.toString(), texts.first?.spoken, texts.second.spoken, comment, record).joinToString(", ")
+    listOfNotNull(number?.toString(), texts.first?.spoken, texts.second.spoken, effort, comment, record)
+        .joinToString(", ")
 
-/** What the middle of a row shows: the texts, the set number and the comment (its text only when [commentText]). */
+/**
+ * What the middle of a row shows: the texts, the set number, the effort marker ([effortMark], "@8", or null) and the
+ * comment text (only when [commentText] is not null).
+ */
 private class RowValues(
     val texts: SetColumnTexts,
     val widths: SetColumnWidths,
     val number: Int?,
-    val comment: String?,
+    val effortMark: String?,
     val commentText: String?,
     val isError: Boolean,
 )
@@ -211,6 +227,7 @@ private fun ValueColumns(
                 minNumber = widths.secondNumber,
                 modifier = Modifier.padding(start = Spacing.Md),
             )
+            if (widths.effort.value > 0f) EffortMark(values.effortMark, widths.effort)
         }
         if (comment != null) {
             Text(
@@ -267,6 +284,33 @@ private fun Value(
                 )
             }
         }
+    }
+}
+
+/**
+ * The effort marker "@8" in its column, [width] wide at least so the rows of a list line up, right-aligned. Small type
+ * that grows with the font size only up to [MAX_UNIT_FONT_SCALE], as the units do. Empty for a set without effort.
+ */
+@Composable
+private fun EffortMark(
+    mark: String?,
+    width: TextUnit,
+) {
+    val density = LocalDensity.current
+    val markDensity = Density(density.density, density.fontScale.coerceAtMost(MAX_UNIT_FONT_SCALE))
+    CompositionLocalProvider(LocalDensity provides markDensity) {
+        Text(
+            text = mark.orEmpty(),
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR_FIGURES),
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            softWrap = false,
+            modifier =
+                Modifier
+                    .padding(start = Spacing.Sm)
+                    .widthIn(min = with(markDensity) { width.toDp() }),
+        )
     }
 }
 

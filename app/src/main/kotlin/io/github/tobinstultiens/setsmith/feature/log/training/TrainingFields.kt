@@ -14,8 +14,10 @@ import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.calc.Stepping
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.ui.component.EffortChoiceRow
 import io.github.tobinstultiens.setsmith.core.ui.component.LargeNumberStepper
 import io.github.tobinstultiens.setsmith.core.ui.component.LargeTimeEntry
 import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryAction
@@ -26,8 +28,9 @@ import io.github.tobinstultiens.setsmith.shared.DistanceUnitChoice
 
 /**
  * The input area of the Track tab for one exercise type: per field a label above with a rule and the large centred
- * stepper below it (the time entry for a time), always in the order weight, reps, distance, time, then the primary
- * action row directly under them: Save and Clear, or Update and Delete while a set is selected.
+ * stepper below it (the time entry for a time), always in the order weight, reps, distance, time, then the effort row
+ * (EFF-02, every type, while "Track effort" is on), then the primary action row directly under them: Save and Clear,
+ * or Update and Delete while a set is selected.
  */
 @Composable
 internal fun TypeFields(
@@ -38,6 +41,7 @@ internal fun TypeFields(
     onDistanceChange: (Double) -> Unit,
     onDistanceUnitChange: (DistanceUnit) -> Unit,
     onDurationChange: (Long) -> Unit,
+    onEffortSelect: (Effort?) -> Unit,
     onSaveClick: () -> Unit,
     onClearClick: () -> Unit,
     onUpdateClick: () -> Unit,
@@ -80,6 +84,14 @@ internal fun TypeFields(
                 seconds = state.durationSeconds,
                 onSecondsChange = onDurationChange,
                 label = stringResource(R.string.training_time_label),
+            )
+        }
+        if (state.showEffort) {
+            EffortChoiceRow(
+                label = stringResource(R.string.training_effort_label),
+                selected = state.effort,
+                onSelect = onEffortSelect,
+                groupDescription = stringResource(R.string.training_effort_group),
             )
         }
         state.saveError?.let { error ->

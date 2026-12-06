@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Training screen with effort and drop sets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;color:#1B1F1F}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:#475252;text-decoration:none}a:hover{color:#00695C}
+.ib{width:44px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;color:#1B1F1F}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tab{flex:1;height:44px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;box-sizing:border-box}
+.lbl{margin:0 16px;padding:12px 0 6px;font-size:13px;font-weight:500;color:#00695C;border-bottom:1px solid #D0D7D7;display:flex;align-items:baseline;justify-content:space-between}
+.tg{font-size:12px;font-weight:400;color:#475252}
+.stp{display:flex;align-items:center;justify-content:center;gap:16px;height:64px}
+.pm{width:64px;height:48px;border-radius:12px;background:#F1F4F4;display:flex;align-items:center;justify-content:center}
+.val{width:132px;height:48px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:500;border-bottom:2px solid #00695C;box-sizing:border-box}
+.ef{width:48px;height:48px;border-radius:24px;border:1px solid #AEB8B8;font-size:16px;font-weight:500;box-sizing:border-box;position:relative}
+.act{height:48px;border-radius:24px;font-size:15px;font-weight:500}
+.row{display:grid;grid-template-columns:40px 1fr 30px 44px 40px 52px 36px;align-items:center;width:100%;height:48px;padding:0 8px;box-sizing:border-box;font-size:16px;border-bottom:1px solid #E6EAEA;text-align:left}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.un{font-size:12px;color:#475252;padding-left:4px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #fff; display: flex; flex-direction: column; overflow: hidden">
+  <header style="height: 56px; display: flex; align-items: center; padding: 0 2px; flex: none">
+    <button class="ib" aria-label="Back to the workout"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h1 style="margin: 0; flex: 1; font-size: 17px; font-weight: 500">Lat Pulldown</h1>
+    <button class="ib" aria-label="Rest timer"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2 2M10 3h4"/></svg></button>
+    <button class="ib" aria-label="More"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg></button>
+  </header>
+  <nav aria-label="Views" style="display: flex; border-bottom: 1px solid #D0D7D7; flex: none">
+    <a class="tab" href="#track" aria-current="page" style="color: #00695C; border-bottom: 3px solid #00695C">Track</a>
+    <a class="tab" href="#history">History</a>
+    <a class="tab" href="#graph">Graph</a>
+  </nav>
+  <h2 class="lbl"><span>Weight (kg)</span>
+    <sc-if value="{{ showTry }}" hint-placeholder-val="{{ true }}"><button onClick="{{ useTry }}" aria-label="Use the suggested weight, 62.5 kg" style="font-size: 12px; font-weight: 500; color: #00695C; background: #D5EBE7; border-radius: 12px; padding: 3px 10px">Try 62.5 kg</button></sc-if>
+    <sc-if value="{{ dropMode }}" hint-placeholder-val="{{ false }}"><span class="tg">{{ dropNote }}</span></sc-if>
+  </h2>
+  <div class="stp">
+    <button class="pm" onClick="{{ wDown }}" aria-label="Less weight"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <div class="val">{{ weight }}</div>
+    <button class="pm" onClick="{{ wUp }}" aria-label="More weight"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <h2 class="lbl" style="padding-top: 2px"><span>Reps</span><span class="tg">{{ repsTarget }}</span></h2>
+  <div class="stp">
+    <button class="pm" onClick="{{ rDown }}" aria-label="Fewer reps"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <div class="val">{{ reps }}</div>
+    <button class="pm" onClick="{{ rUp }}" aria-label="More reps"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <div style="display: flex; align-items: center; gap: 8px; padding: 2px 16px 6px; height: 56px; box-sizing: border-box">
+    <div style="flex: 1; min-width: 0">
+      <div style="font-size: 13px; font-weight: 500; color: #00695C">Effort</div>
+      <div class="tg">{{ effortNote }}</div>
+    </div>
+    <sc-if value="{{ showEffort }}" hint-placeholder-val="{{ true }}">
+      <div role="group" aria-label="Effort, RPE 6 to 10" style="display: flex; gap: 6px">
+        <sc-for list="{{ efforts }}" as="e" hint-placeholder-count="5">
+          <button class="ef" aria-pressed="{{ e.on }}" aria-label="{{ e.label }}" onClick="{{ e.pick }}" style="background: {{ e.bg }}; color: {{ e.fg }}; border-color: {{ e.line }}; border-style: {{ e.dash }}">{{ e.n }}</button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ dropMode }}" hint-placeholder-val="{{ false }}">
+      <button onClick="{{ cancelDrop }}" style="height: 48px; padding: 0 14px; font-size: 14px; font-weight: 500; color: #00695C">Not a drop</button>
+    </sc-if>
+  </div>
+  <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; padding: 4px 16px 12px; border-bottom: 1px solid #D0D7D7">
+    <button class="act" onClick="{{ save }}" style="background: #00695C; color: #fff">{{ saveLabel }}</button>
+    <button class="act" onClick="{{ openSheet }}" style="border: 1px solid #00695C; color: #00695C; box-sizing: border-box">Drop</button>
+    <button class="act" onClick="{{ clear }}" style="background: #E3E8E8">Clear</button>
+  </div>
+  <sc-for list="{{ rows }}" as="s" hint-placeholder-count="4">
+    <div class="row" style="background: {{ s.bg }}">
+      <span style="color: #475252; font-size: 14px; text-align: center">{{ s.n }}</span>
+      <span class="num" style="color: {{ s.fg }}">{{ s.w }}</span><span class="un">kg</span>
+      <span class="num" style="color: {{ s.fg }}">{{ s.r }}</span><span class="un">reps</span>
+      <span style="font-size: 13px; font-weight: 500; color: #00695C; text-align: right">{{ s.e }}</span>
+      <span></span>
+    </div>
+  </sc-for>
+  <p style="margin: 8px 16px 0; font-size: 12px; color: #475252">{{ foot }}</p>
+  <sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
+    <button aria-label="Close" onClick="{{ closeSheet }}" style="position: absolute; inset: 0; background: rgba(15, 25, 25, 0.45)"></button>
+    <section aria-label="Drop set" style="position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 20px 20px 0 0; padding: 20px 16px 20px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 500">Drop to</h2>
+      <p style="margin: 0 0 4px; font-size: 13px; color: #475252">{{ sheetNote }}</p>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{ steps }}" as="p" hint-placeholder-count="3">
+          <button onClick="{{ p.pick }}" style="height: 72px; border: 1px solid #00695C; border-radius: 14px; box-sizing: border-box"><span style="display: block; font-size: 20px; font-weight: 500; color: #00695C">{{ p.pct }}</span><span style="display: block; font-size: 13px; color: #475252">{{ p.kg }}</span></button>
+        </sc-for>
+      </div>
+      <button onClick="{{ closeSheet }}" style="height: 48px; font-size: 15px; font-weight: 500; color: #00695C">Cancel</button>
+    </section>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const sets = st.sets || [{ w: 60, r: 12, e: 8 }, { w: 60, r: 11, e: 8 }];
+    const weight = st.weight ?? 60;
+    const reps = st.reps ?? 10;
+    const effort = st.effort ?? 0;
+    const drop = st.drop || null;
+    const parents = sets.filter((s) => !s.d);
+    const last = parents[parents.length - 1];
+    const round = (v) => Math.round(v / 2.5) * 2.5;
+    const fmt = (v) => v.toFixed(1);
+    let n = 0;
+    const rows = sets.map((s) => {
+      if (!s.d) n += 1;
+      return { n: s.d ? '↳' : n, w: fmt(s.w), r: s.r, e: s.d ? 'drop' : (s.e ? '@' + s.e : ''), bg: s.d ? '#F7F9F9' : '#ffffff', fg: '#1B1F1F' };
+    });
+    const planned = 3 - parents.length;
+    const hasDrop = sets.some((s) => s.d);
+    for (let i = 0; i < planned; i += 1) rows.push({ n: parents.length + i + 1, w: '60.0', r: '8–12', e: '', bg: '#ffffff', fg: '#8A9494' });
+    if (!hasDrop) rows.push({ n: '↳', w: fmt(round((planned ? 60 : last.w) * 0.5)), r: '–', e: '50%', bg: '#F7F9F9', fg: '#8A9494' });
+    const save = () => {
+      if (drop) this.setState({ sets: [...sets, { w: weight, r: reps, d: true }], drop: null, weight: last.w, reps: 10, effort: 0 });
+      else {
+        const third = parents.length === 2 && !hasDrop;
+        this.setState(Object.assign({ sets: [...sets, { w: weight, r: reps, e: effort }], effort: 0 }, third ? { drop: 50, weight: round(weight * 0.5), reps: 0 } : {}));
+      }
+    };
+    return {
+      weight: fmt(weight), reps,
+      wDown: () => this.setState({ weight: Math.max(0, weight - 2.5) }),
+      wUp: () => this.setState({ weight: weight + 2.5 }),
+      rDown: () => this.setState({ reps: Math.max(0, reps - 1) }),
+      rUp: () => this.setState({ reps: reps + 1 }),
+      showTry: !drop && weight === 60 && parents.length < 3,
+      useTry: () => this.setState({ weight: 62.5 }),
+      dropMode: !!drop, showEffort: !drop,
+      dropNote: drop ? drop + '% of ' + fmt(last.w) + ' kg' : '',
+      repsTarget: drop ? 'as many as you can' : 'target 8–12',
+      effortNote: drop ? 'Drop of set ' + parents.length + ': to failure' : 'target 8',
+      efforts: [6, 7, 8, 9, 10].map((v) => ({
+        n: v, on: v === effort, label: 'Effort ' + v + (v === 8 ? ', the target' : ''),
+        bg: v === effort ? '#00695C' : '#ffffff', fg: v === effort ? '#ffffff' : '#1B1F1F',
+        line: v === effort || v === 8 ? '#00695C' : '#AEB8B8', dash: v === 8 && v !== effort ? 'dashed' : 'solid',
+        pick: () => this.setState({ effort: v === effort ? 0 : v })
+      })),
+      saveLabel: drop ? 'Save drop' : 'Save',
+      save, clear: () => this.setState({ weight: 60, reps: 10, effort: 0, drop: null }),
+      rows,
+      foot: 'Grey rows are planned by the routine. They count once you save them.',
+      sheet: !!st.sheet,
+      openSheet: () => this.setState({ sheet: true }),
+      closeSheet: () => this.setState({ sheet: false }),
+      cancelDrop: () => this.setState({ drop: null, weight: last.w, reps: 10 }),
+      sheetNote: 'From set ' + parents.length + ', ' + fmt(last.w) + ' kg. Rounded to your weight step.',
+      steps: [70, 50, 30].map((p) => ({ pct: p + '%', kg: fmt(round(last.w * p / 100)) + ' kg', pick: () => this.setState({ sheet: false, drop: p, weight: round(last.w * p / 100), reps: 0 }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

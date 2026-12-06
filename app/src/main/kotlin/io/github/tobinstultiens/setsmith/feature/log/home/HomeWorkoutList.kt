@@ -67,6 +67,7 @@ internal fun WorkoutList(
                 HomeExerciseBlock(
                     exercise = exercise,
                     showProgress = state.showProgress,
+                    showEffort = state.showEffort,
                     onClick = onClick,
                     onLongClick = { selection.onLongClick(id) },
                     longClickLabel = selectLabel,
@@ -80,6 +81,7 @@ internal fun WorkoutList(
 private fun HomeExerciseBlock(
     exercise: HomeExerciseUi,
     showProgress: Boolean,
+    showEffort: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     longClickLabel: String,
@@ -87,7 +89,10 @@ private fun HomeExerciseBlock(
     // The superset is said as well as shown: colour is never the only sign.
     val membership = supersetMembership(exercise.superset)
     val formatter = rememberColumnFormatter(exercise.weightUnits)
-    val widths = remember(exercise.type) { SetColumnWidths.of(SetColumns.kindsOf(exercise.type)) }
+    // The effort marker's column only while "Track effort" is on and a set of the block has an effort (EFF-02).
+    val hasEffort = showEffort && exercise.sets.any { it.set.effort != null }
+    val widths =
+        remember(exercise.type, hasEffort) { SetColumnWidths.of(SetColumns.kindsOf(exercise.type)).withEffort(hasEffort) }
     val progress = exercise.progress
     ExerciseBlock(
         name = exercise.name,
@@ -120,6 +125,7 @@ private fun HomeExerciseBlock(
                 height = SetColumnsHeight.Dense,
                 comment = numbered.set.comment.takeIf { it.isNotEmpty() },
                 isPersonalRecord = numbered.set.isPersonalRecord,
+                effort = numbered.set.effort.takeIf { showEffort },
                 // The rows paint their own background, so the selected tint of the block has to reach them.
                 isSelected = exercise.isSelected,
             )

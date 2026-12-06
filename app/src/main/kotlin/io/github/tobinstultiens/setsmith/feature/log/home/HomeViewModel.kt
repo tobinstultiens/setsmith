@@ -189,7 +189,7 @@ class HomeViewModel
                 combine(
                     settings.homeDisplayOptions,
                     settings.unitSystem,
-                    combine(settings.confirmBeforeExit, settings.markSetsComplete, ::Pair),
+                    combine(settings.confirmBeforeExit, settings.markSetsComplete, settings.trackEffort, ::Triple),
                     ::Triple,
                 ),
                 timer.state(date, today),
@@ -216,7 +216,7 @@ class HomeViewModel
                 (comment, selecting),
                 (transferState, supersetList, supersetState),
                 ->
-                val (confirmBeforeExit, markSetsComplete) = exitAndProgress
+                val (confirmBeforeExit, markSetsComplete, trackEffort) = exitAndProgress
                 val dayExercises = exerciseList(sets, allExercises, allCategories, options, unitSystem, supersetList)
                 // Exercises that left the day (deleted, replaced elsewhere) leave the selection too.
                 val selected = selecting.ids.filter { id -> dayExercises.any { it.exerciseId == id } }
@@ -229,6 +229,7 @@ class HomeViewModel
                     unitSystem = unitSystem,
                     confirmBeforeExit = confirmBeforeExit,
                     showProgress = markSetsComplete,
+                    showEffort = trackEffort,
                     workoutComment = comment.stored?.text,
                     commentDialog = comment.dialog(),
                     transfer = transferState,

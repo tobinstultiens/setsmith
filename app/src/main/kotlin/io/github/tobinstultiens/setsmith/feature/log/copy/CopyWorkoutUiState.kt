@@ -14,7 +14,8 @@ import java.time.LocalDate
  * [isLoading] is true until the source day was read. [editor] is the open dialog that changes a set's values for the
  * copy; [message] says why the last Copy did not happen; [isFinished] is true once the sets were copied, and the
  * screen then closes. [sourceSupersets] are the supersets of [source] read with its sets (LOG-11): the copy recreates
- * each one whose copied members are at least two, and refuses if they changed meanwhile.
+ * each one whose copied members are at least two, and refuses if they changed meanwhile. [showEffort] is whether a
+ * set shows its effort marker ("Track effort", EFF-02): the effort it was logged with, which its copy does not get.
  */
 data class CopyWorkoutUiState(
     val source: LocalDate,
@@ -26,6 +27,7 @@ data class CopyWorkoutUiState(
     val message: CopyMessage? = null,
     val isCopying: Boolean = false,
     val isFinished: Boolean = false,
+    val showEffort: Boolean = true,
 ) {
     /** How many sets are ticked to be copied. */
     val tickedCount: Int get() = exercises.sumOf { exercise -> exercise.sets.count { it.isTicked } }

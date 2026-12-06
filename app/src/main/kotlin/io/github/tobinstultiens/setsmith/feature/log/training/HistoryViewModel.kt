@@ -74,8 +74,10 @@ class HistoryViewModel
         private val detailsSetId = savedState.getStateFlow<Long?>(KEY_DETAILS_SET, null)
 
         private val unitSystem = settings.unitSystem.stateIn(viewModelScope, SharingStarted.Eagerly, UnitSystem.Default)
-        private val showRecords =
-            settings.trackPersonalRecords.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+        // What the rows show: the trophy ("Track personal records") and the effort marker ("Track effort", EFF-02).
+        private val display =
+            combine(settings.trackPersonalRecords, settings.trackEffort, ::Pair)
+                .stateIn(viewModelScope, SharingStarted.Eagerly, true to true)
 
         // True from the tap that starts a copy until it has finished: a second tap in between does nothing.
         private var isCopying = false
@@ -84,15 +86,15 @@ class HistoryViewModel
             combine(
                 combine(pages, exercises.observeExercises(), unitSystem, ::Triple),
                 combine(isSelecting, selectedIds, totalsDate, detailsSetId, ::Open),
-                combine(exit, showRecords, ::Pair),
-            ) { (loaded, allExercises, appSystem), open, (pendingExit, records) ->
+                combine(exit, display, ::Pair),
+            ) { (loaded, allExercises, appSystem), open, (pendingExit, shown) ->
                 stateFor(
                     loaded,
                     allExercises.firstOrNull { it.id == exerciseId },
                     appSystem,
                     open,
                     pendingExit,
-                    records,
+                    shown,
                 )
             }.stateIn(
                 viewModelScope,
@@ -106,7 +108,7 @@ class HistoryViewModel
             appSystem: UnitSystem,
             open: Open,
             pendingExit: HistoryExit?,
-            records: Boolean,
+            shown: Pair<Boolean, Boolean>,
         ): HistoryUiState {
             val type = exercise?.type
             // Weights are shown in the exercise's own unit, resolved in the one place all screens use; the pace of a
@@ -142,7 +144,8 @@ class HistoryViewModel
                 details = details,
                 copyDate = copyDate,
                 exit = pendingExit,
-                showRecords = records,
+                showRecords = shown.first,
+                showEffort = shown.second,
                 currentYear = currentDate().year,
             )
         }

@@ -8,7 +8,7 @@ import java.time.LocalDate
 /**
  * The review of "Move workout" (GAP-02): the exercises and sets of [date] with their ticks, all ticked at first.
  * [isLoading] is true until the day was read. [request] is the move to hand back once a date was chosen, until it was
- * handed over.
+ * handed over. [showEffort] is whether a set shows its effort marker ("Track effort", EFF-02).
  */
 data class MoveWorkoutUiState(
     val date: LocalDate,
@@ -16,6 +16,7 @@ data class MoveWorkoutUiState(
     val exercises: List<TickExerciseUi> = emptyList(),
     val ticks: WorkoutTicks = WorkoutTicks(emptyList()),
     val request: MoveRequest? = null,
+    val showEffort: Boolean = true,
 ) {
     /** A date can be chosen only with something ticked. */
     val canChooseDate: Boolean get() = !isLoading && ticks.hasTicked

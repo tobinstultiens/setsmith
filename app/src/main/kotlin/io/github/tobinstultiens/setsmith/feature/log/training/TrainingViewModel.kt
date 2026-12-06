@@ -23,6 +23,8 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
@@ -60,7 +62,9 @@ import kotlin.math.roundToInt
  * typed-but-unsaved field values and the selected set are kept in [SavedStateHandle] so they survive rotation
  * and the app being killed, as are whether the delete dialog is open and which set's comment dialog is open with
  * the text typed in it, and whether the sets are being reordered. Weights are held in kilograms and distances in
- * metres and converted for the fields, so a unit switch never changes what was typed.
+ * metres and converted for the fields, so a unit switch never changes what was typed. The effort row's choice (EFF-02)
+ * is kept the same way; it belongs to one set, so it is cleared once that set is saved, updated or deleted, by Clear,
+ * and when a selected set is deselected, and selecting a set shows that set's effort.
  *
  * The order of the sets (Track tab) and of the day's exercises (the "Exercises" panel) is changed here (LOG-07): each
  * drop or TalkBack move is one write, and the writes are made one after the other, each against the order stored
@@ -100,6 +104,9 @@ class TrainingViewModel
         private val distanceUnitName = savedState.getStateFlow(KEY_DISTANCE_UNIT, DistanceUnit.METRES.name)
         private val durationSeconds = savedState.getStateFlow(KEY_DURATION_SECONDS, 0L)
         private val selectedSetId = savedState.getStateFlow<Long?>(KEY_SELECTED_SET, null)
+
+        // The effort row's choice as its number, or null for none (EFF-02).
+        private val effortValue = savedState.getStateFlow<Int?>(KEY_EFFORT, null)
         private val isConfirmingDelete = savedState.getStateFlow(KEY_CONFIRMING_DELETE, false)
         private val commentSetId = savedState.getStateFlow<Long?>(KEY_COMMENT_SET, null)
         private val commentDraft = savedState.getStateFlow(KEY_COMMENT_DRAFT, "")
@@ -171,7 +178,8 @@ class TrainingViewModel
                 combine(
                     combine(weightKg, reps, distanceMetres, distanceUnitName, durationSeconds, ::Entry),
                     combine(selectedSetId, isConfirmingDelete, commentSetId, commentDraft, ::Selection),
-                    ::Pair,
+                    combine(settings.trackEffort, effortValue, ::Pair),
+                    ::Triple,
                 ),
                 combine(
                     combine(settings.trackPersonalRecords, recordNotice, ::Pair),
@@ -184,7 +192,7 @@ class TrainingViewModel
                 (allExercises, sets),
                 (units, appIncrement, keepScreenOn),
                 completion,
-                (entry, selection),
+                (entry, selection, effortRow),
                 panels,
                 ->
                 val (trackRecords, notice) = panels.display
@@ -201,6 +209,8 @@ class TrainingViewModel
                     selection,
                 ).copy(
                     keepScreenOn = keepScreenOn,
+                    showEffort = effortRow.first,
+                    effort = Effort.ofStored(effortRow.second),
                     showRecords = trackRecords,
                     recordNotice = notice && trackRecords,
                     exerciseNotes = exercise?.notes.orEmpty(),
@@ -260,21 +270,33 @@ class TrainingViewModel
             savedState[KEY_DISTANCE_METRES] = DistanceConversion.toStoredMetres(shown, unit)
         }
 
+        /**
+         * A choice of the effort row was tapped (EFF-02): [effort] is the new choice, or null when the chosen one was
+         * tapped again, which clears it.
+         */
+        fun onEffortSelect(effort: Effort?) {
+            savedState[KEY_EFFORT] = effort?.value
+        }
+
         /** The time entry changed to [seconds]. */
         fun onDurationChange(seconds: Long) {
             savedState[KEY_DURATION_SECONDS] = seconds.coerceAtLeast(0)
         }
 
         /**
-         * Adds the field values as a new set after the day's sets; the fields keep their values. When the exercise is
-         * in a superset with "Jump between exercises" on (LOG-11), the screen then shows the next member
-         * ([SupersetJump]); a record notice goes along to it, so it is still seen.
+         * Adds the field values as a new set after the day's sets; the fields keep their values. The chosen effort
+         * (EFF-02) is stored with it while "Track effort" is on, and the effort row is cleared for the next set. When
+         * the exercise is in a superset with "Jump between exercises" on (LOG-11), the screen then shows the next
+         * member ([SupersetJump]); a record notice goes along to it, so it is still seen.
          */
         fun onSaveClick() {
             val values = currentValues
+            val chosen = Effort.ofStored(effortValue.value)
             viewModelScope.launch {
                 val exercise = exercises.getExercise(exerciseId) ?: return@launch
-                val result = saveSet(exercise, date, values)
+                val effort = chosen.takeIf { settings.trackEffort.first() }
+                val result = saveSet(exercise, date, values, effort = effort)
+                if (result is SaveSetResult.Saved) clearEffort()
                 val next =
                     (result as? SaveSetResult.Saved)?.let {
                         SupersetJump.next(supersets.observeSupersetsOn(date).first(), exerciseId)
@@ -309,15 +331,25 @@ class TrainingViewModel
             savedState[KEY_RECORD_NOTICE] = false
         }
 
-        /** Writes the field values to the selected set and deselects it. */
+        /**
+         * Writes the field values to the selected set and deselects it. While "Track effort" is on the effort row's
+         * choice is written too (a cleared row clears the set's effort); while it is off the stored effort stays.
+         */
         fun onUpdateClick() {
             val id = selectedSetId.value ?: return
             val values = currentValues
+            val chosen = Effort.ofStored(effortValue.value)
             viewModelScope.launch {
                 val exercise = exercises.getExercise(exerciseId) ?: return@launch
-                noteNewRecord(updateSet(exercise, id, values))
+                val effort = if (settings.trackEffort.first()) EffortEdit.To(chosen) else EffortEdit.Keep
+                noteNewRecord(updateSet(exercise, id, values, effort))
                 savedState[KEY_SELECTED_SET] = null
+                clearEffort()
             }
+        }
+
+        private fun clearEffort() {
+            savedState[KEY_EFFORT] = null
         }
 
         /** The notes action was tapped: shows the exercise's notes and link. */
@@ -336,13 +368,20 @@ class TrainingViewModel
         /** Stores the edited notes and link (a refused link stores nothing) and shows them again. */
         fun onNotesSave() = notesPanel.save()
 
-        /** Empties the fields; the distance unit stays as chosen. */
-        fun onClearClick() = setFields(SetValues.Empty.copy(distanceUnit = currentUnit))
+        /** Empties the fields and the effort row; the distance unit stays as chosen. */
+        fun onClearClick() {
+            setFields(SetValues.Empty.copy(distanceUnit = currentUnit))
+            clearEffort()
+        }
 
-        /** Selects the set and loads its values into the fields, or deselects it if it already is selected. */
+        /**
+         * Selects the set and loads its values and effort into the fields, or deselects it if it already is selected
+         * (the fields keep their values, the effort row is cleared: its choice was that set's).
+         */
         fun onSetClick(setId: Long) {
             if (selectedSetId.value == setId) {
                 savedState[KEY_SELECTED_SET] = null
+                clearEffort()
                 return
             }
             viewModelScope.launch {
@@ -356,13 +395,13 @@ class TrainingViewModel
             viewModelScope.launch {
                 val set =
                     workouts.getSet(setId)?.takeIf { it.exerciseId == exerciseId && it.date == date } ?: return@launch
-                setFields(SetValues.of(set))
-                savedState[KEY_SELECTED_SET] = setId
+                select(set)
             }
         }
 
         private fun select(set: WorkoutSet) {
             setFields(SetValues.of(set))
+            savedState[KEY_EFFORT] = set.effort?.value
             savedState[KEY_SELECTED_SET] = set.id
         }
 
@@ -406,11 +445,12 @@ class TrainingViewModel
             savedState[KEY_CONFIRMING_DELETE] = false
         }
 
-        /** Deletes the selected set; the fields keep their values. */
+        /** Deletes the selected set; the fields keep their values, the effort row is cleared. */
         fun onDeleteConfirm() {
             savedState[KEY_CONFIRMING_DELETE] = false
             val id = selectedSetId.value ?: return
             savedState[KEY_SELECTED_SET] = null
+            clearEffort()
             viewModelScope.launch { deleteSet(id) }
         }
 
@@ -498,6 +538,7 @@ class TrainingViewModel
             const val KEY_DISTANCE_UNIT = "distanceUnit"
             const val KEY_DURATION_SECONDS = "durationSeconds"
             const val KEY_SELECTED_SET = "selectedSet"
+            const val KEY_EFFORT = "effort"
             const val KEY_CONFIRMING_DELETE = "confirmingDelete"
             const val KEY_COMMENT_SET = "commentSet"
             const val KEY_COMMENT_DRAFT = "commentDraft"

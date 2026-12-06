@@ -99,13 +99,13 @@ class CopyWorkoutViewModel
                 ),
                 combine(unticked, edits, ::Pair),
                 editor,
-                combine(message, finished, copying, ::Triple),
+                combine(combine(message, finished, copying, ::Triple), settings.trackEffort, ::Pair),
             ) {
                 (sets, allExercises, sourceSupersets),
                 (appSystem, metricStep, imperialStep),
                 (untickedIds, editText),
                 draft,
-                status,
+                (status, trackEffort),
                 ->
                 val (messageName, isFinished, isCopying) = status
                 val changed = CopyEdits.decode(editText)
@@ -123,6 +123,7 @@ class CopyWorkoutViewModel
                     message = messageName?.let { name -> CopyMessage.entries.firstOrNull { it.name == name } },
                     isCopying = isCopying,
                     isFinished = isFinished,
+                    showEffort = trackEffort,
                 )
             }.stateIn(
                 viewModelScope,

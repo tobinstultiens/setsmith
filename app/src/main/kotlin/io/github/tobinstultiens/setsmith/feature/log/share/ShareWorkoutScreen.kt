@@ -107,7 +107,7 @@ private fun ShareList(
                 exerciseDescription = { resources.getString(R.string.share_tick_exercise, it) },
             )
         }
-    WorkoutTickList(state.exercises, tickActions) {
+    WorkoutTickList(state.exercises, tickActions, showEffort = state.showEffort) {
         Column {
             Text(
                 text = stringResource(R.string.share_hint),

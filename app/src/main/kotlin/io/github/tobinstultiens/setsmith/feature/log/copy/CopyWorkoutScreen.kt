@@ -208,7 +208,7 @@ private fun CopyList(
             exerciseDescription = { resources.getString(R.string.copy_tick_exercise, it) },
             onSetClick = actions.onSetClick,
         )
-    WorkoutTickList(exercises, tickActions) {
+    WorkoutTickList(exercises, tickActions, showEffort = state.showEffort) {
         Text(
             text = stringResource(R.string.copy_hint),
             style = MaterialTheme.typography.bodyMedium,

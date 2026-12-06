@@ -4,6 +4,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.domain.settings.WeightIncrement
@@ -29,6 +30,9 @@ import io.github.tobinstultiens.setsmith.shared.SupersetLabel
  * @property markSetsComplete whether set rows have a checkbox and progress is shown (LOG-09).
  * @property dayExercises the day's exercises in workout order, for the exercise list; the current one is marked.
  * @property nextExerciseQuestion the open question whether to go to the next exercise with incomplete sets, or null.
+ * @property showEffort whether the effort row and the sets' effort markers are shown (the setting "Track effort",
+ *   EFF-02); while it is off the stored efforts stay as they are.
+ * @property effort the effort row's choice, or null for none.
  * @property keepScreenOn whether the screen stays awake while this screen is shown (the setting "Keep screen on").
  * @property showRecords whether trophies are shown on the set rows (the setting "Track personal records").
  * @property recordNotice whether the "New personal record" notice is to be shown now; the screen calls
@@ -65,6 +69,8 @@ data class TrainingUiState(
     val dayExercises: List<DayExerciseUi> = emptyList(),
     val nextExerciseQuestion: NextExerciseQuestionUi? = null,
     val keepScreenOn: Boolean = false,
+    val showEffort: Boolean = true,
+    val effort: Effort? = null,
     val showRecords: Boolean = true,
     val recordNotice: Boolean = false,
     val exerciseNotes: String = "",

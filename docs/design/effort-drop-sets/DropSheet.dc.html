@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Training screen with the Drop pop-up open</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;color:#1B1F1F}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:#475252;text-decoration:none}a:hover{color:#00695C}
+.ib{width:44px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;color:#1B1F1F}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tab{flex:1;height:44px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;box-sizing:border-box}
+.lbl{margin:0 16px;padding:12px 0 6px;font-size:13px;font-weight:500;color:#00695C;border-bottom:1px solid #D0D7D7;display:flex;align-items:baseline;justify-content:space-between}
+.tg{font-size:12px;font-weight:400;color:#475252}
+.stp{display:flex;align-items:center;justify-content:center;gap:16px;height:64px}
+.pm{width:64px;height:48px;border-radius:12px;background:#F1F4F4;display:flex;align-items:center;justify-content:center}
+.val{width:132px;height:48px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:500;border-bottom:2px solid #00695C;box-sizing:border-box}
+.ef{width:48px;height:48px;border-radius:24px;border:1px solid #AEB8B8;font-size:16px;font-weight:500;box-sizing:border-box}
+.act{height:48px;border-radius:24px;font-size:15px;font-weight:500}
+.row{display:grid;grid-template-columns:40px 1fr 30px 44px 40px 52px 36px;align-items:center;width:100%;height:48px;padding:0 8px;box-sizing:border-box;font-size:16px;border-bottom:1px solid #E6EAEA}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.un{font-size:12px;color:#475252;padding-left:4px}
+.ef2{font-size:13px;font-weight:500;color:#00695C;text-align:right}
+.st{height:72px;border:1px solid #00695C;border-radius:14px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #fff; display: flex; flex-direction: column; overflow: hidden">
+  <header style="height: 56px; display: flex; align-items: center; padding: 0 2px; flex: none">
+    <button class="ib" aria-label="Back to the workout"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h1 style="margin: 0; flex: 1; font-size: 17px; font-weight: 500">Lat Pulldown</h1>
+    <button class="ib" aria-label="Rest timer"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2 2M10 3h4"/></svg></button>
+    <button class="ib" aria-label="More"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg></button>
+  </header>
+  <nav aria-label="Views" style="display: flex; border-bottom: 1px solid #D0D7D7; flex: none">
+    <a class="tab" href="#track" aria-current="page" style="color: #00695C; border-bottom: 3px solid #00695C">Track</a>
+    <a class="tab" href="#history">History</a>
+    <a class="tab" href="#graph">Graph</a>
+  </nav>
+  <h2 class="lbl"><span>Weight (kg)</span></h2>
+  <div class="stp">
+    <button class="pm" aria-label="Less weight"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <div class="val">60.0</div>
+    <button class="pm" aria-label="More weight"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <h2 class="lbl" style="padding-top: 2px"><span>Reps</span><span class="tg">target 8–12</span></h2>
+  <div class="stp">
+    <button class="pm" aria-label="Fewer reps"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <div class="val">10</div>
+    <button class="pm" aria-label="More reps"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <div style="display: flex; align-items: center; gap: 8px; padding: 2px 16px 6px; height: 56px; box-sizing: border-box">
+    <div style="flex: 1; min-width: 0">
+      <div style="font-size: 13px; font-weight: 500; color: #00695C">Effort</div>
+      <div class="tg">target 8</div>
+    </div>
+    <div role="group" aria-label="Effort, RPE 6 to 10" style="display: flex; gap: 6px">
+      <button class="ef" aria-pressed="false">6</button>
+      <button class="ef" aria-pressed="false">7</button>
+      <button class="ef" aria-pressed="false" aria-label="8, the target" style="border: 1px dashed #00695C">8</button>
+      <button class="ef" aria-pressed="false">9</button>
+      <button class="ef" aria-pressed="false">10</button>
+    </div>
+  </div>
+  <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; padding: 4px 16px 12px; border-bottom: 1px solid #D0D7D7">
+    <button class="act" style="background: #00695C; color: #fff">Save</button>
+    <button class="act" style="border: 1px solid #00695C; color: #00695C; box-sizing: border-box">Drop</button>
+    <button class="act" style="background: #E3E8E8">Clear</button>
+  </div>
+  <div class="row"><span style="color: #475252; font-size: 14px; text-align: center">1</span><span class="num">60.0</span><span class="un">kg</span><span class="num">12</span><span class="un">reps</span><span class="ef2">@8</span><span></span></div>
+  <div class="row"><span style="color: #475252; font-size: 14px; text-align: center">2</span><span class="num">60.0</span><span class="un">kg</span><span class="num">11</span><span class="un">reps</span><span class="ef2">@8</span><span></span></div>
+  <div class="row"><span style="color: #475252; font-size: 14px; text-align: center">3</span><span class="num">60.0</span><span class="un">kg</span><span class="num">9</span><span class="un">reps</span><span class="ef2">@10</span><span></span></div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(15, 25, 25, 0.45)"></div>
+  <section aria-label="Drop set" style="position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 20px 20px 0 0; padding: 20px 16px 20px; display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 18px; font-weight: 500">Drop to</h2>
+    <p style="margin: 0 0 4px; font-size: 13px; color: #475252">From set 3, 60.0 kg. Rounded to your weight step.</p>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <button class="st"><span style="display: block; font-size: 20px; font-weight: 500; color: #00695C">70%</span><span style="display: block; font-size: 13px; color: #475252">42.5 kg</span></button>
+      <button class="st"><span style="display: block; font-size: 20px; font-weight: 500; color: #00695C">50%</span><span style="display: block; font-size: 13px; color: #475252">30.0 kg</span></button>
+      <button class="st"><span style="display: block; font-size: 20px; font-weight: 500; color: #00695C">30%</span><span style="display: block; font-size: 13px; color: #475252">17.5 kg</span></button>
+    </div>
+    <button style="height: 48px; font-size: 15px; font-weight: 500; color: #00695C">Cancel</button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -35,6 +35,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.SetDetails
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTotals
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.ui.component.SetColumnWidths
 import io.github.tobinstultiens.setsmith.core.ui.component.SetColumnsRow
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
@@ -121,7 +122,9 @@ private fun HistoryList(
     val locale = LocalLocale.current.platformLocale
     val labels = unitLabels()
     val formatter = remember(state.unitSystem, locale, labels) { HistoryFormatter(state.unitSystem, locale, labels) }
-    val columns = remember(type) { trackColumnWidths(type) }
+    val hasEffort = state.showEffort && state.days.any { day -> day.sets.any { it.set.effort != null } }
+    val columns =
+        remember(type, hasEffort) { SetColumnWidths.of(SetColumns.kindsOf(type)).withEffort(hasEffort) }
     val columnFormatter = rememberColumnFormatter(state.unitSystem)
     val nearEnd by remember(listState) {
         derivedStateOf {
@@ -213,6 +216,7 @@ private fun SetItem(
             comment = set.comment.ifEmpty { null },
             showComment = true,
             isPersonalRecord = state.showRecords && set.isPersonalRecord,
+            effort = set.effort.takeIf { state.showEffort },
             isSelected = set.id in state.selectedSetIds,
             onClick = { actions.onSetClick(set.id) },
             // Without selecting (the overview) a long press is swallowed: it must not count as a click.

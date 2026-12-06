@@ -9,7 +9,7 @@ import java.time.LocalDate
 /**
  * The share review (GAP-01): the day's exercises and sets of [date] with their ticks, all ticked at first, and the two
  * remembered [options]. [isLoading] is true until the day was read. [request] is the workout to hand to the share
- * sheet, until it was handed over.
+ * sheet, until it was handed over. [showEffort] is whether a set shows its effort marker ("Track effort", EFF-02).
  */
 data class ShareWorkoutUiState(
     val date: LocalDate,
@@ -18,6 +18,7 @@ data class ShareWorkoutUiState(
     val ticks: WorkoutTicks = WorkoutTicks(emptyList()),
     val options: WorkoutShareOptions = WorkoutShareOptions.Default,
     val request: WorkoutShare? = null,
+    val showEffort: Boolean = true,
 ) {
     /** How many sets are ticked to be shared, a set with its drops once (EFF-01). */
     val tickedCount: Int get() = ticks.tickedCount

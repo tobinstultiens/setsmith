@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.domain.usecase
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedDropChains
 import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTimeRules
 import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
@@ -117,12 +118,16 @@ class CompleteSetUseCase
             val hold =
                 becomesDone &&
                     holdForPlannedDrops &&
-                    PlannedSets.hasPlannedDrops(workouts.observeSetsOn(stored.date, stored.exerciseId).first(), setId)
+                    PlannedDropChains.hasPlannedDrops(
+                        workouts.observeSetsOn(stored.date, stored.exerciseId).first(),
+                        setId,
+                    )
             val set = if (becomesDone) madeDone(stored, hold) else stored
-            if (set == null) return false
-            workouts.updateSetCompleted(setId, isCompleted)
-            automation.afterTick(set, isCompleted, hold)
-            return hold
+            set?.let {
+                workouts.updateSetCompleted(setId, isCompleted)
+                automation.afterTick(it, isCompleted, hold)
+            }
+            return set != null && hold
         }
 
         /** The planned [set] made done with its own values and effort, or null when it cannot be (EFF-06). */

@@ -16,6 +16,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedDropChains
 import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetValidation
@@ -92,7 +93,7 @@ import kotlin.math.roundToInt
  *
  * Planned drops (EFF-04): after a planned set with planned drops is saved (or ticked), the form stands on its first
  * planned drop in the drop state, its weight the one the domain recalculated from the weight just saved
- * ([PlannedSets.nextPlannedDrop]); "Save drop" makes it done and goes on to the next. Meanwhile the rest timer and the
+ * ([PlannedDropChains.nextPlannedDrop]); "Save drop" makes it done and goes on to the next. Meanwhile the rest timer and the
  * superset jump wait ([TrainingDrops.held]); they follow once the last planned drop is saved or the state is left
  * ("Not a drop", Clear, a set selected, Drop) through `FinishPlannedDropsUseCase`. The drops left stay planned.
  *
@@ -391,7 +392,7 @@ class TrainingViewModel
             savedState[KEY_SELECTED_SET] = null
             planned.saving(setId)
             // Its planned drops come next (EFF-04): the rest timer waits for them.
-            val hold = PlannedSets.hasPlannedDrops(workouts.observeSetsOn(date, exerciseId).first(), setId)
+            val hold = PlannedDropChains.hasPlannedDrops(workouts.observeSetsOn(date, exerciseId).first(), setId)
             val result = markDone(exercise, setId, values, effort, holdRest = hold)
             if (result !is SetDoneResult.Done) {
                 followPlan(workouts.observeSetsOn(date, exerciseId).first(), reload = false)
@@ -413,8 +414,8 @@ class TrainingViewModel
             held: HeldFollowUps,
         ): Boolean {
             val sets = workouts.observeSetsOn(date, exerciseId).first()
-            val drop = PlannedSets.nextPlannedDrop(sets, setId) ?: return false
-            val parentId = drop.parentSetId ?: return false
+            val drop = PlannedDropChains.nextPlannedDrop(sets, setId)
+            val parentId = drop?.parentSetId ?: return false
             savedState[KEY_SELECTED_SET] = null
             drops.enterPlanned(parentId, drop.id, drop.dropPercent, drop.weightKg, held)
             setFields(SetValues.Empty.copy(weightKg = drop.weightKg, distanceUnit = currentUnit))

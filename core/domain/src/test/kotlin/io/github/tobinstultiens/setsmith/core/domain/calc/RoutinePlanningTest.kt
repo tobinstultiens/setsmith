@@ -72,13 +72,13 @@ class RoutinePlanningTest {
         val steps = DropSteps.of(listOf(70, 50, 30))!!
         val planned = PlannedDrops.of(listOf(50, 45))!!
 
-        assertEquals(listOf(70, 50, 45, 30), PredefinedPlanRules.dropOptions(steps, planned))
-        val without = PredefinedPlanRules.toggledDrop(planned, 45)
+        assertEquals(listOf(70, 50, 45, 30), DropToggleRules.dropOptions(steps, planned))
+        val without = DropToggleRules.toggledDrop(planned, 45)
         assertEquals(listOf(50), without.percents)
-        assertEquals(listOf(70, 50, 30), PredefinedPlanRules.dropOptions(steps, without))
+        assertEquals(listOf(70, 50, 30), DropToggleRules.dropOptions(steps, without))
         // Any number can be on; stored largest first.
-        assertEquals(listOf(70, 50), PredefinedPlanRules.toggledDrop(without, 70).percents)
-        assertTrue(PredefinedPlanRules.toggledDrop(PlannedDrops.of(listOf(50))!!, 50).isEmpty)
+        assertEquals(listOf(70, 50), DropToggleRules.toggledDrop(without, 70).percents)
+        assertTrue(DropToggleRules.toggledDrop(PlannedDrops.of(listOf(50))!!, 50).isEmpty)
     }
 
     @Test
@@ -131,7 +131,7 @@ class RoutinePlanningTest {
         )
 
     @Test
-    fun `the review carries each set's plan and logging makes planned drops in kg and lb`() {
+    fun `the review carries each set's plan and logging makes planned drops in kg`() {
         val plan = PredefinedSetPlan(12, Effort.of(8), PlannedDrops.of(listOf(70, 50))!!)
         val review =
             RoutineLogReview.start(
@@ -186,17 +186,23 @@ class RoutinePlanningTest {
             ),
             logged,
         )
+    }
 
-        // In pounds: 70% of 135 lb is 94.5, rounded to the 5 lb step: 95 lb, stored so it shows exactly 95.
+    @Test
+    fun `logging makes planned drops in pounds by the pound step`() {
+        // 70% of 135 lb is 94.5, rounded to the 5 lb step: 95 lb, stored so it shows exactly 95.
         val lb = DropWeightRule { kg, percent -> DropWeight.kilograms(kg, percent, 5.0, UnitSystem.IMPERIAL) }
         val pounds = UnitConverter.toStoredKilograms(135.0, UnitSystem.IMPERIAL)
+        val set =
+            LogReviewSet(
+                PredefinedSetValues(pounds, 8),
+                plan = SetPlan(RepRange.of(8, 12), Effort.of(8)),
+                drops = PlannedDrops.of(listOf(70, 50))!!,
+            )
         val inLb =
-            RoutineLogRules.toPlanned(
-                listOf(
-                    LogReviewExercise(9, 1, listOf(review[0].sets[0].copy(values = PredefinedSetValues(pounds, 8)))),
-                ),
-                { ExerciseType.WEIGHT_AND_REPS },
-            ) { lb }
+            RoutineLogRules.toPlanned(listOf(LogReviewExercise(9, 1, listOf(set))), { ExerciseType.WEIGHT_AND_REPS }) {
+                lb
+            }
         assertEquals(
             listOf(95.0, 65.0),
             inLb.drop(1).map { UnitConverter.toDisplayWeight(it.values.weightKg, UnitSystem.IMPERIAL) },
@@ -258,15 +264,15 @@ class RoutinePlanningTest {
                 set(5, 5, parent = 4, planned = true),
             )
 
-        assertEquals(2L, PlannedSets.nextPlannedDrop(sets, 1)?.id)
-        assertEquals(3L, PlannedSets.nextPlannedDrop(sets, 2)?.id)
+        assertEquals(2L, PlannedDropChains.nextPlannedDrop(sets, 1)?.id)
+        assertEquals(3L, PlannedDropChains.nextPlannedDrop(sets, 2)?.id)
         val oneDone = sets.map { if (it.id == 2L) it.copy(isPlanned = false) else it }
-        assertEquals(3L, PlannedSets.nextPlannedDrop(oneDone, 2)?.id)
-        assertNull(PlannedSets.nextPlannedDrop(oneDone.map { it.copy(isPlanned = false) }, 3))
+        assertEquals(3L, PlannedDropChains.nextPlannedDrop(oneDone, 2)?.id)
+        assertNull(PlannedDropChains.nextPlannedDrop(oneDone.map { it.copy(isPlanned = false) }, 3))
         // A planned set's drops wait for it.
-        assertNull(PlannedSets.nextPlannedDrop(sets, 4))
-        assertTrue(PlannedSets.hasPlannedDrops(sets, 4))
-        assertFalse(PlannedSets.hasPlannedDrops(sets.filter { it.id != 5L }, 4))
+        assertNull(PlannedDropChains.nextPlannedDrop(sets, 4))
+        assertTrue(PlannedDropChains.hasPlannedDrops(sets, 4))
+        assertFalse(PlannedDropChains.hasPlannedDrops(sets.filter { it.id != 5L }, 4))
         // Counts: a planned chain once.
         assertEquals(2, PlannedSets.plannedCount(sets.filter { it.id >= 4L } + set(6, 6, planned = true)))
     }

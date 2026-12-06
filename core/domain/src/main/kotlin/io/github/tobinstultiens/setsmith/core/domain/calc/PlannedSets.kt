@@ -134,36 +134,4 @@ object PlannedSets {
         val sets = DropChains.withoutDrops(exerciseDay)
         return sets.firstOrNull { it.id == standingId && it.isPlanned } ?: nextPlanned(sets, standingId)
     }
-
-    /**
-     * The planned drop the form's drop state takes next (EFF-04) after the set [setId] of [exerciseDay] (a set, or one
-     * of its drops) was saved: the first drop of that set's chain that is still planned, in the order they were added;
-     * null when none is left, or while the set itself is still planned (a set is done before its drops).
-     */
-    fun nextPlannedDrop(
-        exerciseDay: List<WorkoutSet>,
-        setId: Long,
-    ): WorkoutSet? {
-        val byId = exerciseDay.associateBy { it.id }
-        val set = byId[setId] ?: return null
-        val headId = if (DropChains.isChained(set, byId)) set.parentSetId else set.id
-        val chain = DropChains.chains(exerciseDay).firstOrNull { it.set.id == headId } ?: return null
-        if (chain.set.isPlanned) return null
-        return chain.drops.firstOrNull { it.isPlanned && it.id != setId }
-    }
-
-    /**
-     * Whether the planned set [setId] of [exerciseDay] has planned drops under it (EFF-04): once it is done its planned
-     * drops come next, so the rest timer and a superset's jump wait for them.
-     */
-    fun hasPlannedDrops(
-        exerciseDay: List<WorkoutSet>,
-        setId: Long,
-    ): Boolean =
-        DropChains
-            .chains(exerciseDay)
-            .firstOrNull { it.set.id == setId }
-            ?.drops
-            .orEmpty()
-            .any { it.isPlanned }
 }

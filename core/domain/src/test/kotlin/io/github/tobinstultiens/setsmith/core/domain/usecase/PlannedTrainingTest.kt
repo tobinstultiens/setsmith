@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.core.domain.usecase
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.DropChains
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedDropChains
 import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCompletion
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCount
@@ -171,7 +172,7 @@ class PlannedTrainingTest {
             assertEquals(listOf(parent.id, parent.id), automation.heldRest)
 
             val drop = workouts.allSets.first { it.parentSetId != null }
-            assertEquals(drop.id, PlannedSets.nextPlannedDrop(workouts.allSets, parent.id)?.id)
+            assertEquals(drop.id, PlannedDropChains.nextPlannedDrop(workouts.allSets, parent.id)?.id)
             FinishPlannedDropsUseCase(workouts, automation)(parent.id, RestTrigger.SET_TICKED)
             assertEquals(
                 listOf(parent.id to RestTrigger.SET_TICKED),

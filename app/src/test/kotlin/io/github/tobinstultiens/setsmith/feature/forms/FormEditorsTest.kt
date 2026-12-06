@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
+import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedPlanRules
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
@@ -263,15 +264,18 @@ class FormEditorsTest {
 
     // Predefined sets
 
-    private fun predefinedState(selected: Long?) =
-        PredefinedSetsUiState(
+    private fun predefinedState(selected: Long?): PredefinedSetsUiState {
+        val set = PredefinedSet(1, 1, 0, PredefinedSetValues(weightKg = 60.0, reps = 10))
+        return PredefinedSetsUiState(
             isLoading = false,
             exerciseName = "Bench Press",
             weightIncrement = 2.5,
-            sets = listOf(PredefinedSet(1, 1, 0, PredefinedSetValues(weightKg = 60.0, reps = 10))),
+            sets = listOf(set),
+            summaries = listOf(PredefinedPlanRules.summary(set, ExerciseType.WEIGHT_AND_REPS, showEffort = true)),
             entry = PredefinedSetEntryUi(reps = 5),
             selectedId = selected,
         )
+    }
 
     private fun predefinedActions() =
         PredefinedSetsActions(
@@ -281,25 +285,31 @@ class FormEditorsTest {
             onDelete = { calls += "delete" },
         )
 
-    @Test
-    fun `predefined sets, Save adds the typed set and Clear is in the overflow, with no Delete`() {
-        show { PredefinedSetsScreen(predefinedState(selected = null), predefinedActions()) }
-        assertNoSaveButton()
+    // The plan form (EFF-04, board Plan.dc.html) adds to a list under it: no Save in the top bar, its buttons under
+    // the fields, and only "Use for all sets" in the menu.
 
-        save().performClick()
-        assertMenuLacks("Delete")
+    @Test
+    fun `predefined sets, Add adds the typed set and Clear empties the fields, with no Save and no Delete`() {
+        show { PredefinedSetsScreen(predefinedState(selected = null), predefinedActions()) }
+        save().assertDoesNotExist()
+
+        composeRule.onNodeWithText("Add").performClick()
         composeRule.onNodeWithText("Clear").performClick()
+        assertMenuLacks("Delete")
 
         assertEquals(listOf("add", "clear"), calls)
     }
 
     @Test
-    fun `predefined sets, Save updates the selected set and Delete is in the overflow`() {
+    fun `predefined sets, Update changes the selected set and Delete is beside it`() {
         show { PredefinedSetsScreen(predefinedState(selected = 1), predefinedActions()) }
+        save().assertDoesNotExist()
 
-        save().performClick()
-        openMenu()
+        composeRule.onNodeWithText("Update").performClick()
         composeRule.onNodeWithText("Delete").performClick()
+        openMenu()
+        composeRule.onNodeWithText("Use for all sets").assertExists()
+        composeRule.onAllNodesWithText("Delete").assertCountEquals(1)
 
         assertEquals(listOf("update", "delete"), calls)
     }

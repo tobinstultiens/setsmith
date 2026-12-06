@@ -181,31 +181,33 @@ internal class TrainingDrops(
      * a planned drop: see [leavePlanned]).
      */
     fun leave(): FormSnapshot? {
-        if (savedState.get<Long>(KEY_PARENT) == null) return null
-        if (plannedDropId != null) {
-            leavePlanned()
-            return null
+        val inState = savedState.get<Long>(KEY_PARENT) != null
+        val planned = plannedDropId != null
+        val snapshot = if (inState && !planned) before() else null
+        when {
+            !inState -> Unit
+            planned -> leavePlanned()
+            else -> for (key in ALL_KEYS) savedState[key] = null
         }
-        val values = savedState.get<DoubleArray>(KEY_BEFORE_VALUES)
-        val snapshot =
-            values?.let {
-                FormSnapshot(
-                    values =
-                        SetValues(
-                            weightKg = it[0],
-                            reps = it[1].toInt(),
-                            distanceMetres = it[2],
-                            distanceUnit =
-                                DistanceUnit.valueOf(savedState[KEY_BEFORE_UNIT] ?: DistanceUnit.METRES.name),
-                            durationSeconds = it[3].toLong(),
-                        ),
-                    effort = savedState[KEY_BEFORE_EFFORT],
-                    selectedSetId = savedState[KEY_BEFORE_SELECTED],
-                )
-            }
-        for (key in ALL_KEYS) savedState[key] = null
         return snapshot
     }
+
+    /** The form as it was before Drop, as [keep] stored it. */
+    private fun before(): FormSnapshot? =
+        savedState.get<DoubleArray>(KEY_BEFORE_VALUES)?.let {
+            FormSnapshot(
+                values =
+                    SetValues(
+                        weightKg = it[0],
+                        reps = it[1].toInt(),
+                        distanceMetres = it[2],
+                        distanceUnit = DistanceUnit.valueOf(savedState[KEY_BEFORE_UNIT] ?: DistanceUnit.METRES.name),
+                        durationSeconds = it[3].toLong(),
+                    ),
+                effort = savedState[KEY_BEFORE_EFFORT],
+                selectedSetId = savedState[KEY_BEFORE_SELECTED],
+            )
+        }
 
     private fun keep(before: FormSnapshot) {
         val values = before.values

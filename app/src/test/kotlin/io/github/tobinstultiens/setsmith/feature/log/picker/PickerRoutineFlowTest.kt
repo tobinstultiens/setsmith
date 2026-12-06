@@ -140,6 +140,21 @@ class PickerRoutineFlowTest {
                 }
         }
 
+    /** The picker's routine view on [date], wired as the app wires it. */
+    private fun routineViewModel(
+        date: LocalDate,
+        savedState: SavedStateHandle,
+    ) = PickerRoutineViewModel(
+        date,
+        savedState,
+        routines,
+        ObserveRoutineContentsUseCase(routines, routines, routines, routines),
+        exercises,
+        categories,
+        CountLoggedRoutineExercisesUseCase(routines, workouts),
+        settings,
+    )
+
     private fun setContent() {
         val home =
             HomeViewModel(
@@ -177,18 +192,7 @@ class PickerRoutineFlowTest {
                                 },
                             routineViewModel =
                                 if (key.mode == ExerciseListMode.ADD_TO_DAY) {
-                                    viewModel {
-                                        PickerRoutineViewModel(
-                                            LocalDate.parse(key.date),
-                                            createSavedStateHandle(),
-                                            routines,
-                                            ObserveRoutineContentsUseCase(routines, routines, routines, routines),
-                                            exercises,
-                                            categories,
-                                            CountLoggedRoutineExercisesUseCase(routines, workouts),
-                                            settings,
-                                        )
-                                    }
+                                    viewModel { routineViewModel(LocalDate.parse(key.date), createSavedStateHandle()) }
                                 } else {
                                     null
                                 },

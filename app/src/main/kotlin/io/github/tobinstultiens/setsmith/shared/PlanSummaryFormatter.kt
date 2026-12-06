@@ -46,28 +46,10 @@ class PlanSummaryFormatter(
         summary: PlanSummary,
         type: ExerciseType,
     ): PlanLine {
-        val values = summary.values
-        val parts = mutableListOf<String>()
-        if (type.hasWeight) parts += (values.weightKg?.let(sets::weight) ?: "${texts.blank} ${sets.weightUnit}")
-        if (type.hasReps) {
-            val range = summary.range
-            val reps =
-                when {
-                    range != null -> texts.range.format(range.min, range.max)
-                    values.reps != null -> values.reps.toString()
-                    else -> texts.blank
-                }
-            parts += "$reps ${sets.repsUnit}"
-        }
-        if (type.hasDistance) {
-            parts += values.distanceMetres?.let { sets.distanceText(it, values.distanceUnit ?: DistanceUnit.METRES) }
-                ?: texts.blank
-        }
-        if (type.hasTime) parts += values.durationSeconds?.let(sets::timeText) ?: texts.blank
         val separator = if (type.hasDistance && type.hasTime) " · " else " × "
         val effort = summary.effort?.value
         return PlanLine(
-            text = parts.joinToString(separator),
+            text = valueParts(summary, type).joinToString(separator),
             mark = effort?.let { texts.effort.format(it) },
             markSpoken = effort?.let { texts.effortSpoken.format(it) },
             detail =
@@ -75,6 +57,32 @@ class PlanSummaryFormatter(
                     texts.drops.format(drops.joinToString(texts.dropSeparator) { texts.dropPercent.format(it) })
                 },
         )
+    }
+
+    /** The values of [type] in order, a blank one as a dash, the reps as the range when there is one. */
+    private fun valueParts(
+        summary: PlanSummary,
+        type: ExerciseType,
+    ): List<String> {
+        val values = summary.values
+        val parts = mutableListOf<String>()
+        if (type.hasWeight) parts += (values.weightKg?.let(sets::weight) ?: "${texts.blank} ${sets.weightUnit}")
+        if (type.hasReps) parts += "${repsText(summary)} ${sets.repsUnit}"
+        if (type.hasDistance) {
+            parts += values.distanceMetres?.let { sets.distanceText(it, values.distanceUnit ?: DistanceUnit.METRES) }
+                ?: texts.blank
+        }
+        if (type.hasTime) parts += values.durationSeconds?.let(sets::timeText) ?: texts.blank
+        return parts
+    }
+
+    private fun repsText(summary: PlanSummary): String {
+        val range = summary.range
+        return when {
+            range != null -> texts.range.format(range.min, range.max)
+            summary.values.reps != null -> summary.values.reps.toString()
+            else -> texts.blank
+        }
     }
 }
 

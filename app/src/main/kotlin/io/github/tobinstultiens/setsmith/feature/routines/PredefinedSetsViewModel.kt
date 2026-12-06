@@ -7,6 +7,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropToggleRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseIncrement
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.PlanSummary
@@ -98,7 +99,7 @@ private data class FormPlan(
  * [SavedStateHandle], so an open edit survives rotation and the app being killed.
  *
  * EFF-04: the form also plans the set: the reps as a range by [RepRangeEdits] (a step applies the rule at once, a
- * typed "to" when stored), a target effort and planned drops ([PredefinedPlanRules.toggledDrop]); "Add" and "Update"
+ * typed "to" when stored), a target effort and planned drops ([DropToggleRules.toggledDrop]); "Add" and "Update"
  * store the values and then the plan. "Use for all sets" stores the form over the selected set and then gives every
  * other set its reps and effort target ([PredefinedSetRepository.applyRangeAndEffortToAll]).
  */
@@ -214,8 +215,11 @@ class PredefinedSetsViewModel
                 combine(exercise, sets, units, stored, selection, ::Loaded),
                 extras,
             ) { loaded, extras ->
-                val (exercise, sets, units, values, selection) = loaded
-                val (system, increment) = units
+                val exercise = loaded.exercise
+                val sets = loaded.sets
+                val values = loaded.values
+                val selection = loaded.selection
+                val (system, increment) = loaded.units
                 val type = exercise?.type ?: ExerciseType.WEIGHT_AND_REPS
                 // Only a set that is still there stays selected.
                 val selected = selection.selectedId?.takeIf { id -> sets.any { it.id == id } }
@@ -236,7 +240,7 @@ class PredefinedSetsViewModel
                     effort = extras.plan.effort,
                     showEffort = extras.trackEffort,
                     drops = extras.plan.drops,
-                    dropOptions = PredefinedPlanRules.dropOptions(extras.dropSteps, extras.plan.drops),
+                    dropOptions = DropToggleRules.dropOptions(extras.dropSteps, extras.plan.drops),
                     summaries = sets.map { PredefinedPlanRules.summary(it, type, extras.trackEffort) },
                     confirmingUseForAll = selection.confirmingUseForAll && selected != null && sets.size > 1,
                 )
@@ -321,7 +325,7 @@ class PredefinedSetsViewModel
 
         /** The drop toggle [percent] was tapped: on when off, off when on (EFF-04). */
         fun onDropToggle(percent: Int) {
-            savedState[KEY_DROPS] = PredefinedPlanRules.toggledDrop(currentPlan.drops, percent).code
+            savedState[KEY_DROPS] = DropToggleRules.toggledDrop(currentPlan.drops, percent).code
         }
 
         /** The distance field changed to [distance] in the distance unit the screen shows; null when emptied. */

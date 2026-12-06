@@ -86,13 +86,14 @@ fun SetRow(
 ) {
     val recordDescription = stringResource(R.string.set_row_record)
     val description =
-        buildString {
-            append(number).append(", ").append(summary)
-            if (endMarkSpoken != null) append(", ").append(endMarkSpoken)
-            if (detail != null) append(", ").append(detail)
-            if (comment != null) append(", ").append(comment)
-            if (isPersonalRecord) append(", ").append(recordDescription)
-        }
+        listOfNotNull(
+            number.toString(),
+            summary,
+            endMarkSpoken,
+            detail,
+            comment,
+            recordDescription.takeIf { isPersonalRecord },
+        ).joinToString(", ")
     val rowColor = MaterialTheme.colorScheme.rowColor(isError, isSelected)
     // Controls after the text bring their own touch padding.
     val recordClick = onRecordClick.takeIf { isPersonalRecord }
@@ -128,21 +129,7 @@ fun SetRow(
                     modifier = Modifier.widthIn(min = Spacing.Xl),
                 )
                 SummaryAndComment(summary, comment, isError, Modifier.weight(1f), detail)
-                if (endMark != null) {
-                    Text(
-                        text = endMark,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                    )
-                }
-                if (isPersonalRecord && recordClick == null) {
-                    Icon(
-                        imageVector = SetsmithIcons.Trophy,
-                        contentDescription = recordDescription,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                EndMarks(endMark, recordDescription.takeIf { isPersonalRecord && recordClick == null })
             }
             if (recordClick != null) RecordButton(recordClickLabel ?: recordDescription, recordClick)
             if (onCompletedChange != null) CompletedCheckbox(number, isCompleted, onCompletedChange)
@@ -150,6 +137,29 @@ fun SetRow(
             trailing?.invoke()
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+/** The marks at the end of a row's text: the plan's [endMark] ("@8") and the trophy, named [record], if given. */
+@Composable
+private fun EndMarks(
+    endMark: String?,
+    record: String?,
+) {
+    if (endMark != null) {
+        Text(
+            text = endMark,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+        )
+    }
+    if (record != null) {
+        Icon(
+            imageVector = SetsmithIcons.Trophy,
+            contentDescription = record,
+            tint = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

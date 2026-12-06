@@ -113,18 +113,11 @@ fun SetColumnsRow(
     val recordDescription = stringResource(R.string.set_row_record)
     // A drop holds no record and no effort of its own (EFF-01); a planned set counts nowhere (EFF-06).
     val isRecord = isPersonalRecord && !isDrop && !isPlanned
-    val effortTexts = effortTexts(effort.takeUnless { isDrop }, widths)
-    val drop = if (isDrop) dropTexts(number) else null
-    val planned = stringResource(R.string.set_row_planned).takeIf { isPlanned }
-    val percent =
-        dropPercent?.takeIf { isDrop && isPlanned }?.let { stringResource(R.string.set_row_drop_percent, it) }
-    val lead = listOfNotNull(drop?.lead ?: number?.toString(), planned).joinToString(", ").ifEmpty { null }
+    val marks = rowMarks(number, effort, isDrop, isPlanned, dropPercent, widths)
     val description =
-        rowDescription(lead, texts, percent ?: effortTexts?.spoken, comment, recordDescription.takeIf { isRecord })
-    val start = drop?.arrow ?: number?.toString()
-    val mark = percent ?: drop?.mark ?: effortTexts?.mark
+        rowDescription(marks.lead, texts, marks.spoken, comment, recordDescription.takeIf { isRecord })
     val look = RowLook(isError, isDrop, plannedTextColor(isPlanned, isSelected))
-    val values = RowValues(texts, widths, start, mark, comment.takeIf { showComment }, look)
+    val values = RowValues(texts, widths, marks.start, marks.mark, comment.takeIf { showComment }, look)
     val merged =
         Modifier.semantics(mergeDescendants = true) {
             contentDescription = description

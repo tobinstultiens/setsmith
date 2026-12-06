@@ -57,6 +57,7 @@ class TrackTabDropTest {
     private var selected by mutableStateOf<Long?>(null)
     private var drop by mutableStateOf(DropUi(isAvailable = true, canDrop = true))
     private var markComplete by mutableStateOf(false)
+    private var showEffort by mutableStateOf(true)
 
     /** Set 1 (57.5 kg) with two drops (ids 4 and 5), then sets 2 and 3. */
     private val chain: List<WorkoutSet> =
@@ -93,7 +94,14 @@ class TrackTabDropTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 SetsmithTheme {
                     TrackTabScreen(
-                        trackState(type, sets, selected, markSetsComplete = markComplete, drop = drop),
+                        trackState(
+                            type,
+                            sets,
+                            selected,
+                            markSetsComplete = markComplete,
+                            showEffort = showEffort,
+                            drop = drop,
+                        ),
                         calls,
                     )
                 }
@@ -121,6 +129,19 @@ class TrackTabDropTest {
         assertTrue("48 dp high", a.height >= 48.dp)
         assertEquals("$middle and $last as wide", b.width.value, c.width.value, 0.5f)
         assertTrue("$first about twice as wide", a.width >= b.width * 1.8f)
+    }
+
+    @Test
+    fun `with Track effort off the drop state never says Effort, the line takes the label's place`() {
+        showEffort = false
+        drop = DropUi(isAvailable = true, canDrop = true, active = DropStateUi(3, 60.0, 50))
+        show()
+
+        composeRule.onNodeWithText("Effort", useUnmergedTree = true).assertDoesNotExist()
+        val line = composeRule.onNodeWithText("Drop of set 3: to failure", useUnmergedTree = true).bounds()
+        val notADrop = composeRule.onNodeWithText("Not a drop", useUnmergedTree = true).bounds()
+        assertTrue("Not a drop at the end of the line's row", notADrop.left > line.right && notADrop.top < line.bottom)
+        assertThreeOnOneRow("Save drop", "Drop", "Clear")
     }
 
     @Test

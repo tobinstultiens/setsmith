@@ -209,7 +209,8 @@ internal fun dropUiFor(
     val sheetParent = saved.sheetParentId?.let { id -> sets.firstOrNull { it.id == id } }
     return DropUi(
         isAvailable = true,
-        canDrop = parent != null && !parent.isPlanned,
+        // Never from a drop: one whose set is missing (after a restored backup) counts as a set but takes no drop.
+        canDrop = parent != null && !parent.isPlanned && !parent.isDrop,
         sheet =
             sheetParent?.let { set ->
                 DropSheetUi(

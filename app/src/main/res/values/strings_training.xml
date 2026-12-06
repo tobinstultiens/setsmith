@@ -26,8 +26,6 @@
     <string name="training_effort_group">Effort, 6 to 10</string>
     <!-- Drop sets (EFF-03): the Drop button, its pop-up "Drop to", the drop state of the form and the delete
          confirmation of a drop or of a set with drops. -->
-    <string name="set_drop_arrow">↳</string>
-    <string name="set_drop_of">drop of set %1$d</string>
     <string name="training_drop">Drop</string>
     <string name="training_save_drop">Save drop</string>
     <string name="training_drop_weight_note">%1$d%% of %2$s</string>

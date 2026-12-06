@@ -7,6 +7,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.SetType
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
@@ -102,6 +103,30 @@ class TrainingViewModelDropTest {
     private suspend fun stored() = workouts.observeSetsOn(today, bench.id).first()
 
     private val TrainingViewModel.drop get() = uiState.value.drop
+
+    @Test
+    fun `a drop whose set is missing leaves Drop disabled, selected or the day's last`() =
+        runTest {
+            // Possible after restoring a backup: the drop counts as a set, but no drop can follow it.
+            val orphan =
+                workouts.addSet(
+                    WorkoutSet(
+                        exerciseId = bench.id,
+                        date = today,
+                        weightKg = 40.0,
+                        reps = 8,
+                        parentSetId = 9_999,
+                        setType = SetType.DROP,
+                    ),
+                )
+            val viewModel = viewModel()
+            assertFalse("the day's last set is the drop", viewModel.drop.canDrop)
+
+            viewModel.onSetClick(orphan.id)
+            assertFalse("the drop selected", viewModel.drop.canDrop)
+            viewModel.onDropClick()
+            assertNull("no pop-up", viewModel.drop.sheet)
+        }
 
     /** Opens the pop-up and chooses [percent]. */
     private fun TrainingViewModel.dropTo(percent: Int) {

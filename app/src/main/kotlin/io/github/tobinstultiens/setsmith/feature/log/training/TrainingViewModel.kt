@@ -366,7 +366,7 @@ class TrainingViewModel
                 val parent =
                     drops.parentId?.let { id -> sets.firstOrNull { it.id == id } }
                         ?: DropChains.dropParentFor(sets.firstOrNull { it.id == selectedSetId.value }, sets)
-                if (parent != null && !parent.isPlanned) drops.openSheet(parent.id)
+                if (parent != null && !parent.isPlanned && !parent.isDrop) drops.openSheet(parent.id)
             }
         }
 

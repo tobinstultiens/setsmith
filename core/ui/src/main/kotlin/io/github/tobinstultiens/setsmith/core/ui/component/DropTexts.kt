@@ -20,8 +20,9 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 /**
  * What a drop's row (EFF-03) shows and reads instead of a set's: [arrow] where the set number is, [mark] in the
  * effort marker's column, and [lead], what TalkBack reads first ("drop of set 3", or "drop" without a set number).
+ * Public so the lists in `:app` that do not use [SetColumnsRow] (the calendar's list view) say it the same way.
  */
-internal class DropTexts(
+class DropTexts(
     val arrow: String,
     val mark: String,
     val lead: String,
@@ -29,10 +30,10 @@ internal class DropTexts(
 
 /** The texts of a drop's row of the set numbered [number] (null in a list without set numbers). */
 @Composable
-internal fun dropTexts(number: Int?): DropTexts =
+fun dropTexts(number: Int?): DropTexts =
     DropTexts(
         arrow = stringResource(R.string.set_row_drop_arrow),
-        mark = stringResource(R.string.set_row_drop_mark),
+        mark = stringResource(R.string.set_row_drop),
         lead =
             if (number != null) {
                 stringResource(R.string.set_row_drop_of, number)

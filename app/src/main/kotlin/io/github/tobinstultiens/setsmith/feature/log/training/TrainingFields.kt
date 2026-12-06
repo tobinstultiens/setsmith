@@ -93,7 +93,7 @@ internal fun TypeFields(
             )
         }
         if (dropping != null) {
-            DropStateRow(dropping, drops.onNotADrop)
+            DropStateRow(dropping, state.showEffort, drops.onNotADrop)
         } else if (state.showEffortRow) {
             EffortRow(state.effort, onEffortSelect)
         }
@@ -155,16 +155,17 @@ private fun dropWeightNote(
 }
 
 /**
- * The drop state's row in the place of the effort row (EFF-03, mock-up `Main.dc.html`): "Drop of set 3: to failure"
- * where the effort label is, and the action "Not a drop" at the end, which leaves the drop state.
+ * The drop state's row in the place of the effort row (EFF-03, mock-up `Main.dc.html`): with [showEffort] (the
+ * setting "Track effort") the label "Effort" stays with "Drop of set 3: to failure" under it in small grey type, as on
+ * the board; without it nothing says "Effort" and the line takes the label's place. "Not a drop" is at the end, where
+ * the choices were, and leaves the drop state.
  */
 @Composable
 private fun DropStateRow(
     drop: DropStateUi,
+    showEffort: Boolean,
     onNotADrop: () -> Unit,
 ) {
-    // As on the board: the effort row's label stays, the line under it in small grey type where the choices' note
-    // would be, and "Not a drop" at the end where the choices were.
     Row(
         modifier =
             Modifier
@@ -175,16 +176,21 @@ private fun DropStateRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
     ) {
         Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-            Text(
-                text = stringResource(R.string.training_effort_label),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = stringResource(R.string.training_drop_line, drop.setNumber),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            val line = stringResource(R.string.training_drop_line, drop.setNumber)
+            if (showEffort) {
+                Text(
+                    text = stringResource(R.string.training_effort_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    line,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(line, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
         }
         TextButton(onClick = onNotADrop, modifier = Modifier.heightIn(min = Spacing.MinTouchTarget)) {
             Text(stringResource(R.string.training_not_a_drop))

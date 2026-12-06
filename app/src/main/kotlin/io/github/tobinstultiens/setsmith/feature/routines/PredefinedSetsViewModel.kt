@@ -12,7 +12,6 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseIncrement
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.calc.PlanSummary
 import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedPlanRules
-import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedSetRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.RepRangeEdits
 import io.github.tobinstultiens.setsmith.core.domain.calc.RepRangeEntry
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
@@ -33,6 +32,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineExerciseR
 import io.github.tobinstultiens.setsmith.core.domain.repository.RoutineRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SavePredefinedSetUseCase
 import io.github.tobinstultiens.setsmith.navigation.RoutineExerciseKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -115,6 +115,7 @@ class PredefinedSetsViewModel
         private val predefinedSets: PredefinedSetRepository,
         exercises: ExerciseRepository,
         settings: SettingsRepository,
+        private val savePredefinedSet: SavePredefinedSetUseCase,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
         private val ordering = Mutex()
@@ -350,15 +351,13 @@ class PredefinedSetsViewModel
         }
 
         /**
-         * Adds the fields as a new set after the others, with its plan; the fields keep their values. The values are
-         * those of the tap: an edit typed while an earlier change is still being written does not change this set.
+         * Adds the fields as a new set after the others, with its plan, in one write; the fields keep their values. The
+         * values are those of the tap: an edit typed while an earlier change is still being written does not change
+         * this set. While "Track effort" is off the new set gets no effort target ([SavePredefinedSetUseCase]).
          */
         fun onAdd() {
             val (values, plan) = normalizeForm()
-            change { type ->
-                val id = predefinedSets.addPredefinedSet(key.routineExerciseId, values.forStorage(type))
-                if (id != null && plan != PredefinedSetPlan.None) predefinedSets.updatePredefinedSetPlan(id, plan, type)
-            }
+            change { type -> savePredefinedSet.add(key.routineExerciseId, values, plan, type) }
         }
 
         /** Loads the set into the fields, or deselects it if it already is selected. */
@@ -378,18 +377,7 @@ class PredefinedSetsViewModel
             val id = savedState.get<Long>(KEY_SELECTED) ?: return
             val (values, plan) = normalizeForm()
             savedState[KEY_SELECTED] = null
-            change { type -> store(id, values, plan, type) }
-        }
-
-        private suspend fun store(
-            id: Long,
-            values: PredefinedSetValues,
-            plan: PredefinedSetPlan,
-            type: ExerciseType,
-        ) {
-            if (predefinedSets.updatePredefinedSet(id, values.forStorage(type))) {
-                predefinedSets.updatePredefinedSetPlan(id, plan, type)
-            }
+            change { type -> savePredefinedSet.update(id, values, plan, type) }
         }
 
         /** "Use for all sets" in the menu: asks first, naming how many sets (EFF-04). */
@@ -402,17 +390,14 @@ class PredefinedSetsViewModel
         }
 
         /**
-         * Stores the form over the selected set, then gives every other set of the exercise its reps and effort
-         * target; their weights, other values and drops stay. The set stays selected.
+         * Stores the form over the selected set and gives every other set of the exercise its reps and effort target,
+         * in one write; their weights, other values and drops stay. The set stays selected.
          */
         fun onConfirmUseForAll() {
             savedState[KEY_CONFIRMING_ALL] = false
             val id = savedState.get<Long>(KEY_SELECTED) ?: return
             val (values, plan) = normalizeForm()
-            change { type ->
-                store(id, values, plan, type)
-                predefinedSets.applyRangeAndEffortToAll(id)
-            }
+            change { type -> savePredefinedSet.update(id, values, plan, type, rangeAndEffortForAll = true) }
         }
 
         fun onDeleteClick() {
@@ -481,6 +466,3 @@ class PredefinedSetsViewModel
     }
 
 private fun Exercise?.weightUnitSetting() = this?.weightUnit ?: ExerciseWeightUnit.APP_DEFAULT
-
-/** Only the fields of [type] are stored; a distance always with its unit. */
-private fun PredefinedSetValues.forStorage(type: ExerciseType) = PredefinedSetRules.forType(this, type)

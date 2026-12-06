@@ -503,6 +503,29 @@ abstract class PredefinedSetStorageTest {
         }
 
     @Test
+    fun aSetIsAddedAndUpdatedWithItsPlanInOneWrite() =
+        runBlocking {
+            val entry = entries(upper).first()
+            val type = ExerciseType.WEIGHT_AND_REPS
+            val plan = PredefinedSetPlan(12, Effort.of(8), PlannedDrops.of(listOf(70))!!)
+            sets.addPredefinedSetWithPlan(entry, PredefinedSetValues(weightKg = 100.0, reps = 8), plan, type)
+            // A plan that does not go with the values is refused; the set is stored without it.
+            val second = sets.addPredefinedSetWithPlan(entry, PredefinedSetValues(weightKg = 90.0), plan, type)!!
+            assertNull(sets.addPredefinedSetWithPlan(9_999, lift, plan, type))
+            assertEquals(listOf(plan, PredefinedSetPlan.None), plansOf(entry))
+
+            val reps = PredefinedSetValues(weightKg = 90.0, reps = 6)
+            assertTrue(sets.updatePredefinedSetWithPlan(second, reps, PredefinedSetPlan(10), type, false))
+            assertEquals(PredefinedSetPlan(10), plansOf(entry)[1])
+            // With "Use for all sets" the other set gets the range and effort; its weight and drops stay.
+            val effort = PredefinedSetPlan(10, Effort.of(9))
+            assertTrue(sets.updatePredefinedSetWithPlan(second, reps, effort, type, true))
+            assertEquals(listOf(PredefinedSetPlan(10, Effort.of(9), plan.drops), effort), plansOf(entry))
+            assertEquals(listOf(100.0 to 6, 90.0 to 6), valuesOf(entry).map { it.weightKg to it.reps })
+            assertTrue(!sets.updatePredefinedSetWithPlan(9_999, reps, effort, type, true))
+        }
+
+    @Test
     fun aTypeChangeTakesTheRangeWithTheRepsAndTheDropsWithTheWeight() =
         runBlocking {
             val entry = entries(upper).first()

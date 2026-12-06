@@ -57,6 +57,31 @@ interface PredefinedSetRepository {
     ): PlanWriteResult
 
     /**
+     * Stores [values] as a new set after the others of the routine exercise [routineExerciseId] with [plan] (EFF-04),
+     * in one transaction: the plan as [updatePredefinedSetPlan] writes it, the set without it when it is refused.
+     * Returns the new set's id; null if there is no such routine exercise (nothing is stored).
+     */
+    suspend fun addPredefinedSetWithPlan(
+        routineExerciseId: Long,
+        values: PredefinedSetValues,
+        plan: PredefinedSetPlan,
+        type: ExerciseType,
+    ): Long?
+
+    /**
+     * Writes [values] and then [plan] over the set [id] (EFF-04), as [updatePredefinedSet] and
+     * [updatePredefinedSetPlan] do, and with [rangeAndEffortForAll] gives the other sets its reps range and effort
+     * ([applyRangeAndEffortToAll]), all in one transaction. False if there is no such set (nothing is stored).
+     */
+    suspend fun updatePredefinedSetWithPlan(
+        id: Long,
+        values: PredefinedSetValues,
+        plan: PredefinedSetPlan,
+        type: ExerciseType,
+        rangeAndEffortForAll: Boolean,
+    ): Boolean
+
+    /**
      * "Use for all sets" (EFF-04): gives every other set of the routine exercise of the set [fromSetId] its reps, most
      * reps and target effort ([PredefinedPlanRules.withRangeAndEffortOf]; their other values and planned drops stay),
      * in one transaction. Returns how many sets changed, or null if there is no such set.

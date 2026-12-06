@@ -59,6 +59,40 @@ internal interface PredefinedSetPlanDao :
     }
 
     /**
+     * Stores [values] after the other sets of [routineExerciseId] with [plan] as [updatePredefinedSetPlan] writes it
+     * (none when refused), in one transaction (EFF-04); the new id, null if there is no such routine exercise.
+     */
+    @Transaction
+    suspend fun insertPredefinedSetWithPlan(
+        routineExerciseId: Long,
+        values: PredefinedSetValues,
+        plan: PredefinedSetPlan,
+        type: ExerciseType,
+    ): Long? {
+        val id = insertPredefinedSetAtEnd(routineExerciseId, values) ?: return null
+        if (plan != PredefinedSetPlan.None) updatePredefinedSetPlan(id, plan, type)
+        return id
+    }
+
+    /**
+     * [updatePredefinedSetAndPlan] and then [updatePredefinedSetPlan] for the set [id], with [rangeAndEffortForAll]
+     * also [applyRangeAndEffortToAll], in one transaction (EFF-04); false if it is gone.
+     */
+    @Transaction
+    suspend fun updatePredefinedSetWithPlan(
+        id: Long,
+        values: PredefinedSetValues,
+        plan: PredefinedSetPlan,
+        type: ExerciseType,
+        rangeAndEffortForAll: Boolean,
+    ): Boolean {
+        if (updatePredefinedSetAndPlan(id, values) == 0) return false
+        updatePredefinedSetPlan(id, plan, type)
+        if (rangeAndEffortForAll) applyRangeAndEffortToAll(id)
+        return true
+    }
+
+    /**
      * "Use for all sets" (EFF-04): every other set of the routine exercise of [fromSetId] gets its reps, most reps and
      * target effort ([PredefinedPlanRules.withRangeAndEffortOf]) in one transaction; how many changed, null if gone.
      */

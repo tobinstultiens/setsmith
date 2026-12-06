@@ -173,7 +173,7 @@ class PlannedTrainingTest {
 
             val drop = workouts.allSets.first { it.parentSetId != null }
             assertEquals(drop.id, PlannedDropChains.nextPlannedDrop(workouts.allSets, parent.id)?.id)
-            FinishPlannedDropsUseCase(workouts, automation)(parent.id, RestTrigger.SET_TICKED)
+            finishPlannedDropsUseCase(workouts, automation)(parent.id, RestTrigger.SET_TICKED)
             assertEquals(
                 listOf(parent.id to RestTrigger.SET_TICKED),
                 automation.afterDrops.map {

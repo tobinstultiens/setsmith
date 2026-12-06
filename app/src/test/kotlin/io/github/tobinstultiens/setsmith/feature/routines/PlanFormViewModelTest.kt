@@ -15,6 +15,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SavePredefinedSetUseCase
 import io.github.tobinstultiens.setsmith.navigation.RoutineExerciseKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,6 +71,7 @@ class PlanFormViewModelTest {
                 routines,
                 exercises,
                 settings,
+                SavePredefinedSetUseCase(routines, settings),
                 savedState,
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
@@ -108,7 +110,7 @@ class PlanFormViewModelTest {
         }
 
     @Test
-    fun `add stores the values and then the range, the effort target and the drops`() =
+    fun `add stores the values with the range, the effort target and the drops in one write`() =
         runTest {
             settings.setTrackEffort(true)
             val viewModel = viewModel()
@@ -122,6 +124,8 @@ class PlanFormViewModelTest {
             val set = stored().single()
             assertEquals(PredefinedSetValues(reps = 8), set.values)
             assertEquals(PredefinedSetPlan(12, Effort.of(8), PlannedDrops.of(listOf(50))!!), set.plan)
+            // The set and its plan are one write, so neither can be stored without the other.
+            assertEquals(listOf("addPredefinedSetWithPlan"), routines.predefinedSetWrites)
             assertEquals(
                 RepRange.of(8, 12),
                 viewModel.uiState.value.summaries
@@ -204,7 +208,10 @@ class PlanFormViewModelTest {
             assertEquals(5, stored().first().values.reps)
 
             viewModel.onUseForAllClick()
+            routines.predefinedSetWrites.clear()
             viewModel.onConfirmUseForAll()
+
+            assertEquals(listOf("updatePredefinedSetWithPlan"), routines.predefinedSetWrites)
 
             val sets = stored()
             assertEquals(listOf(8, 8, 8), sets.map { it.values.reps })
@@ -257,6 +264,36 @@ class PlanFormViewModelTest {
             viewModel.onClear()
             assertEquals(RepRangeEntry(null, null), viewModel.uiState.value.range)
             assertNull(viewModel.uiState.value.effort)
+        }
+
+    @Test
+    fun `with Track effort off a new set gets no effort target, also when the last set has one`() =
+        runTest {
+            settings.setTrackEffort(false)
+            val id = routines.addPredefinedSet(entry, PredefinedSetValues(reps = 8))!!
+            routines.updatePredefinedSetPlan(id, PredefinedSetPlan(12, Effort.of(8)), ExerciseType.WEIGHT_AND_REPS)
+            val viewModel = viewModel()
+
+            viewModel.onAdd()
+
+            val (last, added) = stored()
+            assertEquals(PredefinedSetPlan(12, null), added.plan)
+            assertEquals("the hidden target of the set already there stays", Effort.of(8), last.plan.effort)
+        }
+
+    @Test
+    fun `update stores the values and the plan in one write`() =
+        runTest {
+            val id = routines.addPredefinedSet(entry, PredefinedSetValues(reps = 8))!!
+            val viewModel = viewModel()
+            viewModel.onSetClick(id)
+            viewModel.onRepsToTyped(10)
+            routines.predefinedSetWrites.clear()
+
+            viewModel.onUpdate()
+
+            assertEquals(listOf("updatePredefinedSetWithPlan"), routines.predefinedSetWrites)
+            assertEquals(PredefinedSetPlan(10), stored().single().plan)
         }
 
     @Test

@@ -303,4 +303,12 @@ class RoutinePlanningTest {
                 .values,
         )
     }
+
+    @Test
+    fun `a new set from the plan form gets no effort target while Track effort is off`() {
+        val plan = PredefinedSetPlan(12, Effort.of(8), PlannedDrops.of(listOf(70))!!)
+
+        assertEquals(plan, PredefinedPlanRules.forNewSet(plan, trackEffort = true))
+        assertEquals(plan.copy(effort = null), PredefinedPlanRules.forNewSet(plan, trackEffort = false))
+    }
 }

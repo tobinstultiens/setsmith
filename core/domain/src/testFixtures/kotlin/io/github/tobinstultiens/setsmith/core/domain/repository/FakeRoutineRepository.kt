@@ -112,6 +112,12 @@ class FakeRoutineRepository(
     /** The ids of every reorder written (days and exercises alike), in order, to check one write per drop. */
     val reorders = mutableListOf<List<Long>>()
 
+    /**
+     * The names of the predefined-set writes called, in order, to check that a change is one write (EFF-04); a
+     * combined write counts once, not with the single writes it is made of.
+     */
+    val predefinedSetWrites = mutableListOf<String>()
+
     // Routines.
 
     override fun observeRoutines(): Flow<List<RoutineSummary>> =
@@ -394,6 +400,7 @@ class FakeRoutineRepository(
         routineExerciseId: Long,
         values: PredefinedSetValues,
     ): Long? {
+        predefinedSetWrites += "addPredefinedSet"
         if (data.value.exercises.none { it.id == routineExerciseId }) return null
         val id = nextId++
         val position = (setsOf(routineExerciseId).maxOfOrNull { it.position } ?: -1) + 1
@@ -405,6 +412,7 @@ class FakeRoutineRepository(
         id: Long,
         values: PredefinedSetValues,
     ): Boolean {
+        predefinedSetWrites += "updatePredefinedSet"
         if (data.value.sets.none { it.id == id }) return false
         data.update { all ->
             all.copy(
@@ -428,6 +436,7 @@ class FakeRoutineRepository(
         plan: PredefinedSetPlan,
         type: ExerciseType,
     ): PlanWriteResult {
+        predefinedSetWrites += "updatePredefinedSetPlan"
         val set = data.value.sets.firstOrNull { it.id == id } ?: return PlanWriteResult.NotFound
         PredefinedPlanRules.error(set.values, plan)?.let { return PlanWriteResult.Refused(it) }
         val normalized = PredefinedPlanRules.normalized(set.values, plan, type)
@@ -435,7 +444,47 @@ class FakeRoutineRepository(
         return PlanWriteResult.Saved(normalized)
     }
 
+    override suspend fun addPredefinedSetWithPlan(
+        routineExerciseId: Long,
+        values: PredefinedSetValues,
+        plan: PredefinedSetPlan,
+        type: ExerciseType,
+    ): Long? {
+        val before = predefinedSetWrites.size
+        val id = addPredefinedSet(routineExerciseId, values)
+        if (id != null && plan != PredefinedSetPlan.None) updatePredefinedSetPlan(id, plan, type)
+        oneWrite(before, "addPredefinedSetWithPlan")
+        return id
+    }
+
+    override suspend fun updatePredefinedSetWithPlan(
+        id: Long,
+        values: PredefinedSetValues,
+        plan: PredefinedSetPlan,
+        type: ExerciseType,
+        rangeAndEffortForAll: Boolean,
+    ): Boolean {
+        val before = predefinedSetWrites.size
+        val found = updatePredefinedSet(id, values)
+        if (found) {
+            updatePredefinedSetPlan(id, plan, type)
+            if (rangeAndEffortForAll) applyRangeAndEffortToAll(id)
+        }
+        oneWrite(before, "updatePredefinedSetWithPlan")
+        return found
+    }
+
+    // The writes a combined write made of the single ones count as that one write.
+    private fun oneWrite(
+        before: Int,
+        name: String,
+    ) {
+        while (predefinedSetWrites.size > before) predefinedSetWrites.removeAt(predefinedSetWrites.lastIndex)
+        predefinedSetWrites += name
+    }
+
     override suspend fun applyRangeAndEffortToAll(fromSetId: Long): Int? {
+        predefinedSetWrites += "applyRangeAndEffortToAll"
         val source = data.value.sets.firstOrNull { it.id == fromSetId } ?: return null
         val changed =
             setsOf(source.routineExerciseId)

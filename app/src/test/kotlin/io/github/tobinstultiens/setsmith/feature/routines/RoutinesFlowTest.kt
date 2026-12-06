@@ -48,6 +48,7 @@ import io.github.tobinstultiens.setsmith.core.domain.usecase.CopyRoutineUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.LogPlannedRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveCategoriesInOrderUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ResolveRoutineDayUseCase
+import io.github.tobinstultiens.setsmith.core.domain.usecase.SavePredefinedSetUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineDayUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.SaveRoutineUseCase
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
@@ -140,6 +141,7 @@ class RoutinesFlowTest {
                         routines,
                         exercises,
                         settings,
+                        SavePredefinedSetUseCase(routines, settings),
                         createSavedStateHandle(),
                     )
                 }

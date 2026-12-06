@@ -1,10 +1,15 @@
 package io.github.tobinstultiens.setsmith.feature.routines
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlanSummary
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.LogReviewExercise
 import io.github.tobinstultiens.setsmith.core.domain.model.LogReviewSet
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedDrops
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.RepRange
+import io.github.tobinstultiens.setsmith.core.domain.model.SetPlan
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.shared.SupersetLabel
 import java.time.LocalDate
@@ -50,12 +55,16 @@ data class LogExerciseUi(
     val isNoneTicked: Boolean get() = sets.none { it.isTicked }
 }
 
-/** A set of the review: its [values] as they will be logged, whether it is ticked and whether it lacks a value. */
+/**
+ * A set of the review: its [values] as they will be logged, whether it is ticked and whether it lacks a value, and its
+ * plan's [summary] as the plan list shows it (EFF-04).
+ */
 data class LogSetUi(
     val index: Int,
     val values: PredefinedSetValues,
     val isTicked: Boolean,
     val isMissing: Boolean,
+    val summary: PlanSummary = PlanSummary(values, null, null, emptyList()),
 ) {
     val number: Int get() = index + 1
 }
@@ -93,12 +102,17 @@ data class LogRoutineDayActions(
 /**
  * The review as text, so its ticks and edits are kept in the `SavedStateHandle` across rotation and the process
  * being killed: one line per exercise (`routineExerciseId;exerciseId;sets`), its sets separated by `|`, each
- * `ticked,weightKg,reps,distanceMetres,distanceUnit,durationSeconds` with an empty field for a blank value.
+ * `ticked,weightKg,reps,distanceMetres,distanceUnit,durationSeconds,repsMin,repsMax,effort,drops` with an empty field
+ * for a blank value. The last four are the set's plan (EFF-04): its rep range, target effort and planned drops (their
+ * percentages joined by `/`); a review written before them is read without a plan.
  */
 internal object LogReviewCodec {
     fun encode(review: List<LogReviewExercise>): String =
         review.joinToString("\n") { exercise ->
-            val sets = exercise.sets.joinToString("|") { (if (it.isTicked) "1," else "0,") + encodeValues(it.values) }
+            val sets =
+                exercise.sets.joinToString("|") {
+                    (if (it.isTicked) "1," else "0,") + encodeValues(it.values) + "," + encodePlan(it)
+                }
             "${exercise.routineExerciseId};${exercise.exerciseId};$sets"
         }
 
@@ -115,11 +129,53 @@ internal object LogReviewCodec {
                         if (sets.isEmpty()) {
                             emptyList()
                         } else {
-                            sets.split("|").map { LogReviewSet(decodeValues(it.substringAfter(',')), it[0] == '1') }
+                            sets.split("|").map { decodeSet(it) }
                         },
                 )
             }
         }
+
+    private fun decodeSet(text: String): LogReviewSet {
+        val rest = text.substringAfter(',')
+        val fields = rest.split(",")
+        val plan = fields.drop(VALUE_FIELDS)
+        return LogReviewSet(
+            values = decodeValues(rest),
+            isTicked = text[0] == '1',
+            plan =
+                SetPlan(
+                    range = RepRange.of(plan.getOrNull(0)?.toIntOrNull(), plan.getOrNull(1)?.toIntOrNull()),
+                    effort = plan.getOrNull(2)?.toIntOrNull()?.let(Effort::of),
+                ),
+            drops =
+                plan
+                    .getOrNull(
+                        PLAN_DROPS,
+                    )?.takeIf { it.isNotEmpty() }
+                    ?.split("/")
+                    ?.mapNotNull { it.toIntOrNull() }
+                    ?.let {
+                        PlannedDrops.of(it)
+                    } ?: PlannedDrops.None,
+        )
+    }
+
+    private fun encodePlan(set: LogReviewSet): String =
+        listOf(
+            set.plan.range
+                ?.min
+                ?.toString(),
+            set.plan.range
+                ?.max
+                ?.toString(),
+            set.plan.effort
+                ?.value
+                ?.toString(),
+            set.drops.percents.joinToString("/"),
+        ).joinToString(",") { it.orEmpty() }
+
+    private const val VALUE_FIELDS = 5
+    private const val PLAN_DROPS = 3
 
     fun encodeValues(values: PredefinedSetValues): String =
         listOf(

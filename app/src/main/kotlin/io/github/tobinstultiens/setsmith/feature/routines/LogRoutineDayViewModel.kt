@@ -8,6 +8,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseIncrement
+import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedPlanRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineLogReview
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineLogRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineSupersetRules
@@ -76,6 +77,7 @@ class LogRoutineDayViewModel
             val appSystem: UnitSystem,
             val metricStep: Double,
             val imperialStep: Double,
+            val trackEffort: Boolean,
         ) {
             fun step(system: UnitSystem) = if (system == UnitSystem.METRIC) metricStep else imperialStep
         }
@@ -85,8 +87,9 @@ class LogRoutineDayViewModel
                 settings.unitSystem,
                 settings.weightIncrement(UnitSystem.METRIC),
                 settings.weightIncrement(UnitSystem.IMPERIAL),
+                settings.trackEffort,
                 ::Units,
-            ).stateIn(viewModelScope, SharingStarted.Eagerly, Units(UnitSystem.Default, 0.0, 0.0))
+            ).stateIn(viewModelScope, SharingStarted.Eagerly, Units(UnitSystem.Default, 0.0, 0.0, false))
 
         private data class Flags(
             val editor: String?,
@@ -184,7 +187,20 @@ class LogRoutineDayViewModel
                 weightUnits = WeightUnitRules.resolve(details.weightUnit, units.appSystem),
                 sets =
                     exercise.sets.mapIndexed { setIndex, set ->
-                        LogSetUi(setIndex, set.values, set.isTicked, setIndex in missingSets)
+                        LogSetUi(
+                            setIndex,
+                            set.values,
+                            set.isTicked,
+                            setIndex in missingSets,
+                            PredefinedPlanRules.summary(
+                                set.values,
+                                set.plan.range,
+                                set.plan.effort,
+                                set.drops,
+                                details.type,
+                                units.trackEffort,
+                            ),
+                        )
                     },
                 superset = RoutineSupersetRules.supersetOf(supersetList, exercise.routineExerciseId)?.label(),
             )

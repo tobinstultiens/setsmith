@@ -9,14 +9,19 @@ import io.github.tobinstultiens.setsmith.core.data.repository.RoomPredefinedSetR
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlanError
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.PlanWriteResult
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedDrops
 import io.github.tobinstultiens.setsmith.core.domain.model.PlannedExercise
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineDayDeletion
@@ -124,9 +129,9 @@ abstract class PredefinedSetStorageTest {
                 ),
                 sets.observePredefinedSets(entry).first(),
             )
-            // A blank field is a NULL column, not a zero.
+            // A blank field is a NULL column, not a zero; so is a plan with nothing planned (EFF-01, the last three).
             val blankRow = database.dumpAll().getValue(PREDEFINED_SET_TABLE).single { it[0] == second.toString() }
-            assertEquals(listOf("null", "null", "null", "null", "null"), blankRow.drop(3))
+            assertEquals(listOf("null", "null", "null", "null", "null", "null", "null", "null"), blankRow.drop(3))
 
             sets.deletePredefinedSet(first)
             assertEquals(listOf(PredefinedSetValues(reps = 8), PredefinedSetValues.Blank), valuesOf(entry))
@@ -439,6 +444,79 @@ abstract class PredefinedSetStorageTest {
             exercises.updateExercise(ExerciseUpdate(benchExercise.copy(name = "Bench"), benchExercise))
 
             assertEquals(before, database.dumpAll().getValue(PREDEFINED_SET_TABLE))
+        }
+
+    private suspend fun plansOf(entry: Long) = sets.observePredefinedSets(entry).first().map(PredefinedSet::plan)
+
+    @Test
+    fun aPlanIsStoredAsTheRulesMakeItAndRefusedWhenItDoesNotGoWithTheValues() =
+        runBlocking {
+            val entry = entries(upper).first()
+            val fixed = sets.addPredefinedSet(entry, PredefinedSetValues(weightKg = 100.0, reps = 8))!!
+            val blank = sets.addPredefinedSet(entry, PredefinedSetValues(weightKg = 100.0))!!
+            val plan = PredefinedSetPlan(12, Effort.of(8), PlannedDrops.of(listOf(50, 70))!!)
+
+            assertEquals(
+                PlanWriteResult.Saved(plan),
+                sets.updatePredefinedSetPlan(fixed, plan, ExerciseType.WEIGHT_AND_REPS),
+            )
+            assertEquals(
+                PlanWriteResult.Refused(PlanError.RANGE_WITHOUT_REPS),
+                sets.updatePredefinedSetPlan(blank, plan, ExerciseType.WEIGHT_AND_REPS),
+            )
+            assertEquals(
+                PlanWriteResult.Refused(PlanError.RANGE_BELOW_REPS),
+                sets.updatePredefinedSetPlan(fixed, plan.copy(repsMax = 6), ExerciseType.WEIGHT_AND_REPS),
+            )
+            assertEquals(
+                PlanWriteResult.NotFound,
+                sets.updatePredefinedSetPlan(9_999, plan, ExerciseType.WEIGHT_AND_REPS),
+            )
+            assertEquals(listOf(plan, PredefinedSetPlan.None), plansOf(entry))
+            // The drops are stored largest first, as text.
+            val row = database.dumpAll().getValue(PREDEFINED_SET_TABLE).single { it[0] == fixed.toString() }
+            assertEquals(listOf("12", "8", "70,50"), row.takeLast(3))
+
+            // Values that end the range end it in the same write; the effort and drops stay.
+            assertTrue(sets.updatePredefinedSet(fixed, PredefinedSetValues(weightKg = 100.0, reps = 12)))
+            assertEquals(plan.copy(repsMax = null), plansOf(entry).first())
+        }
+
+    @Test
+    fun useForAllSetsGivesTheOthersTheRepsRangeAndEffortAndKeepsTheirWeightAndDrops() =
+        runBlocking {
+            val entry = entries(upper).first()
+            val source = sets.addPredefinedSet(entry, PredefinedSetValues(weightKg = 100.0, reps = 8))!!
+            val other = sets.addPredefinedSet(entry, PredefinedSetValues(weightKg = 90.0, reps = 5))!!
+            val drops = PlannedDrops.of(listOf(70))!!
+            sets.updatePredefinedSetPlan(other, PredefinedSetPlan(drops = drops), ExerciseType.WEIGHT_AND_REPS)
+            sets.updatePredefinedSetPlan(source, PredefinedSetPlan(12, Effort.of(9)), ExerciseType.WEIGHT_AND_REPS)
+
+            assertEquals(1, sets.applyRangeAndEffortToAll(source))
+
+            assertEquals(
+                listOf(PredefinedSetValues(weightKg = 90.0, reps = 8)),
+                valuesOf(entry).drop(1),
+            )
+            assertEquals(PredefinedSetPlan(12, Effort.of(9), drops), plansOf(entry)[1])
+            assertNull(sets.applyRangeAndEffortToAll(9_999))
+        }
+
+    @Test
+    fun aTypeChangeTakesTheRangeWithTheRepsAndTheDropsWithTheWeight() =
+        runBlocking {
+            val entry = entries(upper).first()
+            val id = sets.addPredefinedSet(entry, PredefinedSetValues(weightKg = 100.0, reps = 8))!!
+            val plan = PredefinedSetPlan(12, Effort.of(8), PlannedDrops.of(listOf(70))!!)
+            sets.updatePredefinedSetPlan(id, plan, ExerciseType.WEIGHT_AND_REPS)
+            val benchExercise = exercises.getExercise(bench)!!
+            val to = ExerciseType.REPS
+            val impact = TypeChangeRules.impact(benchExercise.type, to, exercises.getLoggedSets(bench))
+
+            exercises.updateExercise(ExerciseUpdate(benchExercise.copy(type = to), benchExercise, impact))
+
+            // Without a weight the drops go; the reps stay, so the range and the effort stay.
+            assertEquals(listOf(plan.copy(drops = PlannedDrops.None)), plansOf(entry))
         }
 }
 

@@ -1,8 +1,12 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
+import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedPlanRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedSetRules
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.PlanWriteResult
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import kotlinx.coroutines.flow.Flow
 
@@ -31,11 +35,33 @@ interface PredefinedSetRepository {
         values: PredefinedSetValues,
     ): Long?
 
-    /** Replaces the values of the set [id], keeping its place; false if there is no such set. */
+    /**
+     * Replaces the values of the set [id], keeping its place; false if there is no such set. Its plan (EFF-01) follows
+     * the new values in the same transaction ([PredefinedPlanRules.afterValues]: a range whose reps were cleared, or
+     * now reach its most reps, ends).
+     */
     suspend fun updatePredefinedSet(
         id: Long,
         values: PredefinedSetValues,
     ): Boolean
+
+    /**
+     * Writes the plan of the set [id] (EFF-01): refused when it does not go with the set's stored values
+     * ([PredefinedPlanRules.error]), otherwise stored as [PredefinedPlanRules.normalized] makes it for an exercise of
+     * [type]. Reading the values and writing are one transaction; the values are not touched.
+     */
+    suspend fun updatePredefinedSetPlan(
+        id: Long,
+        plan: PredefinedSetPlan,
+        type: ExerciseType,
+    ): PlanWriteResult
+
+    /**
+     * "Use for all sets" (EFF-04): gives every other set of the routine exercise of the set [fromSetId] its reps, most
+     * reps and target effort ([PredefinedPlanRules.withRangeAndEffortOf]; their other values and planned drops stay),
+     * in one transaction. Returns how many sets changed, or null if there is no such set.
+     */
+    suspend fun applyRangeAndEffortToAll(fromSetId: Long): Int?
 
     /** Deletes the set [id]; the others keep their order. Does nothing if it is gone. */
     suspend fun deletePredefinedSet(id: Long)

@@ -61,13 +61,13 @@ data class ExerciseStatistics(
             period: DateSpan,
             system: UnitSystem,
         ): ExerciseStatistics? {
-            val inPeriod = period.filter(sets)
+            val inPeriod = period.filter(SetCounting.totals(sets))
             if (inPeriod.isEmpty()) return null
             val mostRecent = inPeriod.maxWith(PersonalRecords.earliestFirst)
             val base =
                 ExerciseStatistics(
                     workouts = inPeriod.map { it.date }.distinct().size,
-                    sets = inPeriod.size,
+                    sets = SetCounting.count(inPeriod),
                     reps = if (type.hasReps) inPeriod.sumOf { it.reps } else null,
                     volumeKg =
                         if (type.hasWeight &&
@@ -134,7 +134,9 @@ data class ExerciseStatistics(
             measure: (WorkoutSet) -> Double?,
         ): StatisticBest? {
             val candidates =
-                sets.mapNotNull { set -> measure(set)?.takeIf { it > 0.0 }?.let { StatisticBest(it, set) } }
+                SetCounting.bests(sets).mapNotNull { set ->
+                    measure(set)?.takeIf { it > 0.0 }?.let { StatisticBest(it, set) }
+                }
             val byValue = compareBy<StatisticBest> { if (lowest) it.value.stored() else -it.value.stored() }
             return candidates.sortedWith(byValue.thenBy(PersonalRecords.earliestFirst) { it.set }).firstOrNull()
         }

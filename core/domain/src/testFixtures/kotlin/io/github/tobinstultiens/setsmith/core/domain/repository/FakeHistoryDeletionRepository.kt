@@ -48,7 +48,11 @@ class FakeHistoryDeletionRepository(
                     .toList(),
             )
         if (current != confirmed) return HistoryDeletion.Changed(current)
-        workouts.removeHistory(coverage::coversSet, coverage::coversWorkoutComment, coverage::coversWorkoutTime)
+        workouts.removeHistory(
+            coverage.deletes(workouts.allSets),
+            coverage::coversWorkoutComment,
+            coverage::coversWorkoutTime,
+        )
         val rebuilt = coverage.marksToRebuild?.let(::listOf) ?: workouts.allSets.map { it.exerciseId }.distinct()
         rebuilt.forEach { exerciseId ->
             val type = typeOf(exerciseId) ?: return@forEach

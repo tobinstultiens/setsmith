@@ -673,6 +673,13 @@ abstract class WorkoutTransferStorageTest {
                 "set_type",
                 "parent_set_id",
                 "exercise_position",
+                // Added in version 16 (EFF-01).
+                "effort",
+                "plan_reps_min",
+                "plan_reps_max",
+                "plan_effort",
+                "drop_percent",
+                "is_planned",
             )
         val ID = WORKOUT_SET_COLUMNS.indexOf("id")
         val DATE = WORKOUT_SET_COLUMNS.indexOf("date")

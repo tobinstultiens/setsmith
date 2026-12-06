@@ -44,7 +44,9 @@ object WorkoutDays {
         categoriesInOrder: List<Category>,
     ): List<WorkoutDay> {
         val categoryById = categoriesInOrder.associateBy { it.id }
-        return sets
+        // Planned sets count nowhere: a day with only planned sets is no workout in the calendar (PlannedSets).
+        return PlannedSets
+            .done(sets)
             .groupBy { it.date }
             .toSortedMap()
             .map { (date, daySets) ->

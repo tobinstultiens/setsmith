@@ -1,10 +1,12 @@
 package io.github.tobinstultiens.setsmith.core.data.repository
 
-import io.github.tobinstultiens.setsmith.core.data.db.dao.PredefinedSetDao
+import io.github.tobinstultiens.setsmith.core.data.db.dao.PredefinedSetPlanDao
 import io.github.tobinstultiens.setsmith.core.data.db.dao.toDomain
-import io.github.tobinstultiens.setsmith.core.data.db.dao.updatePredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.di.IoDispatcher
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.PlanWriteResult
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.repository.PredefinedSetRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -14,11 +16,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** The predefined sets of the routine exercises (RTN-02), on [PredefinedSetDao]. */
+/** The predefined sets of the routine exercises (RTN-02) and their plans (EFF-01), on [PredefinedSetPlanDao]. */
 internal class RoomPredefinedSetRepository
     @Inject
     constructor(
-        private val dao: PredefinedSetDao,
+        private val dao: PredefinedSetPlanDao,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : PredefinedSetRepository {
         override fun observePredefinedSets(routineExerciseId: Long): Flow<List<PredefinedSet>> =
@@ -46,7 +48,21 @@ internal class RoomPredefinedSetRepository
             values: PredefinedSetValues,
         ): Boolean =
             withContext(ioDispatcher) {
-                dao.updatePredefinedSet(id, values) > 0
+                dao.updatePredefinedSetAndPlan(id, values) > 0
+            }
+
+        override suspend fun updatePredefinedSetPlan(
+            id: Long,
+            plan: PredefinedSetPlan,
+            type: ExerciseType,
+        ): PlanWriteResult =
+            withContext(ioDispatcher) {
+                dao.updatePredefinedSetPlan(id, plan, type)
+            }
+
+        override suspend fun applyRangeAndEffortToAll(fromSetId: Long): Int? =
+            withContext(ioDispatcher) {
+                dao.applyRangeAndEffortToAll(fromSetId)
             }
 
         override suspend fun deletePredefinedSet(id: Long) =

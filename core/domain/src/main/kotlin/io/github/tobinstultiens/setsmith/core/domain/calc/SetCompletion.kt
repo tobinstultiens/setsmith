@@ -22,9 +22,14 @@ data class ExerciseProgress(
 
 /** The rules of ticking sets off (LOG-09): progress, which set to select next and which exercise to offer next. */
 object SetCompletion {
-    /** Completed and total count of [sets], which belong to one exercise. */
-    fun progress(sets: List<WorkoutSet>): CompletionProgress =
-        CompletionProgress(sets.count { it.isCompleted }, sets.size)
+    /**
+     * Completed and total count of [sets], which belong to one exercise: a set with its drops is one set, ticked when
+     * the set is, and planned sets do not count ([SetCounting.counted]).
+     */
+    fun progress(sets: List<WorkoutSet>): CompletionProgress {
+        val counted = SetCounting.counted(sets)
+        return CompletionProgress(counted.count { it.isCompleted }, counted.size)
+    }
 
     /**
      * The progress per exercise of a day, from the day's [sets] in workout order; the exercises are listed in the
@@ -39,13 +44,14 @@ object SetCompletion {
      * The set to select after [tickedSetId] was ticked: the next incomplete set after it in [sets] (one exercise's
      * sets in order), or, when none follows, the first incomplete one. The ticked set counts as complete whatever
      * [sets] says, so the answer does not depend on whether the stored flag has been read back yet. Null when no
-     * other set is incomplete.
+     * other set is incomplete. A drop is never selected this way: it goes with its set (EFF-01).
      */
     fun nextSetToSelect(
         sets: List<WorkoutSet>,
         tickedSetId: Long,
     ): WorkoutSet? {
-        val incomplete = { set: WorkoutSet -> !set.isCompleted && set.id != tickedSetId }
+        val heads = DropChains.heads(sets).mapTo(mutableSetOf()) { it.id }
+        val incomplete = { set: WorkoutSet -> !set.isCompleted && set.id != tickedSetId && set.id in heads }
         val position = sets.indexOfFirst { it.id == tickedSetId }
         return sets.drop(position + 1).firstOrNull(incomplete) ?: sets.firstOrNull(incomplete)
     }

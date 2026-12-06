@@ -27,7 +27,8 @@ internal data class SourcedValue(
 /**
  * The value and set behind a "best of the day" metric: the set with the greatest (or, with [lowest], the least)
  * [key], and of several sets with the same key the earliest of the day (position, then id:
- * [PersonalRecords.earliestFirst]). Sets whose key is null do not take part. Value and set come from this one
+ * [PersonalRecords.earliestFirst]). Sets whose key is null do not take part, and neither do drops or planned sets
+ * ([SetCounting.bests]). Value and set come from this one
  * pass, so they cannot disagree.
  */
 internal fun bestOfDay(
@@ -35,7 +36,7 @@ internal fun bestOfDay(
     lowest: Boolean = false,
     key: (WorkoutSet) -> Number?,
 ): SourcedValue? {
-    val keyed = day.mapNotNull { set -> key(set)?.let { it.toDouble() to set } }
+    val keyed = SetCounting.bests(day).mapNotNull { set -> key(set)?.let { it.toDouble() to set } }
     val byKey = if (lowest) compareBy<Pair<Double, WorkoutSet>> { it.first } else compareByDescending { it.first }
     val best = keyed.sortedWith(byKey.thenBy(PersonalRecords.earliestFirst) { it.second }).firstOrNull()
     return best?.let { (value, set) -> SourcedValue(value, GraphPointSource.SingleSet(set)) }

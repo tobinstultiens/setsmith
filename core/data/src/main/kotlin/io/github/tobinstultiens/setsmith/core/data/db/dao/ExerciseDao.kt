@@ -11,8 +11,10 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.ExerciseEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.GoalEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.PredefinedSetEntity
 import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutSetEntity
+import io.github.tobinstultiens.setsmith.core.data.repository.toDomain
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
+import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedPlanRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedSetRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
@@ -60,7 +62,7 @@ internal data class ExerciseUsageRow(
  * change before it writes.
  */
 @Dao
-internal interface ExerciseDao {
+internal interface ExerciseDao : PredefinedSetPlanWriter {
     @Query("SELECT * FROM exercise ORDER BY name COLLATE NOCASE, id")
     fun observeAll(): Flow<List<ExerciseEntity>>
 
@@ -81,17 +83,22 @@ internal interface ExerciseDao {
     @Update
     suspend fun update(exercise: ExerciseEntity)
 
-    /** Every set logged for the exercise [exerciseId], by date, position and id. */
+    /** Every set logged for the exercise [exerciseId], done or planned, by date, position and id. */
     @Query("SELECT * FROM workout_set WHERE exercise_id = :exerciseId ORDER BY date, set_order, id")
     suspend fun setsOf(exerciseId: Long): List<WorkoutSetEntity>
 
+    /** The done sets of the exercise [exerciseId] (its history; planned sets count nowhere, EFF-01), as [setsOf]. */
+    @Query("SELECT * FROM workout_set WHERE exercise_id = :exerciseId AND is_planned = 0 ORDER BY date, set_order, id")
+    suspend fun doneSetsOf(exerciseId: Long): List<WorkoutSetEntity>
+
     /**
      * The number of sets logged for the exercise [id], of the routines it is in (in any of their days) and of its
-     * goals, or null if there is no such exercise.
+     * goals, or null if there is no such exercise. Sets are counted as everywhere (EFF-01, `SetCounting.count`): done
+     * sets, a set with its drops once.
      */
     @Query(
         """
-        SELECT (SELECT COUNT(*) FROM workout_set WHERE exercise_id = :id) AS setCount,
+        SELECT (SELECT COUNT(*) FROM workout_set WHERE exercise_id = :id AND $COUNTED_SET) AS setCount,
             (SELECT COUNT(DISTINCT routine_day.routine_id) FROM routine_exercise
                 JOIN routine_day ON routine_day.id = routine_exercise.routine_day_id
                 WHERE routine_exercise.exercise_id = :id) AS routineCount,
@@ -127,13 +134,13 @@ internal interface ExerciseDao {
     ): Int
 
     /**
-     * Per exercise with at least one set: the number of distinct dates with a set of it and the latest date, for every
-     * exercise in one query (the index on `exercise_id, date` covers it). Emits again whenever sets change.
+     * Per exercise with at least one done set: the number of distinct dates with a done set of it and the latest
+     * date, for every exercise in one query. Emits again whenever sets change. Planned sets (EFF-01) are not used.
      */
     @Query(
         """
         SELECT exercise_id AS exerciseId, COUNT(DISTINCT date) AS workoutCount, MAX(date) AS lastDate
-        FROM workout_set GROUP BY exercise_id
+        FROM workout_set WHERE is_planned = 0 GROUP BY exercise_id
         """,
     )
     fun observeUsage(): Flow<List<ExerciseUsageRow>>
@@ -247,7 +254,7 @@ internal interface ExerciseDao {
         }
         val from = StorageCodes.exerciseType(current.type)
         val to = StorageCodes.exerciseType(exercise.type)
-        val sets = setsOf(exercise.id).map { it.domainSet() }
+        val sets = setsOf(exercise.id).map { it.toDomain() }
         val goals =
             goalsOf(exercise.id).mapNotNull { row ->
                 GoalTypeCodes.typeOrNull(row.goalType)?.let { type -> row.id to type }
@@ -257,7 +264,7 @@ internal interface ExerciseDao {
         // Written only if the user confirmed what this would do to the sets logged now.
         val confirmed = sameBasis && impact == typeChange
         if (confirmed) {
-            for (set in sets) rewrite(set, from, to.takeIf { impact != null }, keepNumbers)
+            rewriteSets(sets, from, to.takeIf { impact != null }, keepNumbers)
             rewritePredefinedSets(exercise.id, from, to.takeIf { it != from }, keepNumbers)
             if (impact != null) {
                 val lost = goals.filter { (_, type) -> TypeChangeRules.isGoalDeleted(type, to) }.map { it.first }
@@ -269,7 +276,7 @@ internal interface ExerciseDao {
                 // The sets changed, so the marks are rebuilt under the type the exercise has now. An update that
                 // only renames or moves the exercise touches no set.
                 val after = setsOf(exercise.id)
-                val wanted = PersonalRecords.recordSetIds(to, after.map { it.domainSet() })
+                val wanted = PersonalRecords.recordSetIds(to, after.map { it.toDomain() })
                 applyRecordMarks(after, wanted, ::setMarked)
             }
         }
@@ -295,6 +302,20 @@ internal interface ExerciseDao {
 }
 
 /**
+ * Applies a confirmed change to the logged [sets] of an exercise ([rewrite]); with a type change to [to], a deleted
+ * set takes its drops with it (EFF-01, [TypeChangeRules.deletedIds]).
+ */
+private suspend fun ExerciseDao.rewriteSets(
+    sets: List<WorkoutSet>,
+    from: ExerciseType,
+    to: ExerciseType?,
+    keepNumbers: WeightRewrite?,
+) {
+    val deleted = if (to != null) TypeChangeRules.deletedIds(sets, from, to) else emptySet()
+    for (set in sets) rewrite(set, from, to, keepNumbers, set.id in deleted)
+}
+
+/**
  * Applies a confirmed change to one logged [set]: with a type change to [to], deletes the set if it is left with
  * no value, or else stores it as a set of [to]; with [keepNumbers], rewrites its kilograms. Only what changes is
  * written; a set that only gets new kilograms has nothing else written.
@@ -304,6 +325,7 @@ private suspend fun ExerciseDao.rewrite(
     from: ExerciseType,
     to: ExerciseType?,
     keepNumbers: WeightRewrite?,
+    isDeleted: Boolean,
 ) {
     val values = SetValues.of(set)
     val kept = if (to == null) values else values.forType(to)
@@ -314,7 +336,7 @@ private suspend fun ExerciseDao.rewrite(
                     ?: kept.weightKg,
         )
     when {
-        to != null && TypeChangeRules.isDeleted(values, from, to) -> {
+        isDeleted -> {
             deleteSet(set.id)
         }
 
@@ -356,6 +378,11 @@ private suspend fun ExerciseDao.rewritePredefinedSets(
         val before = row.values()
         val typed = if (to == null) before else PredefinedSetRules.afterTypeChange(before, from, to)
         val after = keepNumbers?.let { PredefinedSetRules.withKeptNumbers(typed, it.from, it.to) } ?: typed
+        val planBefore = row.plan()
+        val planAfter = if (to == null) planBefore else PredefinedPlanRules.afterTypeChange(planBefore, from, to)
+        if (planAfter != planBefore) {
+            writePlan(row.id, planAfter)
+        }
         if (after != before) {
             setPredefinedValues(
                 id = row.id,
@@ -368,18 +395,3 @@ private suspend fun ExerciseDao.rewritePredefinedSets(
         }
     }
 }
-
-/** The values the type-change rules work on; the rest of the set is not needed for them. */
-private fun WorkoutSetEntity.domainSet() =
-    WorkoutSet(
-        id = id,
-        exerciseId = exerciseId,
-        date = date,
-        order = order,
-        weightKg = weightKg,
-        reps = reps,
-        distanceMetres = distanceMetres,
-        durationSeconds = durationSeconds,
-        distanceUnit = StorageCodes.distanceUnit(distanceUnit),
-        comment = comment,
-    )

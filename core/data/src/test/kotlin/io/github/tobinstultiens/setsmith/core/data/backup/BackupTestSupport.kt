@@ -25,8 +25,14 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.DefaultPlates
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.Goal
+import io.github.tobinstultiens.setsmith.core.domain.model.PlanWriteResult
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedDrops
 import io.github.tobinstultiens.setsmith.core.domain.model.Plate
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetWriteResult
@@ -145,6 +151,27 @@ internal class TestApp(
         reorderFirstDay(stretch)
         groupSecondDay(stretch)
         timeTwoDays()
+        logChains()
+    }
+
+    /**
+     * Effort, drops and planned sets (EFF-01, schema version 16): on the third day the starter exercise has a set with
+     * an effort and a routine's plan, a drop made with a percentage and one typed, and a planned set with a planned drop.
+     */
+    private suspend fun logChains() {
+        val sets = database.workoutSetDao()
+        val date = day.plusDays(2)
+        sets.insertWithDrops(
+            set(1, date, weightKg = 90.0, reps = 6).copy(effort = 9, planRepsMin = 6, planRepsMax = 8, planEffort = 8),
+            listOf(
+                set(1, date, weightKg = 62.5, reps = 8).copy(dropPercent = 70),
+                set(1, date, weightKg = 40.0, reps = 10),
+            ),
+        )
+        sets.insertWithDrops(
+            set(1, date, weightKg = 92.5, reps = 6).copy(isPlanned = true, planRepsMin = 6, planRepsMax = 8),
+            listOf(set(1, date, weightKg = 65.0, reps = 6).copy(dropPercent = 70)),
+        )
     }
 
     /**
@@ -280,6 +307,9 @@ internal class TestApp(
         settings.setLastRestSeconds(135)
         settings.setKeepScreenOn(true)
         settings.setConfirmBeforeExit(true)
+        settings.setTrackEffort(false)
+        settings.setDropSteps(checkNotNull(DropSteps.of(listOf(80, 60))))
+        settings.setSuggestNextWeight(false)
         settings.setWeightIncrement(UnitSystem.METRIC, 1.25)
         settings.setWeightIncrement(UnitSystem.IMPERIAL, 3.0)
         settings.setDefaultBarWeight(UnitSystem.METRIC, 15.0)
@@ -373,7 +403,10 @@ internal class TestApp(
         second: Long,
     ) {
         val sets = database.routineDao()
-        sets.insertPredefinedSetAtEnd(first, predefinedLift)
+        val lift = sets.insertPredefinedSetAtEnd(first, predefinedLift)!!
+        // A plan (EFF-01, schema version 16): a target effort and two planned drops, copied with the routine.
+        val plan = sets.updatePredefinedSetPlan(lift, predefinedLiftPlan, ExerciseType.WEIGHT)
+        check(plan is PlanWriteResult.Saved) { "the predefined lift should hold a plan" }
         val deleted = sets.insertPredefinedSetAtEnd(first, PredefinedSetValues(weightKg = 60.0))!!
         val blank = sets.insertPredefinedSetAtEnd(first, PredefinedSetValues.Blank)!!
         sets.deletePredefinedSetById(deleted)
@@ -476,6 +509,10 @@ internal val runningWorkoutTime =
 
 /** The fixed predefined set `TestApp.populate` stores: 102.0583 kg (225 lb) for a blank number of reps. */
 internal val predefinedLift = PredefinedSetValues(weightKg = 102.0583)
+
+/** The plan of [predefinedLift] (EFF-01): effort 8, drops at 70 and 50 percent. */
+internal val predefinedLiftPlan =
+    PredefinedSetPlan(effort = Effort.of(8), drops = checkNotNull(PlannedDrops.of(listOf(70, 50))))
 
 /** The max weight goal of the populated database: 225 lb from its first day for sixty days. */
 internal val backupWeightGoal =

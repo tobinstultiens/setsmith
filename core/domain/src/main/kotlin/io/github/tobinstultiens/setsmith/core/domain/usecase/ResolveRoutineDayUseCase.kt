@@ -15,8 +15,10 @@ import javax.inject.Inject
  * A routine day as it would be logged on [date][invoke] (RTN-02, for "Log all" of RTN-03): its exercises in the day's
  * order, each with its predefined sets in order and every blank field resolved by [PredefinedSetRules.resolve]
  * against the exercise's most recent workout before [date][invoke] ([PredefinedSetRules.previousWorkout]). An exercise
- * that appears twice in the day is resolved against the same workout both times. Routine exercises whose exercise no
- * longer exists are left out. It only reads; showing and saving the result is the caller's.
+ * that appears twice in the day is resolved against the same workout both times. A set with a rep range (EFF-01) has
+ * its reps resolved like a blank field, falling back to the range's "from". The most recent workout is made of done
+ * sets only: a planned set is never "the last workout". Routine exercises whose exercise no longer exists are left
+ * out. It only reads; showing and saving the result is the caller's.
  */
 class ResolveRoutineDayUseCase
     @Inject
@@ -45,7 +47,13 @@ class ResolveRoutineDayUseCase
                 ResolvedRoutineExercise(
                     routineExercise = entry,
                     exercise = exercise,
-                    sets = PredefinedSetRules.resolve(planned.map { it.values }, lastWorkout, exercise.type),
+                    sets =
+                        PredefinedSetRules.resolve(
+                            planned.map { it.values },
+                            lastWorkout,
+                            exercise.type,
+                            planned.map { it.plan },
+                        ),
                 )
             }
         }

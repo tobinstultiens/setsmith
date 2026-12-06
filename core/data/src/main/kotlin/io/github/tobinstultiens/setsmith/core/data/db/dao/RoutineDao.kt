@@ -50,7 +50,7 @@ internal data class RoutineContentsRow(
  */
 @Dao
 internal interface RoutineDao :
-    PredefinedSetDao,
+    PredefinedSetPlanDao,
     RoutineSupersetDao {
     // Reads.
 

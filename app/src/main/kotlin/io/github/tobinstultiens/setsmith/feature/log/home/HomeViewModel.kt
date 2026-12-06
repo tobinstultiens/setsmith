@@ -468,7 +468,8 @@ class HomeViewModel
         private fun move(direction: DayDirection) {
             viewModelScope.launch {
                 val skipEmptyDays = settings.skipEmptyDays.first()
-                val workoutDates = if (skipEmptyDays) workouts.getWorkoutDates() else emptySet()
+                // A day with only planned sets (EFF-01) is not empty: it holds sets to do.
+                val workoutDates = if (skipEmptyDays) workouts.getDatesWithSets() else emptySet()
                 selectDate(DayNavigation.move(currentSelection(), direction, skipEmptyDays, workoutDates))
             }
         }

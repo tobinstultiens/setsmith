@@ -2,10 +2,15 @@ package io.github.tobinstultiens.setsmith.core.data.repository
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tobinstultiens.setsmith.core.domain.backup.FakeAutomaticBackupScheduler
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropWeightRule
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
+import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -96,7 +101,15 @@ class BackupSchedulingWorkoutRepositoryTest {
     ) {
         val isSuspend = method.parameterTypes.lastOrNull() == Continuation::class.java
         val types = if (isSuspend) method.parameterTypes.dropLast(1) else method.parameterTypes.toList()
-        val arguments = types.map { sample(it, logged) ?: fail("Add a sample ${it.simpleName} for ${method.name}") }
+        val arguments =
+            types.map {
+                // The only list of sets a write takes is the drops of addSetWithDrops (EFF-01); the others are ids.
+                if (it == List::class.java && method.name == "addSetWithDrops") {
+                    listOf(logged.copy(reps = 4))
+                } else {
+                    sample(it, logged) ?: fail("Add a sample ${it.simpleName} for ${method.name}")
+                }
+            }
         try {
             if (isSuspend) {
                 runBlocking {
@@ -158,8 +171,19 @@ class BackupSchedulingWorkoutRepositoryTest {
             }
 
             else -> {
-                null
+                chainSample(type)
             }
+        }
+
+    /** Samples of the parameter types the writes of effort, drops and planned sets (EFF-01) add. */
+    private fun chainSample(type: Class<*>): Any? =
+        when (type) {
+            SetValues::class.java -> SetValues(weightKg = 90.0, reps = 5)
+            Effort::class.java -> Effort.of(8)
+            EffortEdit::class.java -> EffortEdit.To(Effort.of(8))
+            DropWeightRule::class.java -> DropWeightRule { parentKg, percent -> parentKg * percent / 100 }
+            RecordRule::class.java -> RecordRule { _, _ -> emptySet() }
+            else -> null
         }
 
     @Test

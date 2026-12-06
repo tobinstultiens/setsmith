@@ -76,7 +76,8 @@ data class CalendarFilter(
         val type = entry.exercise.type
         val weight = minWeightKg?.takeIf { type.hasWeight }?.let { UnitConverter.toDisplayWeight(it, unitSystem) }
         val reps = minReps?.takeIf { type.hasReps }
-        return entry.sets.any { set ->
+        // A drop never qualifies a day on its own: like a record, the filter asks for a set (SetCounting.bests).
+        return SetCounting.bests(entry.sets).any { set ->
             (weight == null || UnitConverter.toDisplayWeight(set.weightKg, unitSystem) >= weight) &&
                 (reps == null || set.reps >= reps)
         }

@@ -11,6 +11,20 @@ import io.github.tobinstultiens.setsmith.core.data.db.seed.StarterData
 // the one before. The SQL is frozen at the version it describes.
 
 /**
+ * What a version 15 installation holds: version 14's data with body tracker goals (BDY-02): body weight to decrease
+ * and the waist to a specific value with its start, and a set with a comment that is completed on the squat's day.
+ */
+internal fun SQLiteConnection.fillLikeAVersion15Installation() {
+    fillLikeAVersion14Installation()
+    execSQL("UPDATE measurement SET goal_kind = 'decrease' WHERE id = 1")
+    execSQL("UPDATE measurement SET goal_kind = 'value', goal_value = 81.28, goal_start = 86.36 WHERE id = 4")
+    execSQL(
+        "UPDATE workout_set SET is_completed = 1, comment = 'paused reps' WHERE id = " +
+            "(SELECT MAX(id) FROM workout_set WHERE weight_kg > 0)",
+    )
+}
+
+/**
  * What a version 14 installation holds: version 13's data (with the body tracker's measurements and entries of version
  * 2), two default plates and a custom one switched off, an exercise's own bar weight (TLS-03), and more
  * body tracker data the way people log it: several weigh-ins on one day, a body fat series, a custom measurement in

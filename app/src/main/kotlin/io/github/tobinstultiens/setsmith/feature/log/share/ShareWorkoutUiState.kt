@@ -19,8 +19,8 @@ data class ShareWorkoutUiState(
     val options: WorkoutShareOptions = WorkoutShareOptions.Default,
     val request: WorkoutShare? = null,
 ) {
-    /** How many sets are ticked to be shared. */
-    val tickedCount: Int get() = ticks.tickedIds.size
+    /** How many sets are ticked to be shared, a set with its drops once (EFF-01). */
+    val tickedCount: Int get() = ticks.tickedCount
 
     /** Sharing is possible only with something ticked. */
     val canShare: Boolean get() = !isLoading && ticks.hasTicked

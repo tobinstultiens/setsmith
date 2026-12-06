@@ -1,5 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.export
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropChains
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
 import io.github.tobinstultiens.setsmith.core.domain.model.Measurement
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementEntry
 import io.github.tobinstultiens.setsmith.core.domain.repository.CategoryRepository
@@ -26,7 +28,8 @@ class CsvExportWriter
     ) {
         /**
          * One row per set logged in [range], by date, then in the order of the day's workout (the exercises in the
-         * day's order, `WorkoutOrder`, then the sets of each by their order).
+         * day's order, `WorkoutOrder`, then the sets of each by their order). Planned sets are not exported (EFF-01): they
+         * count nowhere. A drop names the set it follows ("Drop Of Set", `DropChains.numbered`).
          */
         suspend fun writeWorkouts(
             range: ExportDateRange,
@@ -39,10 +42,18 @@ class CsvExportWriter
             val categoryNames = categories.observeCategories().first().associate { it.id to it.name }
             var rows = 0
             for (date in workouts.getWorkoutDates().filter { it in range }.sorted()) {
-                for (set in workouts.observeSetsOn(date).first()) {
+                val day = PlannedSets.done(workouts.observeSetsOn(date).first())
+                val dropOf =
+                    day
+                        .groupBy { it.exerciseId }
+                        .values
+                        .flatMap(DropChains::numbered)
+                        .filter { it.set.isDrop }
+                        .associate { it.set.id to it.number }
+                for (set in day) {
                     val exercise = exercisesById[set.exerciseId] ?: continue
                     val category = categoryNames[exercise.categoryId].orEmpty()
-                    Csv.writeRecord(out, WorkoutLayout.row(set, exercise, category, system))
+                    Csv.writeRecord(out, WorkoutLayout.row(set, exercise, category, system, dropOf[set.id]))
                     rows++
                 }
             }

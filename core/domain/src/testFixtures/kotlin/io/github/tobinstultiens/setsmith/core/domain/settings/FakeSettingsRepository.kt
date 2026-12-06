@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.core.domain.settings
 import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
 import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimerRules
+import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -200,6 +201,30 @@ class FakeSettingsRepository(
 
     override suspend fun setConfirmBeforeExit(confirm: Boolean) {
         confirmExitState.value = confirm
+    }
+
+    private val trackEffortState = MutableStateFlow(true)
+
+    override val trackEffort: Flow<Boolean> = trackEffortState
+
+    override suspend fun setTrackEffort(track: Boolean) {
+        trackEffortState.value = track
+    }
+
+    private val dropStepsState = MutableStateFlow(DropSteps.Default)
+
+    override val dropSteps: Flow<DropSteps> = dropStepsState
+
+    override suspend fun setDropSteps(steps: DropSteps) {
+        dropStepsState.value = steps
+    }
+
+    private val suggestNextWeightState = MutableStateFlow(true)
+
+    override val suggestNextWeight: Flow<Boolean> = suggestNextWeightState
+
+    override suspend fun setSuggestNextWeight(suggest: Boolean) {
+        suggestNextWeightState.value = suggest
     }
 
     private val barWeights = MutableStateFlow<Map<UnitSystem, Double>>(emptyMap())

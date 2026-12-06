@@ -52,7 +52,8 @@ object GoalValues {
         repCap: Int,
     ): GoalCurrent? {
         if (!goal.type.appliesTo(exerciseType)) return null
-        val inWindow = sets.filter { it.exerciseId == goal.exerciseId && it.date in goal.window }
+        // Planned sets count nowhere; drops count in the day totals and never in a best set (SetCounting).
+        val inWindow = SetCounting.totals(sets).filter { it.exerciseId == goal.exerciseId && it.date in goal.window }
         return when (goal.type) {
             GoalType.ESTIMATED_ONE_REP_MAX -> {
                 PersonalRecords
@@ -91,7 +92,8 @@ object GoalValues {
         sets: List<WorkoutSet>,
         measure: (WorkoutSet) -> Double,
     ): GoalCurrent? =
-        sets
+        SetCounting
+            .bests(sets)
             .map { it to measure(it) }
             .filter { it.second > 0.0 }
             .sortedWith(

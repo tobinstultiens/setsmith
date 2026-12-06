@@ -1,5 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.model
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlanError
+
 /**
  * The values of a predefined set of a routine exercise (RTN-02), in canonical units: kilograms, metres and seconds.
  * Each field is either a fixed value or null, which means blank: "use what I did last time" (resolved by
@@ -32,12 +34,17 @@ data class PredefinedSetValues(
  * @property routineExerciseId the routine exercise it belongs to; deleting that row deletes its sets.
  * @property position place among the sets of the routine exercise; they are listed by position, then id, and
  *   numbered from 1 in that order.
+ * @property plan what is planned besides the values (EFF-01): the most reps of a rep range, a target effort and the
+ *   drops that follow the set. Written on its own (`PredefinedSetRepository.updatePredefinedSetPlan`), so changing the
+ *   values never touches it, except that a range whose fewest reps are gone or reach its most reps ends
+ *   (`PredefinedPlanRules.afterValues`).
  */
 data class PredefinedSet(
     val id: Long = 0,
     val routineExerciseId: Long,
     val position: Int = 0,
     val values: PredefinedSetValues = PredefinedSetValues.Blank,
+    val plan: PredefinedSetPlan = PredefinedSetPlan.None,
 )
 
 /** An exercise to add to a routine day together with its predefined sets, in order ("Add from workout"). */
@@ -56,3 +63,19 @@ data class ResolvedRoutineExercise(
     val exercise: Exercise,
     val sets: List<PredefinedSetValues>,
 )
+
+/** The outcome of writing a predefined set's plan (EFF-01, `PredefinedSetRepository.updatePredefinedSetPlan`). */
+sealed interface PlanWriteResult {
+    /** The plan is stored, as [plan] (normalised for the set's values and the exercise's type). */
+    data class Saved(
+        val plan: PredefinedSetPlan,
+    ) : PlanWriteResult
+
+    /** There is no such set; nothing was written. */
+    data object NotFound : PlanWriteResult
+
+    /** The plan does not go with the set's values ([PlanError]); nothing was written. */
+    data class Refused(
+        val error: PlanError,
+    ) : PlanWriteResult
+}

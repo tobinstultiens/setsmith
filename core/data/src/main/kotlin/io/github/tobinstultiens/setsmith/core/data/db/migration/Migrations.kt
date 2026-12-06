@@ -30,4 +30,5 @@ internal val ALL_MIGRATIONS: List<Migration> =
         Migration12To13,
         Migration13To14,
         Migration14To15,
+        Migration15To16,
     )

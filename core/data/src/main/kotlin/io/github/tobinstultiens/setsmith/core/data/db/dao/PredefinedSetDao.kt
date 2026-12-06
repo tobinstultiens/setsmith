@@ -7,7 +7,10 @@ import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.entity.PredefinedSetEntity
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.PlannedDrops
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import kotlinx.coroutines.flow.Flow
 
@@ -34,6 +37,9 @@ internal interface PredefinedSetDao {
 
     @Query("SELECT * FROM predefined_set WHERE routine_exercise_id = :routineExerciseId ORDER BY position, id")
     suspend fun predefinedSetsOf(routineExerciseId: Long): List<PredefinedSetEntity>
+
+    @Query("SELECT * FROM predefined_set WHERE id = :id")
+    suspend fun predefinedSet(id: Long): PredefinedSetEntity?
 
     @Query("SELECT EXISTS(SELECT 1 FROM routine_exercise WHERE id = :routineExerciseId)")
     suspend fun routineExerciseExists(routineExerciseId: Long): Boolean
@@ -111,6 +117,17 @@ internal suspend fun PredefinedSetDao.updatePredefinedSet(
         durationSeconds = values.durationSeconds,
     )
 
+/**
+ * The plan of the row (EFF-01). Stored values the rules do not accept read as nothing planned: an effort outside 6 to
+ * 10, a drop list that breaks its limits, a most-reps value below the reps.
+ */
+internal fun PredefinedSetEntity.plan() =
+    PredefinedSetPlan(
+        repsMax = repsMax?.takeIf { max -> reps != null && max >= reps },
+        effort = Effort.ofStored(effort),
+        drops = PlannedDrops.ofStored(drops),
+    )
+
 /** [this] as the row of a set of the routine exercise [routineExerciseId] at [position]. */
 internal fun PredefinedSetValues.toEntity(
     routineExerciseId: Long,
@@ -140,4 +157,4 @@ internal fun PredefinedSetEntity.values() =
     )
 
 internal fun PredefinedSetEntity.toDomain() =
-    PredefinedSet(id = id, routineExerciseId = routineExerciseId, position = position, values = values())
+    PredefinedSet(id = id, routineExerciseId = routineExerciseId, position = position, values = values(), plan = plan())

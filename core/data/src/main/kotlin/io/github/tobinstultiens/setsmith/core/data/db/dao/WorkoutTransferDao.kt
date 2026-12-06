@@ -14,6 +14,7 @@ import io.github.tobinstultiens.setsmith.core.data.db.entity.WorkoutTimeEntity
 import io.github.tobinstultiens.setsmith.core.data.repository.toDomain
 import io.github.tobinstultiens.setsmith.core.data.repository.toEntity
 import io.github.tobinstultiens.setsmith.core.domain.calc.CarriedSuperset
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropChainWrites
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetMoveStep
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetTransfer
@@ -43,11 +44,19 @@ import java.time.LocalDate
  */
 @Dao
 internal abstract class WorkoutTransferDao {
-    @Query("SELECT DISTINCT date FROM workout_set")
+    /** The dates with a done set: a day of planned sets only (EFF-01) is never "the previous workout". */
+    @Query("SELECT DISTINCT date FROM workout_set WHERE is_planned = 0")
     abstract fun observeDates(): Flow<List<LocalDate>>
 
-    @Query("SELECT DISTINCT date FROM workout_set")
+    @Query("SELECT DISTINCT date FROM workout_set WHERE is_planned = 0")
     abstract suspend fun getDates(): List<LocalDate>
+
+    /** Writes only the parent of the set [id] (EFF-01: links a stored drop to its stored set). */
+    @Query("UPDATE workout_set SET parent_set_id = :parentId WHERE id = :id")
+    abstract suspend fun setParent(
+        id: Long,
+        parentId: Long,
+    )
 
     /** Every set of [date], in no particular order. */
     @Query("SELECT * FROM workout_set WHERE date = :date")
@@ -239,12 +248,7 @@ internal abstract class WorkoutTransferDao {
                 .distinct()
                 .filter { getExerciseType(it) != null }
                 .toSet()
-        val added =
-            WorkoutTransfer.logged(
-                request.sets.filter { it.exerciseId in known },
-                day(request.date),
-                request.date,
-            )
+        val added = WorkoutTransfer.logged(request.sets, day(request.date), request.date) { it in known }
         if (added.isEmpty()) return RoutineLogResult.NothingToLog
         return RoutineLogResult.Logged(store(added, request.date, request.supersets, rule))
     }
@@ -252,7 +256,9 @@ internal abstract class WorkoutTransferDao {
     /**
      * Stores [added] (sets for [target], their order and position decided) and recreates the [incoming] supersets on
      * [target] for the exercises that got sets ([SupersetTransfer.carried]), keeps every superset of [target]
-     * together, then rebuilds the marks. Returns the stored sets as they are afterwards, in the order of [added].
+     * together, then rebuilds the marks. Returns the stored sets as they are afterwards, in the order of [added]. A
+     * drop among [added] names its set by its place there ([DropChainWrites.batchRef]); it is inserted without a
+     * parent and linked to its set's new id in this transaction ([DropChainWrites.batchLinks]).
      */
     private suspend fun store(
         added: List<WorkoutSet>,
@@ -260,7 +266,8 @@ internal abstract class WorkoutTransferDao {
         incoming: List<Superset>,
         rule: RecordRule,
     ): List<WorkoutSet> {
-        val ids = insert(added.map { it.toEntity() })
+        val ids = insert(DropChainWrites.withoutBatchRefs(added).map { it.toEntity() })
+        for ((id, parentId) in DropChainWrites.batchLinks(added, ids)) setParent(id, parentId)
         val targetSupersets = supersetsOn(target)
         createSupersets(
             SupersetTransfer.carried(incoming, added.map { it.exerciseId }.toSet(), targetSupersets),

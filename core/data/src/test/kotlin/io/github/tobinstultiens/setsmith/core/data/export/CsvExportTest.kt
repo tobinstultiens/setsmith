@@ -160,11 +160,15 @@ class CsvExportTest {
                     "Time",
                     "Set Type",
                     "Comment",
+                    // Added by EFF-01; empty for these sets, which have no effort and are no drops.
+                    "Effort",
+                    "Drop Of Set",
                 ),
                 table[0],
             )
             assertEquals(12, table.size)
-            assertTrue(table.all { it.size == 11 })
+            assertTrue(table.all { it.size == 13 })
+            assertTrue(table.drop(1).all { it[11] == "" && it[12] == "" })
             // Earliest day first although it was logged last.
             assertEquals("2026-12-01", table[1][0])
             // A set without a comment is an empty cell.

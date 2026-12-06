@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
 import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimerRules
+import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
@@ -307,6 +308,28 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[CONFIRM_BEFORE_EXIT] = confirm }
     }
 
+    override val trackEffort: Flow<Boolean> =
+        dataStore.data.map { preferences -> preferences[TRACK_EFFORT] ?: true }
+
+    override suspend fun setTrackEffort(track: Boolean) {
+        dataStore.edit { it[TRACK_EFFORT] = track }
+    }
+
+    // Stored as text ("70,50,30"); a value the rules do not accept reads as the default (DropSteps.ofStored).
+    override val dropSteps: Flow<DropSteps> =
+        dataStore.data.map { preferences -> DropSteps.ofStored(preferences[DROP_STEPS]) }
+
+    override suspend fun setDropSteps(steps: DropSteps) {
+        dataStore.edit { it[DROP_STEPS] = steps.code }
+    }
+
+    override val suggestNextWeight: Flow<Boolean> =
+        dataStore.data.map { preferences -> preferences[SUGGEST_NEXT_WEIGHT] ?: true }
+
+    override suspend fun setSuggestNextWeight(suggest: Boolean) {
+        dataStore.edit { it[SUGGEST_NEXT_WEIGHT] = suggest }
+    }
+
     override val lastRoutineId: Flow<Long?> = dataStore.data.map { preferences -> preferences[LAST_ROUTINE_ID] }
 
     override suspend fun setLastRoutineId(id: Long) {
@@ -316,6 +339,9 @@ internal class DataStoreSettingsRepository(
     private companion object {
         val LAST_ROUTINE_ID = longPreferencesKey("last_routine_id")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
+        val TRACK_EFFORT = booleanPreferencesKey("track_effort")
+        val DROP_STEPS = stringPreferencesKey("drop_steps")
+        val SUGGEST_NEXT_WEIGHT = booleanPreferencesKey("suggest_next_weight")
         val CONFIRM_BEFORE_EXIT = booleanPreferencesKey("confirm_before_exit")
         val REST_AUTO_START = booleanPreferencesKey("rest_timer_auto_start")
         val REST_VIBRATE = booleanPreferencesKey("rest_timer_vibrate")

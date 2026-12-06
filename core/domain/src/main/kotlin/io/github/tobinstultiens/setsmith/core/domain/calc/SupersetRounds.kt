@@ -10,13 +10,17 @@ import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 object SupersetRounds {
     /**
      * The sets of [exerciseId] among a day's [daySets] that count for rounds: all of them, or only the ticked ones
-     * when [countTickedOnly] ("Mark sets complete" is on, so a set is done when it is ticked).
+     * when [countTickedOnly] ("Mark sets complete" is on, so a set is done when it is ticked). A set with its drops is
+     * one set, and planned sets do not count ([SetCounting.counted]).
      */
     fun doneSets(
         daySets: Collection<WorkoutSet>,
         exerciseId: Long,
         countTickedOnly: Boolean,
-    ): Int = daySets.count { it.exerciseId == exerciseId && (!countTickedOnly || it.isCompleted) }
+    ): Int =
+        SetCounting
+            .counted(daySets.filter { it.exerciseId == exerciseId })
+            .count { !countTickedOnly || it.isCompleted }
 
     /**
      * Whether the save or tick of a set of [exerciseId] completed a round of [superset]: afterwards ([daySets] are the

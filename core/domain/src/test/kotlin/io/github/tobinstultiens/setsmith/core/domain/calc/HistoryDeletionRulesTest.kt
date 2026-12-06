@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.core.domain.calc
 
 import io.github.tobinstultiens.setsmith.core.domain.model.HistoryCounts
 import io.github.tobinstultiens.setsmith.core.domain.model.HistoryScope
+import io.github.tobinstultiens.setsmith.core.domain.model.SetType
 import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -157,5 +158,40 @@ class HistoryDeletionRulesTest {
         assertFalse(HistoryDeletionRules.isWordTyped("DELET", "DELETE"))
         assertFalse(HistoryDeletionRules.isWordTyped("DELETE ALL", "DELETE"))
         assertFalse(HistoryDeletionRules.isWordTyped("", ""))
+    }
+
+    @Test
+    fun `done sets go with their drops, planned sets stay, and a day that keeps planned sets is not emptied`() {
+        val chains =
+            listOf(
+                // Monday: a done set with a done drop, a set made done with a drop still planned, a planned set.
+                WorkoutSet(id = 1, exerciseId = 1, date = mon, comment = "heavy"),
+                WorkoutSet(id = 2, exerciseId = 1, date = mon, setType = SetType.DROP, parentSetId = 1),
+                WorkoutSet(id = 3, exerciseId = 1, date = mon),
+                WorkoutSet(
+                    id = 4,
+                    exerciseId = 1,
+                    date = mon,
+                    setType = SetType.DROP,
+                    parentSetId = 3,
+                    isPlanned = true,
+                ),
+                WorkoutSet(id = 5, exerciseId = 1, date = mon, isPlanned = true, comment = "plan"),
+                // Tuesday: done only. Wednesday: planned only.
+                WorkoutSet(id = 6, exerciseId = 1, date = tue),
+                WorkoutSet(id = 7, exerciseId = 1, date = wed, isPlanned = true),
+            )
+        val coverage = HistoryCoverage.of(HistoryScope.All)
+
+        assertEquals(listOf(1L, 2L, 3L, 4L, 6L), coverage.deletedSets(chains).map { it.id })
+        // Three done chains; only Tuesday is left without any set.
+        assertEquals(
+            HistoryCounts(sets = 3, setsWithComments = 1, emptiedDays = 1, workoutComments = 0),
+            coverage.counts(chains, emptyList()),
+        )
+        // Only planned sets: nothing to delete.
+        val plannedOnly = HistoryCoverage.of(HistoryScope.DateRange(wed, wed))
+        assertEquals(emptyList<WorkoutSet>(), plannedOnly.deletedSets(chains))
+        assertTrue(plannedOnly.counts(chains, emptyList()).isEmpty)
     }
 }

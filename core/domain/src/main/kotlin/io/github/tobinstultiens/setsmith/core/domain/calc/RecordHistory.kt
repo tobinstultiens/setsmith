@@ -27,7 +27,8 @@ object RecordHistory {
         if (type != ExerciseType.WEIGHT_AND_REPS || reps < 1) return emptyList()
         var heaviest = 0.0
         val records = mutableListOf<WorkoutSet>()
-        for (set in sets.filter { it.reps == reps && it.weightKg > 0.0 }.sortedWith(PersonalRecords.earliestFirst)) {
+        val candidates = SetCounting.bests(sets).filter { it.reps == reps && it.weightKg > 0.0 }
+        for (set in candidates.sortedWith(PersonalRecords.earliestFirst)) {
             val weight = set.weightKg.roundedTo(UnitConverter.STORED_DECIMALS)
             if (weight > heaviest) {
                 records += set

@@ -55,6 +55,8 @@ class WorkoutLayoutTest(
                 if (type.hasTime) "1:02:05" else "",
                 "Normal",
                 "felt good",
+                "",
+                "",
             )
         assertEquals(expected, row)
         assertEquals(WorkoutLayout.header.size, row.size)

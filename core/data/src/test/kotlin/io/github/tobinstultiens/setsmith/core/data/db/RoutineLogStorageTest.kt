@@ -5,6 +5,7 @@ import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomPredefinedSetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTimeRepository
@@ -70,7 +71,12 @@ abstract class RoutineLogStorageTest {
         workouts = RoomWorkoutRepository(database.workoutSetDao(), database.workoutCommentDao(), Dispatchers.IO)
         exercises = RoomExerciseRepository(database.exerciseDao(), Dispatchers.IO)
         transfers = RoomWorkoutTransferRepository(database.workoutTransferDao(), Dispatchers.IO)
-        log = LogRoutineDayUseCase(transfers, exercises)
+        log =
+            LogRoutineDayUseCase(
+                transfers,
+                exercises,
+                RoomPredefinedSetRepository(database.routineDao(), Dispatchers.IO),
+            )
         runBlocking {
             val all = exercises.observeExercises().first()
             bench = all.single { it.name == "Barbell Bench Press" }

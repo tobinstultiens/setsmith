@@ -2,6 +2,8 @@ package io.github.tobinstultiens.setsmith.core.domain.repository
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseLink
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
+import io.github.tobinstultiens.setsmith.core.domain.calc.SetCounting
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
@@ -53,8 +55,9 @@ class FakeExerciseRepository(
     /** The goals of the exercises, once a [FakeGoalRepository] was made on this repository. */
     internal var goals: FakeGoalRepository? = null
 
-    /** Every logged set [getLoggedSets] reads from, of every exercise; emits again whenever they change. */
-    fun observeLoggedSets(): Flow<List<WorkoutSet>> = sharedWorkouts?.observeHistory()?.map { it.first } ?: sets
+    /** Every done set [getLoggedSets] reads from, of every exercise; emits again whenever they change. */
+    fun observeLoggedSets(): Flow<List<WorkoutSet>> =
+        (sharedWorkouts?.observeHistory()?.map { it.first } ?: sets).map(PlannedSets::done)
 
     /** Replaces the logged sets of the exercise [exerciseId] with [logged]. */
     fun setLoggedSets(
@@ -78,7 +81,10 @@ class FakeExerciseRepository(
         return id
     }
 
-    override suspend fun getLoggedSets(exerciseId: Long): List<WorkoutSet> =
+    override suspend fun getLoggedSets(exerciseId: Long): List<WorkoutSet> = PlannedSets.done(allSetsOf(exerciseId))
+
+    /** Every set of [exerciseId], done or planned (EFF-01): what a type change rewrites. */
+    private fun allSetsOf(exerciseId: Long): List<WorkoutSet> =
         (sharedWorkouts?.allSets ?: sets.value).filter { it.exerciseId == exerciseId }
 
     override suspend fun updateExercise(update: ExerciseUpdate): ExerciseUpdateResult {
@@ -86,7 +92,7 @@ class FakeExerciseRepository(
         val current = getExercise(updated.id) ?: return ExerciseUpdateResult.NotFound
         checkName(updated.name, exceptId = updated.id)
         val unchangedBasis = current.type == update.basedOn.type && current.weightUnit == update.basedOn.weightUnit
-        val history = getLoggedSets(updated.id)
+        val history = allSetsOf(updated.id)
         val goalTypes = goals?.goalsOf(updated.id).orEmpty().map { it.type }
         val impact =
             if (updated.type == current.type) {
@@ -96,9 +102,17 @@ class FakeExerciseRepository(
             }
         if (!unchangedBasis || impact != update.typeChange) return ExerciseUpdateResult.Changed
         if (impact != null) goals?.removeWhere { it.exerciseId == updated.id && !it.type.appliesTo(updated.type) }
+        val deleted =
+            if (impact !=
+                null
+            ) {
+                TypeChangeRules.deletedIds(history, current.type, updated.type)
+            } else {
+                emptySet()
+            }
         val rewritten =
             history
-                .filterNot { TypeChangeRules.isDeleted(SetValues.of(it), current.type, updated.type) }
+                .filterNot { it.id in deleted }
                 .map { set -> set.rewritten(current, updated, update.keepNumbers) }
         setLoggedSets(updated.id, rewritten)
         // Only setBarWeight writes the bar weight (TLS-03), as in the real repository.
@@ -112,7 +126,7 @@ class FakeExerciseRepository(
         if (getExercise(id) == null) {
             null
         } else {
-            ExerciseContents(getLoggedSets(id).size, routineCounts[id] ?: 0, goals?.goalsOf(id)?.size ?: 0)
+            ExerciseContents(SetCounting.count(allSetsOf(id)), routineCounts[id] ?: 0, goals?.goalsOf(id)?.size ?: 0)
         }
 
     override suspend fun deleteExercise(

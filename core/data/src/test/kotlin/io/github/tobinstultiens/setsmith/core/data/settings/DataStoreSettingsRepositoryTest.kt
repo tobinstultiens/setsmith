@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
@@ -550,5 +551,49 @@ class DataStoreSettingsRepositoryTest {
             repository.setRecordRepCap(15)
             assertEquals(15, repository.recordRepCap.first())
             scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `effort tracking and next weight suggestions are on by default and each choice is stored`() =
+        runBlocking {
+            val scope = newScope()
+            val repository = settingsOn(scope.dataStore())
+            assertEquals(true, repository.trackEffort.first())
+            assertEquals(true, repository.suggestNextWeight.first())
+
+            repository.setTrackEffort(false)
+            repository.setSuggestNextWeight(false)
+
+            assertEquals(false, repository.trackEffort.first())
+            assertEquals(false, repository.suggestNextWeight.first())
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `drop steps default to 70, 50 and 30, are stored as text and survive reopening`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            assertEquals(DropSteps.Default, settingsOn(store).dropSteps.first())
+
+            settingsOn(store).setDropSteps(DropSteps.of(listOf(60, 80))!!)
+
+            assertEquals("80,60", store.data.first()[stringPreferencesKey("drop_steps")])
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+            val reopened = newScope()
+            assertEquals(listOf(80, 60), settingsOn(reopened.dataStore()).dropSteps.first().percents)
+            reopened.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `stored drop steps the rules refuse fall back to the default`() =
+        runBlocking {
+            for (stored in listOf("", "abc", "70,70", "100", "3", "72", "90,80,70,60,50,40")) {
+                val scope = newScope()
+                val store = scope.dataStore()
+                store.edit { it[stringPreferencesKey("drop_steps")] = stored }
+                assertEquals(stored, DropSteps.Default, settingsOn(store).dropSteps.first())
+                scope.coroutineContext[Job]!!.cancelAndJoin()
+            }
         }
 }

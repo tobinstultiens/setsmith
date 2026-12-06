@@ -13,6 +13,10 @@ import java.util.Locale
  *
  * - A set is covered if its exercise is [exerciseId] (any exercise when null) and its date lies from [from] to [to],
  *   both included (no limit on a side that is null).
+ * - A covered set is deleted if it is done, and so is every drop of a deleted set (a chain goes whole, also a planned
+ *   drop under a set made done) ([deletedSets]). Planned sets stay (EFF-01): they are no history, but a plan that
+ *   exists only in its day's workout, removed there with "Remove planned sets". So a range that holds only planned
+ *   sets holds nothing to delete.
  * - A workout comment is covered if [includesWorkoutComments] and its date lies in the same dates, whether or not
  *   that day has sets. Deleting one exercise's history never deletes a workout comment, also not of a day that is
  *   left without sets.
@@ -41,18 +45,34 @@ data class HistoryCoverage(
 
     fun coversWorkoutTime(time: WorkoutTime): Boolean = includesWorkoutComments && coversDate(time.date)
 
-    /** What deleting the covered part of [sets], [comments] and [times] (all that is stored) removes. */
+    /**
+     * The sets of [sets] (all that is stored) a delete removes: the covered done sets, and every drop of a covered
+     * done set that is not a drop itself, planned or not. Planned sets otherwise stay.
+     */
+    fun deletedSets(sets: List<WorkoutSet>): List<WorkoutSet> = sets.filter(deletes(sets))
+
+    /** Whether a delete removes a set of [sets] (all that is stored), as [deletedSets] says. */
+    fun deletes(sets: List<WorkoutSet>): (WorkoutSet) -> Boolean {
+        val doneHeads = sets.filter { coversSet(it) && !it.isPlanned && !it.isDrop }.mapTo(HashSet()) { it.id }
+        return { set -> coversSet(set) && (!set.isPlanned || (set.isDrop && set.parentSetId in doneHeads)) }
+    }
+
+    /**
+     * What deleting the covered part of [sets], [comments] and [times] (all that is stored) removes. The sets are
+     * counted as sets are counted everywhere ([SetCounting.count]: done sets, a set with its drops once); a day is
+     * emptied if the delete leaves it without any set, so a day that keeps its planned sets is not.
+     */
     fun counts(
         sets: List<WorkoutSet>,
         comments: List<WorkoutComment>,
         times: List<WorkoutTime> = emptyList(),
     ): HistoryCounts {
-        val (covered, kept) = sets.partition(::coversSet)
+        val (deleted, kept) = sets.partition(deletes(sets))
         val keptDays = kept.mapTo(mutableSetOf()) { it.date }
         return HistoryCounts(
-            sets = covered.size,
-            setsWithComments = covered.count { it.comment.isNotEmpty() },
-            emptiedDays = covered.mapTo(mutableSetOf()) { it.date }.count { it !in keptDays },
+            sets = SetCounting.count(deleted),
+            setsWithComments = PlannedSets.done(deleted).count { it.comment.isNotEmpty() },
+            emptiedDays = deleted.mapTo(mutableSetOf()) { it.date }.count { it !in keptDays },
             workoutComments = comments.count(::coversWorkoutComment),
             workoutTimes = times.count(::coversWorkoutTime),
         )

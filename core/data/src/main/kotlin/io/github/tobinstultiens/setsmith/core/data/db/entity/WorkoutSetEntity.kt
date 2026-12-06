@@ -10,10 +10,13 @@ import java.time.LocalDate
 /**
  * One logged set, in canonical units: kilograms, metres and seconds.
  *
- * `set_type` and `parent_set_id` are reserved for set types and drop sets (EXT-01, EXT-02).
- * Deleting a parent set clears `parent_set_id` on its children (SET NULL) so the table never
- * holds a dangling reference; what the app does with the children is for EXT-02 to decide
- * before it deletes.
+ * `set_type` and `parent_set_id` hold drop sets (EFF-01): a drop has set type `DROP` and names the set it follows.
+ * Deleting a set deletes its drops in the same transaction (`WorkoutSetDao.deleteChain`); the foreign key's SET NULL
+ * only keeps the table free of dangling references should a row ever be deleted another way.
+ *
+ * Added in version 16 (EFF-01), kept last where `ALTER TABLE ... ADD COLUMN` puts them: the set's [effort], what a
+ * routine planned for it ([planRepsMin], [planRepsMax], [planEffort]), the percentage a drop was made with
+ * ([dropPercent]) and whether the set is planned rather than done ([isPlanned]). Every set from before is done.
  */
 @Entity(
     tableName = "workout_set",
@@ -76,4 +79,21 @@ internal data class WorkoutSetEntity(
      */
     @ColumnInfo(name = "exercise_position", defaultValue = "0")
     val exercisePosition: Int = 0,
+    /** Effort from 6 to 10, or null (EFF-01). A stored value outside that range reads as no effort. */
+    @ColumnInfo(name = "effort")
+    val effort: Int? = null,
+    /** The planned rep range's fewest reps, copied from the routine (EFF-01); with [planRepsMax], or both null. */
+    @ColumnInfo(name = "plan_reps_min")
+    val planRepsMin: Int? = null,
+    @ColumnInfo(name = "plan_reps_max")
+    val planRepsMax: Int? = null,
+    /** The routine's target effort, copied when the routine day was logged (EFF-01). */
+    @ColumnInfo(name = "plan_effort")
+    val planEffort: Int? = null,
+    /** For a drop made with a percentage of its set's weight, that percentage (EFF-01). */
+    @ColumnInfo(name = "drop_percent")
+    val dropPercent: Int? = null,
+    /** 1 for a planned set (written by a routine, not done yet), 0 for a done set (EFF-01). */
+    @ColumnInfo(name = "is_planned", defaultValue = "0")
+    val isPlanned: Boolean = false,
 )

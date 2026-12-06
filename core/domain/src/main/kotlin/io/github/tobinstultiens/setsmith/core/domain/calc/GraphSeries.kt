@@ -72,7 +72,7 @@ data class GraphSeries(
             weightSystem: UnitSystem,
             appSystem: UnitSystem,
         ): GraphSeries {
-            val inRange = if (metric.appliesTo(type)) span.filter(sets) else emptyList()
+            val inRange = if (metric.appliesTo(type)) span.filter(SetCounting.totals(sets)) else emptyList()
             val context = Context(type, inRange, repCount, weightSystem, appSystem)
             val points =
                 if (metric == GraphMetric.REP_MAXES) {
@@ -198,7 +198,7 @@ data class GraphSeries(
                     GraphMetric.TOTAL_DISTANCE -> totals.distanceMetres
                     else -> totals.durationSeconds?.toDouble()
                 }
-            return value?.let { SourcedValue(it, GraphPointSource.DaySets(day.size)) }
+            return value?.let { SourcedValue(it, GraphPointSource.DaySets(SetCounting.count(day))) }
         }
 
         // The best set of the day: its source is that set (the earliest of equal ones).
@@ -255,7 +255,8 @@ object GraphRepCounts {
      * weight, the lower one of equally frequent counts; [FALLBACK] when there is none.
      */
     fun default(sets: List<WorkoutSet>): Int =
-        sets
+        SetCounting
+            .bests(sets)
             .filter { it.weightKg > 0.0 && it.reps in MIN..MAX }
             .groupingBy { it.reps }
             .eachCount()

@@ -1,12 +1,16 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
+import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedPlanRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetRules
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.PlanWriteResult
 import io.github.tobinstultiens.setsmith.core.domain.model.PlannedExercise
 import io.github.tobinstultiens.setsmith.core.domain.model.PlannedSuperset
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineContents
@@ -402,8 +406,45 @@ class FakeRoutineRepository(
         values: PredefinedSetValues,
     ): Boolean {
         if (data.value.sets.none { it.id == id }) return false
-        data.update { all -> all.copy(sets = all.sets.map { if (it.id == id) it.copy(values = values) else it }) }
+        data.update { all ->
+            all.copy(
+                sets =
+                    all.sets.map {
+                        if (it.id ==
+                            id
+                        ) {
+                            it.copy(values = values, plan = PredefinedPlanRules.afterValues(values, it.plan))
+                        } else {
+                            it
+                        }
+                    },
+            )
+        }
         return true
+    }
+
+    override suspend fun updatePredefinedSetPlan(
+        id: Long,
+        plan: PredefinedSetPlan,
+        type: ExerciseType,
+    ): PlanWriteResult {
+        val set = data.value.sets.firstOrNull { it.id == id } ?: return PlanWriteResult.NotFound
+        PredefinedPlanRules.error(set.values, plan)?.let { return PlanWriteResult.Refused(it) }
+        val normalized = PredefinedPlanRules.normalized(set.values, plan, type)
+        data.update { all -> all.copy(sets = all.sets.map { if (it.id == id) it.copy(plan = normalized) else it }) }
+        return PlanWriteResult.Saved(normalized)
+    }
+
+    override suspend fun applyRangeAndEffortToAll(fromSetId: Long): Int? {
+        val source = data.value.sets.firstOrNull { it.id == fromSetId } ?: return null
+        val changed =
+            setsOf(source.routineExerciseId)
+                .filter { it.id != source.id }
+                .map { PredefinedPlanRules.withRangeAndEffortOf(it, source) }
+                .filter { it !in data.value.sets }
+                .associateBy { it.id }
+        data.update { all -> all.copy(sets = all.sets.map { changed[it.id] ?: it }) }
+        return changed.size
     }
 
     override suspend fun deletePredefinedSet(id: Long) {

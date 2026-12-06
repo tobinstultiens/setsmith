@@ -1,11 +1,22 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.DoneRefusal
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropChainWrites
+import io.github.tobinstultiens.setsmith.core.domain.calc.DropWeightRule
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseReplacement
+import io.github.tobinstultiens.setsmith.core.domain.calc.PlannedSets
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetMove
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutOrder
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutRemoval
+import io.github.tobinstultiens.setsmith.core.domain.model.Effort
+import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.SetDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult
+import io.github.tobinstultiens.setsmith.core.domain.model.SetType
+import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Superset
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseDeletion
@@ -27,6 +38,10 @@ import java.time.LocalDate
  * fewer than two members dissolves ([SupersetRules.settled], what the database's triggers do), and reordering the
  * exercises keeps each superset together ([SupersetOrder.reconcile]). Replacing a member gives its place in the
  * superset to the replacement when that has no sets of the day yet.
+ *
+ * Drops and planned sets (EFF-01) follow the real rules: the reads of history see done sets only, the chain writes
+ * apply [DropChainWrites] and [PlannedSets] in one update each, and [markSetDone] rebuilds the marks with
+ * [exerciseTypes] (every exercise weight and reps by default).
  */
 class FakeWorkoutRepository(
     initialSets: List<WorkoutSet> = emptyList(),
@@ -77,6 +92,9 @@ class FakeWorkoutRepository(
     }
 
     private var nextSupersetId = 1L
+
+    /** The type of an exercise, for the record rule [markSetDone] applies; weight and reps unless a test says else. */
+    var exerciseTypes: (Long) -> ExerciseType? = { ExerciseType.WEIGHT_AND_REPS }
 
     private fun updateSets(transform: (List<WorkoutSet>) -> List<WorkoutSet>) {
         sets.update(transform)
@@ -144,7 +162,13 @@ class FakeWorkoutRepository(
     fun insertAsGiven(copies: List<WorkoutSet>): List<WorkoutSet> {
         lateinit var stored: List<WorkoutSet>
         updateSets { all ->
-            stored = copies.map { it.copy(id = nextId++) }
+            // A drop names its set by its place among the copies (DropChainWrites.batchRef), as the real writer reads.
+            val ids = copies.map { nextId++ }
+            val links = DropChainWrites.batchLinks(copies, ids)
+            stored =
+                DropChainWrites.withoutBatchRefs(copies).mapIndexed { index, copy ->
+                    copy.copy(id = ids[index], parentSetId = links[ids[index]] ?: copy.parentSetId)
+                }
             all + stored
         }
         return stored
@@ -183,7 +207,8 @@ class FakeWorkoutRepository(
     override fun observeSetsBetween(
         from: LocalDate,
         to: LocalDate,
-    ): Flow<List<WorkoutSet>> = sets.map { all -> WorkoutOrder.sort(all.filter { it.date in from..to }) }
+    ): Flow<List<WorkoutSet>> =
+        sets.map { all -> WorkoutOrder.sort(PlannedSets.done(all).filter { it.date in from..to }) }
 
     /**
      * Sets the personal record mark of every set of [exerciseId] to whether its id is in [markedIds] and touches
@@ -208,7 +233,130 @@ class FakeWorkoutRepository(
         return changed
     }
 
-    override suspend fun getWorkoutDates(): Set<LocalDate> = sets.value.mapTo(mutableSetOf()) { it.date }
+    override suspend fun getWorkoutDates(): Set<LocalDate> =
+        PlannedSets.done(sets.value).mapTo(mutableSetOf()) { it.date }
+
+    override suspend fun getDatesWithSets(): Set<LocalDate> = sets.value.mapTo(mutableSetOf()) { it.date }
+
+    override suspend fun addDrop(
+        parentId: Long,
+        drop: WorkoutSet,
+    ): WorkoutSet? {
+        var stored: WorkoutSet? = null
+        updateSets { all ->
+            val parent = all.firstOrNull { it.id == parentId } ?: return@updateSets all
+            val day = WorkoutOrder.setsOf(all, parent.date, parent.exerciseId)
+            val placement = DropChainWrites.dropPlacement(parentId, day) ?: return@updateSets all
+            val added =
+                drop.copy(
+                    id = nextId++,
+                    exerciseId = parent.exerciseId,
+                    date = parent.date,
+                    order = placement.order,
+                    exercisePosition = parent.exercisePosition,
+                    setType = SetType.DROP,
+                    parentSetId = parent.id,
+                    isCompleted = false,
+                    isPersonalRecord = false,
+                    isPlanned = false,
+                    effort = null,
+                )
+            stored = added
+            all.map { set -> placement.renumbered[set.id]?.let { set.copy(order = it) } ?: set } + added
+        }
+        return stored
+    }
+
+    override suspend fun addSetWithDrops(
+        set: WorkoutSet,
+        drops: List<WorkoutSet>,
+    ): WorkoutSet {
+        val head = addSet(set)
+        updateSets { all ->
+            all +
+                drops.mapIndexed { index, drop ->
+                    drop.copy(
+                        id = nextId++,
+                        exerciseId = head.exerciseId,
+                        date = head.date,
+                        order = head.order + index + 1,
+                        exercisePosition = head.exercisePosition,
+                        setType = SetType.DROP,
+                        parentSetId = head.id,
+                        isCompleted = false,
+                        isPersonalRecord = false,
+                        isPlanned = head.isPlanned,
+                        effort = null,
+                    )
+                }
+        }
+        return head
+    }
+
+    /** How many times [updateSetValuesAndEffort] ran: each is one write, the values and the effort together. */
+    var valueAndEffortWrites = 0
+        private set
+
+    override suspend fun updateSetValuesAndEffort(
+        set: WorkoutSet,
+        effort: EffortEdit,
+    ) {
+        valueAndEffortWrites++
+        updateSets { all ->
+            all.map {
+                if (it.id == set.id) it.withValuesOf(set).withEffort(effort) else it
+            }
+        }
+    }
+
+    override suspend fun markSetDone(
+        id: Long,
+        values: SetValues,
+        effort: EffortEdit,
+        dropWeight: DropWeightRule,
+        records: RecordRule,
+    ): SetDoneResult {
+        val set = sets.value.firstOrNull { it.id == id } ?: return SetDoneResult.Refused(DoneRefusal.NOT_FOUND)
+        val day = WorkoutOrder.setsOf(sets.value, set.date, set.exerciseId)
+        PlannedSets.doneRefusal(id, day)?.let { return SetDoneResult.Refused(it) }
+        val weights = PlannedSets.dropWeightsAfterDone(set, values.weightKg, day, dropWeight)
+        updateSets { all ->
+            all.map {
+                when {
+                    it.id == id -> {
+                        it
+                            .copy(
+                                weightKg = values.weightKg,
+                                reps = values.reps,
+                                distanceMetres = values.distanceMetres,
+                                distanceUnit = values.distanceUnit,
+                                durationSeconds = values.durationSeconds,
+                                isPlanned = false,
+                            ).withEffort(effort)
+                    }
+
+                    it.id in weights -> {
+                        it.copy(weightKg = weights.getValue(it.id))
+                    }
+
+                    else -> {
+                        it
+                    }
+                }
+            }
+        }
+        exerciseTypes(set.exerciseId)?.let { type ->
+            replaceMarks(set.exerciseId, records.recordIds(type, sets.value.filter { it.exerciseId == set.exerciseId }))
+        }
+        return SetDoneResult.Done(sets.value.first { it.id == id }, weights.size)
+    }
+
+    override suspend fun deletePlannedSets(date: LocalDate): Int {
+        val day = sets.value.filter { it.date == date }
+        val removed = PlannedSets.removal(day).toSet()
+        updateSets { all -> all.filterNot { it.id in removed } }
+        return PlannedSets.plannedCount(day)
+    }
 
     override suspend fun getSet(id: Long): WorkoutSet? = sets.value.firstOrNull { it.id == id }
 
@@ -218,7 +366,13 @@ class FakeWorkoutRepository(
             val day = all.filter { it.date == set.date }
             val lastOrder = day.filter { it.exerciseId == set.exerciseId }.maxOfOrNull { it.order } ?: 0
             val position = WorkoutOrder.positionForNewSet(day, set.exerciseId)
-            stored = set.copy(id = nextId++, order = lastOrder + 1, exercisePosition = position)
+            stored =
+                set.copy(
+                    id = nextId++,
+                    order = lastOrder + 1,
+                    exercisePosition = position,
+                    effort = Effort.forSet(set.setType, set.effort),
+                )
             all + stored
         }
         return stored
@@ -228,31 +382,20 @@ class FakeWorkoutRepository(
         exerciseId: Long,
         date: LocalDate,
     ): WorkoutSet? {
-        val earlier = sets.value.filter { it.exerciseId == exerciseId && it.date < date }
+        val earlier = PlannedSets.done(sets.value).filter { it.exerciseId == exerciseId && it.date < date }
         val latestDate = earlier.maxOfOrNull { it.date } ?: return null
         return earlier.filter { it.date == latestDate }.minWithOrNull(compareBy({ it.order }, { it.id }))
     }
 
     override suspend fun getLatestSet(exerciseId: Long): WorkoutSet? =
-        sets.value
+        PlannedSets
+            .done(sets.value)
             .filter { it.exerciseId == exerciseId }
             .maxWithOrNull(compareBy({ it.date }, { it.order }, { it.id }))
 
     override suspend fun updateSetValues(set: WorkoutSet) {
         updateSets { all ->
-            all.map {
-                if (it.id == set.id) {
-                    it.copy(
-                        weightKg = set.weightKg,
-                        reps = set.reps,
-                        distanceMetres = set.distanceMetres,
-                        distanceUnit = set.distanceUnit,
-                        durationSeconds = set.durationSeconds,
-                    )
-                } else {
-                    it
-                }
-            }
+            all.map { if (it.id == set.id) it.withValuesOf(set) else it }
         }
     }
 
@@ -270,8 +413,11 @@ class FakeWorkoutRepository(
         updateSets { all -> all.map { if (it.id == id) it.copy(isCompleted = isCompleted) else it } }
     }
 
-    override suspend fun deleteSet(id: Long) {
-        updateSets { all -> all.filterNot { it.id == id } }
+    override suspend fun deleteSet(id: Long): SetDeletion {
+        val set = sets.value.firstOrNull { it.id == id } ?: return SetDeletion.Nothing
+        val removed = DropChainWrites.deletion(id, WorkoutOrder.setsOf(sets.value, set.date, set.exerciseId)).toSet()
+        updateSets { all -> all.filterNot { it.id in removed } }
+        return SetDeletion(deleted = true, drops = removed.size - 1)
     }
 
     override suspend fun reorderSets(
@@ -280,7 +426,8 @@ class FakeWorkoutRepository(
         setIds: List<Long>,
     ) {
         updateSets { all ->
-            val orders = WorkoutOrder.renumbered(setIds, WorkoutOrder.setsOf(all, date, exerciseId).map { it.id })
+            val stored = WorkoutOrder.setsOf(all, date, exerciseId)
+            val orders = WorkoutOrder.renumbered(DropChainWrites.reorder(setIds, stored), stored.map { it.id })
             all.map { set -> orders[set.id]?.let { set.copy(order = it) } ?: set }
         }
     }
@@ -369,3 +516,17 @@ class FakeWorkoutRepository(
         comments.update { it - date }
     }
 }
+
+/** This set with the values of [other]; nothing else changes. */
+private fun WorkoutSet.withValuesOf(other: WorkoutSet) =
+    copy(
+        weightKg = other.weightKg,
+        reps = other.reps,
+        distanceMetres = other.distanceMetres,
+        distanceUnit = other.distanceUnit,
+        durationSeconds = other.durationSeconds,
+    )
+
+/** This set after [edit]: a drop's effort stays none ([Effort.forSet]). */
+private fun WorkoutSet.withEffort(edit: EffortEdit) =
+    if (edit is EffortEdit.To) copy(effort = Effort.forSet(setType, edit.effort)) else this

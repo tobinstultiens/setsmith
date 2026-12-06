@@ -59,14 +59,15 @@ internal interface CategoryDao {
 
     /**
      * How many exercises the category [id] has and how many sets and goals they have, in one statement so
-     * the numbers describe the same moment; null if there is no such category.
+     * the numbers describe the same moment; null if there is no such category. Sets are counted as everywhere
+     * (EFF-01, [COUNTED_SET]): done sets, a set with its drops once.
      */
     @Query(
         """
         SELECT
             (SELECT COUNT(*) FROM exercise WHERE category_id = :id) AS exerciseCount,
             (SELECT COUNT(*) FROM workout_set
-                WHERE exercise_id IN (SELECT id FROM exercise WHERE category_id = :id)) AS setCount,
+                WHERE exercise_id IN (SELECT id FROM exercise WHERE category_id = :id) AND $COUNTED_SET) AS setCount,
             (SELECT COUNT(*) FROM goal
                 WHERE exercise_id IN (SELECT id FROM exercise WHERE category_id = :id)) AS goalCount
         FROM category WHERE id = :id

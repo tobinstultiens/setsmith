@@ -82,7 +82,8 @@ object TypeChangeRules {
 
     /**
      * What the change from [from] to [to] does to the logged sets [history] and to the goals of the exercise, given as
-     * their types [goalTypes] (one entry per goal).
+     * their types [goalTypes] (one entry per goal). Sets are counted as everywhere ([SetCounting]): planned sets are
+     * changed and deleted like the others but not counted, and a set with its drops counts once.
      */
     fun impact(
         from: ExerciseType,
@@ -90,15 +91,35 @@ object TypeChangeRules {
         history: List<WorkoutSet>,
         goalTypes: List<GoalType> = emptyList(),
     ): TypeChangeImpact {
-        val deleted = history.filter { isDeleted(SetValues.of(it), from, to) }
+        // Counted as sets are counted (EFF-01): done sets only, a set with its drops once.
+        val chains = DropChains.chains(PlannedSets.done(history))
+        val gone = { set: WorkoutSet -> isDeleted(SetValues.of(set), from, to) }
+        // A deleted set takes its drops (and their comments) along; a drop can also go on its own.
+        val deletedRows = chains.flatMap { chain -> if (gone(chain.set)) chain.sets else chain.drops.filter(gone) }
         return TypeChangeImpact(
             from = from,
             to = to,
-            affectedSets = history.count { isAffected(SetValues.of(it), from, to) },
-            deletedSets = deleted.size,
-            deletedComments = deleted.count { it.comment.isNotEmpty() },
+            affectedSets = chains.count { chain -> chain.sets.any { isAffected(SetValues.of(it), from, to) } },
+            deletedSets = chains.count { gone(it.set) },
+            deletedComments = deletedRows.count { it.comment.isNotEmpty() },
             deletedGoals = goalTypes.count { isGoalDeleted(it, to) },
         )
+    }
+
+    /**
+     * The ids of [sets] (one exercise's, any days) the change from [from] to [to] deletes: every set left with no
+     * value ([isDeleted]), and with a deleted set its drops (EFF-01: a drop never stays without its set).
+     */
+    fun deletedIds(
+        sets: List<WorkoutSet>,
+        from: ExerciseType,
+        to: ExerciseType,
+    ): Set<Long> {
+        val deleted = sets.filter { isDeleted(SetValues.of(it), from, to) }.mapTo(mutableSetOf()) { it.id }
+        return DropChains
+            .chains(sets)
+            .filter { it.set.id in deleted }
+            .flatMapTo(deleted) { chain -> chain.drops.map { it.id } }
     }
 
     /** Whether a goal of [goalType] is deleted when its exercise's type becomes [to]: the type no longer applies. */

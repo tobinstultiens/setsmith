@@ -87,6 +87,10 @@ internal data class RoutineExerciseEntity(
  * units of `workout_set`: kilograms, metres (with the unit it was entered in, NULL with the distance) and seconds.
  * Only the columns of the exercise's type are ever set. Deleting the routine exercise (and so its day, its routine or
  * the exercise) deletes the row.
+ *
+ * Added in version 16 (EFF-01), its plan besides the values: [repsMax] (the "to" of a rep range whose "from" is
+ * [reps]; NULL for no range), the target [effort] (6 to 10 or NULL) and the planned [drops] (percentages largest first,
+ * as text such as `70,50,30`; NULL for none). Stored values the rules do not accept read as nothing planned.
  */
 @Entity(
     tableName = "predefined_set",
@@ -119,6 +123,12 @@ internal data class PredefinedSetEntity(
     val distanceUnit: String?,
     @ColumnInfo(name = "duration_s")
     val durationSeconds: Long?,
+    @ColumnInfo(name = "reps_max")
+    val repsMax: Int? = null,
+    @ColumnInfo(name = "effort")
+    val effort: Int? = null,
+    @ColumnInfo(name = "drops")
+    val drops: String? = null,
 )
 
 /**

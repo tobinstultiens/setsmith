@@ -3,8 +3,10 @@ package io.github.tobinstultiens.setsmith.core.domain.calc
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.LogReviewExercise
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineLogSet
+import io.github.tobinstultiens.setsmith.core.domain.model.SetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import java.time.LocalDate
@@ -80,6 +82,70 @@ object RoutineLogRules {
         review.flatMap { exercise ->
             val type = typeOf(exercise.exerciseId) ?: return@flatMap emptyList()
             exercise.sets.filter { it.isTicked }.map { RoutineLogSet(exercise.exerciseId, stored(it.values, type)) }
+        }
+
+    /**
+     * The sets of [toLog], each with what its predefined set plans (EFF-01, [PredefinedPlanRules.planOf]): [plannedOf]
+     * gives a routine exercise's predefined sets in order, and set *n* of the review is predefined set *n*.
+     */
+    fun toLogWithPlans(
+        review: List<LogReviewExercise>,
+        typeOf: (Long) -> ExerciseType?,
+        plannedOf: (Long) -> List<PredefinedSet>,
+    ): List<RoutineLogSet> =
+        review.flatMap { exercise ->
+            val type = typeOf(exercise.exerciseId) ?: return@flatMap emptyList()
+            val planned = plannedOf(exercise.routineExerciseId)
+            exercise.sets.withIndex().filter { it.value.isTicked }.map { (index, set) ->
+                val plan = planned.getOrNull(index)?.let { PredefinedPlanRules.planOf(it, type) } ?: SetPlan.None
+                RoutineLogSet(exercise.exerciseId, stored(set.values, type), plan)
+            }
+        }
+
+    /**
+     * The sets "Log all" adds for [review] as planned sets (EFF-01, switched on by EFF-06): the sets of
+     * [toLogWithPlans], each planned, followed by a planned drop for every drop percentage its predefined set plans
+     * (only for a type with a weight), largest first, each with that percentage, its set's values and the weight
+     * [dropRuleOf] gives for the percentage of its set's weight ([PlannedSets.routineDrops]). [plannedOf] gives a
+     * routine exercise's predefined sets in order; set *n* of the review is predefined set *n*.
+     */
+    fun toPlanned(
+        review: List<LogReviewExercise>,
+        typeOf: (Long) -> ExerciseType?,
+        plannedOf: (Long) -> List<PredefinedSet>,
+        dropRuleOf: (Long) -> DropWeightRule,
+    ): List<RoutineLogSet> =
+        buildList {
+            for (exercise in review) {
+                val type = typeOf(exercise.exerciseId) ?: continue
+                val planned = plannedOf(exercise.routineExerciseId)
+                for ((index, set) in exercise.sets.withIndex().filter { it.value.isTicked }) {
+                    val source = planned.getOrNull(index)
+                    val values = stored(set.values, type)
+                    val parentIndex = size
+                    add(
+                        RoutineLogSet(
+                            exerciseId = exercise.exerciseId,
+                            values = values,
+                            plan = source?.let { PredefinedPlanRules.planOf(it, type) } ?: SetPlan.None,
+                            isPlanned = true,
+                        ),
+                    )
+                    val drops = source?.plan?.drops?.takeIf { type.hasWeight } ?: continue
+                    val rule = dropRuleOf(exercise.exerciseId)
+                    for ((percent, weightKg) in PlannedSets.routineDrops(values.weightKg, drops, rule)) {
+                        add(
+                            RoutineLogSet(
+                                exerciseId = exercise.exerciseId,
+                                values = values.copy(weightKg = weightKg),
+                                isPlanned = true,
+                                parentIndex = parentIndex,
+                                dropPercent = percent,
+                            ),
+                        )
+                    }
+                }
+            }
         }
 
     /** The routine exercises of [review] that get at least one set, each with its exercise. */

@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.data.repository.RoomPredefinedSetR
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomRoutineRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomSupersetRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomWorkoutTimeRepository
+import io.github.tobinstultiens.setsmith.core.data.repository.toDomain
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
@@ -20,6 +21,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
 import io.github.tobinstultiens.setsmith.core.domain.model.Plate
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.SetType
 import io.github.tobinstultiens.setsmith.core.domain.repository.RecordRule
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
@@ -109,6 +111,7 @@ class BackupRoundTripTest {
             assertSupersetCameBack(restored)
             assertWorkoutTimesCameBack(restored)
             assertPredefinedSetsCameBack(restored)
+            assertChainsCameBack(restored)
             assertGoalsCameBack(restored)
             assertMeasurementGoalsCameBack(restored)
             assertPlatesCameBack(restored)
@@ -271,6 +274,29 @@ class BackupRoundTripTest {
             times.getWorkoutTimesBetween(LocalDate.MIN, LocalDate.MAX),
         )
         assertEquals(listOf(runningWorkoutTime), times.observeRunningWorkoutTimes().first())
+    }
+
+    /**
+     * Effort, drops, plans and planned sets (EFF-01) are compared with the rest of the tables; read back, the planned
+     * set is still planned with its drop under it, and the lift's plan is in the routine and in its copy.
+     */
+    private suspend fun assertChainsCameBack(restored: TestApp) {
+        val tables = restored.snapshot().tables
+        val sets = tables.getValue("workout_set")
+        assertTrue(sets.any { "effort=9" in it && "plan_reps_min=6" in it && "plan_effort=8" in it })
+        assertTrue(sets.any { "set_type=DROP" in it && "drop_percent=70" in it })
+        // A drop has no effort of its own.
+        assertTrue(sets.filter { "set_type=DROP" in it }.all { "|effort=NULL|" in it })
+        assertEquals(2, sets.count { "is_planned=1" in it })
+        assertEquals(2, tables.getValue("predefined_set").count { "effort=8" in it && "drops=70,50" in it })
+        val stored =
+            restored.database
+                .workoutSetDao()
+                .getByDateAndExercise(day.plusDays(2), 1)
+                .map { it.toDomain() }
+        val planned = stored.filter { it.isPlanned }
+        assertEquals(listOf(SetType.NORMAL, SetType.DROP), planned.map { it.setType })
+        assertEquals(planned[0].id, planned[1].parentSetId)
     }
 
     /**
@@ -525,6 +551,14 @@ class BackupRoundTripTest {
         )
         assertEquals(true, app.settings.keepScreenOn.first())
         assertEquals(true, app.settings.confirmBeforeExit.first())
+        assertEquals(false, app.settings.trackEffort.first())
+        assertEquals(
+            listOf(80, 60),
+            app.settings.dropSteps
+                .first()
+                .percents,
+        )
+        assertEquals(false, app.settings.suggestNextWeight.first())
         assertSettingKeys(app)
     }
 
@@ -570,6 +604,9 @@ class BackupRoundTripTest {
                 "rest_timer_last_seconds",
                 "keep_screen_on",
                 "confirm_before_exit",
+                "track_effort",
+                "drop_steps",
+                "suggest_next_weight",
             ),
             app.snapshot().settings.keys,
         )

@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.feature.exercises
 import io.github.tobinstultiens.setsmith.core.domain.calc.GraphMetric
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetField
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitChangeMode
+import io.github.tobinstultiens.setsmith.core.domain.model.Equipment
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 
 /** The callbacks of the exercise editor, grouped so the screen's signature stays readable. */
@@ -22,6 +23,7 @@ data class ExerciseEditorActions(
     val onDelete: () -> Unit,
     val onConfirmDelete: () -> Unit,
     val onDismissDelete: () -> Unit,
+    val onEquipmentToggle: (Equipment) -> Unit = {},
     val extras: ExerciseExtrasActions = ExerciseExtrasActions(),
     val newCategory: NewCategoryActions = NewCategoryActions(),
 )

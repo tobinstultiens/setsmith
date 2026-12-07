@@ -45,6 +45,15 @@
     </plurals>
     <string name="calendar_exercise_summary_top">%1$s · top %2$s</string>
     <string name="calendar_panel_comment">Workout comment: %1$s</string>
+    <!-- Under the exercise lines of the day panel when some do not fit (#146). -->
+    <plurals name="calendar_panel_more_exercises">
+        <item quantity="one">+%d more exercise</item>
+        <item quantity="other">+%d more exercises</item>
+    </plurals>
+    <plurals name="calendar_panel_more_exercises_description">
+        <item quantity="one">%d more exercise not shown. Scroll the list or open the day.</item>
+        <item quantity="other">%d more exercises not shown. Scroll the list or open the day.</item>
+    </plurals>
     <string name="calendar_set_description">%1$d, %2$s</string>
 
     <string name="calendar_filter_active">Filter on</string>

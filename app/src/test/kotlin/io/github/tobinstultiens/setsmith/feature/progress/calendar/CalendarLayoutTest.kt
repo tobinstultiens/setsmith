@@ -435,16 +435,17 @@ class CalendarLayoutTest {
         val panel = composeRule.onNodeWithTag(DAY_PANEL_TAG).getBoundsInRoot()
         val open = composeRule.onNodeWithText("Open day").getBoundsInRoot()
 
-        // Six rows of 50 dp and five gaps of 2 dp.
-        assertEquals(310.dp, grid.height)
+        // Six rows and five gaps of 2 dp, lower than 50 dp so the panel has room for two lines (#146; more in
+        // CalendarDayPanelFitTest).
+        assertTrue("grid ${grid.height}", grid.height < 310.dp)
         assertTrue(monthRow.bottom <= grid.top)
         assertTrue("grid ${grid.bottom} overlaps panel ${panel.top}", grid.bottom <= panel.top)
         assertTrue("panel ends at ${panel.bottom}", panel.bottom <= 640.dp)
         assertTrue(open.top >= panel.top && open.bottom <= panel.bottom)
         composeRule.onNodeWithText("Open day").assertIsDisplayed()
-        // The first exercise line is whole on the screen; the others scroll inside the panel.
-        val line = composeRule.onNodeWithText("Bench Press").getBoundsInRoot()
-        assertTrue("first line ends at ${line.bottom}, Open day starts at ${open.top}", line.bottom <= open.top)
+        // Two exercise lines are whole on the screen, above Open day.
+        val line = composeRule.onNodeWithText("Squat").getBoundsInRoot()
+        assertTrue("second line ends at ${line.bottom}, Open day starts at ${open.top}", line.bottom <= open.top)
         composeRule.onNodeWithTag("calendar-day-2026-08-31").assertIsDisplayed()
     }
 

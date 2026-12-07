@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -38,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.MonthGrid
@@ -69,8 +72,10 @@ private fun monthOf(page: Int): YearMonth = FirstMonth.plusMonths(page.toLong())
 
 /**
  * The month view: the month row, the weekday names, the swipeable grid and, at the bottom of the screen, the panel of
- * the selected day. The grid is as tall as the month's weeks (five or six rows of [CellHeight]); the panel takes what
- * is left, at most half the screen, and scrolls its exercises inside itself.
+ * the selected day. The grid is as tall as the month's weeks (four to six rows of [CellHeight]), unless that leaves the
+ * panel too little room for two exercise lines and the "+N more" line: then its cells shrink as far as that needs
+ * ([DayPanelFit.cellHeight]). The panel takes what is left, at most half the screen, and scrolls its exercises inside
+ * itself.
  */
 @Composable
 internal fun ColumnScope.MonthContent(
@@ -101,24 +106,45 @@ internal fun ColumnScope.MonthContent(
         snapshotFlow { pager.settledPage }.collect { actions.onMonthChange(monthOf(it)) }
     }
     val rows = remember(state.month, state.weekStart) { MonthGrid.weeks(state.month, state.weekStart).size }
-    val gridHeight = CellHeight * rows + CellGap * (rows - 1)
-    HorizontalPager(
-        state = pager,
-        modifier = Modifier.fillMaxWidth().height(gridHeight).testTag(MONTH_PAGER_TAG),
-    ) { page ->
-        MonthGridPage(monthOf(page), state, actions.onDayClick)
+    // The panel's room for two exercise lines and the "+N more" line, which the grid leaves free where it can (#146).
+    val reserve = if (state.isPicker) 0.dp else dayPanelReserve()
+    val minCell = minCellHeight()
+    BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        val cellHeight = { weeks: Int ->
+            DayPanelFit.cellHeight(weeks, maxHeight, reserve, minCell, natural = CellHeight, gap = CellGap)
+        }
+        val cell = cellHeight(rows)
+        Column(modifier = Modifier.fillMaxSize()) {
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.fillMaxWidth().height(cell * rows + CellGap * (rows - 1)).testTag(MONTH_PAGER_TAG),
+            ) { page ->
+                MonthGridPage(monthOf(page), state, cellHeight, actions.onDayClick)
+            }
+            if (state.isPicker) {
+                Text(
+                    text = stringResource(R.string.calendar_pick_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(Spacing.Lg),
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+                DayPanel(state, actions)
+            }
+        }
     }
-    if (state.isPicker) {
-        Text(
-            text = stringResource(R.string.calendar_pick_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(Spacing.Lg),
-        )
-    } else {
-        Spacer(Modifier.weight(1f))
-        DayPanel(state, actions)
-    }
+}
+
+/** The lowest a cell may get: the day's number and its dots, with [CellInset] above and below. */
+@Composable
+private fun minCellHeight(): Dp {
+    val number =
+        with(LocalDensity.current) {
+            MaterialTheme.typography.bodyLarge.lineHeight
+                .toDp()
+        }
+    return number + Spacing.Xs + DotSize + CellInset * 2
 }
 
 @Composable
@@ -143,9 +169,11 @@ private fun WeekdayRow(weekStart: WeekStart) {
 private fun MonthGridPage(
     month: YearMonth,
     state: CalendarUiState,
+    cellHeight: (rows: Int) -> Dp,
     onDayClick: (LocalDate) -> Unit,
 ) {
     val weeks = remember(month, state.weekStart) { MonthGrid.weeks(month, state.weekStart) }
+    val height = cellHeight(weeks.size)
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = GridPadding),
         verticalArrangement = Arrangement.spacedBy(CellGap),
@@ -153,7 +181,7 @@ private fun MonthGridPage(
         for (week in weeks) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CellGap)) {
                 for (date in week) {
-                    Box(modifier = Modifier.weight(1f).height(CellHeight)) {
+                    Box(modifier = Modifier.weight(1f).height(height)) {
                         if (date != null) {
                             DayCell(
                                 date = date,
@@ -170,8 +198,11 @@ private fun MonthGridPage(
     }
 }
 
-// A cell is 50 dp high, at least the 48 dp touch target, with 2 dp between cells, as in the mock-up.
+// A cell is 50 dp high with 2 dp between cells, as in the mock-up. Where the screen is too short for that and the panel
+// (#146), the cells shrink, at most to the day's number and dots with CellInset around them; a cell lower than 48 dp
+// still takes taps in 48 dp, as Compose widens the touch area of anything smaller.
 private val CellHeight = 50.dp
+private val CellInset = 3.dp
 private val CellGap = 2.dp
 private val GridPadding = Spacing.Sm
 private val WeekdayHeight = 28.dp

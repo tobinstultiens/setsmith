@@ -11,32 +11,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.ui.R
-import io.github.tobinstultiens.setsmith.core.ui.format.SetColumnText
 import io.github.tobinstultiens.setsmith.core.ui.format.SetColumnTexts
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
@@ -183,7 +175,7 @@ private fun rowDescription(
  * or null), the mark of the effort column ([effortMark]: "@8", "drop", or null), the comment text (only when
  * [commentText] is not null) and how the row is drawn ([look]).
  */
-private class RowValues(
+internal class RowValues(
     val texts: SetColumnTexts,
     val widths: SetColumnWidths,
     val start: String?,
@@ -201,7 +193,7 @@ private class RowValues(
  * A set that misses a value ([isError]), a drop ([isDrop]) or a planned set, drawn in the colour [planned] (EFF-06;
  * null for a done set).
  */
-private class RowLook(
+internal class RowLook(
     val isError: Boolean,
     val isDrop: Boolean,
     val planned: Color?,
@@ -246,99 +238,23 @@ private fun ValueColumns(
     values: RowValues,
     lineHeight: Dp,
 ) {
-    val number = values.start
     val comment = values.commentText
-    val texts = values.texts
-    val widths = values.widths
-    val isError = values.isError
     Column(modifier = modifier.fillMaxHeight()) {
-        Row(modifier = Modifier.heightIn(min = lineHeight), verticalAlignment = Alignment.CenterVertically) {
-            if (number != null) {
-                // The arrow glyph is drawn small in the body font: a larger size makes it about as tall as a number.
-                val startStyle =
-                    if (values.isDrop) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyMedium
-                Text(
-                    text = number,
-                    style = startStyle,
-                    color = values.planned ?: MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontStyle = if (values.isPlanned) FontStyle.Italic else FontStyle.Normal,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.widthIn(min = Spacing.Xl).padding(end = Spacing.Sm),
-                )
-            }
-            Value(texts.first, widths.firstUnit, minNumber = null, values.planned, Modifier.weight(1f))
-            Value(
-                texts.second,
-                widths.secondUnit,
-                minNumber = widths.secondNumber,
-                planned = values.planned,
-                modifier = Modifier.padding(start = Spacing.Md),
-            )
-            if (widths.effort.value > 0f) EffortMark(values.effortMark, widths.effort, MAX_UNIT_FONT_SCALE)
-        }
+        SetValueLine(values, lineHeight)
         if (comment != null) {
             Text(
                 text = comment,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                color =
+                    if (values.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = MAX_COMMENT_LINES,
                 overflow = TextOverflow.Ellipsis,
                 modifier =
                     Modifier.padding(
-                        start = if (number != null) Spacing.Xl + Spacing.Sm else 0.dp,
+                        start = if (values.start != null) Spacing.Xl + Spacing.Sm else 0.dp,
                         bottom = Spacing.Xs,
                     ),
             )
-        }
-    }
-}
-
-/**
- * One value: its number right-aligned, then its unit in small type. An absent value leaves the space empty. A value of
- * a planned set is in its colour [planned] (null for a done set) and in italics.
- */
-@Composable
-private fun Value(
-    text: SetColumnText?,
-    unitWidth: TextUnit,
-    minNumber: TextUnit?,
-    planned: Color?,
-    modifier: Modifier,
-) {
-    val fontStyle = if (planned != null) FontStyle.Italic else FontStyle.Normal
-    val density = LocalDensity.current
-    val unitDensity = Density(density.density, density.fontScale.coerceAtMost(MAX_UNIT_FONT_SCALE))
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        // The number is right-aligned in the space before its unit: the first column's number takes what is left.
-        val numberModifier =
-            if (minNumber == null) Modifier.weight(1f) else Modifier.widthIn(min = with(density) { minNumber.toDp() })
-        Text(
-            text = text?.number.orEmpty(),
-            style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = TABULAR_FIGURES),
-            color = planned ?: Color.Unspecified,
-            fontStyle = fontStyle,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            softWrap = false,
-            modifier = numberModifier,
-        )
-        val unit = text?.unit.orEmpty()
-        if (unit.isNotEmpty() || unitWidth.value > 0f) {
-            CompositionLocalProvider(LocalDensity provides unitDensity) {
-                Text(
-                    text = unit,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = planned ?: MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontStyle = fontStyle,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier =
-                        Modifier
-                            .padding(start = Spacing.Xs)
-                            .widthIn(min = with(unitDensity) { unitWidth.toDp() }),
-                )
-            }
         }
     }
 }
@@ -399,10 +315,5 @@ private fun RecordButton(
 }
 
 private const val MAX_COMMENT_LINES = 3
-
-/** Units are small type already: they follow the font size only up to this factor. */
-private const val MAX_UNIT_FONT_SCALE = 1.3f
-
-private const val TABULAR_FIGURES = "tnum"
 
 private val MARK_SIZE = 18.dp

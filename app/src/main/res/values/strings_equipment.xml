@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The six kinds of equipment of an exercise (EQP-01), shared by every screen that names them
+         (shared/EquipmentLabels.kt). -->
+    <string name="equipment_dumbbell">Dumbbell</string>
+    <string name="equipment_barbell">Barbell</string>
+    <string name="equipment_machine">Machine</string>
+    <string name="equipment_cable">Cable</string>
+    <string name="equipment_bodyweight">Bodyweight</string>
+    <string name="equipment_kettlebell">Kettlebell</string>
+</resources>

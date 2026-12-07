@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.log.picker
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.EquipmentChoice
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseUsage
 
 /** What the picker lists. */
@@ -24,6 +25,10 @@ enum class PickerMode {
  * [favourites] are the starred exercises the filter accepts, by name, listed above the categories in
  * [PickerMode.CATEGORIES] (EXR-03); search results list favourites first. [showUsage] is the menu option "Show workout
  * count and last use": every exercise row then has its [PickerExerciseUi.usage] line.
+ *
+ * [equipmentChips] are the row of equipment chips (EQP-03), "All" first, each with its number for what is being
+ * looked at; the lists hold only what the chosen chips accept. [isEmptyForEquipment] is true when the chosen chips
+ * leave nothing of a list that has something, which the picker says with a way to show all equipment again.
  */
 data class ExercisePickerUiState(
     val mode: PickerMode = PickerMode.CATEGORIES,
@@ -35,6 +40,8 @@ data class ExercisePickerUiState(
     val isLimitedToType: Boolean = false,
     val favourites: List<PickerExerciseUi> = emptyList(),
     val showUsage: Boolean = false,
+    val equipmentChips: List<EquipmentChipUi> = emptyList(),
+    val isEmptyForEquipment: Boolean = false,
 ) {
     /** True while the picker shows something below the category list, so back steps up instead of leaving. */
     val canStepBack: Boolean get() = mode != PickerMode.CATEGORIES
@@ -42,10 +49,23 @@ data class ExercisePickerUiState(
     val showsSearchField: Boolean get() = mode != PickerMode.CATEGORY_EXERCISES
 }
 
+/** A category row: its colour and name, and [count], how many of its exercises the chosen chips accept. */
 data class PickerCategoryUi(
     val id: Long,
     val name: String,
     val color: Int,
+    val count: Int = 0,
+)
+
+/**
+ * One chip of the equipment row (EQP-03): [choice] is its equipment, null for "All"; [count] is how many exercises of
+ * what is being looked at have it (all of them for "All"); [isSelected] whether it is chosen ("All" while no other
+ * chip is).
+ */
+data class EquipmentChipUi(
+    val choice: EquipmentChoice?,
+    val count: Int,
+    val isSelected: Boolean,
 )
 
 /**

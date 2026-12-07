@@ -461,9 +461,6 @@ class HomeViewModel
         /** "Copy previous workout": copies the latest earlier workout to the selected day. */
         fun onCopyPreviousClick() = transfer.onCopyPreviousClick()
 
-        /** The day [to] was picked to move the selected day's whole workout to. */
-        fun onMoveTargetPicked(to: LocalDate) = transfer.onMoveRequested(currentSelection(), to, emptySet())
-
         /** The move review (GAP-02) asks to move the workout of [from] to [to], keeping the unticked sets [kept]. */
         fun onMoveRequested(
             from: LocalDate,

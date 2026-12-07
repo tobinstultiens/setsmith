@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.log.move
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -16,6 +17,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.calc.MoveReviewNote
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTicks
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -107,18 +109,29 @@ private fun MoveList(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
-                text =
-                    stringResource(
-                        if (state.isWholeWorkout) R.string.move_review_whole else R.string.move_review_part,
-                    ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = Spacing.Xs),
-            )
+            state.note?.let { note ->
+                Text(
+                    text = stringResource(note.text()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = Spacing.Xs),
+                )
+            }
         }
     }
 }
+
+@StringRes
+private fun MoveReviewNote.text(): Int =
+    when (this) {
+        MoveReviewNote.WHOLE_COMMENT_AND_TIME -> R.string.move_review_whole_comment_and_time
+        MoveReviewNote.WHOLE_COMMENT -> R.string.move_review_whole_comment
+        MoveReviewNote.WHOLE_TIME -> R.string.move_review_whole_time
+        MoveReviewNote.PART_COMMENT_AND_TIME -> R.string.move_review_part_comment_and_time
+        MoveReviewNote.PART_COMMENT -> R.string.move_review_part_comment
+        MoveReviewNote.PART_TIME -> R.string.move_review_part_time
+        MoveReviewNote.PART_ONLY_SETS -> R.string.move_review_part_only_sets
+    }
 
 @PreviewLightDark
 @Composable

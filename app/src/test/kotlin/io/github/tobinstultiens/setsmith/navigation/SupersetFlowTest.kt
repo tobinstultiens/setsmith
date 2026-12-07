@@ -254,7 +254,14 @@ class SupersetFlowTest {
         onMove = onMove,
         viewModel =
             viewModel(key = key.toString()) {
-                MoveWorkoutViewModel(createSavedStateHandle(), settings, workouts, exercises, key)
+                MoveWorkoutViewModel(
+                    createSavedStateHandle(),
+                    settings,
+                    workouts,
+                    exercises,
+                    FakeWorkoutTimeRepository(workouts),
+                    key,
+                )
             },
     )
 

@@ -325,7 +325,7 @@ class HomeTimerScreenTest {
         setContent()
 
         // The calendar hands the picked day over; that is what this does.
-        viewModel.onMoveTargetPicked(later)
+        viewModel.moveWholeWorkoutTo(later)
 
         dialogText("Move to Dec 5, 2026?").assertIsDisplayed()
         dialogText(

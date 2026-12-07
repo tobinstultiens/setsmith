@@ -2,12 +2,14 @@ package io.github.tobinstultiens.setsmith.core.domain.usecase
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.DoneRefusal
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineLogReview
+import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.model.AddDropResult
 import io.github.tobinstultiens.setsmith.core.domain.model.DropAmount
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.EffortEdit
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.LogReviewExercise
 import io.github.tobinstultiens.setsmith.core.domain.model.LogReviewSet
 import io.github.tobinstultiens.setsmith.core.domain.model.PlannedDrops
@@ -30,6 +32,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepos
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTransferRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -318,5 +321,75 @@ class SetChainUseCasesTest {
             assertTrue(sets.none { it.isPersonalRecord })
             assertEquals(setOf(day), workouts.getWorkoutDates())
             assertEquals(setOf(day, target), workouts.getDatesWithSets())
+        }
+
+    /** Logs a day with one planned set of [kg] and planned drops of [percents] for [exercise]; the sets written. */
+    private suspend fun plannedDay(
+        exercise: Exercise,
+        kg: Double?,
+        percents: List<Int>,
+    ): List<WorkoutSet> {
+        val target = day.plusDays(1)
+        val transfers = FakeWorkoutTransferRepository(workouts) { workouts.exerciseTypes(it) }
+        val set =
+            LogReviewSet(PredefinedSetValues(weightKg = kg, reps = 8), drops = PlannedDrops.of(percents)!!)
+        val result =
+            LogPlannedRoutineDayUseCase(transfers, FakeExerciseRepository(listOf(exercise)), settings)(
+                target,
+                listOf(LogReviewExercise(1, exercise.id, listOf(set))),
+                emptyList(),
+            )
+        assertTrue(result is RoutineLogResult.Logged)
+        return workouts.allSets.filter { it.date == target && it.exerciseId == exercise.id }.sortedBy { it.order }
+    }
+
+    @Test
+    fun `a planned drop in lb is rounded by the rule, as it is when its set is saved unchanged`() =
+        runTest {
+            val pounds = bench.copy(weightUnit = ExerciseWeightUnit.POUNDS)
+            // 40 kg shows as 88.18 lb; half of it is 44.09 lb, which rounds to 45 lb with the app's step of 5 lb.
+            settings.setWeightIncrement(UnitSystem.IMPERIAL, 5.0)
+            val sets = plannedDay(pounds, 40.0, listOf(50))
+            val drop = sets[1]
+
+            assertEquals(45.0, UnitConverter.toDisplayWeight(drop.weightKg, UnitSystem.IMPERIAL), 0.0)
+
+            val done = markDone(pounds, sets[0].id, SetValues(weightKg = 40.0, reps = 8))
+            assertTrue(done is SetDoneResult.Done)
+            assertEquals(drop.weightKg, workouts.allSets.single { it.id == drop.id }.weightKg, 0.0)
+        }
+
+    @Test
+    fun `a planned drop in lb takes a fractional app step too`() =
+        runTest {
+            val pounds = bench.copy(id = 5, weightUnit = ExerciseWeightUnit.POUNDS)
+            settings.setWeightIncrement(UnitSystem.IMPERIAL, 2.5)
+            // 44.09 lb is 1.59 above 42.5 and 0.91 below 45 with steps of 2.5 lb.
+            val drop = plannedDay(pounds, 40.0, listOf(50))[1]
+
+            assertEquals(45.0, UnitConverter.toDisplayWeight(drop.weightKg, UnitSystem.IMPERIAL), 0.0)
+        }
+
+    @Test
+    fun `a planned drop in kg takes the whole or fractional step of the app or of the exercise`() =
+        runTest {
+            settings.setWeightIncrement(UnitSystem.METRIC, 2.5)
+            // 70% of 87 is 60.9, nearest 2.5 is 60.
+            assertEquals(60.0, plannedDay(bench, 87.0, listOf(70))[1].weightKg, 0.0)
+            settings.setWeightIncrement(UnitSystem.METRIC, 5.0)
+            val other = bench.copy(id = 3)
+            workouts.exerciseTypes = { ExerciseType.WEIGHT_AND_REPS }
+            assertEquals(60.0, plannedDay(other, 87.0, listOf(70))[1].weightKg, 0.0)
+            // The exercise's own step wins over the app's: 70% of 87 is 60.9, nearest 1 is 61.
+            val ownStep = bench.copy(id = 4, weightIncrementKg = 1.0)
+            assertEquals(61.0, plannedDay(ownStep, 87.0, listOf(70))[1].weightKg, 0.0)
+        }
+
+    @Test
+    fun `a planned drop of a set without a weight has none`() =
+        runTest {
+            val sets = plannedDay(bench, null, listOf(50))
+
+            assertEquals(listOf(0.0, 0.0), sets.map { it.weightKg })
         }
 }

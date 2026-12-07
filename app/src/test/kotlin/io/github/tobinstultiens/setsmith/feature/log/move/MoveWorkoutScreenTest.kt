@@ -33,10 +33,15 @@ import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.feature.routines.copyOf
 import io.github.tobinstultiens.setsmith.navigation.CalendarKey
@@ -59,7 +64,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 /**
  * The review of "Move workout" (GAP-02) on a real ViewModel with fakes: the day listed with everything ticked,
@@ -104,6 +111,7 @@ class MoveWorkoutScreenTest {
                     ),
                 ),
         )
+    private val times = FakeWorkoutTimeRepository(workouts)
     private val exercises = FakeExerciseRepository(listOf(bench, squat))
     private val settings = FakeSettingsRepository()
     private val opened = mutableListOf<NavKey>()
@@ -117,7 +125,7 @@ class MoveWorkoutScreenTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) =
-        MoveWorkoutViewModel(savedState, settings, workouts, exercises, key)
+        MoveWorkoutViewModel(savedState, settings, workouts, exercises, times, key)
 
     private var current by mutableStateOf<MoveWorkoutViewModel?>(null)
 
@@ -151,8 +159,23 @@ class MoveWorkoutScreenTest {
         composeRule.waitForIdle()
     }
 
+    private fun giveDayACommentAndATime(
+        comment: Boolean,
+        time: Boolean,
+    ) {
+        if (comment) runBlocking { workouts.saveWorkoutComment(WorkoutComment(day, "Heavy day")) }
+        if (time) {
+            val start = TimePoint(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC)
+            times.put(WorkoutTime(day, start, end = TimePoint(Instant.parse("2026-12-02T11:00:00Z"), ZoneOffset.UTC)))
+        }
+    }
+
+    private fun assertNoLineAbout(vararg words: String) =
+        words.forEach { composeRule.onNodeWithText(it, substring = true).assertDoesNotExist() }
+
     @Test
-    fun `the review lists the day with everything ticked and says the comment and time move too`() {
+    fun `the review lists the day with everything ticked`() {
+        giveDayACommentAndATime(comment = true, time = true)
         show(viewModel())
 
         composeRule.onNodeWithText("Bench Press").assertExists()
@@ -160,8 +183,87 @@ class MoveWorkoutScreenTest {
         tick("Move Bench Press").assertIsOn()
         tick("Move Squat").assertIsOn()
         composeRule.onAllNodesWithContentDescription("Move set 1", substring = true).assertCountEquals(2)
-        composeRule.onNodeWithText("Everything is ticked", substring = true).assertExists()
         composeRule.onNodeWithText("Choose date").assertIsEnabled()
+    }
+
+    @Test
+    fun `a day with a comment and a time says both move too, and both stay once a set is unticked`() {
+        giveDayACommentAndATime(comment = true, time = true)
+        show(viewModel())
+
+        composeRule
+            .onNodeWithText("Everything is ticked: the workout comment and the workout time move too.")
+            .assertExists()
+        tick("Move set 2").performClick()
+        composeRule
+            .onNodeWithText("Only the ticked sets move. The workout comment and the workout time stay on this day.")
+            .assertExists()
+    }
+
+    @Test
+    fun `a day with only a comment names only the comment`() {
+        giveDayACommentAndATime(comment = true, time = false)
+        show(viewModel())
+
+        composeRule.onNodeWithText("Everything is ticked: the workout comment moves too.").assertExists()
+        assertNoLineAbout("workout time")
+        tick("Move set 2").performClick()
+        composeRule.onNodeWithText("Only the ticked sets move. The workout comment stays on this day.").assertExists()
+        assertNoLineAbout("workout time")
+    }
+
+    @Test
+    fun `a day with only a time names only the time`() {
+        giveDayACommentAndATime(comment = false, time = true)
+        show(viewModel())
+
+        composeRule.onNodeWithText("Everything is ticked: the workout time moves too.").assertExists()
+        assertNoLineAbout("workout comment")
+        tick("Move set 2").performClick()
+        composeRule.onNodeWithText("Only the ticked sets move. The workout time stays on this day.").assertExists()
+        assertNoLineAbout("workout comment")
+    }
+
+    @Test
+    fun `a day with neither says nothing when everything moves, and only that the ticked sets move otherwise`() {
+        show(viewModel())
+
+        assertNoLineAbout("Everything is ticked", "workout comment", "workout time")
+        tick("Move set 2").performClick()
+        composeRule.onNodeWithText("Only the ticked sets move.").assertExists()
+        assertNoLineAbout("workout comment", "workout time")
+    }
+
+    @Test
+    fun `the line follows a comment saved or removed while the review is open`() {
+        show(viewModel())
+        assertNoLineAbout("Everything is ticked")
+
+        runBlocking { workouts.saveWorkoutComment(WorkoutComment(day, "Heavy day")) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Everything is ticked: the workout comment moves too.").assertExists()
+
+        runBlocking { workouts.deleteWorkoutComment(day) }
+        composeRule.waitForIdle()
+        assertNoLineAbout("Everything is ticked")
+    }
+
+    @Test
+    fun `the set rows are in pounds with the app in pounds, and the move still keeps the ids`() {
+        runBlocking { settings.setUnitSystem(UnitSystem.IMPERIAL) }
+        show(viewModel())
+
+        // 80 kg, 82.5 kg and 100 kg as pounds, in the rows and in what a screen reader says.
+        tick("Move set 1, 176.37 lb, 8 reps, effort 8").assertIsOn()
+        tick("Move set 2, 181.88 lb, 6 reps").assertIsOn()
+        tick("Move set 1, 220.46 lb, 5 reps").assertIsOn()
+        composeRule.onNodeWithText("176.37", substring = true, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("80 kg", substring = true, useUnmergedTree = true).assertDoesNotExist()
+
+        tick("Move set 2, 181.88 lb").performClick()
+        composeRule.onNodeWithText("Choose date").performClick()
+        pickDate(target)
+        assertEquals(setOf(2L), moves.single().kept)
     }
 
     @Test

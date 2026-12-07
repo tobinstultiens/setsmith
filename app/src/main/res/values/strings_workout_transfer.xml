@@ -26,8 +26,13 @@
     <string name="move_review_title">Move workout</string>
     <string name="move_choose_date">Choose date</string>
     <string name="move_review_hint">Untick what stays on this day, then choose the date to move the rest to.</string>
-    <string name="move_review_whole">Everything is ticked: the workout comment and the workout time move too.</string>
-    <string name="move_review_part">Only the ticked sets move. The workout comment and the workout time stay on this day.</string>
+    <string name="move_review_whole_comment_and_time">Everything is ticked: the workout comment and the workout time move too.</string>
+    <string name="move_review_whole_comment">Everything is ticked: the workout comment moves too.</string>
+    <string name="move_review_whole_time">Everything is ticked: the workout time moves too.</string>
+    <string name="move_review_part_comment_and_time">Only the ticked sets move. The workout comment and the workout time stay on this day.</string>
+    <string name="move_review_part_comment">Only the ticked sets move. The workout comment stays on this day.</string>
+    <string name="move_review_part_time">Only the ticked sets move. The workout time stays on this day.</string>
+    <string name="move_review_part_only_sets">Only the ticked sets move.</string>
     <string name="move_nothing_ticked">Nothing is ticked. Tick a set to move.</string>
     <string name="move_tick_set">Move set %1$d</string>
     <string name="move_tick_exercise">Move %1$s</string>
@@ -44,6 +49,11 @@
     <string name="move_comments_joined">The two workout comments are joined, that day\'s first.</string>
     <string name="move_comment_too_long">The two workout comments together are longer than %1$d characters. Shorten one of them, then move the workout again.</string>
     <string name="move_changed">One of the days changed meanwhile. Check the new numbers before moving.</string>
+    <!-- Added when the sets left on the day were deleted meanwhile, so the whole workout moves now. -->
+    <string name="move_became_whole_comment_and_time">The sets you left on this day are gone, so now the whole workout moves, with its workout comment and workout time.</string>
+    <string name="move_became_whole_comment">The sets you left on this day are gone, so now the whole workout moves, with its workout comment.</string>
+    <string name="move_became_whole_time">The sets you left on this day are gone, so now the whole workout moves, with its workout time.</string>
+    <string name="move_became_whole">The sets you left on this day are gone, so now the whole workout moves.</string>
     <string name="move_confirm">Move</string>
     <string name="move_close">Close</string>
 

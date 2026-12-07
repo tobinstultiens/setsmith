@@ -2,14 +2,7 @@ package io.github.tobinstultiens.setsmith.feature.log.home
 
 import android.content.res.Resources
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,14 +11,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
 import io.github.tobinstultiens.setsmith.core.domain.calc.DayExtras
@@ -33,9 +22,6 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
 import io.github.tobinstultiens.setsmith.core.domain.model.MoveRefusal
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutDaySnapshot
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutMovePlan
-import io.github.tobinstultiens.setsmith.core.domain.settings.WorkoutShareOptions
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
-import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -211,24 +197,5 @@ private fun targetText(target: WorkoutDaySnapshot): String? {
         else -> {
             null
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun MoveWorkoutDialogPreview() {
-    val day = LocalDate.of(2026, 12, 2)
-    SetsmithTheme {
-        MoveWorkoutDialog(
-            HomeMoveUi(
-                WorkoutMovePlan(
-                    from = day,
-                    to = day.plusDays(2),
-                    moved = WorkoutDaySnapshot(listOf(1, 2, 3), 2, "Heavy day"),
-                    target = WorkoutDaySnapshot(listOf(4, 5), 1, "Rest after"),
-                ),
-            ),
-            HomeTransferActions(),
-        )
     }
 }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,9 +20,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -113,16 +110,4 @@ private fun SupportingText(
         color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = Spacing.Xs),
     )
-}
-
-@PreviewLightDark
-@Composable
-private fun NumberFieldPreview() {
-    SetsmithTheme {
-        Surface {
-            Column(modifier = Modifier.padding(Spacing.Lg)) {
-                NumberField(value = 81.5, onValueChange = {}, label = "Value", unit = "kg")
-            }
-        }
-    }
 }

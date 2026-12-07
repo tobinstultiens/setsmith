@@ -25,14 +25,11 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.sp
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
@@ -121,40 +118,3 @@ internal fun monthTitle(month: YearMonth): String {
 /** "3 workouts" for the month row. */
 @Composable
 internal fun workoutCountText(count: Int): String = pluralStringResource(R.plurals.calendar_workout_count, count, count)
-
-@PreviewLightDark
-@Composable
-private fun CalendarScreenPreview() {
-    val today = LocalDate.of(2026, 12, 2)
-    SetsmithTheme {
-        CalendarScreen(
-            state =
-                CalendarUiState(
-                    isPicker = false,
-                    month = YearMonth.of(2026, 12),
-                    today = today,
-                    selectedDate = today,
-                    isLoading = false,
-                    workoutCount = 2,
-                    dots =
-                        mapOf(
-                            today to
-                                DayDotsUi(
-                                    listOf(0xFFE53935.toInt(), 0xFF1E88E5.toInt()),
-                                    0,
-                                    listOf("Chest", "Back"),
-                                ),
-                            today.minusDays(3) to DayDotsUi(listOf(0xFF6D4C41.toInt()), 0, listOf("Legs")),
-                        ),
-                    panel =
-                        DayPanelUi(
-                            date = today,
-                            exercises = emptyList(),
-                            comment = "Short on time.",
-                            categoryNames = listOf("Chest", "Back"),
-                        ),
-                ),
-            actions = CalendarActions(),
-        )
-    }
-}

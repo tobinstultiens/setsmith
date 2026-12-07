@@ -4,22 +4,15 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,52 +20,32 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.RelativeDay
-import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
-import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
-import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
-import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
 import io.github.tobinstultiens.setsmith.core.ui.component.OneLineTopBar
-import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.component.TopBarAction
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.navigation.DrawerDestination
-import io.github.tobinstultiens.setsmith.shared.ProgressCount
-import io.github.tobinstultiens.setsmith.shared.SetFormatter
-import io.github.tobinstultiens.setsmith.shared.UnitLabels
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -486,50 +459,5 @@ private fun OverflowMenu(
                 if (state.plannedCount > 0) Item(R.string.menu_remove_planned, transfer.planned.onRemoveClick)
             }
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun HomeScreenPreview() {
-    val date = LocalDate.of(2026, 12, 2)
-    SetsmithTheme {
-        HomeScreen(
-            state =
-                HomeUiState(
-                    date = LocalDate.of(2026, 12, 2),
-                    relativeDay = RelativeDay.TODAY,
-                    isLoading = false,
-                    workoutComment = "Short on time, skipped the accessories.",
-                    exercises =
-                        listOf(
-                            HomeExerciseUi(
-                                exerciseId = 1,
-                                name = "Bench Press",
-                                type = ExerciseType.WEIGHT_AND_REPS,
-                                categoryName = "Chest",
-                                categoryColor = 0xFFD32F2F.toInt(),
-                                sets =
-                                    listOf(
-                                        NumberedSet(
-                                            1,
-                                            WorkoutSet(id = 1, exerciseId = 1, date = date, weightKg = 80.0, reps = 8),
-                                        ),
-                                        NumberedSet(
-                                            2,
-                                            WorkoutSet(id = 2, exerciseId = 1, date = date, weightKg = 82.5, reps = 6),
-                                        ),
-                                    ),
-                            ),
-                        ),
-                ),
-            onPreviousDayClick = {},
-            onNextDayClick = {},
-            onTodayClick = {},
-            onCalendarClick = {},
-            onAddExerciseClick = {},
-            onExerciseClick = {},
-            onDrawerItemClick = {},
-        )
     }
 }

@@ -24,12 +24,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
-import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -121,38 +117,5 @@ private fun RecordHistoryRow(
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun RecordHistorySheetPreview() {
-    SetsmithTheme {
-        RecordHistorySheet(
-            state =
-                RecordHistoryUiState(
-                    reps = 5,
-                    unitSystem = UnitSystem.METRIC,
-                    entries =
-                        listOf(
-                            WorkoutSet(
-                                id = 2,
-                                exerciseId = 1,
-                                date = LocalDate.of(2026, 11, 2),
-                                weightKg = 90.0,
-                                reps = 5,
-                            ),
-                            WorkoutSet(
-                                id = 1,
-                                exerciseId = 1,
-                                date = LocalDate.of(2026, 9, 14),
-                                weightKg = 80.0,
-                                reps = 5,
-                            ),
-                        ),
-                ),
-            onGoToDay = {},
-            onDismiss = {},
-        )
     }
 }

@@ -15,13 +15,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -31,25 +29,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.Durations
 import io.github.tobinstultiens.setsmith.core.domain.calc.RestDurationError
 import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimerRules
-import io.github.tobinstultiens.setsmith.core.domain.model.RestTimerState
 import io.github.tobinstultiens.setsmith.core.domain.model.RestTimerView
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.component.TimeEntry
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-import io.github.tobinstultiens.setsmith.shared.LocalClock
 import io.github.tobinstultiens.setsmith.shared.formatRestRemaining
 import io.github.tobinstultiens.setsmith.shared.formatRestTime
 import io.github.tobinstultiens.setsmith.shared.rememberRestTimerView
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
 import kotlin.math.roundToInt
 
 /**
@@ -280,19 +271,3 @@ private fun VolumeSlider(
 // The slider's stops between its ends: 20, 30, ... 90.
 private const val VOLUME_STEPS =
     (RestTimerOptions.MAX_BEEP_VOLUME - RestTimerOptions.MIN_BEEP_VOLUME) / RestTimerOptions.BEEP_VOLUME_STEP - 1
-
-@PreviewLightDark
-@Composable
-private fun RestTimerPanelPreview() {
-    val now = Instant.parse("2026-12-03T18:00:00Z")
-    SetsmithTheme {
-        CompositionLocalProvider(LocalClock provides Clock.fixed(now, ZoneOffset.UTC)) {
-            Surface {
-                RestTimerPanelContent(
-                    RestTimerUi(timer = RestTimerState.Running(now.plusSeconds(65), 90), exerciseRestSeconds = 90),
-                    RestTimerActions(),
-                )
-            }
-        }
-    }
-}

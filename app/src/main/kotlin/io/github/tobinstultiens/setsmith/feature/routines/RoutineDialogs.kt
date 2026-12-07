@@ -1,6 +1,5 @@
 package io.github.tobinstultiens.setsmith.feature.routines
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -11,7 +10,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -23,11 +21,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineNameError
 import io.github.tobinstultiens.setsmith.core.ui.component.FormDialog
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /** Test tags of the dialogs' fields. */
@@ -141,44 +137,5 @@ private fun ReportChanges(
     val current by rememberUpdatedState(onChange)
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }.collect { current(it) }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun RoutineEditorDialogPreview() {
-    SetsmithTheme {
-        Surface {
-            RoutineEditorDialog(
-                draft =
-                    RoutineDraftUi(
-                        isNew = false,
-                        name = "Upper / Lower",
-                        notes = "Deload every fourth week.",
-                        nameError = null,
-                        canSave = true,
-                    ),
-                onNameChange = {},
-                onNotesChange = {},
-                onSave = {},
-                onDismiss = {},
-            )
-        }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun DayNameDialogPreview() {
-    SetsmithTheme {
-        Surface {
-            DayNameDialog(
-                title = "Add day",
-                draft = DayDraftUi(name = "", showError = true),
-                onNameChange = {},
-                onSave = {},
-                onDismiss = {},
-            )
-        }
     }
 }

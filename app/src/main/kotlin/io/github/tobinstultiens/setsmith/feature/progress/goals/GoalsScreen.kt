@@ -17,7 +17,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalCurrent
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalRules
@@ -34,7 +33,6 @@ import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryActionRow
 import io.github.tobinstultiens.setsmith.core.ui.component.rememberDragReorderState
 import io.github.tobinstultiens.setsmith.core.ui.component.reorderableItem
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.time.LocalDate
 
@@ -196,31 +194,4 @@ internal fun previewRow(
         current = current?.let { GoalCurrent(it, GoalSource.OneSet(set)) },
         progress = GoalRules.progress(current, target, null, null, set.date).copy(state = state),
     )
-}
-
-@PreviewLightDark
-@Composable
-private fun GoalsScreenPreview() {
-    SetsmithTheme {
-        GoalsScreen(
-            state =
-                GoalsUiState(
-                    isLoading = false,
-                    rows =
-                        listOf(
-                            previewRow(1, GoalType.ESTIMATED_ONE_REP_MAX, 98.19, 110.0, GoalState.IN_PROGRESS),
-                            previewRow(2, GoalType.MAX_WEIGHT, 90.0, 90.0, GoalState.REACHED),
-                            previewRow(3, GoalType.WORKOUT_VOLUME, null, 2000.0, GoalState.NOT_STARTED),
-                            previewRow(4, GoalType.WORKOUT_REPS, 50.0, 60.0, GoalState.ENDED),
-                        ),
-                ),
-            actions = previewGoalsActions,
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun GoalsScreenEmptyPreview() {
-    SetsmithTheme { GoalsScreen(state = GoalsUiState(isLoading = false), actions = previewGoalsActions) }
 }

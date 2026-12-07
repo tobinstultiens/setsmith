@@ -18,7 +18,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,11 +33,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.core.ui.R
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.util.Locale
 
@@ -189,23 +186,3 @@ private fun StepperField(
 
 @Composable
 internal fun currentLocale(): Locale = LocalLocale.current.platformLocale
-
-@PreviewLightDark
-@Composable
-private fun OptionalNumberStepperPreview() {
-    SetsmithTheme {
-        Surface {
-            OptionalNumberStepper(value = null, onValueChange = {}, increment = 2.5, label = "Weight")
-        }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun NumberStepperPreview() {
-    SetsmithTheme {
-        Surface {
-            NumberStepper(value = 82.5, onValueChange = {}, increment = 2.5, label = "Weight")
-        }
-    }
-}

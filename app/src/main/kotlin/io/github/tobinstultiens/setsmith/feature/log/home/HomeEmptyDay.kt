@@ -14,12 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryAction
 import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryActionRow
 import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryActionStyle
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -64,9 +62,3 @@ internal fun EmptyDay(
 
 /** The test tag of the empty day. */
 internal const val EMPTY_DAY_TAG = "home_empty_day"
-
-@PreviewLightDark
-@Composable
-private fun EmptyDayPreview() {
-    SetsmithTheme { EmptyDay(onStartWorkoutClick = {}, onCopyPreviousClick = {}) }
-}

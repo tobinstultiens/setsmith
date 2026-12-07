@@ -12,7 +12,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,7 +29,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tobinstultiens.setsmith.R
@@ -40,7 +38,6 @@ import io.github.tobinstultiens.setsmith.core.domain.update.InstallProblem
 import io.github.tobinstultiens.setsmith.core.domain.update.ReleaseAsset
 import io.github.tobinstultiens.setsmith.core.domain.update.UpdateStatus
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.time.Instant
 import java.time.ZoneId
@@ -276,23 +273,3 @@ internal val previewUpdate =
         apk = ReleaseAsset("setsmith-0.3.0.apk", 8_579_029, ""),
         checksum = ReleaseAsset("setsmith-0.3.0.apk.sha256", 85, ""),
     )
-
-@PreviewLightDark
-@Composable
-private fun UpdatesSectionPreview() {
-    SetsmithTheme {
-        Surface {
-            Column {
-                UpdatesSectionContent(
-                    state =
-                        UpdateUiState(
-                            installedVersion = "0.2.0",
-                            lastCheck = Instant.parse("2026-12-05T09:30:00Z"),
-                            status = UpdateStatus.Downloading(previewUpdate, 3_000_000, 8_579_029),
-                        ),
-                    actions = UpdatesActions(),
-                )
-            }
-        }
-    }
-}

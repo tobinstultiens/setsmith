@@ -22,11 +22,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.core.ui.theme.drawerSelectedOutlineColor
 
@@ -103,11 +100,3 @@ private val DRAWER_WIDTH = 304.dp
 
 /** The height of a row: above the 48 dp touch target, as in the example screen. */
 private val DRAWER_ITEM_HEIGHT = 52.dp
-
-@PreviewLightDark
-@Composable
-private fun AppDrawerSheetPreview() {
-    SetsmithTheme {
-        AppDrawerSheet(current = DrawerDestination.WorkoutLog, onItemClick = {})
-    }
-}

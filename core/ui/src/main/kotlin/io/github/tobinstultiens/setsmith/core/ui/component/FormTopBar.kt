@@ -16,10 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.core.ui.R
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 
 /**
  * The top bar of every form editor: back at the start, the [title], Save as the check icon at the right (named
@@ -100,18 +98,5 @@ private fun FormMenu(items: List<FormMenuItem>) {
                 )
             }
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun FormTopBarPreview() {
-    SetsmithTheme {
-        FormTopBar(
-            title = "Edit exercise",
-            onBack = {},
-            onSave = {},
-            menu = listOf(FormMenuItem("Delete", {}, destructive = true)),
-        )
     }
 }

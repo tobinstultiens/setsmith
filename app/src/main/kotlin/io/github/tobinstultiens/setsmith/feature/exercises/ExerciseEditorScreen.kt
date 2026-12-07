@@ -22,14 +22,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseNameError
 import io.github.tobinstultiens.setsmith.core.ui.component.FormMenuItem
 import io.github.tobinstultiens.setsmith.core.ui.component.FormTopBar
 import io.github.tobinstultiens.setsmith.core.ui.component.TopBarAction
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -173,33 +171,4 @@ internal fun NotesField(
         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 6),
         modifier = Modifier.fillMaxWidth(),
     )
-}
-
-private val previewState =
-    ExerciseEditorUiState(
-        isLoading = false,
-        isNew = false,
-        storedName = "Barbell Bench Press",
-        name = "Barbell Bench Press",
-        notes = "Pause on the chest",
-        categoryId = 1,
-        categories =
-            listOf(
-                EditorCategoryUi(1, "Chest", 0xFFE53935.toInt()),
-                EditorCategoryUi(2, "Legs", 0xFF6D4C41.toInt()),
-            ),
-        canSave = true,
-        loggedSets = 42,
-    )
-
-@PreviewLightDark
-@Composable
-private fun ExerciseEditorScreenPreview() {
-    SetsmithTheme { ExerciseEditorScreen(state = previewState, actions = previewActions) }
-}
-
-@PreviewLightDark
-@Composable
-private fun NewExerciseScreenPreview() {
-    SetsmithTheme { ExerciseEditorScreen(state = previewState.copy(isNew = true), actions = previewActions) }
 }

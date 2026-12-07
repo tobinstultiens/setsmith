@@ -19,7 +19,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,12 +35,10 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.core.ui.R
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -324,32 +321,3 @@ private val VALUE_WIDTH = 132.dp
 // The range's buttons and values (EFF-04): four 48 dp buttons, two 56 dp values and "to" fit 360 dp.
 private val SMALL_BUTTON_WIDTH = 48.dp
 private val RANGE_VALUE_WIDTH = 56.dp
-
-@PreviewLightDark
-@Composable
-private fun LargeStepperPreview() {
-    SetsmithTheme {
-        Surface {
-            Column {
-                LargeNumberStepper(value = 67.5, onValueChange = {}, increment = 2.5, label = "Weight (kg)")
-                OptionalLargeNumberStepper(
-                    value = null,
-                    onValueChange = {},
-                    increment = 2.5,
-                    label = "Weight (kg)",
-                    blankText = "–",
-                    note = "empty: from your last workout",
-                )
-                LargeRangeStepper(
-                    from = RangeStepperValue(8, "Fewest reps", {}, {}),
-                    to = RangeStepperValue(12, "Most reps", {}, {}),
-                    label = "Reps",
-                    toWord = "to",
-                    blankText = "–",
-                    note = "same number twice: no range",
-                )
-                LargeTimeEntry(seconds = 1500, onSecondsChange = {}, label = "Time")
-            }
-        }
-    }
-}

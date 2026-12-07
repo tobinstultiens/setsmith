@@ -15,7 +15,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,10 +27,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.core.ui.R
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -261,32 +258,3 @@ private const val MAX_COMMENT_LINES = 3
 
 /** How strongly an [SetRow] with an error is tinted: the error colour at 12 % over the surface. */
 private const val ERROR_TINT_ALPHA = 0.12f
-
-@PreviewLightDark
-@Composable
-private fun SetRowPreview() {
-    SetsmithTheme {
-        Surface {
-            Column {
-                SetRow(number = 1, summary = "80 kg x 8", onClick = {}, onCommentClick = {})
-                SetRow(
-                    number = 2,
-                    summary = "82.5 kg x 6",
-                    onClick = {},
-                    comment = "Felt heavy",
-                    isPersonalRecord = true,
-                    onCommentClick = {},
-                )
-                SetRow(number = 3, summary = "82.5 kg x 5", onClick = {}, isSelected = true)
-                SetRow(
-                    number = 4,
-                    summary = "82.5 kg x 5",
-                    onClick = {},
-                    onCommentClick = {},
-                    isCompleted = true,
-                    onCompletedChange = {},
-                )
-            }
-        }
-    }
-}

@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,18 +27,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalError
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalMeasure
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
-import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.ui.component.FormDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.FormMenuItem
 import io.github.tobinstultiens.setsmith.core.ui.component.NumberField
-import io.github.tobinstultiens.setsmith.core.ui.component.OptionalNumberStepper
 import io.github.tobinstultiens.setsmith.core.ui.component.OptionalTimeEntry
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 import java.time.Instant
@@ -263,27 +257,5 @@ private fun GoalDatePicker(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     ) {
         DatePicker(state = state)
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun GoalFormDialogPreview() {
-    SetsmithTheme {
-        GoalFormDialog(
-            GoalFormState(
-                isNew = true,
-                exerciseId = 1,
-                exerciseName = "Bench press",
-                types = GoalType.forType(ExerciseType.WEIGHT_AND_REPS),
-                type = GoalType.ESTIMATED_ONE_REP_MAX,
-                target = 120.0,
-                start = LocalDate.of(2026, 12, 1),
-                end = LocalDate.of(2026, 11, 1),
-                targetError = null,
-                datesError = GoalError.END_BEFORE_START,
-            ),
-            GoalFormActions.None,
-        )
     }
 }

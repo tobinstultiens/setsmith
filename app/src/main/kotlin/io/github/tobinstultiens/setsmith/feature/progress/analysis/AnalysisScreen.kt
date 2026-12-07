@@ -19,14 +19,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.calc.BreakdownFigures
-import io.github.tobinstultiens.setsmith.core.domain.calc.BreakdownMetric
-import io.github.tobinstultiens.setsmith.core.domain.calc.BreakdownShares
-import io.github.tobinstultiens.setsmith.core.domain.calc.StatisticsPeriodKind
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /** The test tag of the scrolling list that holds the whole screen below the top bar. */
@@ -100,35 +94,5 @@ internal fun ViewTabs(
                 text = { Text(stringResource(view.title())) },
             )
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun AnalysisScreenPreview() {
-    SetsmithTheme {
-        AnalysisScreen(
-            state =
-                AnalysisUiState(
-                    isLoading = false,
-                    breakdown =
-                        BreakdownUiState(
-                            period = StatisticsPeriodKind.MONTH,
-                            metric = BreakdownMetric.SETS,
-                            total = BreakdownFigures(17, 33, 270, 6563.4783),
-                            rows =
-                                listOf(
-                                    BreakdownRowUi(
-                                        id = 1,
-                                        name = "Strength",
-                                        color = 0xFFD32F2F.toInt(),
-                                        figures = BreakdownFigures(13, 24, 110, 6563.4783),
-                                        shares = BreakdownShares(76.5, 72.7, 40.7, 100.0),
-                                    ),
-                                ),
-                        ),
-                ),
-            actions = AnalysisActions.None,
-        )
     }
 }

@@ -15,23 +15,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.MoveReviewNote
-import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTicks
-import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
-import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
-import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.OneLineTopBar
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-import io.github.tobinstultiens.setsmith.shared.TickExerciseUi
 import io.github.tobinstultiens.setsmith.shared.TickListActions
 import io.github.tobinstultiens.setsmith.shared.TickListBottomBar
-import io.github.tobinstultiens.setsmith.shared.TickSetUi
 import io.github.tobinstultiens.setsmith.shared.WorkoutTickList
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -132,39 +123,3 @@ private fun MoveReviewNote.text(): Int =
         MoveReviewNote.PART_TIME -> R.string.move_review_part_time
         MoveReviewNote.PART_ONLY_SETS -> R.string.move_review_part_only_sets
     }
-
-@PreviewLightDark
-@Composable
-private fun MoveWorkoutScreenPreview() {
-    val day = LocalDate.of(2026, 12, 2)
-
-    fun set(
-        id: Long,
-        weightKg: Double,
-    ) = WorkoutSet(id = id, exerciseId = 1, date = day, weightKg = weightKg, reps = 5)
-    SetsmithTheme {
-        MoveWorkoutScreen(
-            state =
-                MoveWorkoutUiState(
-                    date = day,
-                    isLoading = false,
-                    ticks = WorkoutTicks.of(listOf(set(1, 100.0), set(2, 102.5)), unticked = setOf(2)),
-                    exercises =
-                        listOf(
-                            TickExerciseUi(
-                                exerciseId = 1,
-                                name = "Bench Press",
-                                type = ExerciseType.WEIGHT_AND_REPS,
-                                weightUnits = UnitSystem.METRIC,
-                                sets =
-                                    listOf(
-                                        TickSetUi(1, 1, set(1, 100.0), isTicked = true),
-                                        TickSetUi(2, 2, set(2, 102.5), isTicked = false),
-                                    ),
-                            ),
-                        ),
-                ),
-            actions = MoveWorkoutActions(),
-        )
-    }
-}

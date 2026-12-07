@@ -14,10 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 
 /** Stand-in for a destination that is built in a later issue: a title, a back button and a short note. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,13 +48,5 @@ fun PlaceholderScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun PlaceholderScreenPreview() {
-    SetsmithTheme {
-        PlaceholderScreen(title = "Routines", onBack = {})
     }
 }

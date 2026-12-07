@@ -15,13 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.navigation.BackupKey
 import io.github.tobinstultiens.setsmith.navigation.DeleteHistoryKey
 import io.github.tobinstultiens.setsmith.navigation.ExportKey
@@ -86,13 +84,5 @@ fun SettingsScreen(
             DataSection(actions)
             updatesSection()
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun SettingsScreenPreview() {
-    SetsmithTheme {
-        SettingsScreen(state = SettingsUiState(), actions = SettingsActions(), onBack = {})
     }
 }

@@ -1,74 +1,37 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
-import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
-import io.github.tobinstultiens.setsmith.core.domain.calc.Stepping
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
-import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
-import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
-import io.github.tobinstultiens.setsmith.core.ui.component.NumberStepper
 import io.github.tobinstultiens.setsmith.core.ui.component.SiblingTabs
-import io.github.tobinstultiens.setsmith.core.ui.component.TimeEntry
 import io.github.tobinstultiens.setsmith.core.ui.component.rememberDragReorderState
-import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.shared.PlannedFoot
-import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.rememberColumnFormatter
-import io.github.tobinstultiens.setsmith.shared.unitLabels
-import kotlinx.coroutines.flow.filter
-import java.time.LocalDate
 
 private enum class TrainingTab(
     val title: Int,
@@ -497,57 +460,3 @@ data class TrainingReorderActions(
     val onExerciseMove: (exerciseId: Long, by: Int) -> Unit = { _, _ -> },
     val onSupersetMove: (memberId: Long, by: Int) -> Unit = { _, _ -> },
 )
-
-@PreviewLightDark
-@Composable
-private fun TrainingScreenPreview() {
-    val date = LocalDate.of(2026, 12, 2)
-    SetsmithTheme {
-        TrainingScreen(
-            state =
-                TrainingUiState(
-                    isLoading = false,
-                    exerciseName = "Barbell Bench Press",
-                    exerciseType = ExerciseType.WEIGHT_AND_REPS,
-                    weight = 82.5,
-                    reps = 8,
-                    canSave = true,
-                    selectedSetId = 2,
-                    sets =
-                        listOf(
-                            NumberedSet(1, WorkoutSet(id = 1, exerciseId = 1, date = date, weightKg = 80.0, reps = 8)),
-                            NumberedSet(
-                                2,
-                                WorkoutSet(
-                                    id = 2,
-                                    exerciseId = 1,
-                                    date = date,
-                                    weightKg = 82.5,
-                                    reps = 6,
-                                    comment = "Felt easy",
-                                ),
-                            ),
-                        ),
-                ),
-            onBackClick = {},
-            onWeightChange = {},
-            onRepsChange = {},
-            onDistanceChange = {},
-            onDistanceUnitChange = {},
-            onDurationChange = {},
-            onSaveClick = {},
-            onClearClick = {},
-            onUpdateClick = {},
-            onDeleteClick = {},
-            onDeleteConfirm = {},
-            onDeleteDismiss = {},
-            onSetClick = {},
-            onCommentClick = {},
-            onCommentChange = {},
-            onCommentSave = {},
-            onCommentDelete = {},
-            onCommentDismiss = {},
-            historyTab = {},
-        )
-    }
-}

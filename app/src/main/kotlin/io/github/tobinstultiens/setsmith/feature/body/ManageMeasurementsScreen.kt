@@ -31,14 +31,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.OneLineTopBar
 import io.github.tobinstultiens.setsmith.core.ui.component.TopBarAction
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /** Quarter turn of the back arrow, which then points up (and the opposite turn points down). */
@@ -180,39 +178,5 @@ private fun ManagedMeasurementName(
                 },
             )
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun ManageMeasurementsScreenPreview() {
-    SetsmithTheme {
-        ManageMeasurementsScreen(
-            state =
-                ManageMeasurementsUiState(
-                    isLoading = false,
-                    measurements =
-                        listOf(
-                            ManagedMeasurementRow(
-                                1,
-                                "Body Weight",
-                                ShownUnit(MeasurementUnit.KILOGRAMS),
-                                true,
-                                false,
-                                true,
-                            ),
-                            ManagedMeasurementRow(2, "Body Fat", ShownUnit(MeasurementUnit.PERCENT), true, true, true),
-                            ManagedMeasurementRow(
-                                3,
-                                "Neck",
-                                ShownUnit(MeasurementUnit.CENTIMETRES),
-                                false,
-                                true,
-                                false,
-                            ),
-                        ),
-                ),
-            actions = ManageMeasurementsActions({}, {}, { _, _ -> }, { _, _ -> }, { _, _, _ -> }),
-        )
     }
 }

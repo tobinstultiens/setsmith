@@ -28,17 +28,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.calc.DefaultPlates
-import io.github.tobinstultiens.setsmith.core.domain.calc.PlateCalculator
 import io.github.tobinstultiens.setsmith.core.domain.calc.PlateCount
 import io.github.tobinstultiens.setsmith.core.domain.calc.PlateResult
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /** Test tag of the text line of each plate weight, so tests can count them. */
@@ -271,31 +267,4 @@ private fun Note(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.fillMaxWidth().padding(Spacing.Lg),
     )
-}
-
-@PreviewLightDark
-@Composable
-private fun PlateCalculatorScreenPreview() {
-    val target = 102.5
-    SetsmithTheme {
-        PlateCalculatorScreen(
-            state =
-                PlateCalculatorUiState(
-                    isLoading = false,
-                    exerciseName = "Barbell Squat",
-                    unitSystem = UnitSystem.METRIC,
-                    target = target,
-                    bar = 20.0,
-                    result = PlateCalculator.calculate(target, 20.0, DefaultPlates.platesOf(UnitSystem.METRIC)),
-                    heaviestPlate = 50.0,
-                    canResetBar = true,
-                ),
-            onBackClick = {},
-            onTargetChange = {},
-            onBarChange = {},
-            onUseBarForExercise = {},
-            onUseDefaultBar = {},
-            onPlatesClick = {},
-        )
-    }
 }

@@ -2,7 +2,6 @@ package io.github.tobinstultiens.setsmith.core.ui.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,14 +16,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.core.ui.theme.disabledButtonContainerColor
 import io.github.tobinstultiens.setsmith.core.ui.theme.disabledButtonContentColor
@@ -158,31 +154,6 @@ private fun filledColors(destructive: Boolean): ButtonColors {
         disabledContainerColor = disabledButtonContainerColor,
         disabledContentColor = disabledButtonContentColor,
     )
-}
-
-@PreviewLightDark
-@Composable
-private fun PrimaryActionRowPreview() {
-    SetsmithTheme {
-        Surface {
-            Column {
-                PrimaryActionRow(
-                    first = PrimaryAction("Save", {}),
-                    second = PrimaryAction("Clear", {}, PrimaryActionStyle.Tonal),
-                )
-                PrimaryActionRow(
-                    first = PrimaryAction("Update", {}),
-                    second = PrimaryAction("Delete", {}, PrimaryActionStyle.Destructive),
-                )
-                PrimaryActionRow(first = PrimaryAction("Log all", {}))
-                PrimaryActionRow(
-                    first = PrimaryAction("Save", {}),
-                    second = PrimaryAction("Drop", {}, PrimaryActionStyle.Outlined),
-                    third = PrimaryAction("Clear", {}, PrimaryActionStyle.Tonal),
-                )
-            }
-        }
-    }
 }
 
 /** Material's opacity of a disabled outline. */

@@ -30,16 +30,18 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * A number typed into a form, the same in every editor outside the Track tab: [label] above, then the number,
  * left-aligned on a line, with the [unit] after it as a suffix. It takes the input rules of [NumberStepperLogic] (up
  * to two decimals, the locale's separator, "." or "," accepted) and is at least 48 dp high. A value that is nudged up
- * and down uses [LargeNumberStepper] instead. With [blankAllowed] an empty field is null, otherwise zero. With [wholeNumber] (a quantity) only digits are accepted,
+ * and down uses [LargeNumberStepper] instead. A field in a dialog whose title already says what it is passes a null
+ * [label] (nothing is drawn) and the title as [accessibilityLabel], which is what a screen reader announces for the field. With [blankAllowed] an empty field is null, otherwise zero. With [wholeNumber] (a quantity) only digits are accepted,
  * no decimal separator, so nothing typed is rewritten.
  */
 @Composable
 fun NumberField(
     value: Double?,
     onValueChange: (Double?) -> Unit,
-    label: String,
+    label: String?,
     modifier: Modifier = Modifier,
     unit: String? = null,
+    accessibilityLabel: String? = label,
     blankAllowed: Boolean = true,
     wholeNumber: Boolean = false,
     isError: Boolean = false,
@@ -47,18 +49,23 @@ fun NumberField(
 ) {
     val parts = rememberStepperParts(value, onValueChange, blankAllowed)
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-        )
+        if (label != null) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            )
+        }
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.MinTouchTarget),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
                 state = parts.state,
-                modifier = Modifier.weight(1f).semantics { contentDescription = label },
+                modifier =
+                    Modifier.weight(1f).semantics {
+                        accessibilityLabel?.let { contentDescription = it }
+                    },
                 inputTransformation = if (wholeNumber) DigitsOnly else parts.sanitizer,
                 lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle =

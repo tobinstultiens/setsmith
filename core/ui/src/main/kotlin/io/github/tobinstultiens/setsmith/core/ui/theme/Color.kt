@@ -46,7 +46,7 @@ internal val DarkColorScheme =
         onSurfaceVariant = Color(0xFFB4BEBE),
         surfaceContainerLowest = Color(0xFF121515),
         surfaceContainerLow = Color(0xFF121515),
-        surfaceContainer = Color(0xFF121515),
+        surfaceContainer = Color(0xFF2B3232),
         surfaceContainerHigh = Color(0xFF1E2323),
         surfaceContainerHighest = Color(0xFF1E2323),
         outline = Color(0xFF8A9494),
@@ -71,3 +71,21 @@ internal val DarkSuccess = Color(0xFF81C995)
  */
 internal val LightPlanned = Color(0xFF687272)
 internal val DarkPlanned = Color(0xFF8A9494)
+
+/*
+ * Menus and the drawer (issue 149). Every dropdown menu takes `surfaceContainer`, and the navigation drawer's sheet
+ * does too. In the dark scheme that is #2B3232, a step above the page (1.40:1 against #121515; it was the page's own
+ * colour before), with text at 10.4:1, secondary text at 6.9:1 and the accent at 5.4:1 on it. The light scheme is as
+ * before (white). The scrim behind the drawer is black at 32 % in the light theme, as before, and at 60 % in the dark
+ * theme, where the page is already near black and 32 % hardly changed it.
+ */
+internal val LightDrawerScrim = Color.Black.copy(alpha = 0.32f)
+internal val DarkDrawerScrim = Color.Black.copy(alpha = 0.60f)
+
+/*
+ * The selected row of the drawer is tinted with `primaryContainer`, which is 1.52:1 against the old dark sheet but only
+ * 1.08:1 against the lighter one, and darker or lighter tints cannot reach 1.5:1 and keep the accent label at 4.5:1. So
+ * in the dark theme the row also has a 1 dp outline in the accent (5.4:1 against the sheet). Light has none, as before.
+ */
+internal val LightDrawerSelectedOutline = Color.Transparent
+internal val DarkDrawerSelectedOutline = Color(0xFF4DB6AC)

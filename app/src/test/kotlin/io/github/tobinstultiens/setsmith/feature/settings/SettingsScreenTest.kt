@@ -7,8 +7,11 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation3.runtime.NavKey
+import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.RestTimerOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.SetsShown
@@ -37,6 +41,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** The main flow of the settings screen (SET-01): one change per section is stored, dependants are disabled. */
@@ -228,6 +233,27 @@ class SettingsScreenTest {
 
         text("Weights, colours and quantities for the plate calculator.").performClick()
         assertEquals(listOf<NavKey>(PlatesKey()), opened)
+    }
+
+    @Test
+    fun `general, a number setting's dialog shows its title once and the field is still announced by it`() {
+        setContent()
+
+        openDialog("Default bar weight")
+
+        // The row's title and the dialog's title; the field has no visible label of its own.
+        composeRule.onAllNodesWithText("Default bar weight").assertCountEquals(2)
+        // Its unit stays after the number, and a screen reader announces the field by the title.
+        composeRule.onNode(hasText("kg") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        field("Default bar weight").assertExists()
+    }
+
+    @Test
+    fun `the rep cap's title keeps estimated and 1RM together`() {
+        val title = RuntimeEnvironment.getApplication().getString(R.string.settings_rep_cap)
+
+        assertEquals("Most reps for the estimated 1RM", title)
+        assertEquals(false, title.contains("estimated 1RM"))
     }
 
     @Test

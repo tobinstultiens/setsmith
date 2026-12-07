@@ -1,10 +1,12 @@
 package io.github.tobinstultiens.setsmith.navigation
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -26,6 +28,7 @@ import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.core.ui.theme.drawerSelectedOutlineColor
 
 /**
  * The sheet of the modal navigation drawer: the app's name, then one 52 dp row per area (icon and label) with a
@@ -41,7 +44,7 @@ fun AppDrawerSheet(
     val title = stringResource(R.string.drawer_title)
     ModalDrawerSheet(
         modifier = modifier.width(DRAWER_WIDTH).semantics { paneTitle = title },
-        drawerContainerColor = MaterialTheme.colorScheme.surface,
+        drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
         drawerTonalElevation = 0.dp,
     ) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = Spacing.Md)) {
@@ -79,7 +82,11 @@ private fun DrawerItem(
         selected = selected,
         onClick = onClick,
         icon = { Icon(destination.icon, contentDescription = null) },
-        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding).height(DRAWER_ITEM_HEIGHT),
+        modifier =
+            Modifier
+                .padding(NavigationDrawerItemDefaults.ItemPadding)
+                .height(DRAWER_ITEM_HEIGHT)
+                .then(if (selected) Modifier.border(1.dp, drawerSelectedOutlineColor, CircleShape) else Modifier),
         colors =
             NavigationDrawerItemDefaults.colors(
                 selectedContainerColor = colors.primaryContainer,

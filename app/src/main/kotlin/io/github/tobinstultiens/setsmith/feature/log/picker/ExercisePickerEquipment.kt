@@ -39,8 +39,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -129,19 +129,20 @@ private fun EquipmentChip(
         modifier =
             modifier
                 .testTag(equipmentChipTag(chip.choice))
-                .minimumInteractiveComponentSize()
                 .selectable(
                     selected = chip.isSelected,
                     interactionSource = interaction,
                     indication = null,
                     onClick = onClick,
-                ).semantics { contentDescription = description },
+                ).semantics { contentDescription = description }
+                .minimumInteractiveComponentSize(),
         contentAlignment = Alignment.Center,
     ) {
+        // The texts are only drawn; the chip's description says them.
+        val drawnOnly = Modifier.semantics { hideFromAccessibility() }
         Row(
             modifier =
                 Modifier
-                    .clearAndSetSemantics {}
                     .heightIn(min = CHIP_HEIGHT)
                     .clip(CircleShape)
                     .background(container)
@@ -151,12 +152,19 @@ private fun EquipmentChip(
             horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = content,
+                maxLines = 1,
+                modifier = drawnOnly,
+            )
             Text(
                 text = chip.count.toString(),
                 style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                 color = content,
                 maxLines = 1,
+                modifier = drawnOnly,
             )
         }
     }

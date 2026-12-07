@@ -79,7 +79,7 @@ class EquipmentFilterTest {
     }
 
     @Test
-    fun `each chip counts the exercises with its equipment whatever is chosen, an exercise with two kinds under both`() {
+    fun `each chip counts the exercises with its equipment, an exercise with two kinds under both`() {
         val counts = EquipmentCounts.of(all)
 
         assertEquals(6, counts.all)

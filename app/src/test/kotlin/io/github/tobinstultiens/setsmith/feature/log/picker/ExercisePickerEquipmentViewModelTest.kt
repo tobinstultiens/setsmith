@@ -167,7 +167,11 @@ class ExercisePickerEquipmentViewModelTest {
             viewModel.onEquipmentClick(null)
 
             assertEquals(EquipmentFilter.ALL, settings.pickerEquipment.first())
-            assertTrue(viewModel.state.equipmentChips.first().isSelected)
+            assertTrue(
+                viewModel.state.equipmentChips
+                    .first()
+                    .isSelected,
+            )
             assertEquals(listOf("Chest 4", "Forearms 2", "Legs 3"), viewModel.state.categoryCounts())
         }
 
@@ -178,7 +182,10 @@ class ExercisePickerEquipmentViewModelTest {
 
             val later = viewModel()
 
-            val chosen = later.state.equipmentChips.filter { it.isSelected }.map { it.choice }
+            val chosen =
+                later.state.equipmentChips
+                    .filter { it.isSelected }
+                    .map { it.choice }
             assertEquals(listOf<EquipmentChoice?>(DUMBBELL), chosen)
             assertEquals(listOf("Chest 1", "Forearms 1", "Legs 1"), later.state.categoryCounts())
         }
@@ -187,7 +194,10 @@ class ExercisePickerEquipmentViewModelTest {
     fun `favourites follow the chosen chips`() =
         runTest {
             val viewModel = viewModel()
-            assertEquals(listOf("Barbell Bench Press", "Dumbbell Bench Press"), viewModel.state.favourites.map { it.name })
+            assertEquals(
+                listOf("Barbell Bench Press", "Dumbbell Bench Press"),
+                viewModel.state.favourites.map { it.name },
+            )
 
             viewModel.onEquipmentClick(DUMBBELL)
 
@@ -206,7 +216,16 @@ class ExercisePickerEquipmentViewModelTest {
             assertEquals(PickerMode.SEARCH_RESULTS, state.mode)
             assertEquals(listOf("Barbell Squat"), state.exercises.map { it.name })
             assertEquals(
-                listOf("ALL 2", "DUMBBELL 1", "BARBELL 1*", "MACHINE 0", "CABLE 0", "BODYWEIGHT 0", "KETTLEBELL 1", "OTHER 0"),
+                listOf(
+                    "ALL 2",
+                    "DUMBBELL 1",
+                    "BARBELL 1*",
+                    "MACHINE 0",
+                    "CABLE 0",
+                    "BODYWEIGHT 0",
+                    "KETTLEBELL 1",
+                    "OTHER 0",
+                ),
                 state.chipTexts(),
             )
         }
@@ -223,7 +242,16 @@ class ExercisePickerEquipmentViewModelTest {
             assertEquals(PickerMode.CATEGORY_EXERCISES, state.mode)
             assertEquals(listOf("Barbell Squat"), state.exercises.map { it.name })
             assertEquals(
-                listOf("ALL 3", "DUMBBELL 1", "BARBELL 1*", "MACHINE 0", "CABLE 0", "BODYWEIGHT 0", "KETTLEBELL 1", "OTHER 1"),
+                listOf(
+                    "ALL 3",
+                    "DUMBBELL 1",
+                    "BARBELL 1*",
+                    "MACHINE 0",
+                    "CABLE 0",
+                    "BODYWEIGHT 0",
+                    "KETTLEBELL 1",
+                    "OTHER 1",
+                ),
                 state.chipTexts(),
             )
         }
@@ -277,7 +305,16 @@ class ExercisePickerEquipmentViewModelTest {
 
             val state = viewModel.state
             assertEquals(
-                listOf("ALL 7*", "DUMBBELL 3", "BARBELL 2", "MACHINE 0", "CABLE 1", "BODYWEIGHT 0", "KETTLEBELL 2", "OTHER 1"),
+                listOf(
+                    "ALL 7*",
+                    "DUMBBELL 3",
+                    "BARBELL 2",
+                    "MACHINE 0",
+                    "CABLE 1",
+                    "BODYWEIGHT 0",
+                    "KETTLEBELL 2",
+                    "OTHER 1",
+                ),
                 state.chipTexts(),
             )
             assertEquals(listOf("Chest 3", "Forearms 2", "Legs 2"), state.categoryCounts())

@@ -28,4 +28,17 @@ Everything not listed matches the board in order and structure: the chips All, D
 
 ## Screenshots of what is built
 
-SCREENSHOTS
+On the emulator (Android 17) at 360 dp, the built-in library of 168 exercises, light and font scale 1.0 unless named, all 540 px wide, in [`built/`](built/):
+
+| File | What it shows |
+|---|---|
+| [`01-dumbbell-chosen.png`](built/01-dumbbell-chosen.png) | A routine day's "Add exercise" with Dumbbell chosen: "All 168", "Dumbbell 50" filled, the row going on past the edge; Cardio is not listed, every other category ends in its number of dumbbell exercises (they add up to 50) |
+| [`02-inside-chest.png`](built/02-inside-chest.png) | Chest opened with Dumbbell chosen: the chips directly under the bar with Chest's numbers ("All 21", "Dumbbell 8"), and the eight dumbbell exercises |
+| [`03-forearms-dumbbell-kettlebell.png`](built/03-forearms-dumbbell-kettlebell.png) | Dumbbell and Kettlebell chosen, Forearms opened, the row scrolled to its end: Farmer's Walk listed once |
+| [`04-search-with-chips.png`](built/04-search-with-chips.png) | "squat" searched with Dumbbell chosen and the keyboard open: three dumbbell squats, the chips counting squats ("All 9", "Dumbbell 3") |
+| [`05-empty-state.png`](built/05-empty-state.png) | The same search with only Cable chosen: "Nothing here has the chosen equipment." and "Show all equipment" |
+| [`06-drawer-exercises-after-reopen.png`](built/06-drawer-exercises-after-reopen.png) | After the app was closed and opened again, the drawer's "Exercises": Dumbbell still chosen |
+| [`07-routine-view-no-chips.png`](built/07-routine-view-no-chips.png) | The picker from Home with the routine "Dumbbells" chosen in the title's menu: no chip row |
+| [`08-dark.png`](built/08-dark.png) | The category list with Dumbbell chosen in the dark theme |
+| [`09-font-1.3.png`](built/09-font-1.3.png) | The same at font scale 1.3: chips and numbers whole |
+| [`10-dark-font-1.3.png`](built/10-dark-font-1.3.png) | Dark theme at font scale 1.3 |

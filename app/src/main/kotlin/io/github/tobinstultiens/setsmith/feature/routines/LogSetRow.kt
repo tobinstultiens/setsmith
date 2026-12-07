@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -104,23 +105,14 @@ internal fun LogSetRow(
                 .fillMaxWidth()
                 .background(setRowBackground(set.isMissing))
                 .supersetBar(exercise.superset?.color)
-                .clearAndSetSemantics {
-                    testTag = logSetTag(exercise.index, set.index)
-                    contentDescription = description
-                    role = Role.Checkbox
-                    toggleableState = ToggleableState(set.isTicked)
-                    onClick {
-                        actions.onSetTickChange(exercise.index, set.index, !set.isTicked)
-                        true
-                    }
-                    customActions =
-                        listOf(
-                            CustomAccessibilityAction(changeLabel) {
-                                edit()
-                                true
-                            },
-                        )
-                },
+                .logSetSemantics(
+                    tag = logSetTag(exercise.index, set.index),
+                    description = description,
+                    isTicked = set.isTicked,
+                    onTick = { actions.onSetTickChange(exercise.index, set.index, it) },
+                    changeLabel = changeLabel,
+                    onChange = edit,
+                ),
     ) {
         SetColumnsRow(
             texts = texts,
@@ -139,8 +131,37 @@ internal fun LogSetRow(
         )
         plan.detail?.let { DetailLine(it, MaterialTheme.colorScheme.onSurfaceVariant, edit) }
         missing?.let { DetailLine(it, MaterialTheme.colorScheme.error, edit) }
+        // A thin rule under each set, as the review drew before and the Track tab draws under its rows.
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
+
+/** The set as one TalkBack checkbox: double tap ticks or unticks it, the custom action opens the editor. */
+private fun Modifier.logSetSemantics(
+    tag: String,
+    description: String,
+    isTicked: Boolean,
+    onTick: (Boolean) -> Unit,
+    changeLabel: String,
+    onChange: () -> Unit,
+): Modifier =
+    clearAndSetSemantics {
+        testTag = tag
+        contentDescription = description
+        role = Role.Checkbox
+        toggleableState = ToggleableState(isTicked)
+        onClick {
+            onTick(!isTicked)
+            true
+        }
+        customActions =
+            listOf(
+                CustomAccessibilityAction(changeLabel) {
+                    onChange()
+                    true
+                },
+            )
+    }
 
 /**
  * A line under a set's values (its planned drops, or that a value is missing), where a comment would be: after the

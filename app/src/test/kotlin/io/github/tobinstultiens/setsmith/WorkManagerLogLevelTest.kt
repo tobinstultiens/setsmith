@@ -6,8 +6,8 @@ import org.junit.Test
 
 class WorkManagerLogLevelTest {
     @Test
-    fun debugBuildKeepsDebugLogging() {
-        assertEquals(Log.DEBUG, workManagerLogLevel(debuggable = true))
+    fun debugBuildKeepsDefaultLogging() {
+        assertEquals(Log.INFO, workManagerLogLevel(debuggable = true))
     }
 
     @Test

@@ -37,7 +37,7 @@ class SetsmithApplication :
 }
 
 /**
- * The minimum level WorkManager logs at: everything in a debuggable (debug) build, warnings and errors only in a
+ * The minimum level WorkManager logs at: WorkManager's own default (info) in a debuggable (debug) build, warnings and errors only in a
  * release build, so the library writes no `WM-*` debug or info lines there.
  */
-internal fun workManagerLogLevel(debuggable: Boolean): Int = if (debuggable) Log.DEBUG else Log.WARN
+internal fun workManagerLogLevel(debuggable: Boolean): Int = if (debuggable) Log.INFO else Log.WARN

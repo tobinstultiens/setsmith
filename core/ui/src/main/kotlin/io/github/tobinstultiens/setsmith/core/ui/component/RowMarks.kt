@@ -37,3 +37,33 @@ internal fun rowMarks(
         lead = listOfNotNull(drop?.lead ?: number?.toString(), planned).joinToString(", ").ifEmpty { null },
     )
 }
+
+/**
+ * The name of a row's comment button: "Add comment to set 2", "Edit comment of set 2", for a drop "Add comment to drop
+ * of set 2"; without a [number] just "Add comment" or "Edit comment".
+ */
+@Composable
+internal fun commentButtonLabel(
+    number: Int?,
+    isDrop: Boolean,
+    hasComment: Boolean,
+): String =
+    when {
+        number == null -> {
+            stringResource(if (hasComment) R.string.set_row_comment_edit else R.string.set_row_comment_add)
+        }
+
+        isDrop -> {
+            stringResource(
+                if (hasComment) R.string.set_row_comment_edit_drop else R.string.set_row_comment_add_drop,
+                number,
+            )
+        }
+
+        else -> {
+            stringResource(
+                if (hasComment) R.string.set_row_comment_edit_set else R.string.set_row_comment_add_set,
+                number,
+            )
+        }
+    }

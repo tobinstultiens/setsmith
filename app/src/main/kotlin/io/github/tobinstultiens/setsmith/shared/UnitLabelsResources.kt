@@ -18,5 +18,6 @@ fun unitLabels(resources: Resources): UnitLabels =
         kilometres = resources.getString(R.string.unit_kilometres),
         miles = resources.getString(R.string.unit_miles),
         feet = resources.getString(R.string.unit_feet),
-        reps = resources.getString(R.string.unit_reps),
+        reps = resources.getQuantityString(R.plurals.unit_reps, 2),
+        rep = resources.getQuantityString(R.plurals.unit_reps, 1),
     )

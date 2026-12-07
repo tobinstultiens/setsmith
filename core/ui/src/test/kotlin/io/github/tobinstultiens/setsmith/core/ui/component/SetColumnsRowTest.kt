@@ -218,7 +218,7 @@ class SetColumnsRowTest {
             )
         }
 
-        val comment = composeRule.onNodeWithContentDescription("Edit comment")
+        val comment = composeRule.onNodeWithContentDescription("Edit comment of set 4")
         val record = composeRule.onNodeWithContentDescription("Record history for 8 reps")
         val checkbox = composeRule.onNodeWithContentDescription("Mark set 4 complete")
         for (target in listOf(comment, record, checkbox)) {
@@ -243,7 +243,12 @@ class SetColumnsRowTest {
     fun `without a comment the marker is an outline button named Add comment, at the start of the row`() {
         content { Row(onCommentClick = {}) }
 
-        val marker = composeRule.onNodeWithContentDescription("Add comment").fetchSemanticsNode().touchBoundsInRoot
+        val marker =
+            composeRule
+                .onNodeWithContentDescription(
+                    "Add comment to set 4",
+                ).fetchSemanticsNode()
+                .touchBoundsInRoot
         val value = composeRule.onNodeWithText("62.5", useUnmergedTree = true).getUnclippedBoundsInRoot()
         with(composeRule.density) {
             assertTrue(marker.right.toDp() <= value.left)
@@ -323,7 +328,7 @@ class SetColumnsRowTest {
         assertTrue("the comment text makes the row taller than 48 dp", row.height > 60.dp)
         assertTrue(values.getUnclippedBoundsInRoot().bottom <= comment.getUnclippedBoundsInRoot().top)
         assertEquals(24f, centre(values), 1f)
-        assertEquals(24f, centre(composeRule.onNodeWithContentDescription("Edit comment")), 1f)
+        assertEquals(24f, centre(composeRule.onNodeWithContentDescription("Edit comment of set 4")), 1f)
         assertEquals(24f, centre(composeRule.onNodeWithContentDescription("Record history for 8 reps")), 1f)
 
         val dense = composeRule.onNode(hasText("62.5") and hasAnyAncestor(hasTestTag("dense")), useUnmergedTree = true)

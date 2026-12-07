@@ -221,7 +221,14 @@ class WorkoutTransferFlowTest {
         onMove = onMove,
         viewModel =
             viewModel(key = key.toString()) {
-                MoveWorkoutViewModel(createSavedStateHandle(), settings, workouts, exercises, key)
+                MoveWorkoutViewModel(
+                    createSavedStateHandle(),
+                    settings,
+                    workouts,
+                    exercises,
+                    FakeWorkoutTimeRepository(workouts),
+                    key,
+                )
             },
     )
 
@@ -419,6 +426,37 @@ class WorkoutTransferFlowTest {
             assertEquals("Short on time", workouts.observeWorkoutComment(today).first()?.text)
             assertEquals("Heavy day", workouts.observeWorkoutComment(source).first()?.text)
         }
+    }
+
+    @Test
+    fun `move workout whose unticked sets are deleted before the confirmation says the whole workout moves now`() {
+        runBlocking {
+            workouts.addSet(
+                WorkoutSet(exerciseId = 1, date = today, order = 1, weightKg = 60.0, reps = 10, exercisePosition = 1),
+            )
+        }
+        setContent()
+        menu("Move workout")
+        composeRule.onNodeWithContentDescription("Move Squat", substring = true).performClick()
+        composeRule
+            .onNodeWithText(
+                "Only the ticked sets move. The workout comment stays on this day.",
+            ).assertIsDisplayed()
+        composeRule.onNodeWithText("Choose date").performClick()
+        pick(source)
+        dialog("The moved sets are added after it.").assertIsDisplayed()
+
+        // The set that was left on the day (the squat) is deleted while the question is open.
+        runBlocking { workouts.deleteSet(4) }
+        composeRule.onNode(hasText("Move") and hasAnyAncestor(isDialog())).performClick()
+        composeRule.waitForIdle()
+
+        dialog("One of the days changed meanwhile.").assertIsDisplayed()
+        dialog(
+            "The sets you left on this day are gone, so now the whole workout moves, with its workout comment.",
+        ).assertIsDisplayed()
+        dialog("The two workout comments are joined, that day's first.").assertIsDisplayed()
+        assertEquals("nothing moved yet", 1, setsOn(today).size)
     }
 
     @Test

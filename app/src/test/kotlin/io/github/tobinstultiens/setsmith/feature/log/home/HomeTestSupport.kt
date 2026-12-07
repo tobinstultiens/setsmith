@@ -23,6 +23,7 @@ import io.github.tobinstultiens.setsmith.shared.FakeNotificationPermissionPrompt
 import io.github.tobinstultiens.setsmith.shared.NotificationPermissionPrompt
 import kotlinx.coroutines.runBlocking
 import java.time.Clock
+import java.time.LocalDate
 
 /**
  * The home screen's "Replace" (LOG-07) on [workouts] and [exercises], rebuilding record marks on the same fakes.
@@ -77,3 +78,9 @@ internal fun homeTimerIn(
     permission = permission,
     clock = clock,
 )
+
+/**
+ * The move review's request for the selected day with every set ticked (nothing kept), as the review hands it to the
+ * home screen once a date is picked (GAP-02): the whole workout moves.
+ */
+internal fun HomeViewModel.moveWholeWorkoutTo(to: LocalDate) = onMoveRequested(uiState.value.date, to, emptySet())

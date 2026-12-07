@@ -63,11 +63,14 @@ sealed interface HomeTransferMessage {
  * The question before the selected day's workout moves onto [plan]'s target, which already has sets or a comment.
  * [hasChanged] is true when either day changed since the user was last asked (nothing was moved). [refusal] is set
  * when the move is not allowed as it is: the joined comment would be too long, so only closing is offered.
+ * [becameWhole] is true when the user chose part of the workout and the sets left on the day were deleted since: the
+ * move is the whole workout now, with its comment and time, and the question says so (GAP-02).
  */
 data class HomeMoveUi(
     val plan: WorkoutMovePlan,
     val hasChanged: Boolean = false,
     val refusal: MoveRefusal? = null,
+    val becameWhole: Boolean = false,
 ) {
     /** Both days have a workout comment, so they are joined. */
     val joinsComments: Boolean get() = plan.moved.comment != null && plan.target.comment != null

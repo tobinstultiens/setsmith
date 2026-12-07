@@ -408,7 +408,7 @@ class HomeViewModelTimerTest {
             val savedState = SavedStateHandle()
             val viewModel = viewModel(savedState)
 
-            viewModel.onMoveTargetPicked(later)
+            viewModel.moveWholeWorkoutTo(later)
 
             val question = checkNotNull(viewModel.uiState.value.transfer.move)
             assertEquals(moved, question.plan.moved.time)
@@ -435,7 +435,7 @@ class HomeViewModelTimerTest {
             times.put(WorkoutTime(today, at("2026-12-02T09:00:00Z"), at("2026-12-02T10:00:00Z")))
             val viewModel = viewModel()
 
-            viewModel.onMoveTargetPicked(later)
+            viewModel.moveWholeWorkoutTo(later)
 
             assertNull(viewModel.uiState.value.transfer.move)
             assertEquals(

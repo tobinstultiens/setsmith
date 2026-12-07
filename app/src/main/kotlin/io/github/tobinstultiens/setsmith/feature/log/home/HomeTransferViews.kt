@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
 import android.content.res.Resources
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.CommentText
+import io.github.tobinstultiens.setsmith.core.domain.calc.DayExtras
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
 import io.github.tobinstultiens.setsmith.core.domain.model.MoveRefusal
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutDaySnapshot
@@ -145,6 +147,7 @@ internal fun MoveWorkoutDialog(
     val message =
         buildString {
             if (move.hasChanged) append(stringResource(R.string.move_changed)).append("\n\n")
+            if (move.becameWhole) append(stringResource(becameWholeText(move.plan))).append("\n\n")
             there?.let { append(it).append(' ') }
             if (tooLong) {
                 append("\n\n").append(stringResource(R.string.move_comment_too_long, CommentText.MAX_LENGTH))
@@ -176,6 +179,16 @@ internal fun MoveWorkoutDialog(
         },
     )
 }
+
+/** The sentence that a move of part of the workout became the whole one, naming what goes along (GAP-02). */
+@StringRes
+private fun becameWholeText(plan: WorkoutMovePlan): Int =
+    when (DayExtras.of(plan.moved)) {
+        DayExtras.COMMENT_AND_TIME -> R.string.move_became_whole_comment_and_time
+        DayExtras.COMMENT -> R.string.move_became_whole_comment
+        DayExtras.TIME -> R.string.move_became_whole_time
+        DayExtras.NEITHER -> R.string.move_became_whole
+    }
 
 /** What the target day of a move already has, or null when it has neither sets nor a comment. */
 @Composable

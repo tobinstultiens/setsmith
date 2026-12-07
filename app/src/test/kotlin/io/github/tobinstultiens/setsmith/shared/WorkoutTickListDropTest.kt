@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.shared
 
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -65,11 +66,14 @@ class WorkoutTickListDropTest {
                 ),
         )
 
-    private fun show(onSetClick: ((Long) -> Unit)? = null) {
+    private fun show(
+        onSetClick: ((Long) -> Unit)? = null,
+        exercises: List<TickExerciseUi> = listOf(exercise),
+    ) {
         composeRule.setContent {
             SetsmithTheme {
                 WorkoutTickList(
-                    exercises = listOf(exercise),
+                    exercises = exercises,
                     actions =
                         TickListActions(
                             onSetTickChange = { id, ticked -> ticks += id to ticked },
@@ -109,5 +113,40 @@ class WorkoutTickListDropTest {
         assertEquals(3, composeRule.onAllNodes(isToggleable()).fetchSemanticsNodes().size)
         composeRule.onNodeWithContentDescription("drop of set 1, 42.5 kg, 10 reps").performClick()
         assertEquals(listOf(3L), opened)
+    }
+
+    private val withPlan =
+        exercise.copy(
+            sets =
+                exercise.sets +
+                    listOf(
+                        TickSetUi(4, 3, set(4, 60.0, 8).copy(isPlanned = true), isTicked = false, isTickable = false),
+                        TickSetUi(
+                            5,
+                            3,
+                            set(5, 30.0, 8, parent = 4).copy(isPlanned = true, dropPercent = 50),
+                            isTicked = false,
+                            isDrop = true,
+                            isTickable = false,
+                        ),
+                    ),
+        )
+
+    /** A planned drop shows its percentage where a done drop shows the word "drop", as on the Track tab (EFF-04). */
+    private fun assertPlannedDropShowsPercent() {
+        composeRule.onAllNodesWithText("50%", useUnmergedTree = true).assertCountEquals(1)
+        composeRule.onAllNodesWithText("drop", useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun `in the share list a planned drop shows its percentage, a done drop the word drop`() {
+        show(exercises = listOf(withPlan))
+        assertPlannedDropShowsPercent()
+    }
+
+    @Test
+    fun `in the copy list a planned drop shows its percentage too`() {
+        show(onSetClick = { opened += it }, exercises = listOf(withPlan))
+        assertPlannedDropShowsPercent()
     }
 }

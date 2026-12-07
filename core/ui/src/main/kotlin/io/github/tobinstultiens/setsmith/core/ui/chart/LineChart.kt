@@ -167,7 +167,7 @@ internal fun DrawScope.drawLineChart(
             strokeWidth = ChartDimensions.GridWidth.toPx() * 2,
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
         )
-        spec.referenceLabel?.let { drawReferenceLabel(it, layout.yPx(y), layout, measurer, labelStyle) }
+        spec.referenceLabel?.let { drawReferenceLabel(it, spec, layout, measurer, labelStyle) }
     }
     positions.zipWithNext().forEach { (a, b) -> drawLine(colors.line, a, b, stroke.width) }
     if (spec.showPoints || positions.size == 1) {
@@ -180,19 +180,25 @@ internal fun DrawScope.drawLineChart(
     }
 }
 
-/** [label] at the right end of the reference line at [lineY]: above it, or below it where there is no room above. */
+/** [label] beside the reference line, where [ReferenceLabelPlacement] finds room that holds no data. */
 private fun DrawScope.drawReferenceLabel(
     label: String,
-    lineY: Float,
+    spec: LineChartSpec,
     layout: LineChartLayout,
     measurer: TextMeasurer,
     labelStyle: TextStyle,
 ) {
-    val gap = Spacing.Xs.toPx()
     val text = measurer.measure(label, labelStyle, maxLines = 1)
-    val above = lineY - gap - text.size.height
-    val top = if (above >= layout.plot.top) above else lineY + gap
-    drawText(text, topLeft = Offset(maxOf(layout.plot.left, layout.plot.right - text.size.width), top))
+    val at =
+        ReferenceLabelPlacement.forChart(
+            spec,
+            layout,
+            text.size.width.toFloat(),
+            text.size.height.toFloat(),
+            Spacing.Xs.toPx(),
+            ChartDimensions.SelectedRadius.toPx(),
+        )
+    drawText(text, topLeft = at)
 }
 
 private fun DrawScope.drawAxes(

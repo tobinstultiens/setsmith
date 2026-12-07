@@ -7,9 +7,11 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.tobinstultiens.setsmith.core.domain.calc.DayExtras
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTicks
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutTimeRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.navigation.MoveRequest
 import io.github.tobinstultiens.setsmith.navigation.MoveWorkoutKey
@@ -36,6 +38,7 @@ class MoveWorkoutViewModel
         settings: SettingsRepository,
         workouts: WorkoutRepository,
         exercises: ExerciseRepository,
+        times: WorkoutTimeRepository,
         @Assisted key: MoveWorkoutKey,
     ) : ViewModel() {
         @AssistedFactory
@@ -51,10 +54,17 @@ class MoveWorkoutViewModel
             combine(
                 workouts.observeSetsOn(date),
                 exercises.observeExercises(),
-                combine(settings.unitSystem, settings.trackEffort, ::Pair),
+                combine(
+                    settings.unitSystem,
+                    settings.trackEffort,
+                    combine(workouts.observeWorkoutComment(date), times.observeWorkoutTime(date)) { comment, time ->
+                        DayExtras.of(hasComment = comment != null, hasTime = time != null)
+                    },
+                    ::Triple,
+                ),
                 unticked,
                 requests,
-            ) { daySets, allExercises, (appSystem, trackEffort), untickedIds, request ->
+            ) { daySets, allExercises, (appSystem, trackEffort, extras), untickedIds, request ->
                 val ticks = WorkoutTicks.of(daySets, untickedIds.toSet())
                 MoveWorkoutUiState(
                     date = date,
@@ -63,6 +73,7 @@ class MoveWorkoutViewModel
                     ticks = ticks,
                     request = request,
                     showEffort = trackEffort,
+                    extras = extras,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MoveWorkoutUiState(date = date))
 

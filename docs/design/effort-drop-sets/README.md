@@ -9,10 +9,10 @@ Four example boards for effort, drop sets and planned targets (issue 163, the de
 
 | Board | File | Built by |
 |---|---|---|
-| 1 Training: the effort row, the "@8" marker, the target texts and the Drop button | [`Main.dc.html`](Main.dc.html) | the effort row and the marker: EFF-02 (#164); the Drop button, the drop state and the drop rows: EFF-03 (#165); target and suggestion: later issues |
+| 1 Training: the effort row, the "@8" marker, the target texts and the Drop button | [`Main.dc.html`](Main.dc.html) | the effort row and the marker: EFF-02 (#164); the Drop button, the drop state and the drop rows: EFF-03 (#165); the targets: EFF-04 (#166); the planned rows: EFF-06 (#168); the "Try" chip: EFF-05 (#167) |
 | 2 Training: the Drop pop-up | [`DropSheet.dc.html`](DropSheet.dc.html) | EFF-03 (#165) |
-| 3 Routine: planning the sets of an exercise | [`Plan.dc.html`](Plan.dc.html) | later issues |
-| 4 Settings: "Track effort", "Drop steps", "Suggest the next weight" | [`Settings.dc.html`](Settings.dc.html) | "Track effort": EFF-02 (#164); "Drop steps": EFF-03 (#165); "Suggest the next weight": a later issue |
+| 3 Routine: planning the sets of an exercise | [`Plan.dc.html`](Plan.dc.html) | EFF-04 (#166) |
+| 4 Settings: "Track effort", "Drop steps", "Suggest the next weight" | [`Settings.dc.html`](Settings.dc.html) | "Track effort": EFF-02 (#164); "Drop steps": EFF-03 (#165); "Suggest the next weight": EFF-05 (#167) |
 
 ## What differs in the built screens (EFF-02)
 

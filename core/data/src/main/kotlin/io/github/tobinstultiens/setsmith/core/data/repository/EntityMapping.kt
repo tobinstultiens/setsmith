@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.data.repository
 
+import io.github.tobinstultiens.setsmith.core.data.db.EquipmentCodes
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.dao.CategoryContentsRow
 import io.github.tobinstultiens.setsmith.core.data.db.entity.CategoryEntity
@@ -42,6 +43,7 @@ internal fun ExerciseEntity.toDomain() =
         defaultGraph = GraphMetric.fromCode(defaultGraph),
         isFavourite = isFavourite,
         barWeightKg = barWeightKg,
+        equipment = EquipmentCodes.decode(equipment),
     )
 
 internal fun Exercise.toEntity() =
@@ -58,6 +60,7 @@ internal fun Exercise.toEntity() =
         defaultGraph = defaultGraph?.code,
         isFavourite = isFavourite,
         barWeightKg = barWeightKg,
+        equipment = EquipmentCodes.encode(equipment),
     )
 
 internal fun WorkoutSetEntity.toDomain() =

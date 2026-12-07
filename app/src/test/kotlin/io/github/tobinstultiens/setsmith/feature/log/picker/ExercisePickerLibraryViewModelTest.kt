@@ -106,7 +106,7 @@ class ExercisePickerLibraryViewModelTest {
                         .map { it.name }
                 assertEquals(
                     category.name,
-                    category.exercises.map { it.first }.sortedWith(String.CASE_INSENSITIVE_ORDER),
+                    category.exercises.map { it.name }.sortedWith(String.CASE_INSENSITIVE_ORDER),
                     listed,
                 )
                 viewModel.onStepBack()

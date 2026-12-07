@@ -59,4 +59,10 @@ internal data class ExerciseEntity(
      */
     @ColumnInfo(name = "bar_weight_kg")
     val barWeightKg: Double? = null,
+    /**
+     * The equipment it can be done with (EQP-01, added in version 18): the codes of the set in a fixed order, see
+     * `EquipmentCodes`; empty for none ("Other").
+     */
+    @ColumnInfo(name = "equipment", defaultValue = "")
+    val equipment: String = "",
 )

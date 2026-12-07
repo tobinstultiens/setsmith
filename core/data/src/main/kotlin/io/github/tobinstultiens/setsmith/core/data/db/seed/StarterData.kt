@@ -2,11 +2,19 @@ package io.github.tobinstultiens.setsmith.core.data.db.seed
 
 import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteConnection
+import io.github.tobinstultiens.setsmith.core.data.db.EquipmentCodes
 import io.github.tobinstultiens.setsmith.core.data.db.MeasurementStorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.PlateUnitCodes
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.domain.calc.DefaultPlates
 import io.github.tobinstultiens.setsmith.core.domain.model.BuiltInMeasurement
+import io.github.tobinstultiens.setsmith.core.domain.model.Equipment
+import io.github.tobinstultiens.setsmith.core.domain.model.Equipment.BARBELL
+import io.github.tobinstultiens.setsmith.core.domain.model.Equipment.BODYWEIGHT
+import io.github.tobinstultiens.setsmith.core.domain.model.Equipment.CABLE
+import io.github.tobinstultiens.setsmith.core.domain.model.Equipment.DUMBBELL
+import io.github.tobinstultiens.setsmith.core.domain.model.Equipment.KETTLEBELL
+import io.github.tobinstultiens.setsmith.core.domain.model.Equipment.MACHINE
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.DISTANCE_AND_TIME
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType.REPS
@@ -31,6 +39,10 @@ import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
  * with version 17 ([LIB_01_EDITION], LIB-01). An installed app gets an edition from that version's migration
  * (`Migration16To17` for LIB-01), which holds its own frozen copy of what the edition added. How to add a later
  * edition: "The built-in exercise library" in `docs/architecture.md`.
+ *
+ * Each exercise also lists the equipment it can be done with ([StarterExercise.equipment], EQP-01), on its own line of
+ * the list; none is "Other". A new installation stores it with the exercise. An installed app got it with version 18
+ * from `Migration17To18`, which holds a frozen copy of every exercise's equipment by name.
  */
 internal object StarterData {
     /** The schema version of the first library: 8 categories and 46 exercises. */
@@ -50,6 +62,8 @@ internal object StarterData {
         val type: ExerciseType,
         /** The schema version whose edition of the library added it. */
         val addedIn: Int,
+        /** What it can be done with (EQP-01, schema version 18); empty for "Other". */
+        val equipment: Set<Equipment>,
     )
 
     /**
@@ -63,29 +77,29 @@ internal object StarterData {
                 0xFFF9A825,
                 edition(
                     FIRST_EDITION,
-                    "Crunch" to REPS,
-                    "Hanging Leg Raise" to REPS,
-                    "Plank" to TIME,
-                    "Cable Crunch" to WEIGHT_AND_REPS,
-                    "Ab Wheel Rollout" to REPS,
-                    "Weighted Plank" to WEIGHT_AND_TIME,
+                    exercise("Crunch", REPS, BODYWEIGHT),
+                    exercise("Hanging Leg Raise", REPS, BODYWEIGHT),
+                    exercise("Plank", TIME, BODYWEIGHT),
+                    exercise("Cable Crunch", WEIGHT_AND_REPS, CABLE),
+                    exercise("Ab Wheel Rollout", REPS), // Other: none of the six.
+                    exercise("Weighted Plank", WEIGHT_AND_TIME, BODYWEIGHT),
                 ),
                 edition(
                     LIB_01_EDITION,
-                    "Sit-Up" to REPS,
-                    "Decline Crunch" to REPS,
-                    "Bicycle Crunch" to REPS,
-                    "Reverse Crunch" to REPS,
-                    "Lying Leg Raise" to REPS,
-                    "Hanging Knee Raise" to REPS,
-                    "Mountain Climber" to REPS,
-                    "Dead Bug" to REPS,
-                    "Russian Twist" to WEIGHT_AND_REPS,
-                    "Weighted Crunch" to WEIGHT_AND_REPS,
-                    "Dumbbell Side Bend" to WEIGHT_AND_REPS,
-                    "Cable Woodchop" to WEIGHT_AND_REPS,
-                    "Pallof Press" to WEIGHT_AND_REPS,
-                    "Side Plank" to TIME,
+                    exercise("Sit-Up", REPS, BODYWEIGHT),
+                    exercise("Decline Crunch", REPS, BODYWEIGHT),
+                    exercise("Bicycle Crunch", REPS, BODYWEIGHT),
+                    exercise("Reverse Crunch", REPS, BODYWEIGHT),
+                    exercise("Lying Leg Raise", REPS, BODYWEIGHT),
+                    exercise("Hanging Knee Raise", REPS, BODYWEIGHT),
+                    exercise("Mountain Climber", REPS, BODYWEIGHT),
+                    exercise("Dead Bug", REPS, BODYWEIGHT),
+                    exercise("Russian Twist", WEIGHT_AND_REPS, BODYWEIGHT),
+                    exercise("Weighted Crunch", WEIGHT_AND_REPS, BODYWEIGHT),
+                    exercise("Dumbbell Side Bend", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Cable Woodchop", WEIGHT_AND_REPS, CABLE),
+                    exercise("Pallof Press", WEIGHT_AND_REPS, CABLE),
+                    exercise("Side Plank", TIME, BODYWEIGHT),
                 ),
             ),
             category(
@@ -93,32 +107,32 @@ internal object StarterData {
                 0xFF1E88E5,
                 edition(
                     FIRST_EDITION,
-                    "Deadlift" to WEIGHT_AND_REPS,
-                    "Pull-Up" to REPS,
-                    "Barbell Row" to WEIGHT_AND_REPS,
-                    "Lat Pulldown" to WEIGHT_AND_REPS,
-                    "Seated Cable Row" to WEIGHT_AND_REPS,
-                    "One-Arm Dumbbell Row" to WEIGHT_AND_REPS,
+                    exercise("Deadlift", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Pull-Up", REPS, BODYWEIGHT),
+                    exercise("Barbell Row", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Lat Pulldown", WEIGHT_AND_REPS, CABLE, MACHINE),
+                    exercise("Seated Cable Row", WEIGHT_AND_REPS, CABLE),
+                    exercise("One-Arm Dumbbell Row", WEIGHT_AND_REPS, DUMBBELL),
                 ),
                 edition(
                     LIB_01_EDITION,
-                    "Chin-Up" to REPS,
-                    "Inverted Row" to REPS,
-                    "Weighted Pull-Up" to WEIGHT_AND_REPS,
-                    "Bent-Over Dumbbell Row" to WEIGHT_AND_REPS,
-                    "Chest-Supported Dumbbell Row" to WEIGHT_AND_REPS,
-                    "Renegade Row" to WEIGHT_AND_REPS,
-                    "Dumbbell Deadlift" to WEIGHT_AND_REPS,
-                    "Dumbbell Shrug" to WEIGHT_AND_REPS,
-                    "Barbell Shrug" to WEIGHT_AND_REPS,
-                    "T-Bar Row" to WEIGHT_AND_REPS,
-                    "Machine Row" to WEIGHT_AND_REPS,
-                    "Single-Arm Cable Row" to WEIGHT_AND_REPS,
-                    "Close-Grip Lat Pulldown" to WEIGHT_AND_REPS,
-                    "Straight-Arm Pulldown" to WEIGHT_AND_REPS,
-                    "Rack Pull" to WEIGHT_AND_REPS,
-                    "Good Morning" to WEIGHT_AND_REPS,
-                    "Back Extension" to WEIGHT_AND_REPS,
+                    exercise("Chin-Up", REPS, BODYWEIGHT),
+                    exercise("Inverted Row", REPS, BODYWEIGHT),
+                    exercise("Weighted Pull-Up", WEIGHT_AND_REPS, BODYWEIGHT),
+                    exercise("Bent-Over Dumbbell Row", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Chest-Supported Dumbbell Row", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Renegade Row", WEIGHT_AND_REPS, DUMBBELL, KETTLEBELL),
+                    exercise("Dumbbell Deadlift", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Dumbbell Shrug", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Barbell Shrug", WEIGHT_AND_REPS, BARBELL),
+                    exercise("T-Bar Row", WEIGHT_AND_REPS, BARBELL, MACHINE),
+                    exercise("Machine Row", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Single-Arm Cable Row", WEIGHT_AND_REPS, CABLE),
+                    exercise("Close-Grip Lat Pulldown", WEIGHT_AND_REPS, CABLE, MACHINE),
+                    exercise("Straight-Arm Pulldown", WEIGHT_AND_REPS, CABLE),
+                    exercise("Rack Pull", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Good Morning", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Back Extension", WEIGHT_AND_REPS, BODYWEIGHT, MACHINE),
                 ),
             ),
             category(
@@ -126,24 +140,24 @@ internal object StarterData {
                 0xFF8E24AA,
                 edition(
                     FIRST_EDITION,
-                    "Barbell Curl" to WEIGHT_AND_REPS,
-                    "Dumbbell Curl" to WEIGHT_AND_REPS,
-                    "Hammer Curl" to WEIGHT_AND_REPS,
-                    "Preacher Curl" to WEIGHT_AND_REPS,
-                    "Cable Curl" to WEIGHT_AND_REPS,
+                    exercise("Barbell Curl", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Dumbbell Curl", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Hammer Curl", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Preacher Curl", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Cable Curl", WEIGHT_AND_REPS, CABLE),
                 ),
                 edition(
                     LIB_01_EDITION,
-                    "Alternating Dumbbell Curl" to WEIGHT_AND_REPS,
-                    "Incline Dumbbell Curl" to WEIGHT_AND_REPS,
-                    "Concentration Curl" to WEIGHT_AND_REPS,
-                    "Dumbbell Preacher Curl" to WEIGHT_AND_REPS,
-                    "Cross-Body Hammer Curl" to WEIGHT_AND_REPS,
-                    "Zottman Curl" to WEIGHT_AND_REPS,
-                    "Spider Curl" to WEIGHT_AND_REPS,
-                    "EZ-Bar Curl" to WEIGHT_AND_REPS,
-                    "Rope Hammer Curl" to WEIGHT_AND_REPS,
-                    "Machine Curl" to WEIGHT_AND_REPS,
+                    exercise("Alternating Dumbbell Curl", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Incline Dumbbell Curl", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Concentration Curl", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Dumbbell Preacher Curl", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Cross-Body Hammer Curl", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Zottman Curl", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Spider Curl", WEIGHT_AND_REPS, BARBELL, DUMBBELL),
+                    exercise("EZ-Bar Curl", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Rope Hammer Curl", WEIGHT_AND_REPS, CABLE),
+                    exercise("Machine Curl", WEIGHT_AND_REPS, MACHINE),
                 ),
             ),
             category(
@@ -151,22 +165,22 @@ internal object StarterData {
                 0xFF43A047,
                 edition(
                     FIRST_EDITION,
-                    "Running" to DISTANCE_AND_TIME,
-                    "Cycling" to DISTANCE_AND_TIME,
-                    "Rowing Machine" to DISTANCE_AND_TIME,
-                    "Walking" to DISTANCE_AND_TIME,
-                    "Swimming" to DISTANCE_AND_TIME,
-                    "Jump Rope" to TIME,
+                    exercise("Running", DISTANCE_AND_TIME, BODYWEIGHT),
+                    exercise("Cycling", DISTANCE_AND_TIME), // Other: none of the six.
+                    exercise("Rowing Machine", DISTANCE_AND_TIME, MACHINE),
+                    exercise("Walking", DISTANCE_AND_TIME, BODYWEIGHT),
+                    exercise("Swimming", DISTANCE_AND_TIME, BODYWEIGHT),
+                    exercise("Jump Rope", TIME), // Other: none of the six.
                 ),
                 edition(
                     LIB_01_EDITION,
-                    "Treadmill Run" to DISTANCE_AND_TIME,
-                    "Stationary Bike" to DISTANCE_AND_TIME,
-                    "Elliptical Trainer" to DISTANCE_AND_TIME,
-                    "Hiking" to DISTANCE_AND_TIME,
-                    "Stair Climber" to TIME,
-                    "Battle Ropes" to TIME,
-                    "Burpee" to REPS,
+                    exercise("Treadmill Run", DISTANCE_AND_TIME, MACHINE),
+                    exercise("Stationary Bike", DISTANCE_AND_TIME, MACHINE),
+                    exercise("Elliptical Trainer", DISTANCE_AND_TIME, MACHINE),
+                    exercise("Hiking", DISTANCE_AND_TIME, BODYWEIGHT),
+                    exercise("Stair Climber", TIME, MACHINE),
+                    exercise("Battle Ropes", TIME), // Other: none of the six.
+                    exercise("Burpee", REPS, BODYWEIGHT),
                 ),
             ),
             category(
@@ -174,30 +188,30 @@ internal object StarterData {
                 0xFFE53935,
                 edition(
                     FIRST_EDITION,
-                    "Barbell Bench Press" to WEIGHT_AND_REPS,
-                    "Incline Dumbbell Press" to WEIGHT_AND_REPS,
-                    "Dumbbell Fly" to WEIGHT_AND_REPS,
-                    "Cable Crossover" to WEIGHT_AND_REPS,
-                    "Push-Up" to REPS,
+                    exercise("Barbell Bench Press", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Incline Dumbbell Press", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Dumbbell Fly", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Cable Crossover", WEIGHT_AND_REPS, CABLE),
+                    exercise("Push-Up", REPS, BODYWEIGHT),
                 ),
                 edition(
                     LIB_01_EDITION,
-                    "Dumbbell Bench Press" to WEIGHT_AND_REPS,
-                    "Decline Dumbbell Press" to WEIGHT_AND_REPS,
-                    "Dumbbell Floor Press" to WEIGHT_AND_REPS,
-                    "Dumbbell Squeeze Press" to WEIGHT_AND_REPS,
-                    "Incline Dumbbell Fly" to WEIGHT_AND_REPS,
-                    "Dumbbell Pullover" to WEIGHT_AND_REPS,
-                    "Incline Barbell Bench Press" to WEIGHT_AND_REPS,
-                    "Decline Barbell Bench Press" to WEIGHT_AND_REPS,
-                    "Smith Machine Bench Press" to WEIGHT_AND_REPS,
-                    "Machine Chest Press" to WEIGHT_AND_REPS,
-                    "Pec Deck" to WEIGHT_AND_REPS,
-                    "Low Cable Fly" to WEIGHT_AND_REPS,
-                    "Weighted Push-Up" to WEIGHT_AND_REPS,
-                    "Incline Push-Up" to REPS,
-                    "Decline Push-Up" to REPS,
-                    "Chest Dip" to REPS,
+                    exercise("Dumbbell Bench Press", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Decline Dumbbell Press", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Dumbbell Floor Press", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Dumbbell Squeeze Press", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Incline Dumbbell Fly", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Dumbbell Pullover", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Incline Barbell Bench Press", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Decline Barbell Bench Press", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Smith Machine Bench Press", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Machine Chest Press", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Pec Deck", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Low Cable Fly", WEIGHT_AND_REPS, CABLE),
+                    exercise("Weighted Push-Up", WEIGHT_AND_REPS, BODYWEIGHT),
+                    exercise("Incline Push-Up", REPS, BODYWEIGHT),
+                    exercise("Decline Push-Up", REPS, BODYWEIGHT),
+                    exercise("Chest Dip", REPS, BODYWEIGHT),
                 ),
             ),
             category(
@@ -205,38 +219,38 @@ internal object StarterData {
                 0xFF6D4C41,
                 edition(
                     FIRST_EDITION,
-                    "Barbell Squat" to WEIGHT_AND_REPS,
-                    "Leg Press" to WEIGHT_AND_REPS,
-                    "Romanian Deadlift" to WEIGHT_AND_REPS,
-                    "Leg Extension" to WEIGHT_AND_REPS,
-                    "Lying Leg Curl" to WEIGHT_AND_REPS,
-                    "Standing Calf Raise" to WEIGHT_AND_REPS,
-                    "Sled Push" to WEIGHT_AND_DISTANCE,
+                    exercise("Barbell Squat", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Leg Press", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Romanian Deadlift", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Leg Extension", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Lying Leg Curl", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Standing Calf Raise", WEIGHT_AND_REPS, MACHINE, BODYWEIGHT),
+                    exercise("Sled Push", WEIGHT_AND_DISTANCE), // Other: none of the six.
                 ),
                 edition(
                     LIB_01_EDITION,
-                    "Front Squat" to WEIGHT_AND_REPS,
-                    "Goblet Squat" to WEIGHT_AND_REPS,
-                    "Dumbbell Squat" to WEIGHT_AND_REPS,
-                    "Bulgarian Split Squat" to WEIGHT_AND_REPS,
-                    "Dumbbell Lunge" to WEIGHT_AND_REPS,
-                    "Walking Lunge" to WEIGHT_AND_REPS,
-                    "Reverse Lunge" to WEIGHT_AND_REPS,
-                    "Dumbbell Step-Up" to WEIGHT_AND_REPS,
-                    "Dumbbell Romanian Deadlift" to WEIGHT_AND_REPS,
-                    "Single-Leg Romanian Deadlift" to WEIGHT_AND_REPS,
-                    "Stiff-Leg Deadlift" to WEIGHT_AND_REPS,
-                    "Sumo Deadlift" to WEIGHT_AND_REPS,
-                    "Hack Squat" to WEIGHT_AND_REPS,
-                    "Smith Machine Squat" to WEIGHT_AND_REPS,
-                    "Seated Leg Curl" to WEIGHT_AND_REPS,
-                    "Seated Calf Raise" to WEIGHT_AND_REPS,
-                    "Dumbbell Calf Raise" to WEIGHT_AND_REPS,
-                    "Hip Adduction Machine" to WEIGHT_AND_REPS,
-                    "Bodyweight Squat" to REPS,
-                    "Pistol Squat" to REPS,
-                    "Box Jump" to REPS,
-                    "Wall Sit" to TIME,
+                    exercise("Front Squat", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Goblet Squat", WEIGHT_AND_REPS, DUMBBELL, KETTLEBELL),
+                    exercise("Dumbbell Squat", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Bulgarian Split Squat", WEIGHT_AND_REPS, DUMBBELL, BODYWEIGHT),
+                    exercise("Dumbbell Lunge", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Walking Lunge", WEIGHT_AND_REPS, BODYWEIGHT, DUMBBELL),
+                    exercise("Reverse Lunge", WEIGHT_AND_REPS, BODYWEIGHT, DUMBBELL),
+                    exercise("Dumbbell Step-Up", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Dumbbell Romanian Deadlift", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Single-Leg Romanian Deadlift", WEIGHT_AND_REPS, DUMBBELL, KETTLEBELL),
+                    exercise("Stiff-Leg Deadlift", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Sumo Deadlift", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Hack Squat", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Smith Machine Squat", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Seated Leg Curl", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Seated Calf Raise", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Dumbbell Calf Raise", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Hip Adduction Machine", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Bodyweight Squat", REPS, BODYWEIGHT),
+                    exercise("Pistol Squat", REPS, BODYWEIGHT),
+                    exercise("Box Jump", REPS, BODYWEIGHT),
+                    exercise("Wall Sit", TIME, BODYWEIGHT),
                 ),
             ),
             category(
@@ -244,27 +258,27 @@ internal object StarterData {
                 0xFFFB8C00,
                 edition(
                     FIRST_EDITION,
-                    "Overhead Press" to WEIGHT_AND_REPS,
-                    "Dumbbell Shoulder Press" to WEIGHT_AND_REPS,
-                    "Lateral Raise" to WEIGHT_AND_REPS,
-                    "Front Raise" to WEIGHT_AND_REPS,
-                    "Reverse Fly" to WEIGHT_AND_REPS,
-                    "Face Pull" to WEIGHT_AND_REPS,
+                    exercise("Overhead Press", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Dumbbell Shoulder Press", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Lateral Raise", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Front Raise", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Reverse Fly", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Face Pull", WEIGHT_AND_REPS, CABLE),
                 ),
                 edition(
                     LIB_01_EDITION,
-                    "Arnold Press" to WEIGHT_AND_REPS,
-                    "Push Press" to WEIGHT_AND_REPS,
-                    "Machine Shoulder Press" to WEIGHT_AND_REPS,
-                    "Landmine Press" to WEIGHT_AND_REPS,
-                    "Cable Lateral Raise" to WEIGHT_AND_REPS,
-                    "Upright Row" to WEIGHT_AND_REPS,
-                    "Dumbbell Upright Row" to WEIGHT_AND_REPS,
-                    "Rear Delt Machine Fly" to WEIGHT_AND_REPS,
-                    "Dumbbell Y-Raise" to WEIGHT_AND_REPS,
-                    "Dumbbell External Rotation" to WEIGHT_AND_REPS,
-                    "Pike Push-Up" to REPS,
-                    "Handstand Push-Up" to REPS,
+                    exercise("Arnold Press", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Push Press", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Machine Shoulder Press", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Landmine Press", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Cable Lateral Raise", WEIGHT_AND_REPS, CABLE),
+                    exercise("Upright Row", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Dumbbell Upright Row", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Rear Delt Machine Fly", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Dumbbell Y-Raise", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Dumbbell External Rotation", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Pike Push-Up", REPS, BODYWEIGHT),
+                    exercise("Handstand Push-Up", REPS, BODYWEIGHT),
                 ),
             ),
             category(
@@ -272,23 +286,23 @@ internal object StarterData {
                 0xFF00ACC1,
                 edition(
                     FIRST_EDITION,
-                    "Close-Grip Bench Press" to WEIGHT_AND_REPS,
-                    "Triceps Pushdown" to WEIGHT_AND_REPS,
-                    "Overhead Triceps Extension" to WEIGHT_AND_REPS,
-                    "Skull Crusher" to WEIGHT_AND_REPS,
-                    "Dips" to REPS,
+                    exercise("Close-Grip Bench Press", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Triceps Pushdown", WEIGHT_AND_REPS, CABLE),
+                    exercise("Overhead Triceps Extension", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Skull Crusher", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Dips", REPS, BODYWEIGHT),
                 ),
                 edition(
                     LIB_01_EDITION,
-                    "Dumbbell Triceps Kickback" to WEIGHT_AND_REPS,
-                    "Dumbbell Skull Crusher" to WEIGHT_AND_REPS,
-                    "Single-Arm Dumbbell Triceps Extension" to WEIGHT_AND_REPS,
-                    "Rope Pushdown" to WEIGHT_AND_REPS,
-                    "Overhead Cable Extension" to WEIGHT_AND_REPS,
-                    "Machine Triceps Extension" to WEIGHT_AND_REPS,
-                    "Weighted Dips" to WEIGHT_AND_REPS,
-                    "Bench Dip" to REPS,
-                    "Diamond Push-Up" to REPS,
+                    exercise("Dumbbell Triceps Kickback", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Dumbbell Skull Crusher", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Single-Arm Dumbbell Triceps Extension", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Rope Pushdown", WEIGHT_AND_REPS, CABLE),
+                    exercise("Overhead Cable Extension", WEIGHT_AND_REPS, CABLE),
+                    exercise("Machine Triceps Extension", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Weighted Dips", WEIGHT_AND_REPS, BODYWEIGHT),
+                    exercise("Bench Dip", REPS, BODYWEIGHT),
+                    exercise("Diamond Push-Up", REPS, BODYWEIGHT),
                 ),
             ),
             // Blue grey: a colour of the category palette that no other starter category has.
@@ -297,13 +311,13 @@ internal object StarterData {
                 0xFF546E7A,
                 edition(
                     LIB_01_EDITION,
-                    "Dumbbell Wrist Curl" to WEIGHT_AND_REPS,
-                    "Reverse Dumbbell Wrist Curl" to WEIGHT_AND_REPS,
-                    "Barbell Wrist Curl" to WEIGHT_AND_REPS,
-                    "Reverse Curl" to WEIGHT_AND_REPS,
-                    "Farmer's Walk" to WEIGHT_AND_DISTANCE,
-                    "Plate Pinch" to WEIGHT_AND_TIME,
-                    "Dead Hang" to TIME,
+                    exercise("Dumbbell Wrist Curl", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Reverse Dumbbell Wrist Curl", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Barbell Wrist Curl", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Reverse Curl", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Farmer's Walk", WEIGHT_AND_DISTANCE, DUMBBELL, KETTLEBELL),
+                    exercise("Plate Pinch", WEIGHT_AND_TIME), // Other: none of the six.
+                    exercise("Dead Hang", TIME, BODYWEIGHT),
                 ),
             ),
             // Pink: a colour of the category palette that no other starter category has.
@@ -312,14 +326,14 @@ internal object StarterData {
                 0xFFD81B60,
                 edition(
                     LIB_01_EDITION,
-                    "Hip Thrust" to WEIGHT_AND_REPS,
-                    "Dumbbell Hip Thrust" to WEIGHT_AND_REPS,
-                    "Glute Bridge" to WEIGHT_AND_REPS,
-                    "Single-Leg Glute Bridge" to REPS,
-                    "Cable Glute Kickback" to WEIGHT_AND_REPS,
-                    "Cable Pull-Through" to WEIGHT_AND_REPS,
-                    "Hip Abduction Machine" to WEIGHT_AND_REPS,
-                    "Kettlebell Swing" to WEIGHT_AND_REPS,
+                    exercise("Hip Thrust", WEIGHT_AND_REPS, BARBELL),
+                    exercise("Dumbbell Hip Thrust", WEIGHT_AND_REPS, DUMBBELL),
+                    exercise("Glute Bridge", WEIGHT_AND_REPS, BODYWEIGHT),
+                    exercise("Single-Leg Glute Bridge", REPS, BODYWEIGHT),
+                    exercise("Cable Glute Kickback", WEIGHT_AND_REPS, CABLE),
+                    exercise("Cable Pull-Through", WEIGHT_AND_REPS, CABLE),
+                    exercise("Hip Abduction Machine", WEIGHT_AND_REPS, MACHINE),
+                    exercise("Kettlebell Swing", WEIGHT_AND_REPS, KETTLEBELL),
                 ),
             ),
         )
@@ -341,7 +355,8 @@ internal object StarterData {
      *   `Migration16To17` puts new categories: after all others. Categories are listed alphabetically until the user
      *   switches to the manual order, which then starts from the alphabetical one, so these positions only show
      *   once the user orders by hand.
-     * - Then the exercises edition by edition, and within an edition category by category in list order.
+     * - Then the exercises edition by edition, and within an edition category by category in list order, each with
+     *   its equipment ([EquipmentCodes]), which an upgraded installation gets from `Migration17To18`.
      */
     fun insertInto(connection: SQLiteConnection) {
         connection.prepare("INSERT INTO category (name, color, position) VALUES (?, ?, ?)").use { insert ->
@@ -360,13 +375,16 @@ internal object StarterData {
                 }
             }
         connection
-            .prepare("INSERT INTO exercise (category_id, name, type) SELECT id, ?, ? FROM category WHERE name = ?")
-            .use { insert ->
+            .prepare(
+                "INSERT INTO exercise (category_id, name, type, equipment) " +
+                    "SELECT id, ?, ?, ? FROM category WHERE name = ?",
+            ).use { insert ->
                 inInsertOrder.forEach { (category, exercise) ->
                     insert.reset()
                     insert.bindText(1, exercise.name)
                     insert.bindText(2, StorageCodes.of(exercise.type))
-                    insert.bindText(index = 3, value = category)
+                    insert.bindText(index = 3, value = EquipmentCodes.encode(exercise.equipment))
+                    insert.bindText(index = 4, value = category)
                     insert.step()
                 }
             }
@@ -380,8 +398,22 @@ internal object StarterData {
 
     private fun edition(
         addedIn: Int,
-        vararg exercises: Pair<String, ExerciseType>,
-    ): List<StarterExercise> = exercises.map { (name, type) -> StarterExercise(name, type, addedIn) }
+        vararg exercises: Listed,
+    ): List<StarterExercise> =
+        exercises.map { listed -> StarterExercise(listed.name, listed.type, addedIn, listed.equipment) }
+
+    /** One exercise of the list: its name, its type and the equipment it can be done with (none for "Other"). */
+    private fun exercise(
+        name: String,
+        type: ExerciseType,
+        vararg equipment: Equipment,
+    ) = Listed(name, type, equipment.toSet())
+
+    private class Listed(
+        val name: String,
+        val type: ExerciseType,
+        val equipment: Set<Equipment>,
+    )
 }
 
 /**

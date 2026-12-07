@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.tobinstultiens.setsmith.core.data.db.SetsmithDatabase
 import io.github.tobinstultiens.setsmith.core.data.db.category
 import io.github.tobinstultiens.setsmith.core.data.db.day
+import io.github.tobinstultiens.setsmith.core.data.repository.RoomExerciseRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomGoalRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomMeasurementRepository
 import io.github.tobinstultiens.setsmith.core.data.repository.RoomPlateRepository
@@ -17,6 +18,7 @@ import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
 import io.github.tobinstultiens.setsmith.core.domain.calc.DefaultPlates
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
+import io.github.tobinstultiens.setsmith.core.domain.model.Equipment
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
 import io.github.tobinstultiens.setsmith.core.domain.model.Plate
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
@@ -115,6 +117,7 @@ class BackupRoundTripTest {
             assertGoalsCameBack(restored)
             assertMeasurementGoalsCameBack(restored)
             assertPlatesCameBack(restored)
+            assertEquipmentCameBack(restored)
             assertSettingsOfPopulatedApp(restored)
             assertNoRestoreFilesLeft(restored.locations)
             assertFalse(restored.backups.takeFailedRestore())
@@ -491,6 +494,25 @@ class BackupRoundTripTest {
                     "default_graph=estimated_1rm" in it && "is_favourite=1" in it
             },
         )
+        // And its equipment (schema version 18, EQP-01), changed from the library's; the library's of the others.
+        assertTrue(
+            tables
+                .getValue(
+                    "exercise",
+                ).any { "name=Renamed starter exercise" in it && "equipment=dumbbell,cable" in it },
+        )
+        assertTrue(
+            tables.getValue("exercise").any { "name=Farmer's Walk" in it && "equipment=dumbbell,kettlebell" in it },
+        )
+    }
+
+    /** The restored app reads every exercise's equipment back (EQP-01): the changed set and the library's. */
+    private suspend fun assertEquipmentCameBack(restored: TestApp) {
+        val exercises = RoomExerciseRepository(restored.database.exerciseDao(), Dispatchers.IO)
+        val byName = exercises.observeExercises().first().associate { it.name to it.equipment }
+        assertEquals(setOf(Equipment.DUMBBELL, Equipment.CABLE), byName["Renamed starter exercise"])
+        assertEquals(setOf(Equipment.DUMBBELL, Equipment.KETTLEBELL), byName["Farmer's Walk"])
+        assertEquals(emptySet<Equipment>(), byName["Couch Stretch"])
     }
 
     /** The first populated day as the app shows it: (exercise id, set id) in workout order (LOG-07). */

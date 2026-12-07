@@ -21,9 +21,18 @@
     <string name="training_distance_label">Distance</string>
     <string name="training_distance">Distance</string>
     <string name="training_time_label">Time</string>
-    <!-- The effort row of the Track tab (EFF-02): its label, and the name TalkBack reads for its five choices. -->
+    <!-- Effort (EFF-02): its label, and the name TalkBack reads for its five choices. -->
     <string name="training_effort_label">Effort</string>
     <string name="training_effort_group">Effort, 6 to 10</string>
+    <!-- The effort chip at the end of the Track tab's Reps label line (EFF-07, docs/design/effort-chip/Main.dc.html):
+         what it shows with an effort chosen and with only a routine's target (without either it shows
+         training_effort_label), what TalkBack reads instead, and what a double tap on it does. -->
+    <string name="training_effort_chip_chosen">Effort %1$d</string>
+    <string name="training_effort_chip_target">Effort · target %1$d</string>
+    <string name="training_effort_chip_chosen_description">Effort, %1$d</string>
+    <string name="training_effort_chip_target_description">Effort, not set, target %1$d</string>
+    <string name="training_effort_chip_none_description">Effort, not set</string>
+    <string name="training_effort_chip_open">open the choices</string>
     <!-- Drop sets (EFF-03): the Drop button, its pop-up "Drop to", the drop state of the form and the delete
          confirmation of a drop or of a set with drops. -->
     <string name="training_drop">Drop</string>

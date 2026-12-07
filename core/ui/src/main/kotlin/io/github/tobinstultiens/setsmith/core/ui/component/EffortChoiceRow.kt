@@ -41,7 +41,8 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * outlined. TalkBack reads the choices as one group named [groupDescription] ("Effort, 6 to 10"), each by its
  * number with its selected state; [label] is only drawn, the group's name says it. At 360 dp the row is one line up
  * to font scale 1.3; when the label and the choices do not fit one line (larger fonts) the choices go under the
- * label instead of cutting it. The Track tab's effort row; a routine's target effort reuses it (EFF-04).
+ * label instead of cutting it. The plan form's target effort (EFF-04); the Track tab offers the same choices from the
+ * [EffortChip] on a label line instead (EFF-07). The choices are [EffortChoices].
  *
  * A [note] stands under the label in small secondary type ("target 8" on the Track tab, "target for this set" in a
  * routine's plan); a longer one wraps under the label instead of pushing the choices off the label's line. The [target] (EFF-04, mock-up `Main.dc.html`) is drawn with a dashed
@@ -90,18 +91,36 @@ fun EffortChoiceRow(
                 )
             }
         }
-        Row(
-            modifier = Modifier.selectableGroup().semantics { contentDescription = groupDescription },
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
-        ) {
-            for (effort in Effort.all) {
-                EffortChoice(
-                    effort = effort,
-                    isSelected = effort == selected,
-                    isTarget = effort == target,
-                    onClick = { onSelect(if (effort == selected) null else effort) },
-                )
-            }
+        EffortChoices(selected = selected, onSelect = onSelect, groupDescription = groupDescription, target = target)
+    }
+}
+
+/**
+ * The five choices 6 to 10 of an effort, one implementation for the plan form's [EffortChoiceRow] and the pop-up of
+ * the Track tab's [EffortChip] (EFF-07): each a 48 dp circle with its number, 4 dp apart, the [selected] one filled in
+ * the accent colour, the others outlined, the [target] (while not chosen) with a dashed accent outline and read "8, the
+ * target". A tap on another calls [onSelect] with it, a tap on the chosen one with null. TalkBack reads one group named
+ * [groupDescription] ("Effort, 6 to 10") and each choice by its number with "selected" or "not selected".
+ */
+@Composable
+fun EffortChoices(
+    selected: Effort?,
+    onSelect: (Effort?) -> Unit,
+    groupDescription: String,
+    modifier: Modifier = Modifier,
+    target: Effort? = null,
+) {
+    Row(
+        modifier = modifier.selectableGroup().semantics { contentDescription = groupDescription },
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Xs),
+    ) {
+        for (effort in Effort.all) {
+            EffortChoice(
+                effort = effort,
+                isSelected = effort == selected,
+                isTarget = effort == target,
+                onClick = { onSelect(if (effort == selected) null else effort) },
+            )
         }
     }
 }
@@ -158,19 +177,13 @@ private fun Modifier.dashedCircle(color: Color): Modifier =
         drawCircle(
             color = color,
             radius = size.minDimension / 2 - stroke / 2,
-            style =
-                Stroke(
-                    width = stroke,
-                    pathEffect =
-                        PathEffect.dashPathEffect(
-                            floatArrayOf(
-                                DASH * stroke,
-                                GAP * stroke,
-                            ),
-                        ),
-                ),
+            style = dashedStroke(stroke),
         )
     }
+
+/** A [width] wide dashed stroke: the outline of a target (the choice here, the [EffortChip] without an effort). */
+internal fun dashedStroke(width: Float): Stroke =
+    Stroke(width = width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH * width, GAP * width)))
 
 private const val DASH = 4f
 private const val GAP = 3f

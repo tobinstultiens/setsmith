@@ -122,7 +122,10 @@ data class TrainingUiState(
      */
     val showsSetsHint: Boolean get() = sets.count { !it.isDrop } > 1
 
-    /** Whether the form shows the effort row: with [showEffort], but not for a selected drop, which has none (EFF-03). */
+    /**
+     * Whether the form offers the effort (since EFF-07 the effort chip on a label line): with [showEffort], but not for
+     * a selected drop, which has none (EFF-03).
+     */
     val showEffortRow: Boolean
         get() = showEffort && sets.none { it.set.id == selectedSetId && it.set.isDrop }
 

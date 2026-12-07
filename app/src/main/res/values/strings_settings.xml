@@ -47,7 +47,7 @@
   <string name="settings_skip_empty_days">Skip empty days</string>
   <string name="settings_skip_empty_days_summary">The arrows and swipes on the home screen jump over days without a workout</string>
   <string name="settings_track_effort">Track effort</string>
-  <string name="settings_track_effort_summary">A row of 6 to 10 under the reps. 10 is nothing left, 8 is two more reps possible.</string>
+  <string name="settings_track_effort_summary">Rate each set from 6 to 10. 10 is nothing left, 8 is two more reps possible.</string>
   <string name="settings_drop_steps">Drop steps</string>
   <string name="settings_drop_steps_summary">Offered by the Drop button and in routines, as a share of the set\'s weight.</string>
   <string name="settings_drop_steps_value">%1$s%%</string>

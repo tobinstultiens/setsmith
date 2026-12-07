@@ -107,7 +107,7 @@ internal fun ColumnScope.MonthContent(
     }
     val rows = remember(state.month, state.weekStart) { MonthGrid.weeks(state.month, state.weekStart).size }
     // The panel's room for two exercise lines and the "+N more" line, which the grid leaves free where it can (#146).
-    val reserve = if (state.isPicker) 0.dp else dayPanelReserve()
+    val reserve = if (state.isPicker) DayPanelFit.PanelReserve.None else dayPanelReserve()
     val minCell = minCellHeight()
     BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
         val cellHeight = { weeks: Int ->

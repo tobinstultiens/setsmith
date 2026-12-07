@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.feature.progress.calendar
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 
 /**
@@ -9,26 +10,38 @@ import androidx.compose.ui.unit.min
  * can be tested without a screen.
  *
  * The grid keeps its 50 dp cells while the panel below it still has room for two exercise lines and the "+N more"
- * line; on a shorter screen its cells shrink only as far as that needs, never below the height of a day's number and
- * dots. The panel then shows as many whole lines as fit and counts the exercises it does not show.
+ * line; on a shorter screen its cells shrink only as far as that needs (or, where two lines cannot fit, one), never
+ * below the height of a day's number and dots. The panel then shows as many whole lines as fit and counts the exercises it does not show.
  */
 internal object DayPanelFit {
+    /** What the panel needs under the grid with two exercise lines and the "+N more" line, and with one line. */
+    data class PanelReserve(
+        val twoLines: Dp,
+        val oneLine: Dp,
+    ) {
+        companion object {
+            val None = PanelReserve(0.dp, 0.dp)
+        }
+    }
+
     /**
-     * The height of one grid cell for a month of [rows] weeks: [natural] when the grid of natural cells and
-     * [panelReserve] (the panel with two exercise lines and the "+N more" line) fit in [available]; otherwise as much as
-     * is left for the grid, divided over the rows, but at least [minCell].
+     * The height of one grid cell for a month of [rows] weeks: [natural] when the grid of natural cells and the panel's
+     * [reserve] fit in [available]; otherwise as much as is left for the grid, divided over the rows. Where even cells of
+     * [minCell] leave too little for two lines, the grid leaves room for one line and the "+N more" line instead, so it
+     * does not shrink for a second line that would not fit anyway. Never below [minCell].
      */
     fun cellHeight(
         rows: Int,
         available: Dp,
-        panelReserve: Dp,
+        reserve: PanelReserve,
         minCell: Dp,
         natural: Dp,
         gap: Dp,
     ): Dp {
         val gaps = gap * (rows - 1)
-        val forGrid = (available - panelReserve - gaps) / rows
-        return forGrid.coerceIn(min(minCell, natural), natural)
+        val forTwoLines = (available - reserve.twoLines - gaps) / rows
+        val cell = if (forTwoLines >= minCell) forTwoLines else (available - reserve.oneLine - gaps) / rows
+        return cell.coerceIn(min(minCell, natural), natural)
     }
 
     /**
@@ -53,9 +66,10 @@ internal object DayPanelFit {
     }
 
     /**
-     * The number of exercises the "+N more" line counts: the exercise items (all items from [firstExercise] on) that are
-     * not whole inside the viewport of [viewport] px scrolled by [scroll] px. Lines scrolled out at the top count too,
-     * so the number is never 0 while some line is hidden.
+     * The number of exercises the "+N more" line counts: the exercise items (all items from [firstExercise] on) of which
+     * less than half is inside the viewport of [viewport] px scrolled by [scroll] px. Lines scrolled out at the top
+     * count too, so the number does not drop to 0 while lines are out of view. At rest the viewport holds only whole
+     * lines, so this is the number of lines under it.
      */
     fun hiddenExercises(
         itemHeights: List<Int>,
@@ -67,7 +81,8 @@ internal object DayPanelFit {
         var hidden = 0
         itemHeights.forEachIndexed { index, height ->
             val bottom = top + height
-            if (index >= firstExercise && (top < scroll || bottom > scroll + viewport)) hidden++
+            val inView = minOf(bottom, scroll + viewport) - maxOf(top, scroll)
+            if (index >= firstExercise && inView * 2 < height) hidden++
             top = bottom
         }
         return hidden

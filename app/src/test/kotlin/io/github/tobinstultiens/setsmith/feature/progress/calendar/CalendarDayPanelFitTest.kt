@@ -186,7 +186,7 @@ class CalendarDayPanelFitTest {
 
         composeRule.onNodeWithText("Pull Up").assertIsDisplayed()
         composeRule.onNodeWithText("Bench Press").assertIsNotDisplayed()
-        // The lines above are counted now; a line the scroll cut in half counts too.
+        // The lines above are counted now, and so is a line less than half in view.
         more().assertIsDisplayed().assertTextContains("more exercises", substring = true)
         composeRule.onNodeWithText("Open day").assertIsDisplayed()
     }

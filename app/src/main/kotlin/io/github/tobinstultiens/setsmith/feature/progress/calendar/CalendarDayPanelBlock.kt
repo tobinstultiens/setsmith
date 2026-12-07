@@ -168,19 +168,21 @@ private fun MoreLine(
 private fun moreLineHeight(textLine: Dp): Dp = DividerHeight + textLine + MoreLinePadding * 2
 
 /**
- * The height of the panel with two single-line exercises and the "+N more" line, at the current font size: what the
- * month grid leaves free under it where it can (#146). It follows the parts of [DayPanel]: the top padding, the header
- * (the 48 dp arrows or the date and its summary line), the block with its padding, and the "Open day" row.
+ * The height of the panel with two single-line exercises and the "+N more" line, and with one, at the current font
+ * size: what the month grid leaves free under it where it can (#146). It follows the parts of [DayPanel]: the top
+ * padding, the header (the 48 dp arrows or the date and its summary line), the block with its padding, and the
+ * "Open day" row.
  */
 @Composable
-internal fun dayPanelReserve(): Dp {
+internal fun dayPanelReserve(): DayPanelFit.PanelReserve {
     val type = MaterialTheme.typography
     return with(LocalDensity.current) {
         val header = max(Spacing.MinTouchTarget, type.titleMedium.lineHeight.toDp() + type.bodySmall.lineHeight.toDp())
         val line = max(ExerciseLineHeight, type.bodyLarge.lineHeight.toDp() + ExerciseLinePadding * 2)
         val more = moreLineHeight(type.labelMedium.lineHeight.toDp())
         val button = max(Spacing.MinTouchTarget, type.labelLarge.lineHeight.toDp() + Spacing.Sm * 2)
-        PanelTopPadding + header + BlockPadding * 2 + line * 2 + DividerHeight + more + button + Spacing.Sm * 2
+        val oneLine = PanelTopPadding + header + BlockPadding * 2 + line + more + button + Spacing.Sm * 2
+        DayPanelFit.PanelReserve(twoLines = oneLine + DividerHeight + line, oneLine = oneLine)
     }
 }
 

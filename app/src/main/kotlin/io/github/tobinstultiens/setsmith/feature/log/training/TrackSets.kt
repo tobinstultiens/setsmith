@@ -29,11 +29,13 @@ import io.github.tobinstultiens.setsmith.shared.unitLabels
 
 /**
  * The column widths of the set list of an exercise of [type], one per list so the rows line up; with the marks'
- * column while "Track effort" is on and a set of [state] has an effort (EFF-02), or a set has a drop (EFF-03).
+ * column while "Track effort" is on and a set of [state] has an effort (EFF-02), or a set has a drop (EFF-03), and
+ * knowing the texts of all its sets as [formatter] writes them, so they fit alike (issue 173).
  */
 internal fun trackColumnWidths(
     type: ExerciseType,
     state: TrainingUiState,
+    formatter: SetColumnFormatter,
 ): SetColumnWidths =
     SetColumnWidths
         .of(SetColumns.kindsOf(type))
@@ -41,6 +43,7 @@ internal fun trackColumnWidths(
             effort = state.showEffort && state.sets.any { it.set.effort != null },
             drops = state.sets.any { it.isDrop },
         ).withRange(state.sets.any { it.set.isPlanned && it.set.plan.range != null })
+        .withTexts(state.sets.map { formatter.format(SetColumns.of(it.set, type)) })
 
 /** [sets] (in chain order) as chains: each set with the drops shown under it (EFF-03). */
 internal fun trackChains(sets: List<NumberedSet>): List<List<NumberedSet>> =

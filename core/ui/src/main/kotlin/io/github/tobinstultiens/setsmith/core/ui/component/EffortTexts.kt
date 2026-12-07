@@ -52,4 +52,5 @@ internal fun EffortMark(
 }
 
 /** The type of the effort marker: small and with tabular figures. */
-internal fun effortMarkStyle(typography: Typography): TextStyle = typography.labelMedium.copy(fontFeatureSettings = "tnum")
+internal fun effortMarkStyle(typography: Typography): TextStyle =
+    typography.labelMedium.copy(fontFeatureSettings = "tnum")

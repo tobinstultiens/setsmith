@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.core.ui.component
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -71,8 +72,16 @@ internal fun SetValueLine(
                     modifier = Modifier.layoutId(Piece.Start),
                 )
             }
-            values.texts.first?.let { ValueTexts(it, values.widths.firstUnit.value > 0f, Piece.FirstNumber, planned) }
-            ValueTexts(values.texts.second, values.widths.secondUnit.value > 0f, Piece.SecondNumber, planned)
+            values.texts.first?.let {
+                ValueTexts(it, values.widths.firstUnit.value > 0f, Piece.FirstNumber, Piece.FirstUnit, planned)
+            }
+            ValueTexts(
+                values.texts.second,
+                values.widths.secondUnit.value > 0f,
+                Piece.SecondNumber,
+                Piece.SecondUnit,
+                planned,
+            )
             if (values.widths.effort.value > 0f) {
                 CompositionLocalProvider(LocalDensity provides unitDensity) {
                     EffortMark(values.effortMark, Modifier.layoutId(Piece.Mark))
@@ -85,7 +94,7 @@ internal fun SetValueLine(
 
 /**
  * The number of a value and, in small type after it, its unit (also when it is empty, if the list's column has room
- * for one, so the rows line up). The [numberPiece] says which value it is. A value of a planned set is in its colour
+ * for one, so the rows line up), as the pieces [numberPiece] and [unitPiece]. A value of a planned set is in its colour
  * [planned] (null for a done set) and in italics. Only the first value's number can be shortened (with an ellipsis),
  * and only when even its own line is too narrow for it.
  */
@@ -94,6 +103,7 @@ private fun ValueTexts(
     text: SetColumnText,
     hasUnitColumn: Boolean,
     numberPiece: Piece,
+    unitPiece: Piece,
     planned: Color?,
 ) {
     val fontStyle = if (planned != null) FontStyle.Italic else FontStyle.Normal
@@ -117,7 +127,7 @@ private fun ValueTexts(
                 fontStyle = fontStyle,
                 maxLines = 1,
                 softWrap = false,
-                modifier = Modifier.layoutId(if (numberPiece == Piece.FirstNumber) Piece.FirstUnit else Piece.SecondUnit),
+                modifier = Modifier.layoutId(unitPiece),
             )
         }
     }
@@ -135,7 +145,7 @@ private class LineStyles(
     val mark: TextStyle,
 ) {
     companion object {
-        fun of(typography: androidx.compose.material3.Typography) =
+        fun of(typography: Typography) =
             LineStyles(
                 start = typography.bodyMedium,
                 arrow = typography.titleLarge,
@@ -147,18 +157,13 @@ private class LineStyles(
 }
 
 /**
- * What the widest texts of a list take in px at the current font size, and the gaps: the same for every row of the
- * list. [start] is the widest set number (two digits) or a drop's arrow; [first] value 1's widest number (0 when not
- * known); the others are columns, at least their [SetColumnWidths] minimum, the marks' column at least as wide as
- * "@10" and, in a list with drops, "drop".
+ * What the widest texts of a list take in px at the current font size ([pieces]), and the gaps: the same for every
+ * row of the list. The set number's place is the widest set number (two digits) or a drop's arrow; value 1's number
+ * the widest of the list (0 when not known); the others are columns, at least their [SetColumnWidths] minimum, the
+ * marks' column at least as wide as "@10" and, in a list with drops, "drop".
  */
 private class ListSizes(
-    val start: Int,
-    val first: Int,
-    val firstUnit: Int,
-    val secondNumber: Int,
-    val secondUnit: Int,
-    val mark: Int,
+    val pieces: LinePieces,
     val normal: LineGaps,
     val tight: LineGaps,
 )
@@ -178,53 +183,78 @@ private fun rememberListSizes(widths: SetColumnWidths): ListSizes {
             text: String,
             style: TextStyle,
             at: Density = density,
-        ): Int = if (text.isEmpty()) 0 else measurer.measure(text, style, softWrap = false, maxLines = 1, density = at).size.width
+        ): Int =
+            if (text.isEmpty()) {
+                0
+            } else {
+                measurer
+                    .measure(
+                        text,
+                        style,
+                        softWrap = false,
+                        maxLines = 1,
+                        density = at,
+                    ).size.width
+            }
         val longest = widths.longest
         with(density) {
             ListSizes(
-                start = max(measure(WIDEST_SET_NUMBER, styles.start), measure(arrow, styles.arrow)),
-                first = measure(longest?.first?.number.orEmpty(), styles.number),
-                firstUnit =
-                    max(
-                        with(unitDensity) { widths.firstUnit.roundToPx() },
-                        measure(longest?.first?.unit.orEmpty(), styles.unit, unitDensity),
+                pieces =
+                    LinePieces(
+                        start = max(measure(WIDEST_SET_NUMBER, styles.start), measure(arrow, styles.arrow)),
+                        first = measure(longest?.first?.number.orEmpty(), styles.number),
+                        firstUnit =
+                            max(
+                                with(unitDensity) { widths.firstUnit.roundToPx() },
+                                measure(longest?.first?.unit.orEmpty(), styles.unit, unitDensity),
+                            ),
+                        secondNumber =
+                            max(
+                                widths.secondNumber.roundToPx(),
+                                measure(longest?.second?.number.orEmpty(), styles.number),
+                            ),
+                        secondUnit =
+                            max(
+                                with(unitDensity) { widths.secondUnit.roundToPx() },
+                                measure(longest?.second?.unit.orEmpty(), styles.unit, unitDensity),
+                            ),
+                        mark =
+                            if (widths.effort.value > 0f) {
+                                maxOf(
+                                    with(unitDensity) { widths.effort.roundToPx() },
+                                    measure(highestEffort, styles.mark, unitDensity),
+                                    if (widths.hasDrops) measure(drop, styles.mark, unitDensity) else 0,
+                                )
+                            } else {
+                                0
+                            },
                     ),
-                secondNumber = max(widths.secondNumber.roundToPx(), measure(longest?.second?.number.orEmpty(), styles.number)),
-                secondUnit =
-                    max(
-                        with(unitDensity) { widths.secondUnit.roundToPx() },
-                        measure(longest?.second?.unit.orEmpty(), styles.unit, unitDensity),
-                    ),
-                mark =
-                    if (widths.effort.value > 0f) {
-                        maxOf(
-                            with(unitDensity) { widths.effort.roundToPx() },
-                            measure(highestEffort, styles.mark, unitDensity),
-                            if (widths.hasDrops) measure(drop, styles.mark, unitDensity) else 0,
-                        )
-                    } else {
-                        0
-                    },
-                normal =
-                    LineGaps(
-                        startMin = Spacing.Xl.roundToPx(),
-                        afterStart = Spacing.Sm.roundToPx(),
-                        beforeSecond = Spacing.Md.roundToPx(),
-                        beforeUnit = Spacing.Xs.roundToPx(),
-                        beforeMark = Spacing.Xs.roundToPx(),
-                    ),
-                tight =
-                    LineGaps(
-                        startMin = 0,
-                        afterStart = Spacing.Xs.roundToPx(),
-                        beforeSecond = Spacing.Sm.roundToPx(),
-                        beforeUnit = Spacing.Xs.roundToPx(),
-                        beforeMark = Spacing.Xs.roundToPx(),
-                    ),
+                normal = normalGaps(),
+                tight = tightGaps(),
             )
         }
     }
 }
+
+/** The gaps of a value line as it always was. */
+private fun Density.normalGaps() =
+    LineGaps(
+        startMin = Spacing.Xl.roundToPx(),
+        afterStart = Spacing.Sm.roundToPx(),
+        beforeSecond = Spacing.Md.roundToPx(),
+        beforeUnit = Spacing.Xs.roundToPx(),
+        beforeMark = Spacing.Xs.roundToPx(),
+    )
+
+/** The closed gaps: the set number only as wide as itself and 4 dp after it, 8 dp before value 2. */
+private fun Density.tightGaps() =
+    LineGaps(
+        startMin = 0,
+        afterStart = Spacing.Xs.roundToPx(),
+        beforeSecond = Spacing.Sm.roundToPx(),
+        beforeUnit = Spacing.Xs.roundToPx(),
+        beforeMark = Spacing.Xs.roundToPx(),
+    )
 
 /** Lays out the pieces of a value line by [fitLine]; see [SetValueLine]. */
 private class ValueLinePolicy(
@@ -236,7 +266,13 @@ private class ValueLinePolicy(
         constraints: Constraints,
     ): MeasureResult {
         val plan = plan(measurables, constraints.maxWidth.takeIf { constraints.hasBoundedWidth })
-        val placeables = measurables.associate { it.piece to it.measure(Constraints(maxWidth = plan.allowed(it.piece))) }
+        val placeables =
+            measurables.associate {
+                it.piece to
+                    it.measure(
+                        Constraints(maxWidth = plan.allowed(it.piece)),
+                    )
+            }
         val lineHeights = plan.lineHeights { piece -> placeables[piece]?.height ?: 0 }
         val height = max(constraints.minHeight, lineHeights.sum())
         return layout(plan.width, height) {
@@ -251,7 +287,7 @@ private class ValueLinePolicy(
     override fun IntrinsicMeasureScope.minIntrinsicWidth(
         measurables: List<IntrinsicMeasurable>,
         height: Int,
-    ): Int = plan(measurables, 0).width
+    ): Int = plan(measurables, 0).needed
 
     override fun IntrinsicMeasureScope.maxIntrinsicWidth(
         measurables: List<IntrinsicMeasurable>,
@@ -284,14 +320,21 @@ private class ValueLinePolicy(
     ): LinePlan {
         val own = measurables.associate { it.piece to it.maxIntrinsicWidth(Constraints.Infinity) }
         val present = own.keys
+        val list = sizes.pieces
+
+        // A piece of this row in a list's column: as wide as the column, or as itself if that is wider.
+        fun column(
+            piece: Piece,
+            width: Int,
+        ): Int? = own[piece]?.let { max(width, it) }
         val pieces =
             LinePieces(
-                start = max(sizes.start, own[Piece.Start] ?: 0),
-                first = if (Piece.FirstNumber in present) max(sizes.first, own.getValue(Piece.FirstNumber)) else null,
-                firstUnit = if (Piece.FirstUnit in present) max(sizes.firstUnit, own.getValue(Piece.FirstUnit)) else 0,
-                secondNumber = max(sizes.secondNumber, own[Piece.SecondNumber] ?: 0),
-                secondUnit = if (Piece.SecondUnit in present) max(sizes.secondUnit, own.getValue(Piece.SecondUnit)) else 0,
-                mark = if (Piece.Mark in present) max(sizes.mark, own.getValue(Piece.Mark)) else 0,
+                start = column(Piece.Start, list.start) ?: list.start,
+                first = column(Piece.FirstNumber, list.first ?: 0),
+                firstUnit = column(Piece.FirstUnit, list.firstUnit) ?: 0,
+                secondNumber = column(Piece.SecondNumber, list.secondNumber) ?: list.secondNumber,
+                secondUnit = column(Piece.SecondUnit, list.secondUnit) ?: 0,
+                mark = column(Piece.Mark, list.mark) ?: 0,
             )
         val oneLine = LineFit(LineBreak.None, sizes.normal)
         val fit = if (available == null) oneLine else fitLine(available, pieces, sizes.normal, sizes.tight)
@@ -312,6 +355,9 @@ private class LinePlan(
     private val firstLineHeight: Int,
 ) {
     private val gaps = fit.gaps
+
+    /** The width the pieces need laid out so. */
+    val needed: Int = pieces.width(fit)
     private val markLeft = width - pieces.mark
     private val secondEnd = if (pieces.mark > 0) markLeft - gaps.beforeMark else width
     private val secondUnitLeft = secondEnd - pieces.secondUnit
@@ -331,14 +377,21 @@ private class LinePlan(
 
     private fun rawLine(piece: Piece): Int =
         when (fit.breaks) {
-            LineBreak.None -> 0
-            LineBreak.SecondValueBelow -> if (piece.isSecond) 1 else 0
-            LineBreak.EachValueBelow ->
+            LineBreak.None -> {
+                0
+            }
+
+            LineBreak.SecondValueBelow -> {
+                if (piece.isSecond) 1 else 0
+            }
+
+            LineBreak.EachValueBelow -> {
                 when {
                     piece == Piece.Start -> 0
                     piece.isSecond -> 2
                     else -> 1
                 }
+            }
         }
 
     /** The heights of the lines, each as high as its tallest piece ([height]), the first at least the row's line. */
@@ -353,7 +406,14 @@ private class LinePlan(
     /** The widest [piece] may be drawn: value 1's number only up to the space before its unit, the others freely. */
     fun allowed(piece: Piece): Int =
         if (piece == Piece.FirstNumber) {
-            val lineStart = if (lineOf(Piece.FirstNumber) == lineOf(Piece.Start) && Piece.Start in present) startPlace else 0
+            val lineStart =
+                if (lineOf(Piece.FirstNumber) == lineOf(Piece.Start) &&
+                    Piece.Start in present
+                ) {
+                    startPlace
+                } else {
+                    0
+                }
             max(0, firstNumberRight - lineStart)
         } else {
             Constraints.Infinity
@@ -385,7 +445,8 @@ private val IntrinsicMeasurable.piece: Piece
 internal const val MAX_UNIT_FONT_SCALE = 1.3f
 
 /** [density] with the font size capped at [MAX_UNIT_FONT_SCALE], for units and marks. */
-internal fun unitDensity(density: Density): Density = Density(density.density, density.fontScale.coerceAtMost(MAX_UNIT_FONT_SCALE))
+internal fun unitDensity(density: Density): Density =
+    Density(density.density, density.fontScale.coerceAtMost(MAX_UNIT_FONT_SCALE))
 
 private const val TABULAR_FIGURES = "tnum"
 

@@ -138,7 +138,8 @@ class SetColumnsRowFitTest {
     private fun node(
         tag: String,
         text: String,
-    ): SemanticsNodeInteraction = composeRule.onNode(hasText(text) and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true)
+    ): SemanticsNodeInteraction =
+        composeRule.onNode(hasText(text) and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true)
 
     private fun SemanticsNodeInteraction.neededWidth(): Dp {
         val results = mutableListOf<TextLayoutResult>()
@@ -147,7 +148,12 @@ class SetColumnsRowFitTest {
             .getOrNull(SemanticsActions.GetTextLayoutResult)
             ?.action
             ?.invoke(results)
-        return with(composeRule.density) { results.first().multiParagraph.intrinsics.maxIntrinsicWidth.toDp() }
+        return with(composeRule.density) {
+            results
+                .first()
+                .multiParagraph.intrinsics.maxIntrinsicWidth
+                .toDp()
+        }
     }
 
     private fun DpRect.overlaps(other: DpRect): Boolean =
@@ -173,7 +179,10 @@ class SetColumnsRowFitTest {
                 val label = "\"$text\" $what"
                 assertTrue("$label is cut: drawn ${bounds.width}, needs $needed", bounds.width >= needed - TOLERANCE.dp)
                 assertTrue("$label starts before the values' area", bounds.left >= area.left - TOLERANCE.dp)
-                assertTrue("$label ends under a control: ${bounds.right} > ${area.right}", bounds.right <= area.right + TOLERANCE.dp)
+                assertTrue(
+                    "$label ends under a control: ${bounds.right} > ${area.right}",
+                    bounds.right <= area.right + TOLERANCE.dp,
+                )
                 text to bounds
             }
         for ((i, a) in drawn.withIndex()) {
@@ -271,12 +280,27 @@ class SetColumnsRowFitTest {
     fun `done, drop and planned rows of one list draw their values whole and line up at every font scale`() {
         val range = SetColumnTexts(SetColumnText("1000", "kg"), SetColumnText("8–12", "reps", "8 to 12"))
         val drop = SetColumnTexts(SetColumnText("500", "kg"), SetColumnText("100", "reps"))
-        val widths = weightAndReps.withMarks(effort = true, drops = true).withRange(true).withTexts(listOf(kg, drop, range))
+        val widths =
+            weightAndReps
+                .withMarks(
+                    effort = true,
+                    drops = true,
+                ).withRange(true)
+                .withTexts(listOf(kg, drop, range))
         show(360.dp) {
             TrackRow("set", kg, widths)
             TrackRow("drop", drop, widths, isDrop = true)
             TrackRow("planned", range, widths, number = 13, effort = null, isPlanned = true)
-            TrackRow("planned-drop", drop, widths, number = 13, effort = null, isDrop = true, isPlanned = true, dropPercent = 50)
+            TrackRow(
+                "planned-drop",
+                drop,
+                widths,
+                number = 13,
+                effort = null,
+                isDrop = true,
+                isPlanned = true,
+                dropPercent = 50,
+            )
         }
         for (scale in SCALES) {
             atScale(scale)
@@ -288,7 +312,21 @@ class SetColumnsRowFitTest {
             for (row in listOf("drop", "planned", "planned-drop")) {
                 assertEquals("kg of $row $what", left("set", "kg").value, left(row, "kg").value, TOLERANCE)
                 assertEquals("reps of $row $what", left("set", "reps").value, left(row, "reps").value, TOLERANCE)
-                assertEquals("reps number of $row $what", right("set", "100").value, right(row, if (row == "planned") "8–12" else "100").value, TOLERANCE)
+                assertEquals(
+                    "reps number of $row $what",
+                    right("set", "100").value,
+                    right(
+                        row,
+                        if (row ==
+                            "planned"
+                        ) {
+                            "8–12"
+                        } else {
+                            "100"
+                        },
+                    ).value,
+                    TOLERANCE,
+                )
             }
             assertEquals("the marks $what", right("set", "@10").value, right("drop", "drop").value, TOLERANCE)
             assertEquals("the marks $what", right("set", "@10").value, right("planned-drop", "50%").value, TOLERANCE)
@@ -344,7 +382,15 @@ class SetColumnsRowFitTest {
             }
         }
         for ((type, texts) in cases) {
-            val shown = listOfNotNull(texts.first?.number, texts.first?.unit, texts.second.number, texts.second.unit).filter { it.isNotEmpty() }
+            val shown =
+                listOfNotNull(
+                    texts.first?.number,
+                    texts.first?.unit,
+                    texts.second.number,
+                    texts.second.unit,
+                ).filter {
+                    it.isNotEmpty()
+                }
             assertDrawnWhole(type.name, shown, "of $type")
         }
     }

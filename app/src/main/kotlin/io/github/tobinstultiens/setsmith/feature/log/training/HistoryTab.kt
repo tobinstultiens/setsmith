@@ -37,6 +37,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.ui.component.SetColumnWidths
 import io.github.tobinstultiens.setsmith.core.ui.component.SetColumnsRow
+import io.github.tobinstultiens.setsmith.core.ui.format.SetColumnFormatter
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.recordHistoryLabel
@@ -111,6 +112,27 @@ fun HistoryTab(
     }
 }
 
+/**
+ * The column widths of the History list, one list for all loaded days: with the marks' column while "Track effort" is
+ * on and a set has an effort, or a set is a drop, and knowing the texts of all its sets so every row fits its values
+ * alike (issue 173).
+ */
+@Composable
+private fun historyColumnWidths(
+    type: ExerciseType,
+    state: HistoryUiState,
+    formatter: SetColumnFormatter,
+): SetColumnWidths {
+    val hasEffort = state.showEffort && state.days.any { day -> day.sets.any { it.set.effort != null } }
+    val hasDrop = state.days.any { day -> day.sets.any { it.isDrop } }
+    return remember(type, hasEffort, hasDrop, state.days, formatter) {
+        SetColumnWidths
+            .of(SetColumns.kindsOf(type))
+            .withMarks(hasEffort, hasDrop)
+            .withTexts(state.days.flatMap { day -> day.sets.map { formatter.format(SetColumns.of(it.set, type)) } })
+    }
+}
+
 @Composable
 private fun HistoryList(
     state: HistoryUiState,
@@ -122,13 +144,8 @@ private fun HistoryList(
     val locale = LocalLocale.current.platformLocale
     val labels = unitLabels()
     val formatter = remember(state.unitSystem, locale, labels) { HistoryFormatter(state.unitSystem, locale, labels) }
-    val hasEffort = state.showEffort && state.days.any { day -> day.sets.any { it.set.effort != null } }
-    val hasDrop = state.days.any { day -> day.sets.any { it.isDrop } }
-    val columns =
-        remember(type, hasEffort, hasDrop) {
-            SetColumnWidths.of(SetColumns.kindsOf(type)).withMarks(hasEffort, hasDrop)
-        }
     val columnFormatter = rememberColumnFormatter(state.unitSystem)
+    val columns = historyColumnWidths(type, state, columnFormatter)
     val nearEnd by remember(listState) {
         derivedStateOf {
             val info = listState.layoutInfo

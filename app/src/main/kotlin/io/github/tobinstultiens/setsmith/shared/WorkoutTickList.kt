@@ -120,9 +120,13 @@ private fun TickExerciseBlock(
     // The marks' column only when a set of the block has an effort to show or the block has a drop.
     val hasEffort = showEffort && exercise.sets.any { it.set.effort != null }
     val hasDrop = exercise.sets.any { it.isDrop }
+    // Each column as wide as its widest text in the block, a rep range of a planned set included (issue 173).
     val widths =
-        remember(exercise.type, hasEffort, hasDrop) {
-            SetColumnWidths.of(SetColumns.kindsOf(exercise.type)).withMarks(hasEffort, hasDrop)
+        remember(exercise.type, hasEffort, hasDrop, exercise.sets, formatter) {
+            SetColumnWidths
+                .of(SetColumns.kindsOf(exercise.type))
+                .withMarks(hasEffort, hasDrop)
+                .withTexts(exercise.sets.map { formatter.format(SetColumns.of(it.set, exercise.type)) })
         }
     ExerciseBlock(
         name = exercise.name,

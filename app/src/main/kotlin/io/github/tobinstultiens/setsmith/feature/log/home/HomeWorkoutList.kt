@@ -102,8 +102,12 @@ private fun HomeExerciseBlock(
     val hasDrop = exercise.sets.any { it.isDrop }
     val hasRange = exercise.sets.any { it.set.isPlanned && it.set.plan.range != null }
     val widths =
-        remember(exercise.type, hasEffort, hasDrop, hasRange) {
-            SetColumnWidths.of(SetColumns.kindsOf(exercise.type)).withMarks(hasEffort, hasDrop).withRange(hasRange)
+        remember(exercise.type, hasEffort, hasDrop, hasRange, exercise.sets, formatter) {
+            SetColumnWidths
+                .of(SetColumns.kindsOf(exercise.type))
+                .withMarks(hasEffort, hasDrop)
+                .withRange(hasRange)
+                .withTexts(exercise.sets.map { formatter.format(SetColumns.of(it.set, exercise.type)) })
         }
     val count = exercise.count(showProgress)
     ExerciseBlock(

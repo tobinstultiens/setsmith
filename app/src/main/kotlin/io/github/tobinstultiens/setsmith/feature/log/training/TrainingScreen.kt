@@ -460,7 +460,7 @@ private fun TrackTab(
         }
         val type = state.exerciseType
         if (type != null && state.sets.isNotEmpty()) {
-            val columns = TrackColumns(type, trackColumnWidths(type, state), formatter)
+            val columns = TrackColumns(type, trackColumnWidths(type, state, formatter), formatter)
             itemsIndexed(shownChains, key = { _, chain -> chain.first().set.id }) { index, chain ->
                 TrackChainRows(
                     chain = chain,

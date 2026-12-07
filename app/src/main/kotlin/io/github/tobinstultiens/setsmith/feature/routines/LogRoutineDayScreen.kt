@@ -36,33 +36,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
-import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-import io.github.tobinstultiens.setsmith.shared.PlanLine
 import io.github.tobinstultiens.setsmith.shared.SupersetHeader
 import io.github.tobinstultiens.setsmith.shared.dayLabel
-import io.github.tobinstultiens.setsmith.shared.rememberPlanSummaryFormatter
 import io.github.tobinstultiens.setsmith.shared.supersetBar
-
-/** The test tag of the row of the set [setIndex] of the exercise at [exerciseIndex] in the review. */
-internal fun logSetTag(
-    exerciseIndex: Int,
-    setIndex: Int,
-) = "routine-log-set-$exerciseIndex-$setIndex"
 
 /**
  * The review "Log all" opens (RTN-03): the title names the day the sets are logged to, then the routine day's
- * exercises in order with their sets, each with a check box, all ticked at first; a set lacking a value is
- * highlighted. Tapping a set changes its values for this log only; "Log N sets" at the bottom adds the ticked sets.
+ * exercises in order with their sets in the set columns of the training screen, each with a check box, all ticked at
+ * first; a set lacking a value is highlighted. Tapping a set changes its values for this log only; "Log N sets" at
+ * the bottom adds the ticked sets.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -172,8 +165,7 @@ private fun LogList(
             }
             item(key = "exercise-${exercise.index}") { ExerciseHeader(exercise, actions) }
             items(exercise.sets, key = { "set-${exercise.index}-${it.index}" }) { set ->
-                val formatter = rememberPlanSummaryFormatter(exercise.weightUnits)
-                LogSetRow(exercise, set, formatter.format(set.summary, exercise.type), actions)
+                LogSetRow(exercise, set, rememberReviewColumns(exercise), actions)
             }
         }
     }
@@ -222,38 +214,6 @@ private fun ExerciseHeader(
             ) {
                 TriStateCheckbox(state = state, onClick = null)
             }
-        },
-    )
-}
-
-/** A set as it will be logged, with a check box; tapping the row opens the editor. A missing value is highlighted. */
-@Composable
-private fun LogSetRow(
-    exercise: LogExerciseUi,
-    set: LogSetUi,
-    line: PlanLine,
-    actions: LogRoutineDayActions,
-) {
-    val tickDescription = stringResource(R.string.routine_log_tick_set, set.number)
-    SetRow(
-        number = set.number,
-        summary = line.text,
-        detail = line.detail,
-        endMark = line.mark,
-        endMarkSpoken = line.markSpoken,
-        onClick = { actions.onSetClick(exercise.index, set.index) },
-        modifier =
-            Modifier
-                .supersetBar(exercise.superset?.color)
-                .testTag(logSetTag(exercise.index, set.index)),
-        comment = if (set.isMissing) stringResource(R.string.routine_log_missing) else null,
-        isError = set.isMissing,
-        trailing = {
-            Checkbox(
-                checked = set.isTicked,
-                onCheckedChange = { actions.onSetTickChange(exercise.index, set.index, it) },
-                modifier = Modifier.padding(end = Spacing.Sm).semantics { contentDescription = tickDescription },
-            )
         },
     )
 }

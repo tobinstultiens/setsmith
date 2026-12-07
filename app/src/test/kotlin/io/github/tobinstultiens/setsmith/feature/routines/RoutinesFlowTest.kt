@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.feature.routines
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -581,7 +583,7 @@ class RoutinesFlowTest {
 
         // The review names the day; the squat's set has no value to log, which blocks logging.
         composeRule.onNodeWithText("Log to ${dayLabel(tuesday, Locale.getDefault())}").assertIsDisplayed()
-        composeRule.onNodeWithText("A value is missing", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("A value is missing", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Log 2 sets").assertIsNotEnabled()
         composeRule.onNodeWithContentDescription("Log Squat").performClick()
         composeRule.onNodeWithText("Log 1 set").assertIsEnabled()
@@ -591,7 +593,10 @@ class RoutinesFlowTest {
         composeRule.onNodeWithText("Set 1 of Bench Press").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Reps").performTextReplacement("6")
         dialogButton("Done").performClick()
-        composeRule.onNodeWithText("100 kg × 6 reps").assertIsDisplayed()
+        composeRule
+            .onNodeWithTag(logSetTag(0, 0))
+            .assert(hasContentDescription("Log set 1, 100 kg, 6 reps"))
+            .assertIsDisplayed()
 
         composeRule.onNodeWithText("Log 1 set").performClick()
 

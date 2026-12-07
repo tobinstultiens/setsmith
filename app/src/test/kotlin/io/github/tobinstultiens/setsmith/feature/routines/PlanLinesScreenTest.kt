@@ -23,11 +23,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.LocalDate
 
 /**
- * The plan lines of the routine's day view and of the "Log all" review at 360 dp (EFF-04): the same line as the plan
- * list, "60 kg × 8–12 reps" with "@8" at its end and the drops on a second line under it.
+ * The plan lines of the routine's day view at 360 dp (EFF-04): the same line as the plan list, "60 kg × 8–12 reps"
+ * with "@8" at its end and the drops on a second line under it. The "Log all" review shows the plan in the set
+ * columns instead (`LogRoutineDayScreenTest`).
  */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h640dp")
@@ -71,32 +71,6 @@ class PlanLinesScreenTest {
                     ),
             )
         composeRule.setContent { SetsmithTheme { RoutineScreen(state, RoutineActions()) } }
-
-        assertLines(3)
-    }
-
-    @Test
-    fun `the review shows each set's plan`() {
-        val sets =
-            listOf(plain, plain, dropping).mapIndexed {
-                index,
-                summary,
-                ->
-                LogSetUi(index, values, true, false, summary)
-            }
-        val state =
-            LogRoutineDayUiState(
-                isLoading = false,
-                date = LocalDate.of(2026, 12, 6),
-                dayName = "Upper",
-                exercises =
-                    listOf(
-                        LogExerciseUi(0, 1, 1, "Lat Pulldown", ExerciseType.WEIGHT_AND_REPS, UnitSystem.METRIC, sets),
-                    ),
-                tickedCount = 3,
-                canSave = true,
-            )
-        composeRule.setContent { SetsmithTheme { LogRoutineDayScreen(state, LogRoutineDayActions()) } }
 
         assertLines(3)
     }

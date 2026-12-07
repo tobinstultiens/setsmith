@@ -11,6 +11,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
 import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitChangeMode
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
+import io.github.tobinstultiens.setsmith.core.domain.model.Equipment
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
@@ -35,6 +36,8 @@ import javax.inject.Inject
  *   not touch keeps its stored kilograms (see `ExerciseIncrement.toStored`).
  * @property restSeconds the default rest time; 0 means the app's default.
  * @property defaultGraph the default graph; one that does not apply to [type] is not stored.
+ * @property equipment the exercise's equipment (EQP-01), empty for none ("Other"); null when the form does not edit
+ *   it: a new exercise then gets none, and a change keeps what is stored.
  */
 data class ExerciseDraft(
     val name: String,
@@ -48,6 +51,7 @@ data class ExerciseDraft(
     val restSeconds: Long = 0,
     val defaultGraph: GraphMetric? = null,
     val isFavourite: Boolean = false,
+    val equipment: Set<Equipment>? = null,
 ) {
     /** Whether the link, increment and rest time may be stored ([ExerciseLink], [ExerciseIncrement], [RestTime]). */
     val hasValidExtras: Boolean
@@ -128,6 +132,8 @@ sealed interface SaveExerciseResult {
  *   ([ExerciseDraft.hasValidExtras]). An increment the user did not touch follows the weight unit change like the
  *   logged weights do ([ExerciseIncrement.toStored]); a default graph that does not apply to the new type is cleared
  *   ([GraphMetric.keptFor]), in the same write.
+ * - The equipment (EQP-01) is [ExerciseDraft.equipment] when the draft has one; otherwise a new exercise has none and a
+ *   change keeps the stored set. It is written with the rest, so the exercise and its equipment never disagree.
  * - Everything is written in one transaction ([ExerciseRepository.updateExercise]), which checks that the history
  *   is still what was confirmed. If it is not, the change is worked out again from the stored data.
  */
@@ -311,6 +317,7 @@ class SaveExerciseUseCase
             isFavourite = isFavourite,
             // The editor does not show the bar weight (TLS-03): it stays as the plate calculator stored it.
             barWeightKg = stored?.barWeightKg,
+            equipment = equipment ?: stored?.equipment.orEmpty(),
         )
 
         companion object {

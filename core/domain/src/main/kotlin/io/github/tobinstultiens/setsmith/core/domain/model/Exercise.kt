@@ -23,6 +23,9 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.GraphMetric
  * @property barWeightKg the exercise's own bar weight for the plate calculator (TLS-03), in kilograms like every
  *   stored weight; null means the default bar of the unit its weights are shown in (`BarWeight.resolve`). It is set
  *   from the plate calculator only (`ExerciseRepository.setBarWeight`); the exercise editor never changes it.
+ * @property equipment what the exercise can be done with (EQP-01): none, one or several kinds; empty is what the
+ *   screens call "Other". A built-in exercise comes with the equipment of the library; an exercise that existed before
+ *   schema version 18 got the library's (by its exact name) or a guess from its name (`EquipmentGuess`).
  */
 data class Exercise(
     val id: Long = 0,
@@ -37,6 +40,7 @@ data class Exercise(
     val defaultGraph: GraphMetric? = null,
     val isFavourite: Boolean = false,
     val barWeightKg: Double? = null,
+    val equipment: Set<Equipment> = emptySet(),
 ) {
     /** Whether the training screen highlights its notes action: the exercise has notes or a link. */
     val hasNotesOrLink: Boolean get() = notes.isNotEmpty() || link.isNotEmpty()

@@ -6,11 +6,13 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitChangeMode
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
+import io.github.tobinstultiens.setsmith.core.domain.model.Equipment
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWeightUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Goal
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseUpdate
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeGoalRepository
@@ -90,6 +92,61 @@ class SaveExerciseUseCaseTest {
                 Exercise(id, "Zercher Squat", 2, ExerciseType.WEIGHT, "Bar in the elbows", ExerciseWeightUnit.POUNDS),
                 exercises.getExercise(id),
             )
+        }
+
+    @Test
+    fun `a new exercise is stored with the equipment of the draft, or with none when the draft has none`() =
+        runTest {
+            val both = setOf(Equipment.DUMBBELL, Equipment.KETTLEBELL)
+            val walk =
+                ExerciseDraft("Suitcase Carry", "", 2, ExerciseType.WEIGHT_AND_DISTANCE, ExerciseWeightUnit.APP_DEFAULT)
+
+            val withEquipment = (save(NEW_EXERCISE, walk.copy(equipment = both)) as SaveExerciseResult.Saved).id
+            val other = (save(NEW_EXERCISE, walk.copy(name = "Sled Drag")) as SaveExerciseResult.Saved).id
+            // A name that names equipment is not guessed from: the draft decides.
+            val named = (save(NEW_EXERCISE, walk.copy(name = "Cable Carry")) as SaveExerciseResult.Saved).id
+
+            assertEquals(both, exercises.getExercise(withEquipment)?.equipment)
+            assertEquals(emptySet<Equipment>(), exercises.getExercise(other)?.equipment)
+            assertEquals(emptySet<Equipment>(), exercises.getExercise(named)?.equipment)
+        }
+
+    @Test
+    fun `a change sets the equipment of the draft, also to none, and keeps the stored set when the draft has none`() =
+        runTest {
+            val machine = setOf(Equipment.MACHINE)
+            val stored = bench.copy(equipment = setOf(Equipment.BARBELL))
+            exercises.updateExercise(ExerciseUpdate(stored, basedOn = bench))
+
+            // The editor of today does not edit equipment: renaming and moving keep it.
+            assertEquals(
+                SaveExerciseResult.Saved(bench.id),
+                save(bench.id, bench.draft(name = "Bench", categoryId = 2)),
+            )
+            assertEquals(stored.copy(name = "Bench", categoryId = 2), exercises.getExercise(bench.id))
+
+            assertEquals(
+                SaveExerciseResult.Saved(bench.id),
+                save(bench.id, bench.draft(name = "Bench").copy(equipment = machine)),
+            )
+            assertEquals(machine, exercises.getExercise(bench.id)?.equipment)
+
+            assertEquals(
+                SaveExerciseResult.Saved(bench.id),
+                save(bench.id, bench.draft(name = "Bench").copy(equipment = emptySet())),
+            )
+            assertEquals(emptySet<Equipment>(), exercises.getExercise(bench.id)?.equipment)
+            // The other exercise is not touched.
+            assertEquals(squat, exercises.getExercise(squat.id))
+        }
+
+    @Test
+    fun `equipment is not written when the save is refused`() =
+        runTest {
+            val result = save(bench.id, bench.draft(name = "barbell squat").copy(equipment = setOf(Equipment.CABLE)))
+
+            assertEquals(SaveExerciseResult.InvalidName(ExerciseNameError.TAKEN), result)
+            assertEquals(bench, exercises.getExercise(bench.id))
         }
 
     @Test

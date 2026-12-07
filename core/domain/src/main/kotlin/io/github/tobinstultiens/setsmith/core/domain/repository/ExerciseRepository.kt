@@ -20,6 +20,10 @@ import kotlinx.coroutines.flow.Flow
  * against the stored ones and write in one transaction, so two writes at the same time cannot both store a name.
  * Changes that rewrite an exercise's history ([updateExercise], [deleteExercise]) count what they change again in
  * the transaction that writes, and write nothing if that is not what the user confirmed.
+ *
+ * Every exercise read here carries its equipment (EQP-01, [Exercise.equipment]), stored with the exercise itself, so a
+ * list of exercises needs no further query for it. [addExercise] stores the exercise's equipment and [updateExercise]
+ * writes the equipment of the update.
  */
 interface ExerciseRepository {
     /** All exercises ordered by name, ignoring case; emits again whenever they change. */
@@ -43,9 +47,9 @@ interface ExerciseRepository {
 
     /**
      * Applies [update] in one transaction: every stored field of the exercise (name, notes, link, category, type,
-     * weight unit, increment, rest time, default graph, favourite), and what the type and unit change do to its
-     * logged sets. See [ExerciseUpdate] for when nothing is written. The bar weight is not one of them: it keeps the
-     * stored value whatever [update] holds, as only [setBarWeight] writes it.
+     * weight unit, increment, rest time, default graph, favourite, equipment), and what the type and unit change do
+     * to its logged sets. See [ExerciseUpdate] for when nothing is written. The bar weight is not one of them: it keeps
+     * the stored value whatever [update] holds, as only [setBarWeight] writes it.
      *
      * @throws ExerciseNameTakenException if another exercise has the same name, ignoring case; nothing is changed.
      */

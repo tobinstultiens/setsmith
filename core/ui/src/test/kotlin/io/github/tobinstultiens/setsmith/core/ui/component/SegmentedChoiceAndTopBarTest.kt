@@ -261,12 +261,12 @@ class SegmentedChoiceAndTopBarTest {
         }
 
         val bar = composeRule.onNodeWithTag("bar").getUnclippedBoundsInRoot()
-        val title = composeRule.onNodeWithText(veryLongTitle).getUnclippedBoundsInRoot()
-        val subtitle = composeRule.onNodeWithTag("sub").getUnclippedBoundsInRoot()
+        val title = composeRule.onNodeWithText(veryLongTitle, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val subtitle = composeRule.onNodeWithTag("sub", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals(56.dp, bar.height)
         assertTrue(title.bottom <= subtitle.top)
         assertTrue(subtitle.bottom <= bar.bottom)
-        assertTrue(composeRule.onNodeWithText(veryLongTitle).textLayout().isLineEllipsized(0))
+        assertTrue(composeRule.onNodeWithText(veryLongTitle, useUnmergedTree = true).textLayout().isLineEllipsized(0))
     }
 
     @Test

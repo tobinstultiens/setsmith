@@ -192,9 +192,9 @@ class TrainingScreenTest {
         composeRule.onNodeWithContentDescription("Increase Reps").performClick()
         composeRule.onNodeWithText("Save").performClick()
 
-        composeRule.onNodeWithContentDescription("60 kg, 1 reps", substring = true).performClick()
+        composeRule.onNodeWithContentDescription("60 kg, 1 rep", substring = true).performClick()
         composeRule.onNodeWithText("Update").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("60 kg, 1 reps", substring = true).performClick()
+        composeRule.onNodeWithContentDescription("60 kg, 1 rep", substring = true).performClick()
 
         composeRule.onNodeWithText("Save").assertIsDisplayed()
         composeRule.onNodeWithText("Update").assertDoesNotExist()
@@ -293,15 +293,14 @@ class TrainingScreenTest {
         logSets(80.0, 82.5)
         setContent()
 
-        composeRule.onAllNodesWithContentDescription("Add comment").assertCountEquals(2)
-        composeRule.onAllNodesWithContentDescription("Edit comment").assertCountEquals(0)
-        composeRule.onAllNodesWithContentDescription("Add comment").onFirst().assertHasClickAction()
+        composeRule.onAllNodesWithContentDescription("Add comment to set", substring = true).assertCountEquals(2)
+        composeRule.onAllNodesWithContentDescription("Edit comment", substring = true).assertCountEquals(0)
+        composeRule.onNodeWithContentDescription("Add comment to set 1").assertHasClickAction()
+        composeRule.onNodeWithContentDescription("Add comment to set 2").assertHasClickAction()
         // Touch target of at least 48 dp.
         val touch =
             composeRule
-                .onAllNodesWithContentDescription(
-                    "Add comment",
-                ).onFirst()
+                .onNodeWithContentDescription("Add comment to set 1")
                 .fetchSemanticsNode()
                 .touchBoundsInRoot
         val density = composeRule.density.density
@@ -315,7 +314,7 @@ class TrainingScreenTest {
         setContent()
 
         // Add: the dialog opens empty, without Delete.
-        composeRule.onAllNodesWithContentDescription("Add comment").onFirst().performClick()
+        composeRule.onNodeWithContentDescription("Add comment to set 1").performClick()
         composeRule.onNodeWithText("Set comment").assertIsDisplayed()
         composeRule.onAllNodesWithText("Delete").assertCountEquals(0)
         commentField().performTextInput("Felt easy")
@@ -324,12 +323,14 @@ class TrainingScreenTest {
         // The text is on the Track tab under the row, the icon of that set is highlighted, the other is not.
         composeRule.onNodeWithText("Set comment").assertDoesNotExist()
         composeRule.onNodeWithText("Felt easy", substring = true).assertIsDisplayed()
-        composeRule.onAllNodesWithContentDescription("Edit comment").assertCountEquals(1)
-        composeRule.onAllNodesWithContentDescription("Add comment").assertCountEquals(1)
+        composeRule.onNodeWithContentDescription("Edit comment of set 1").assertExists()
+        composeRule.onNodeWithContentDescription("Add comment to set 2").assertExists()
+        composeRule.onAllNodesWithContentDescription("Edit comment", substring = true).assertCountEquals(1)
+        composeRule.onAllNodesWithContentDescription("Add comment", substring = true).assertCountEquals(1)
         assertEquals("Felt easy", runBlocking { workouts.getSet(1)?.comment })
 
         // Change: the dialog starts with the stored text.
-        composeRule.onNodeWithContentDescription("Edit comment").performClick()
+        composeRule.onNodeWithContentDescription("Edit comment of set 1").performClick()
         commentField().assertTextContains("Felt easy")
         composeRule.onAllNodesWithText("Delete").filterToOne(hasAnyAncestor(isDialog())).assertIsDisplayed()
         commentField().performTextReplacement("Felt heavy\nleft shoulder sore")
@@ -339,18 +340,18 @@ class TrainingScreenTest {
         assertEquals("Felt heavy\nleft shoulder sore", runBlocking { workouts.getSet(1)?.comment })
 
         // Cancel changes nothing.
-        composeRule.onNodeWithContentDescription("Edit comment").performClick()
+        composeRule.onNodeWithContentDescription("Edit comment of set 1").performClick()
         commentField().performTextReplacement("discarded")
         inDialog("Cancel").performClick()
         composeRule.onNodeWithText("discarded", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("Felt heavy", substring = true).assertIsDisplayed()
 
         // Delete: the text and the highlight are gone.
-        composeRule.onNodeWithContentDescription("Edit comment").performClick()
+        composeRule.onNodeWithContentDescription("Edit comment of set 1").performClick()
         inDialog("Delete").performClick()
         composeRule.onNodeWithText("Felt heavy", substring = true).assertDoesNotExist()
-        composeRule.onAllNodesWithContentDescription("Add comment").assertCountEquals(2)
-        composeRule.onAllNodesWithContentDescription("Edit comment").assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription("Add comment", substring = true).assertCountEquals(2)
+        composeRule.onAllNodesWithContentDescription("Edit comment", substring = true).assertCountEquals(0)
         assertEquals("", runBlocking { workouts.getSet(1)?.comment })
     }
 
@@ -359,11 +360,11 @@ class TrainingScreenTest {
         logSets(80.0)
         setContent()
 
-        composeRule.onNodeWithContentDescription("Add comment").performClick()
+        composeRule.onNodeWithContentDescription("Add comment to set 1").performClick()
         commentField().performTextInput("   ")
         inDialog("Save").performClick()
 
-        composeRule.onNodeWithContentDescription("Add comment").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Add comment to set 1").assertIsDisplayed()
         assertEquals("", runBlocking { workouts.getSet(1)?.comment })
     }
 
@@ -372,7 +373,7 @@ class TrainingScreenTest {
         logSets(80.0, 82.5)
         setContent()
 
-        composeRule.onAllNodesWithContentDescription("Add comment").onFirst().performClick()
+        composeRule.onNodeWithContentDescription("Add comment to set 1").performClick()
         inDialog("Cancel").performClick()
 
         composeRule.onNodeWithText("Save").assertIsDisplayed()
@@ -402,7 +403,7 @@ class TrainingScreenTest {
 
         composeRule.onNodeWithText("Felt easy", substring = true).assertDoesNotExist()
         assertNull(runBlocking { workouts.getSet(1) })
-        composeRule.onAllNodesWithContentDescription("Add comment").assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription("Add comment", substring = true).assertCountEquals(0)
     }
 
     @Test
@@ -449,7 +450,7 @@ class TrainingScreenTest {
                 )
             }
         }
-        composeRule.onNodeWithContentDescription("Add comment").performClick()
+        composeRule.onNodeWithContentDescription("Add comment to set 1").performClick()
         commentField().performTextInput("Felt easy,\nleft shoulder")
 
         restoration.emulateSavedInstanceStateRestore()

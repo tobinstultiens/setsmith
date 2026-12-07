@@ -90,13 +90,13 @@ fun ProgressRoute(
     )
 }
 
-/** The calendar action of the records tab: its name says the range at a glance, as "Date range: all time". */
+/** The date-range action of the records tab: its name says the range at a glance, as "Date range: all time". */
 @Composable
-private fun rangeAction(
+internal fun rangeAction(
     state: RecordsUiState,
     onClick: () -> Unit,
 ) = TopBarAction(
-    SetsmithIcons.Calendar,
+    SetsmithIcons.DateRange,
     stringResource(R.string.records_range_action, rangeSummary(state.start, state.end)),
     onClick = onClick,
 )

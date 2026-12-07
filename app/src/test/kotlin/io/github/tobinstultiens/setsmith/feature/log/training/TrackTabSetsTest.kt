@@ -185,7 +185,7 @@ class TrackTabSetsTest {
 
         for (control in listOf(
             composeRule.onNodeWithContentDescription("Mark set 2 complete"),
-            composeRule.onAllNodesWithContentDescription("Add comment")[1],
+            composeRule.onNodeWithContentDescription("Add comment to set 2"),
         )) {
             val touch = control.fetchSemanticsNode().touchBoundsInRoot
             val density = composeRule.density.density

@@ -323,6 +323,14 @@ object SetsmithIcons {
                 "2,-2L21,5c0,-1.1 -0.9,-2 -2,-2zM19,19L5,19L5,8h14v11zM7,10h5v5L7,15z",
         )
 
+    /** A calendar page with a row of three days: a range of dates, as the date range of the records. */
+    val DateRange: ImageVector =
+        materialIcon(
+            "DateRange",
+            "M9,11H7v2h2v-2zM13,11h-2v2h2v-2zM17,11h-2v2h2v-2zM19,4h-1V2h-2v2H8V2H6v2H5c-1.11,0 -1.99,0.9 -1.99,2L3," +
+                "20c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2zM19,20H5V9h14v11z",
+        )
+
     /** Four squares: show as a grid, such as the calendar's month view. */
     val GridView: ImageVector =
         materialIcon(

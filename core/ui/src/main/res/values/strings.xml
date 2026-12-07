@@ -13,6 +13,11 @@
     <string name="set_row_record">Personal record</string>
     <string name="set_row_comment_add">Add comment</string>
     <string name="set_row_comment_edit">Edit comment</string>
+    <!-- The comment button names its set (and a drop its set), as TalkBack reads it: "Add comment to set 2". -->
+    <string name="set_row_comment_add_set">Add comment to set %1$d</string>
+    <string name="set_row_comment_edit_set">Edit comment of set %1$d</string>
+    <string name="set_row_comment_add_drop">Add comment to drop of set %1$d</string>
+    <string name="set_row_comment_edit_drop">Edit comment of drop of set %1$d</string>
     <string name="set_row_complete">Mark set %1$d complete</string>
     <string name="set_row_complete_unnumbered">Mark set complete</string>
     <!-- The effort of a set at the end of its row (EFF-02): "@8". -->

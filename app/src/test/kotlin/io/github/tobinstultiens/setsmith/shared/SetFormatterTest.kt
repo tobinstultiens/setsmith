@@ -10,7 +10,7 @@ import java.time.LocalDate
 import java.util.Locale
 
 class SetFormatterTest {
-    private val labels = UnitLabels("kg", "lb", "m", "km", "mi", "ft", "reps")
+    private val labels = UnitLabels("kg", "lb", "m", "km", "mi", "ft", reps = "reps", rep = "rep")
 
     private fun formatter(
         system: UnitSystem = UnitSystem.METRIC,
@@ -84,5 +84,14 @@ class SetFormatterTest {
         assertEquals("60 kg", formatter().format(set(weightKg = 60.0), ExerciseType.WEIGHT))
         assertEquals("15 reps", formatter().format(set(reps = 15), ExerciseType.REPS))
         assertEquals("2:00", formatter().format(set(seconds = 120), ExerciseType.TIME))
+    }
+
+    @Test
+    fun `one rep is written as 1 rep, every other count as reps`() {
+        assertEquals("1 rep", formatter().format(set(reps = 1), ExerciseType.REPS))
+        assertEquals("0 reps", formatter().format(set(reps = 0), ExerciseType.REPS))
+        assertEquals("2 reps", formatter().format(set(reps = 2), ExerciseType.REPS))
+        assertEquals("rep", formatter().repsUnit(1))
+        assertEquals("reps", formatter().repsUnit)
     }
 }

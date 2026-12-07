@@ -60,7 +60,7 @@ internal class GoalValueFormatter(
     ): String =
         when (measure) {
             GoalMeasure.WEIGHT -> "${numbers.format(shown)} ${weightLabel(weightUnit)}"
-            GoalMeasure.REPS -> "${numbers.format(shown)} ${labels.reps}"
+            GoalMeasure.REPS -> "${numbers.format(shown)} ${if (shown == 1.0) labels.rep else labels.reps}"
             GoalMeasure.DISTANCE -> "${numbers.format(shown)} ${distanceLabel(distanceUnit)}"
             GoalMeasure.TIME -> time(shown.toLong())
         }

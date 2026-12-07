@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -56,7 +58,7 @@ class SetRowTest {
                     useUnmergedTree = true,
                 ).getUnclippedBoundsInRoot()
         val checkbox = composeRule.onNodeWithContentDescription("Mark set 12 complete").getUnclippedBoundsInRoot()
-        val comment = composeRule.onNodeWithContentDescription("Add comment").getUnclippedBoundsInRoot()
+        val comment = composeRule.onNodeWithContentDescription("Add comment to set 12").getUnclippedBoundsInRoot()
 
         // Side by side without overlapping, inside the row.
         assertTrue(summary.right <= trophy.left)
@@ -149,8 +151,10 @@ class SetRowTest {
         val minimum = with(composeRule.density) { 48.dp.toPx() }
         assertTrue(touch.width >= minimum)
         assertTrue(touch.height >= minimum)
-        // Still announced as the record mark.
-        composeRule.onNodeWithContentDescription("Personal record", useUnmergedTree = true).assertExists()
+        // The row's description says "Personal record"; the trophy button does not say it a second time.
+        composeRule
+            .onAllNodesWithContentDescription("Personal record", substring = true, useUnmergedTree = true)
+            .assertCountEquals(1)
 
         composeRule.onNodeWithText("80 kg x 5", useUnmergedTree = true).performClick()
         assertEquals(1, rowClicks)

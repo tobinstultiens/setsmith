@@ -48,7 +48,7 @@ class SetColumnFormatter(
             }
 
             is SetColumnValue.Reps -> {
-                SetColumnText(value.count.toString(), format.repsUnit)
+                SetColumnText(value.count.toString(), format.repsUnit(value.count))
             }
 
             is SetColumnValue.RepRange -> {

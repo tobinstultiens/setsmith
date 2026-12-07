@@ -116,22 +116,26 @@ internal class GraphFormatter(
 
     /** The name of [unit] as written after a value; the durations name their format. */
     fun unitLabel(unit: GraphUnit): String =
-        resources.getString(
-            when (unit) {
-                GraphUnit.KILOGRAMS -> R.string.unit_kilograms
-                GraphUnit.POUNDS -> R.string.unit_pounds
-                GraphUnit.REPS -> R.string.unit_reps
-                GraphUnit.METRES -> R.string.unit_metres
-                GraphUnit.KILOMETRES -> R.string.unit_kilometres
-                GraphUnit.MILES -> R.string.unit_miles
-                GraphUnit.FEET -> R.string.unit_feet
-                GraphUnit.SECONDS -> R.string.graph_unit_hours_minutes_seconds
-                GraphUnit.KILOMETRES_PER_HOUR -> R.string.graph_unit_kmh
-                GraphUnit.MILES_PER_HOUR -> R.string.graph_unit_mph
-                GraphUnit.PACE_PER_KILOMETRE -> R.string.graph_unit_min_per_km
-                GraphUnit.PACE_PER_MILE -> R.string.graph_unit_min_per_mile
-            },
-        )
+        if (unit == GraphUnit.REPS) {
+            resources.getQuantityString(R.plurals.unit_reps, 2)
+        } else {
+            resources.getString(
+                when (unit) {
+                    GraphUnit.KILOGRAMS -> R.string.unit_kilograms
+                    GraphUnit.POUNDS -> R.string.unit_pounds
+                    GraphUnit.METRES -> R.string.unit_metres
+                    GraphUnit.KILOMETRES -> R.string.unit_kilometres
+                    GraphUnit.MILES -> R.string.unit_miles
+                    GraphUnit.FEET -> R.string.unit_feet
+                    GraphUnit.SECONDS -> R.string.graph_unit_hours_minutes_seconds
+                    GraphUnit.KILOMETRES_PER_HOUR -> R.string.graph_unit_kmh
+                    GraphUnit.MILES_PER_HOUR -> R.string.graph_unit_mph
+                    GraphUnit.PACE_PER_KILOMETRE -> R.string.graph_unit_min_per_km
+                    GraphUnit.PACE_PER_MILE -> R.string.graph_unit_min_per_mile
+                    GraphUnit.REPS -> error("handled above")
+                },
+            )
+        }
 
     /** A value on an axis, without its unit. */
     fun axisValue(

@@ -10,8 +10,11 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,9 +33,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -51,7 +57,8 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * "." or "," accepted). [label] also names the field for TalkBack; the buttons are "Decrease Weight" and
  * "Increase Weight". An empty field counts as zero. The row grows with the font size instead of cutting the value.
  * An optional [note] sits at the end of the label's line in small secondary type (the Track tab's drop state, EFF-03:
- * "50% of 60.0 kg", "as many as you can").
+ * "50% of 60.0 kg", "as many as you can"); an optional [chip] sits there as a small tappable pill ([LabelChip], the
+ * Track tab's "Try 62.5 kg", EFF-05). Neither adds height to the label's line.
  */
 @Composable
 fun LargeNumberStepper(
@@ -61,9 +68,23 @@ fun LargeNumberStepper(
     label: String,
     modifier: Modifier = Modifier,
     note: String? = null,
+    chip: LabelChip? = null,
 ) {
-    LargeStepper(value, { onValueChange(it ?: 0.0) }, increment, label, modifier, note)
+    LargeStepper(value, { onValueChange(it ?: 0.0) }, increment, label, modifier, note, chip = chip)
 }
+
+/**
+ * A small action at the end of a [LargeNumberStepper]'s label line (EFF-05, board
+ * `docs/design/effort-drop-sets/Main.dc.html`): [text] ("Try 62.5 kg") in `labelMedium` and the accent colour on a
+ * fully rounded `primaryContainer` pill. TalkBack reads it as a button named [description] instead of [text]. Its
+ * touch target is 48 dp high and at least 48 dp wide, laid over the line rather than in it, so the line keeps its
+ * height with and without the chip.
+ */
+data class LabelChip(
+    val text: String,
+    val description: String,
+    val onClick: () -> Unit,
+)
 
 /**
  * A [LargeNumberStepper] for a value that may be blank (a routine's predefined set, EFF-04): a null [value] shows
@@ -166,9 +187,10 @@ private fun LargeStepper(
     modifier: Modifier,
     note: String?,
     blankText: String? = null,
+    chip: LabelChip? = null,
 ) {
     val parts = rememberStepperParts(value, onValueChange, blankAllowed = blankText != null)
-    StepperFrame(label, modifier, note) {
+    StepperFrame(label, modifier, note, chip = chip) {
         StepButton(SetsmithIcons.Remove, stringResource(R.string.stepper_decrease, label)) { parts.stepBy(-increment) }
         LargeValueField(parts, label, Modifier.weight(1f, fill = false), VALUE_WIDTH, blankText)
         StepButton(SetsmithIcons.Add, stringResource(R.string.stepper_increase, label)) { parts.stepBy(increment) }
@@ -176,8 +198,8 @@ private fun LargeStepper(
 }
 
 /**
- * The label with its line (and the [note] at the end of the label's line), and under it [content] on a centred row,
- * its parts [spacing] apart.
+ * The label with its line (and the [note] or the [chip] at the end of the label's line), and under it [content] on a
+ * centred row, its parts [spacing] apart.
  */
 @Composable
 private fun StepperFrame(
@@ -185,31 +207,42 @@ private fun StepperFrame(
     modifier: Modifier,
     note: String? = null,
     spacing: Dp = Spacing.Lg,
+    chip: LabelChip? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(
+        Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Spacing.Lg)
                     .padding(top = Spacing.Md, bottom = Spacing.Xs),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.alignByBaseline().semantics { heading() },
-            )
-            if (note != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+            ) {
                 Text(
-                    text = note,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f).alignByBaseline(),
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.alignByBaseline().semantics { heading() },
                 )
+                if (note != null) {
+                    Text(
+                        text = note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f).alignByBaseline(),
+                    )
+                }
+            }
+            // Laid over the label's line at its end and measured to the line's height: it never makes the line taller.
+            if (chip != null) {
+                Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
+                    LabelChipView(chip)
+                }
             }
         }
         HorizontalDivider(
@@ -221,6 +254,42 @@ private fun StepperFrame(
             horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) { content() }
+    }
+}
+
+/**
+ * The pill of a [LabelChip]. Its tap target is 48 dp high whatever height the line gives it (`requiredHeightIn`), so
+ * the target reaches over the line's padding while the line keeps its own height.
+ */
+@Composable
+private fun LabelChipView(chip: LabelChip) {
+    Box(
+        modifier =
+            Modifier
+                .requiredHeightIn(min = Spacing.MinTouchTarget)
+                .widthIn(min = Spacing.MinTouchTarget)
+                .clickable(role = Role.Button, onClick = chip.onClick)
+                .clearAndSetSemantics {
+                    contentDescription = chip.description
+                    role = Role.Button
+                    onClick {
+                        chip.onClick()
+                        true
+                    }
+                },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = chip.text,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            modifier =
+                Modifier
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .padding(horizontal = CHIP_PADDING_HORIZONTAL, vertical = CHIP_PADDING_VERTICAL),
+        )
     }
 }
 
@@ -295,6 +364,10 @@ private fun LargeValueField(
 }
 
 private val BUTTON_WIDTH = 64.dp
+
+// The chip of the label line (EFF-05): its 16 sp line and 2 dp above and below stay within the label's 20 sp line.
+private val CHIP_PADDING_HORIZONTAL = 10.dp
+private val CHIP_PADDING_VERTICAL = 2.dp
 private val VALUE_WIDTH = 132.dp
 
 // The range's buttons and values (EFF-04): four 48 dp buttons, two 56 dp values and "to" fit 360 dp.
@@ -307,7 +380,13 @@ private fun LargeStepperPreview() {
     SetsmithTheme {
         Surface {
             Column {
-                LargeNumberStepper(value = 67.5, onValueChange = {}, increment = 2.5, label = "Weight (kg)")
+                LargeNumberStepper(
+                    value = 60.0,
+                    onValueChange = {},
+                    increment = 2.5,
+                    label = "Weight (kg)",
+                    chip = LabelChip("Try 62.5 kg", "Suggested weight 62.5 kg", {}),
+                )
                 OptionalLargeNumberStepper(
                     value = null,
                     onValueChange = {},

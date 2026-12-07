@@ -100,6 +100,7 @@ class TrainingScreenTest {
                 addDrop = AddDropUseCase(workouts, FakeSettingsRepository(), FakeSetAutomation()),
                 markDone = MarkPlannedSetDoneUseCase(workouts, FakeSettingsRepository(), FakeSetAutomation()),
                 finishPlannedDrops = finishPlannedDropsUseCase(workouts, FakeSetAutomation()),
+                history = FakeExerciseHistoryRepository(workouts),
             )
         composeRule.setContent {
             SetsmithTheme {
@@ -436,6 +437,7 @@ class TrainingScreenTest {
                                     FakeSetAutomation(),
                                 ),
                             finishPlannedDrops = finishPlannedDropsUseCase(workouts, FakeSetAutomation()),
+                            history = FakeExerciseHistoryRepository(workouts),
                         )
                     }
                 TrainingRoute(

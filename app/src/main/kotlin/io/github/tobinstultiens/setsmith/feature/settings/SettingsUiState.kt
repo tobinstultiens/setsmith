@@ -42,7 +42,10 @@ data class GeneralSettingsUi(
     val defaultBarWeight: Double = BarWeight.default(UnitSystem.Default),
 )
 
-/** The section "Workout": ticking sets, skipping empty days, effort (EFF-02) and personal records. */
+/**
+ * The section "Workout": ticking sets, skipping empty days, effort (EFF-02), drop steps (EFF-03), the weight suggestion
+ * (EFF-05) and personal records.
+ */
 data class WorkoutSettingsUi(
     val markSetsComplete: Boolean = false,
     val autoSelectNextSet: Boolean = false,
@@ -50,6 +53,7 @@ data class WorkoutSettingsUi(
     val trackRecords: Boolean = true,
     val trackEffort: Boolean = true,
     val dropSteps: DropSteps = DropSteps.Default,
+    val suggestNextWeight: Boolean = true,
     val repCap: Int = OneRepMax.DEFAULT_REP_CAP,
     val recalculation: Recalculation = Recalculation.Idle,
 )

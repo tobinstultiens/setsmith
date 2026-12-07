@@ -16,16 +16,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
 import io.github.tobinstultiens.setsmith.core.domain.calc.Stepping
+import io.github.tobinstultiens.setsmith.core.domain.calc.SuggestionReason
+import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
+import io.github.tobinstultiens.setsmith.core.domain.calc.WeightSuggestion
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.EffortChoiceRow
+import io.github.tobinstultiens.setsmith.core.ui.component.LabelChip
 import io.github.tobinstultiens.setsmith.core.ui.component.LargeNumberStepper
 import io.github.tobinstultiens.setsmith.core.ui.component.LargeTimeEntry
 import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryAction
@@ -48,7 +53,8 @@ import io.github.tobinstultiens.setsmith.shared.unitLabels
  *
  * A set a routine planned (EFF-04, [TrainingUiState.target]) adds its targets in the room the labels already have: the
  * Reps label's line ends in "target 8–12" and the effort row's label has "target 8" under it, with that choice drawn
- * dashed. They add no height.
+ * dashed. They add no height. With a suggested weight (EFF-05, [TrainingUiState.suggestion]) the Weight label's line
+ * ends in the chip "Try 62.5 kg", which adds no height either.
  */
 @Composable
 internal fun TypeFields(
@@ -144,7 +150,10 @@ private fun EffortRow(
     )
 }
 
-/** The weight's stepper, labelled with the unit; in the drop state its label line ends in the drop's note. */
+/**
+ * The weight's stepper, labelled with the unit; in the drop state its label line ends in the drop's note, and with a
+ * suggested weight (EFF-05) in the chip "Try 62.5 kg", whose tap puts that weight in the form.
+ */
 @Composable
 private fun WeightField(
     state: TrainingUiState,
@@ -158,6 +167,34 @@ private fun WeightField(
         increment = state.weightIncrement,
         label = stringResource(R.string.training_weight_label, unit),
         note = state.drop.active?.let { dropWeightNote(it, state.unitSystem) },
+        chip = state.suggestion?.let { suggestionChip(it, state.unitSystem, onWeightChange) },
+    )
+}
+
+/**
+ * The chip of a suggested weight (EFF-05): "Try 62.5 kg", read "Suggested weight 62.5 kg, last time every set reached
+ * 12 reps" (or "a set stayed below 8 reps"); a tap puts the weight in the form as if it was typed.
+ */
+@Composable
+private fun suggestionChip(
+    suggestion: WeightSuggestion,
+    units: UnitSystem,
+    onWeightChange: (Double) -> Unit,
+): LabelChip {
+    val locale = LocalLocale.current.platformLocale
+    val labels = unitLabels()
+    val formatter = remember(units, locale, labels) { SetFormatter(units, locale, labels) }
+    // The suggestion is in the exercise's unit; the formatter takes kilograms, which give that number back.
+    val text = formatter.weight(UnitConverter.toStoredKilograms(suggestion.weight, units))
+    val description =
+        when (suggestion.reason) {
+            SuggestionReason.TOP_REACHED -> R.plurals.training_suggest_up_description
+            SuggestionReason.BELOW_BOTTOM -> R.plurals.training_suggest_down_description
+        }
+    return LabelChip(
+        text = stringResource(R.string.training_suggest_chip, text),
+        description = pluralStringResource(description, suggestion.reps, text, suggestion.reps),
+        onClick = { onWeightChange(suggestion.weight) },
     )
 }
 

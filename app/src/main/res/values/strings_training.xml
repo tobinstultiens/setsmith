@@ -61,4 +61,14 @@
     <string name="progress_count_description">%1$d of %2$d sets done</string>
   <string name="training_menu_records">Records</string>
   <string name="training_record_notice">New personal record</string>
+    <!-- "Suggest the next weight" (EFF-05): the chip on the Weight label line and what TalkBack reads for it. -->
+    <string name="training_suggest_chip">Try %1$s</string>
+    <plurals name="training_suggest_up_description">
+        <item quantity="one">Suggested weight %1$s, last time every set reached %2$d rep</item>
+        <item quantity="other">Suggested weight %1$s, last time every set reached %2$d reps</item>
+    </plurals>
+    <plurals name="training_suggest_down_description">
+        <item quantity="one">Suggested weight %1$s, last time a set stayed below %2$d rep</item>
+        <item quantity="other">Suggested weight %1$s, last time a set stayed below %2$d reps</item>
+    </plurals>
 </resources>

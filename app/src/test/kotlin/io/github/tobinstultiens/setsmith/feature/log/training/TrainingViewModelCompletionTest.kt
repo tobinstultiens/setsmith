@@ -5,6 +5,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
@@ -80,6 +81,7 @@ class TrainingViewModelCompletionTest {
                 addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
                 markDone = MarkPlannedSetDoneUseCase(workouts, settings, FakeSetAutomation()),
                 finishPlannedDrops = finishPlannedDropsUseCase(workouts, FakeSetAutomation()),
+                history = FakeExerciseHistoryRepository(workouts),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

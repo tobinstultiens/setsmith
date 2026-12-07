@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.feature.log.training
 import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRecordMarkRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
@@ -88,6 +89,7 @@ class TrainingRecordsViewModelTest {
                 addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
                 markDone = MarkPlannedSetDoneUseCase(workouts, settings, FakeSetAutomation()),
                 finishPlannedDrops = finishPlannedDropsUseCase(workouts, FakeSetAutomation()),
+                history = FakeExerciseHistoryRepository(workouts),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

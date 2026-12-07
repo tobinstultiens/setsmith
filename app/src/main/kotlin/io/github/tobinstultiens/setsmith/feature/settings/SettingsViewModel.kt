@@ -72,9 +72,14 @@ class SettingsViewModel
             combine(
                 combine(settings.markSetsComplete, settings.autoSelectNextSet, settings.skipEmptyDays, ::Triple),
                 combine(settings.trackPersonalRecords, settings.recordRepCap, ::Pair),
-                combine(settings.trackEffort, settings.dropSteps, ::Pair),
+                combine(settings.trackEffort, settings.dropSteps, settings.suggestNextWeight, ::Triple),
                 recalculation,
-            ) { (markComplete, autoSelect, skipEmpty), (track, repCap), (trackEffort, dropSteps), recalculated ->
+            ) {
+                (markComplete, autoSelect, skipEmpty),
+                (track, repCap),
+                (trackEffort, dropSteps, suggest),
+                recalculated,
+                ->
                 WorkoutSettingsUi(
                     markSetsComplete = markComplete,
                     autoSelectNextSet = autoSelect,
@@ -82,6 +87,7 @@ class SettingsViewModel
                     trackRecords = track,
                     trackEffort = trackEffort,
                     dropSteps = dropSteps,
+                    suggestNextWeight = suggest,
                     repCap = repCap,
                     recalculation = recalculated,
                 )
@@ -170,6 +176,11 @@ class SettingsViewModel
         /** "Track effort" was switched (EFF-02): off hides the effort row and markers; stored efforts stay. */
         fun onTrackEffortChange(track: Boolean) {
             viewModelScope.launch { settings.setTrackEffort(track) }
+        }
+
+        /** "Suggest the next weight" (EFF-05) was switched to [suggest]. */
+        fun onSuggestNextWeightChange(suggest: Boolean) {
+            viewModelScope.launch { settings.setSuggestNextWeight(suggest) }
         }
 
         /** "Drop steps" (EFF-03) were changed to [percents]; a list [DropSteps.of] refuses is ignored. */

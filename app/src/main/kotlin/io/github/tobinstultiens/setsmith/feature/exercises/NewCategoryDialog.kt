@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryNameError
+import io.github.tobinstultiens.setsmith.core.ui.component.TextKeyboard
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.ColorChoices
 
@@ -98,7 +99,7 @@ private fun NewCategoryNameField(
                 }
             },
         lineLimits = TextFieldLineLimits.SingleLine,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardOptions = TextKeyboard.FreeText.copy(imeAction = ImeAction.Done),
         onKeyboardAction = { onDone() },
         modifier = Modifier.fillMaxWidth(),
     )

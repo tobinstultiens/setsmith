@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetRules
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
+import io.github.tobinstultiens.setsmith.core.ui.component.TextKeyboard
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /*
@@ -122,6 +123,7 @@ private fun SupersetNameField(
         isError = isError,
         supportingText = if (isError) ({ Text(stringResource(R.string.superset_name_required)) }) else null,
         lineLimits = TextFieldLineLimits.SingleLine,
+        keyboardOptions = TextKeyboard.FreeText,
         modifier = Modifier.fillMaxWidth().testTag(SUPERSET_NAME_FIELD_TAG),
     )
 }

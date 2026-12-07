@@ -26,6 +26,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryNameError
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.FormMenuItem
 import io.github.tobinstultiens.setsmith.core.ui.component.FormTopBar
+import io.github.tobinstultiens.setsmith.core.ui.component.TextKeyboard
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.ColorChoices
 
@@ -114,6 +115,7 @@ private fun NameField(
                 }
             },
         lineLimits = TextFieldLineLimits.SingleLine,
+        keyboardOptions = TextKeyboard.FreeText,
         modifier = Modifier.fillMaxWidth(),
     )
 }

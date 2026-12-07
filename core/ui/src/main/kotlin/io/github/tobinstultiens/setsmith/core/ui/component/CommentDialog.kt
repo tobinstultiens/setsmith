@@ -1,7 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.ui.component
 
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.maxLength
@@ -15,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardCapitalization
 
 /**
  * A dialog with a multi-line text field for a plain-text comment, with Save and Cancel and, when [onDelete] is
@@ -55,7 +53,7 @@ fun CommentDialog(
                 label = { Text(fieldLabel) },
                 inputTransformation = InputTransformation.maxLength(maxLength),
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 8),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                keyboardOptions = TextKeyboard.FreeText,
                 supportingText = { Text("${state.text.length} / $maxLength") },
             )
         },

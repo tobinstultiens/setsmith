@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineNameError
 import io.github.tobinstultiens.setsmith.core.ui.component.FormDialog
+import io.github.tobinstultiens.setsmith.core.ui.component.TextKeyboard
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /** Test tags of the dialogs' fields. */
@@ -68,12 +69,14 @@ internal fun RoutineEditorDialog(
                     }
                 },
             lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = TextKeyboard.FreeText,
             modifier = Modifier.fillMaxWidth().testTag(ROUTINE_NAME_TAG),
         )
         TextField(
             state = notes,
             label = { Text(stringResource(R.string.routine_notes)) },
             lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 6),
+            keyboardOptions = TextKeyboard.FreeText,
             modifier = Modifier.fillMaxWidth().testTag(ROUTINE_NOTES_TAG),
         )
     }
@@ -97,6 +100,7 @@ internal fun DayNameDialog(
             isError = draft.showError,
             supportingText = if (draft.showError) ({ Text(stringResource(R.string.routine_day_name_empty)) }) else null,
             lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = TextKeyboard.FreeText,
             modifier = Modifier.fillMaxWidth().testTag(DAY_NAME_TAG),
         )
     }

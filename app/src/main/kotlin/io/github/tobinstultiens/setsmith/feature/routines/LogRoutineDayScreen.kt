@@ -43,25 +43,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
-import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
-import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.PlanLine
 import io.github.tobinstultiens.setsmith.shared.SupersetHeader
-import io.github.tobinstultiens.setsmith.shared.SupersetLabel
 import io.github.tobinstultiens.setsmith.shared.dayLabel
 import io.github.tobinstultiens.setsmith.shared.rememberPlanSummaryFormatter
 import io.github.tobinstultiens.setsmith.shared.supersetBar
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 
 /** The test tag of the row of the set [setIndex] of the exercise at [exerciseIndex] in the review. */
 internal fun logSetTag(
@@ -299,49 +289,4 @@ private fun LogSetEditorDialog(
             TextButton(onClick = actions.onEditorDismiss) { Text(stringResource(R.string.routine_cancel)) }
         },
     )
-}
-
-@PreviewLightDark
-@Composable
-private fun LogRoutineDayScreenPreview() {
-    val pair = SupersetLabel(1, "Arms", 0xFF7B1FA2.toInt(), listOf(2, 3))
-    SetsmithTheme {
-        LogRoutineDayScreen(
-            state =
-                LogRoutineDayUiState(
-                    isLoading = false,
-                    date = LocalDate.of(2026, 11, 30),
-                    dayName = "Upper",
-                    exercises =
-                        listOf(
-                            LogExerciseUi(
-                                index = 0,
-                                routineExerciseId = 1,
-                                exerciseId = 1,
-                                name = "Bench Press",
-                                type = ExerciseType.WEIGHT_AND_REPS,
-                                weightUnits = UnitSystem.METRIC,
-                                sets =
-                                    listOf(
-                                        LogSetUi(0, PredefinedSetValues(100.0, 5), isTicked = true, isMissing = false),
-                                        LogSetUi(1, PredefinedSetValues(), isTicked = true, isMissing = true),
-                                    ),
-                            ),
-                            LogExerciseUi(
-                                index = 1,
-                                routineExerciseId = 2,
-                                exerciseId = 2,
-                                name = "Barbell Curl",
-                                type = ExerciseType.WEIGHT_AND_REPS,
-                                weightUnits = UnitSystem.IMPERIAL,
-                                sets = listOf(LogSetUi(0, PredefinedSetValues(20.0, 10), false, false)),
-                                superset = pair,
-                            ),
-                        ),
-                    tickedCount = 2,
-                    hasMissing = true,
-                ),
-            actions = LogRoutineDayActions(),
-        )
-    }
 }

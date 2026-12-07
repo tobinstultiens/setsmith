@@ -2,7 +2,7 @@
 """Fails when sample text of a preview is in the dex of a release APK (issue #91).
 
 Previews live in the `debug` source set of their module (see "Previews" in docs/architecture.md). This script takes
-every string literal of the Kotlin files in the `src/debug/kotlin` folders and searches the dex files of the APK for it.
+every string literal of the files with a `@Preview` in the `src/debug/kotlin` folders and searches the dex files of the APK for it.
 A literal also written somewhere in a `main` source file is ignored, because it is real app text then.
 
 Usage (from the project root, after `./gradlew assembleRelease`):
@@ -42,7 +42,9 @@ def read(path):
 def main():
     apk = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
         ROOT, "app/build/outputs/apk/release/app-release-unsigned.apk")
-    preview_files = sorted(glob.glob(os.path.join(ROOT, "**/src/debug/kotlin/**/*.kt"), recursive=True))
+    preview_files = sorted(
+        path for path in glob.glob(os.path.join(ROOT, "**/src/debug/kotlin/**/*.kt"), recursive=True)
+        if "@Preview" in read(path))  # other debug-only code (core/data BuildEndpoint.kt) is not preview text
     main_text = "\n".join(
         read(path) for path in glob.glob(os.path.join(ROOT, "**/src/main/**/*.kt"), recursive=True))
     wanted = {}

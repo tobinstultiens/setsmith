@@ -26,6 +26,7 @@ import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.ExerciseNameError
 import io.github.tobinstultiens.setsmith.core.ui.component.FormMenuItem
 import io.github.tobinstultiens.setsmith.core.ui.component.FormTopBar
+import io.github.tobinstultiens.setsmith.core.ui.component.TextKeyboard
 import io.github.tobinstultiens.setsmith.core.ui.component.TopBarAction
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
@@ -150,6 +151,7 @@ private fun NameField(
                 }
             },
         lineLimits = TextFieldLineLimits.SingleLine,
+        keyboardOptions = TextKeyboard.ExerciseName,
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -169,6 +171,7 @@ internal fun NotesField(
         state = text,
         label = { Text(stringResource(R.string.exercise_notes)) },
         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 6),
+        keyboardOptions = TextKeyboard.FreeText,
         modifier = Modifier.fillMaxWidth(),
     )
 }

@@ -40,6 +40,7 @@ import io.github.tobinstultiens.setsmith.core.ui.component.OneLineTopBar
 import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryAction
 import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryActionRow
 import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryActionStyle
+import io.github.tobinstultiens.setsmith.core.ui.component.TextKeyboard
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -268,6 +269,7 @@ private fun CommentField(
     TextField(
         state = text,
         label = { Text(stringResource(R.string.body_comment)) },
+        keyboardOptions = TextKeyboard.FreeText,
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
     )
 }

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.LinkError
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
+import io.github.tobinstultiens.setsmith.core.ui.component.TextKeyboard
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -167,6 +168,7 @@ private fun NotesEditor(
         state = notes,
         label = { Text(stringResource(R.string.exercise_notes)) },
         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 8),
+        keyboardOptions = TextKeyboard.FreeText,
         modifier = Modifier.fillMaxWidth(),
     )
     TextField(

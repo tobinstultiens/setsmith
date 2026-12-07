@@ -24,6 +24,7 @@ import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementRules
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.ui.component.FormDialog
+import io.github.tobinstultiens.setsmith.core.ui.component.TextKeyboard
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -49,6 +50,7 @@ internal fun AddMeasurementDialog(
             onValueChange = { name = it },
             label = { Text(stringResource(R.string.body_measurement_name)) },
             singleLine = true,
+            keyboardOptions = TextKeyboard.FreeText,
             modifier = Modifier.fillMaxWidth(),
         )
         UnitChoices(selected = unit, onSelect = { unit = it })

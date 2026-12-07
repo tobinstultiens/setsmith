@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -119,7 +121,7 @@ class TrackTabLayoutTest {
     }
 
     @Test
-    fun `save and clear fill the row directly under the inputs and the effort row, with Drop between for weight`() {
+    fun `save and clear fill the row directly under the inputs, with Drop between for weight`() {
         show()
         for (current in ExerciseType.entries) {
             composeRule.runOnIdle { type = current }
@@ -127,8 +129,9 @@ class TrackTabLayoutTest {
             val save = bounds(composeRule.onNodeWithText("Save"))
             val clear = bounds(composeRule.onNodeWithText("Clear"))
             val lowestInput = lowestInput(current)
-            // EFF-02: the effort row sits between the last input and the buttons.
-            val effort = bounds(field("Effort, 6 to 10"))
+            // EFF-07: effort is a chip on a label line, no longer a row between the inputs and the buttons.
+            field("Effort, 6 to 10").assertDoesNotExist()
+            composeRule.onNode(hasContentDescription("Effort, not set") and hasClickAction()).assertExists()
 
             if (current.hasWeight) {
                 // EFF-03: Save, Drop, Clear; Save twice as wide as each of the others.
@@ -143,10 +146,8 @@ class TrackTabLayoutTest {
             assertTrue("$current: at least 48 dp high", save.height >= 48.dp && clear.height >= 48.dp)
             assertEquals("$current: one row", save.top, clear.top)
             assertTrue("$current: full width", (save.left + (360.dp - clear.right)).value <= 33f)
-            assertTrue("$current: effort row under the inputs", effort.top >= lowestInput)
-            assertTrue("$current: effort row directly under the inputs", effort.top - lowestInput <= 24.dp)
-            assertTrue("$current: buttons under the effort row", save.top >= effort.bottom)
-            assertTrue("$current: buttons directly under the effort row", save.top - effort.bottom <= 24.dp)
+            assertTrue("$current: buttons under the inputs", save.top >= lowestInput)
+            assertTrue("$current: buttons directly under the inputs", save.top - lowestInput <= 24.dp)
         }
     }
 
@@ -161,7 +162,7 @@ class TrackTabLayoutTest {
             val save = bounds(composeRule.onNodeWithText("Save"))
             val lowestInput = lowestInput(current)
 
-            field("Effort, 6 to 10").assertDoesNotExist()
+            field("Effort, not set").assertDoesNotExist()
             assertTrue("$current: under the inputs", save.top >= lowestInput)
             assertTrue("$current: directly under the inputs", save.top - lowestInput <= 24.dp)
         }

@@ -196,14 +196,6 @@ private fun LargeStepper(
     }
 }
 
-/** What a label line holds besides the label: see [LargeNumberStepper]. */
-private class LabelLineParts(
-    val note: String? = null,
-    val labelNote: String? = null,
-    val chip: LabelChip? = null,
-    val effortChip: EffortChip? = null,
-)
-
 /**
  * The label line (the label and the [line]'s parts) with its rule, and under it [content] on a centred row, its parts
  * [spacing] apart.
@@ -228,104 +220,6 @@ private fun StepperFrame(
             horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) { content() }
-    }
-}
-
-/**
- * The label's line: the label and its texts at the start, the chips at the end, laid over the line and centred on it,
- * so the line is as high with and without them while their 48 dp touch targets reach over its padding. When the
- * effort chip does not fit beside the label, its note and the other chip (large fonts, a long target), it goes to a
- * line of its own under them, at the end: 48 dp high and starting under the other chip's touch target, so nothing is
- * cut and no two touch targets overlap. Start and end follow the layout direction.
- */
-@Composable
-private fun LabelLine(
-    label: String,
-    line: LabelLineParts,
-    labelIsSpoken: Boolean,
-) {
-    Layout(
-        contents =
-            listOf(
-                { LabelTexts(label, line, labelIsSpoken) },
-                { line.chip?.let { LabelChipView(it) } },
-                { line.effortChip?.let { EffortChipView(it) } },
-            ),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.Lg)
-                .padding(top = Spacing.Md, bottom = Spacing.Xs),
-    ) { (texts, chips, efforts), constraints ->
-        val width = constraints.maxWidth
-        val loose = Constraints(maxWidth = width)
-        val chip = chips.firstOrNull()?.measure(loose)
-        val effort = efforts.firstOrNull()?.measure(loose)
-        val gap = Spacing.Sm.roundToPx()
-        val chipRoom = chip?.let { it.width + gap } ?: 0
-        val effortRoom = effort?.let { it.width + gap } ?: 0
-        val textsWanted = texts.first().maxIntrinsicWidth(Constraints.Infinity)
-        val oneLine = effort == null || textsWanted + chipRoom + effortRoom <= width
-        // Without an effort chip the texts keep the whole width, as before EFF-07, and a chip is laid over the end.
-        val textsWidth = if (effort == null) width else width - chipRoom - if (oneLine) effortRoom else 0
-        val textsLine = texts.first().measure(Constraints(maxWidth = textsWidth.coerceAtLeast(0)))
-        val lineHeight = textsLine.height
-        // The effort chip's own line starts where the other chip's touch target ends.
-        val secondTop = lineHeight + (chip?.let { ((it.height - lineHeight) / 2).coerceAtLeast(0) } ?: 0)
-        val height = if (effort == null || oneLine) lineHeight else secondTop + effort.height
-        layout(width, height) {
-            textsLine.placeRelative(0, 0)
-            var end = width
-            if (effort != null && oneLine) {
-                effort.placeRelative(end - effort.width, (lineHeight - effort.height) / 2)
-                end -= effortRoom
-            } else {
-                effort?.placeRelative(width - effort.width, secondTop)
-            }
-            chip?.placeRelative(end - chip.width, (lineHeight - chip.height) / 2)
-        }
-    }
-}
-
-/** The label, then the [line]'s label note directly after it and its note at the end. */
-@Composable
-private fun LabelTexts(
-    label: String,
-    line: LabelLineParts,
-    labelIsSpoken: Boolean,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            // The field and the buttons carry the label already: it is not a stop of its own (as the effort
-            // label of EffortChoiceRow); only the label above a time entry, which has no such field, is.
-            modifier =
-                Modifier.alignByBaseline().semantics {
-                    if (labelIsSpoken) heading() else hideFromAccessibility()
-                },
-        )
-        if (line.labelNote != null) {
-            Text(
-                text = line.labelNote,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
-            )
-        }
-        if (line.note != null) {
-            Text(
-                text = line.note,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f).alignByBaseline(),
-            )
-        }
     }
 }
 

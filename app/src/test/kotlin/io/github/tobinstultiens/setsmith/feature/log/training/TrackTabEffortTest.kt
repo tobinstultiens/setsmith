@@ -5,9 +5,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -20,7 +23,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -29,11 +31,15 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import io.github.tobinstultiens.setsmith.core.domain.calc.SuggestionReason
+import io.github.tobinstultiens.setsmith.core.domain.calc.WeightSuggestion
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.RepRange
+import io.github.tobinstultiens.setsmith.core.domain.model.SetPlan
+import io.github.tobinstultiens.setsmith.core.domain.model.SetType
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -43,14 +49,16 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The effort row and the effort mark of the Track tab on a 360 x 640 dp screen (EFF-02): where the row sits, how
- * TalkBack reads it, that it is one line at font scale 1.0 and 1.3 and leaves the buttons on screen, the "@8" on a
- * saved set, and that "Track effort" off hides both.
+ * The effort chip and the effort mark of the Track tab on a 360 x 640 dp screen (EFF-07, board
+ * `docs/design/effort-chip/Main.dc.html`; the effort itself is EFF-02): the chip at the end of the Reps label line
+ * (or of the last field's line for a type without reps), its three states and what TalkBack reads, the pop-up with
+ * the five choices, that nothing on the label line is cut at font scale 1.0 and 1.3 and that the chip takes a line of
+ * its own when it does not fit, the "@8" on a saved set, and that "Track effort" off hides both.
  *
  * Text is measured with Robolectric's native graphics. What these tests cannot prove: Robolectric lays text out with
  * its own fonts, close to but not the same as a device's Roboto, so a line that fits here by a few dp might not on a
- * phone, and nothing here looks at the pixels. The device screenshots in `docs/design/effort-drop-sets/built/` cover
- * that for 360 dp at font scale 1.0 and 1.3.
+ * phone, and nothing here looks at the pixels. The device screenshots in `docs/design/effort-chip/built/` cover that
+ * for 360 dp at font scale 1.0, 1.3 and 2.0.
  */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h640dp")
@@ -62,22 +70,37 @@ class TrackTabEffortTest {
     private val calls = TrackCalls()
     private var type by mutableStateOf(ExerciseType.WEIGHT_AND_REPS)
     private var effort by mutableStateOf<Effort?>(null)
+    private var plan by mutableStateOf(SetPlan.None)
     private var selected by mutableStateOf<Long?>(null)
     private var showEffort by mutableStateOf(true)
+    private var suggestion by mutableStateOf<WeightSuggestion?>(null)
+    private var dropState by mutableStateOf<DropStateUi?>(null)
 
     private val eight = checkNotNull(Effort.of(8))
+    private val targetPlan = SetPlan(RepRange.of(8, 12), Effort.of(8))
 
-    /** Set 1 has effort 8, set 2 effort 9, set 3 none. */
-    private val sets =
-        benchSets(3) { index, set -> set.copy(effort = listOf(Effort.of(8), Effort.of(9), null)[index]) }
+    /** Set 1 has effort 8, set 2 effort 9, set 3 none; set 4 is a drop of set 3; set 5 is planned with [plan]. */
+    private fun sets() =
+        benchSets(3) { index, set -> set.copy(effort = listOf(Effort.of(8), Effort.of(9), null)[index]) } +
+            benchSets(5).drop(3).let { (dropSet, planned) ->
+                listOf(
+                    dropSet.copy(setType = SetType.DROP, parentSetId = 3, effort = null),
+                    planned.copy(isPlanned = true, plan = plan, effort = null),
+                )
+            }
 
     private fun show(fontScale: Float = 1f) {
         composeRule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 SetsmithTheme {
+                    val base = trackState(type, sets(), selected, showEffort = showEffort, effort = effort)
                     TrackTabScreen(
-                        trackState(type, sets, selected, showEffort = showEffort, effort = effort),
+                        base.copy(
+                            standingSetId = 5L.takeIf { selected == null },
+                            suggestion = suggestion,
+                            drop = base.drop.copy(active = dropState),
+                        ),
                         calls,
                     )
                 }
@@ -85,14 +108,34 @@ class TrackTabEffortTest {
         }
     }
 
+    private fun chip() = composeRule.onNode(hasContentDescription("Effort,", substring = true) and isButton())
+
+    private fun isButton() = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+
     private fun group() = composeRule.onNodeWithContentDescription(GROUP)
 
     private fun choice(value: Int) =
         composeRule.onNode(hasText(value.toString()) and hasAnyAncestor(hasContentDescription(GROUP)))
 
-    private fun label() = composeRule.onNodeWithText("Effort")
+    private fun chipText(text: String) = composeRule.onNodeWithText(text, useUnmergedTree = true)
 
     private fun SemanticsNodeInteraction.bounds(): DpRect = getBoundsInRoot()
+
+    /** Where the node is on the screen, for a node in a pop-up's own window. */
+    private fun SemanticsNodeInteraction.onScreen(): DpRect =
+        with(composeRule.density) {
+            val node = fetchSemanticsNode()
+            val left = node.positionOnScreen.x.toDp()
+            val top = node.positionOnScreen.y.toDp()
+            DpRect(left, top, left + node.size.width.toDp(), top + node.size.height.toDp())
+        }
+
+    private fun SemanticsNodeInteraction.touch(): DpRect =
+        with(composeRule.density) {
+            fetchSemanticsNode().touchBoundsInRoot.let {
+                DpRect(it.left.toDp(), it.top.toDp(), it.right.toDp(), it.bottom.toDp())
+            }
+        }
 
     private fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
@@ -109,141 +152,272 @@ class TrackTabEffortTest {
                 .toDp()
         }
 
-    /** The unmerged text node of [value] whose centre lies inside [circle]. */
-    private fun numberIn(
-        value: Int,
-        circle: DpRect,
-    ): SemanticsNodeInteraction {
-        val nodes = composeRule.onAllNodesWithText(value.toString(), useUnmergedTree = true)
-        val index =
-            nodes.fetchSemanticsNodes().indexOfFirst { node ->
-                val centre = with(composeRule.density) { node.boundsInRoot.center.let { it.x.toDp() to it.y.toDp() } }
-                centre.first in circle.left..circle.right && centre.second in circle.top..circle.bottom
-            }
-        check(index >= 0) { "no text $value inside its circle" }
-        return nodes[index]
+    /** [node]'s text is drawn whole: on one line, as wide as it needs, not clipped, inside the screen. */
+    private fun assertWhole(
+        what: String,
+        node: SemanticsNodeInteraction,
+    ) {
+        val drawn = node.bounds()
+        val needed = neededWidth(node)
+        assertEquals("$what: wraps", 1, node.textLayout().lineCount)
+        assertTrue("$what: drawn ${drawn.width} wide, needs $needed", drawn.width >= needed - 0.5.dp)
+        assertEquals("$what: clipped", drawn.width.value, node.getUnclippedBoundsInRoot().width.value, 0.5f)
+        assertTrue("$what: outside the screen", drawn.left >= 0.dp && drawn.right <= 360.dp)
     }
 
-    /** Label and choices share one line: the label lies inside the 48 dp band of the choices, before the first one. */
-    private fun assertOneLine(what: String) {
-        val label = label().bounds()
-        val choices = (6..10).map { choice(it).bounds() }
-        val band = choices.first()
-        for (each in choices) assertEquals("$what: choices on one line", band.top.value, each.top.value, 0.5f)
-        assertTrue("$what: label above the choices' line", label.top >= band.top - 1.dp)
-        assertTrue("$what: label below the choices' line", label.bottom <= band.bottom + 1.dp)
-        assertTrue("$what: label overlaps the choices", label.right <= band.left)
-        // The cached text layout of a FlowRow item can be the one of its intrinsic measurement, so compare the drawn
-        // width with the width the word needs on one line instead: drawn at least that wide, it is neither cut nor
-        // wrapped.
-        val needed = neededWidth(label())
-        assertTrue("$what: label drawn ${label.width} wide, needs $needed", label.width >= needed - 0.5.dp)
-        assertEquals("$what: label clipped", label.width.value, label().getUnclippedBoundsInRoot().width.value, 0.5f)
-        for ((index, value) in (6..10).withIndex()) {
-            // The number is merged into its choice; its own text layout is on the unmerged node inside the circle.
-            val number = numberIn(value, choices[index])
-            val needed = neededWidth(number)
-            val drawn = number.getUnclippedBoundsInRoot()
-            assertTrue("$what: $value drawn ${drawn.width} wide, needs $needed", drawn.width >= needed - 0.5.dp)
-            val circle = choices[index]
-            assertTrue("$what: $value leaves its circle", drawn.left >= circle.left && drawn.right <= circle.right)
-        }
-        assertTrue("$what: row ends inside the screen", choices.last().right <= 360.dp)
+    private fun middle(rect: DpRect) = (rect.top + rect.bottom) / 2
+
+    private fun refresh(change: () -> Unit) {
+        composeRule.runOnIdle(change)
+        composeRule.waitForIdle()
     }
 
     @Test
-    fun `the row sits between the last input and the buttons, label at the start and choices 6 to 10 at the end`() {
+    fun `the chip ends the Reps label line, there is no effort row and the buttons follow the reps directly`() {
         show()
 
-        val group = group().bounds()
-        val save = composeRule.onNodeWithText("Save").bounds()
+        group().assertDoesNotExist()
+        val label = composeRule.onNodeWithText("Reps").bounds()
+        val chip = chip().bounds()
+        assertTrue("after the label", chip.left > label.right)
+        assertEquals("at the end of the line", 344f, chip.right.value, 1f)
+        assertEquals("on the label's line", middle(label).value, middle(chip).value, 2f)
+
         val reps = composeRule.onNodeWithContentDescription("Increase Reps").bounds()
-        assertTrue("under the reps", group.top >= reps.bottom)
-        assertTrue("above the buttons", group.bottom <= save.top)
-
-        val label = label().bounds()
-        assertEquals("label at the start", 16f, label.left.value, 1f)
-        val choices = (6..10).map { choice(it).bounds() }
-        assertEquals("choices in order", choices.sortedBy { it.left }, choices)
-        assertEquals("last choice at the end", 344f, choices.last().right.value, 1f)
-        for ((index, each) in choices.withIndex()) {
-            assertTrue("choice ${index + 6} at least 48 dp wide", each.width >= 48.dp)
-            assertTrue("choice ${index + 6} at least 48 dp high", each.height >= 48.dp)
-        }
+        val save = composeRule.onNodeWithText("Save").bounds()
+        assertTrue("buttons directly under the reps", save.top - reps.bottom in 0.dp..24.dp)
     }
 
     @Test
-    fun `TalkBack reads one group named Effort and each choice by its number with its selected state`() {
-        effort = eight
+    fun `the chip reads Effort, Effort with the target dashed, or the chosen effort filled`() {
         show()
+        chipText("Effort").assertExists()
+        chip().assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Effort, not set")))
+
+        refresh { plan = targetPlan }
+        chipText("Effort · target 8").assertExists()
+        chip().assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Effort, not set, target 8")),
+        )
+
+        refresh { effort = Effort.of(9) }
+        chipText("Effort 9").assertExists()
+        chipText("Effort · target 8").assertDoesNotExist()
+        chip().assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Effort, 9")))
+    }
+
+    @Test
+    fun `TalkBack reads one button with the state that opens the choices, the drawn text not`() {
+        plan = targetPlan
+        show()
+
+        chip().assertHasClickAction()
+        val config = chip().fetchSemanticsNode().config
+        assertEquals("open the choices", config[SemanticsActions.OnClick].label)
+        val text = chipText("Effort · target 8").fetchSemanticsNode().config
+        assertTrue("the drawn text is not read", text.contains(SemanticsProperties.HideFromAccessibility))
+    }
+
+    @Test
+    fun `a tap opens the five choices, as today, and a choice chooses and closes`() {
+        plan = targetPlan
+        show()
+        chip().performClick()
 
         group().assertExists()
-        // The drawn label is hidden from TalkBack: the group's name already says "Effort".
-        assertTrue(label().fetchSemanticsNode().config.contains(SemanticsProperties.HideFromAccessibility))
         assertTrue(group().fetchSemanticsNode().config.contains(SemanticsProperties.SelectableGroup))
-        choice(8).assertIsSelected()
-        for (value in listOf(6, 7, 9, 10)) choice(value).assertIsNotSelected()
-        // The chosen one keeps its click action, so TalkBack can clear it too (a radio button role would drop it).
-        choice(8).assertHasClickAction()
-        assertFalse(choice(8).fetchSemanticsNode().config.contains(SemanticsProperties.Role))
-    }
+        // The target is read as the target, in the place of its number (TrackTabPlanTest looks at its dashed ring).
+        val target =
+            composeRule.onNode(hasContentDescription("8, the target") and hasAnyAncestor(hasContentDescription(GROUP)))
+        val choices = listOf(choice(6), choice(7), target, choice(9), choice(10))
+        for ((index, node) in choices.withIndex()) {
+            node.assertIsNotSelected()
+            val each = node.bounds()
+            assertTrue("choice ${index + 6} at least 48 dp", each.width >= 48.dp && each.height >= 48.dp)
+        }
+        // The pop-up is its own window: compare on the screen. Directly under the drawn pill (the menu's own 8 dp
+        // padding above the choices), its end at the chip's end.
+        val pill = chipText("Effort · target 8").onScreen()
+        val popup = group().onScreen()
+        assertTrue("under the chip: ${popup.top} after ${pill.bottom}", popup.top - pill.bottom in 0.dp..16.dp)
+        assertEquals("at the end of the line", chip().onScreen().right.value, popup.right.value, 12f)
+        val lefts = choices.map { it.bounds().left }
+        assertEquals("in order 6 to 10", lefts.sorted(), lefts)
 
-    @Test
-    fun `a tap chooses an effort and a tap on the chosen one clears it`() {
-        show()
         choice(9).performClick()
-        composeRule.runOnIdle { effort = eight }
+        assertEquals(listOf(Effort.of(9)), calls.efforts)
+        group().assertDoesNotExist()
+    }
+
+    @Test
+    fun `a tap on the chosen one clears it and closes`() {
+        effort = eight
+        show()
+        chip().performClick()
+        choice(8).assertIsSelected()
+        choice(8).assertHasClickAction()
+
         choice(8).performClick()
-
-        assertEquals(listOf(Effort.of(9), null), calls.efforts)
+        assertEquals(listOf(null), calls.efforts)
+        group().assertDoesNotExist()
     }
 
     @Test
-    fun `every type shows the row, on one line at font scale 1`() {
-        show()
-        for (current in ExerciseType.entries) {
-            composeRule.runOnIdle { type = current }
-            composeRule.waitForIdle()
-            group().assertExists()
-            assertOneLine("$current")
-        }
-    }
-
-    @Test
-    fun `with weight and reps the row and the buttons are on screen without scrolling, adding and editing`() {
+    fun `a tap outside the pop-up closes it without a change`() {
         effort = eight
         show()
-        val screen = composeRule.onRoot().bounds().height
-        for (isSelected in listOf(null, 1L)) {
-            composeRule.runOnIdle { selected = isSelected }
-            composeRule.waitForIdle()
-            val action = composeRule.onNodeWithText(if (isSelected == null) "Save" else "Update").bounds()
-            assertTrue("buttons end at ${action.bottom} of $screen", action.bottom <= screen)
-            assertTrue("effort row on screen", group().bounds().bottom <= action.top)
-        }
+        chip().performClick()
+        group().assertExists()
+
+        composeRule.runOnUiThread { PopupWindows.tapOutside() }
+        composeRule.waitForIdle()
+
+        group().assertDoesNotExist()
+        assertEquals("no change", emptyList<Effort?>(), calls.efforts)
+        chipText("Effort 8").assertExists()
     }
 
     @Test
-    fun `at font scale 1_3 the row is still one line and nothing is cut`() {
-        effort = eight
-        show(fontScale = 1.3f)
+    fun `the reps target stands directly after the word Reps`() {
+        plan = targetPlan
+        show()
+
+        val label = composeRule.onNodeWithText("Reps").bounds()
+        val target = composeRule.onNodeWithText("target 8–12").bounds()
+        assertEquals("directly after Reps", 8f, (target.left - label.right).value, 1f)
+        assertTrue("on the label's line", target.top < label.bottom && target.bottom > label.top)
+        assertTrue("before the chip", target.right <= chip().bounds().left)
+    }
+
+    @Test
+    fun `every type carries the chip on the Reps line, or without reps on the line of its last field`() {
+        show()
         for (current in ExerciseType.entries) {
-            composeRule.runOnIdle { type = current }
-            composeRule.waitForIdle()
-            assertOneLine("$current at 1.3")
+            refresh { type = current }
+            val line =
+                when {
+                    current.hasReps -> "Reps"
+                    current.hasTime -> "Time"
+                    current.hasDistance -> "Distance"
+                    else -> "Weight (kg)"
+                }
+            val label = composeRule.onNodeWithText(line).bounds()
+            val chip = chip().bounds()
+            assertEquals("$current: on the $line line", middle(label).value, middle(chip).value, 2f)
+            assertEquals("$current: at the end", 344f, chip.right.value, 1f)
+            val chips = composeRule.onAllNodesWithText("Effort", useUnmergedTree = true).fetchSemanticsNodes()
+            assertEquals("$current: one chip", 1, chips.size)
         }
     }
 
     @Test
-    fun `at font scale 2 the choices go under the label instead of cutting it`() {
+    fun `a weight-only type has Try and the effort chip side by side at the end of the Weight line`() {
+        type = ExerciseType.WEIGHT
+        suggestion = WeightSuggestion(62.5, SuggestionReason.TOP_REACHED, 12)
+        plan = targetPlan
+        show()
+
+        val label = composeRule.onNodeWithText("Weight (kg)").bounds()
+        val tryChip = composeRule.onNodeWithContentDescription("Suggested weight 62.5 kg", substring = true)
+        val tryTouch = tryChip.touch()
+        val effortTouch = chip().touch()
+        assertTrue("Try after the label", tryChip.bounds().left > label.right)
+        assertTrue("Try before the effort chip", tryTouch.right <= effortTouch.left)
+        assertEquals("effort chip at the end", 344f, chip().bounds().right.value, 1f)
+        assertEquals("on one line", middle(tryChip.bounds()).value, middle(chip().bounds()).value, 1f)
+        assertEquals("on the label's line", middle(label).value, middle(chip().bounds()).value, 2f)
+    }
+
+    @Test
+    fun `the drop state and a selected drop show no chip`() {
+        dropState = DropStateUi(3, 60.0, 50)
+        show()
+        chip().assertDoesNotExist()
+        composeRule.onNodeWithText("Drop of set 3: to failure").assertExists()
+        composeRule.onNodeWithText("Not a drop").assertExists()
+
+        refresh {
+            dropState = null
+            selected = 4
+        }
+        chip().assertDoesNotExist()
+
+        refresh { selected = 1 }
+        chip().assertExists()
+    }
+
+    @Test
+    fun `a selected set shows its effort on the chip`() {
+        selected = 1
+        effort = eight
+        show()
+        chipText("Effort 8").assertExists()
+        chip().assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Effort, 8")))
+        composeRule.onNodeWithText("Update").assertExists()
+    }
+
+    /**
+     * For every type at [scale], with a routine's targets: the chip stays on its label line (the buttons do not move
+     * when it goes), its touch target is at least 48 dp, and the label, the target and the chip's text are whole.
+     */
+    private fun assertLineFits(scale: Float) {
+        plan = targetPlan
+        show(fontScale = scale)
+        for (current in ExerciseType.entries) {
+            refresh {
+                type = current
+                showEffort = true
+            }
+            val what = "$current at $scale"
+            val withChip = composeRule.onNodeWithText("Save").bounds().top
+            val chip = chip().bounds()
+            val touch = chip().touch()
+            assertTrue(
+                "$what: touch ${touch.width} x ${touch.height}",
+                touch.width >= 47.5.dp && touch.height >= 47.5.dp,
+            )
+            assertTrue("$what: chip inside the screen", chip.left >= 0.dp && chip.right <= 360.dp)
+            assertWhole("$what: chip text", chipText("Effort · target 8"))
+            val texts = if (current.hasReps) listOf("Reps", "target 8–12") else emptyList()
+            for (text in texts) {
+                val node = composeRule.onNodeWithText(text, useUnmergedTree = true)
+                assertWhole("$what: $text", node)
+                assertTrue("$what: $text runs into the chip", node.bounds().right <= chip.left)
+            }
+            refresh { showEffort = false }
+            val without = composeRule.onNodeWithText("Save").bounds().top
+            assertEquals("$what: the chip adds no height", without.value, withChip.value, 0.5f)
+        }
+    }
+
+    @Test
+    fun `at font scale 1 the chip stays on its line, nothing on the line is cut, its touch target is 48 dp`() {
+        assertLineFits(1f)
+    }
+
+    @Test
+    fun `at font scale 1_3 the chip stays on its line, nothing on the line is cut, its touch target is 48 dp`() {
+        assertLineFits(1.3f)
+    }
+
+    @Test
+    fun `at font scale 2 a chip that does not fit takes a line of its own under the label, at the end`() {
+        plan = targetPlan
         show(fontScale = 2f)
 
-        val label = label().bounds()
-        val choices = (6..10).map { choice(it).bounds() }
-        assertTrue("choices under the label", choices.first().top >= label.bottom)
-        for (each in choices) assertTrue("choice inside the screen", each.left >= 0.dp && each.right <= 360.dp)
-        val needed = neededWidth(label())
-        assertTrue("label drawn ${label.width} wide, needs $needed", label.width >= needed - 0.5.dp)
+        val label = composeRule.onNodeWithText("Reps").bounds()
+        val target = composeRule.onNodeWithText("target 8–12").bounds()
+        val chip = chip().bounds()
+        assertTrue("under the label", chip.top >= label.bottom)
+        assertEquals("at the end", 344f, chip.right.value, 1f)
+        val plus = composeRule.onNodeWithContentDescription("Increase Reps").bounds()
+        assertTrue("above the reps", chip.bottom <= plus.top)
+        assertWhole("Reps", composeRule.onNodeWithText("Reps"))
+        assertWhole("target", composeRule.onNodeWithText("target 8–12"))
+        assertWhole("chip text", chipText("Effort · target 8"))
+        assertTrue("the target stays after Reps", target.left >= label.right)
+        val touch = chip().touch()
+        assertTrue("touch target", touch.width >= 47.5.dp && touch.height >= 47.5.dp)
     }
 
     @Test
@@ -263,19 +437,19 @@ class TrackTabEffortTest {
     }
 
     @Test
-    fun `with Track effort off there is no row and no mark, and the stored efforts are not read out`() {
+    fun `with Track effort off there is no chip and no mark, and the stored efforts are not read out`() {
         showEffort = false
         effort = eight
         show()
 
-        group().assertDoesNotExist()
-        label().assertDoesNotExist()
+        chip().assertDoesNotExist()
+        chipText("Effort 8").assertDoesNotExist()
         composeRule.onNodeWithText("@8", useUnmergedTree = true).assertDoesNotExist()
         composeRule.onNodeWithText("@9", useUnmergedTree = true).assertDoesNotExist()
         composeRule.onNodeWithContentDescription("1, 57.5 kg, 9 reps").assertExists()
 
-        composeRule.runOnIdle { showEffort = true }
-        group().assertExists()
+        refresh { showEffort = true }
+        chip().assertExists()
         composeRule.onNodeWithText("@8", useUnmergedTree = true).assertExists()
     }
 

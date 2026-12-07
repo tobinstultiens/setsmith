@@ -31,8 +31,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
@@ -71,18 +73,25 @@ internal fun EffortChipView(chip: EffortChip) {
         modifier =
             Modifier
                 .requiredHeightIn(min = Spacing.MinTouchTarget)
-                .widthIn(min = Spacing.MinTouchTarget)
-                .clickable(role = Role.Button, onClickLabel = chip.openLabel) { open = true }
-                .clearAndSetSemantics {
-                    contentDescription = chip.description
-                    role = Role.Button
-                    onClick(label = chip.openLabel) {
-                        open = true
-                        true
-                    }
-                },
+                .widthIn(min = Spacing.MinTouchTarget),
         contentAlignment = Alignment.Center,
     ) {
+        // The touch target and what TalkBack reads: one button with the chip's state. The pill drawn over it has no
+        // input of its own, so a tap on it reaches this box; its text is hidden from TalkBack.
+        Box(
+            modifier =
+                Modifier
+                    .matchParentSize()
+                    .clickable(role = Role.Button, onClickLabel = chip.openLabel) { open = true }
+                    .clearAndSetSemantics {
+                        contentDescription = chip.description
+                        role = Role.Button
+                        onClick(label = chip.openLabel) {
+                            open = true
+                            true
+                        }
+                    },
+        )
         // The menu anchors to this box, the pill itself, so it opens directly under what was drawn.
         Box {
             EffortPill(chip)
@@ -124,7 +133,13 @@ private fun EffortPill(chip: EffortChip) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ARROW_GAP),
     ) {
-        Text(text = chip.text, style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1)
+        Text(
+            text = chip.text,
+            style = MaterialTheme.typography.labelMedium,
+            color = content,
+            maxLines = 1,
+            modifier = Modifier.semantics { hideFromAccessibility() },
+        )
         Icon(
             imageVector = SetsmithIcons.ArrowDropDown,
             contentDescription = null,

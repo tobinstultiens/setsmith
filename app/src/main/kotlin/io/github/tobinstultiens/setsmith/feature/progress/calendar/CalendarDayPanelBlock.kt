@@ -53,15 +53,13 @@ import io.github.tobinstultiens.setsmith.shared.supersetBarTag
 import io.github.tobinstultiens.setsmith.shared.supersetMembership
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 
-private val ExerciseLineHeight = Spacing.MinTouchTarget
-
 /**
  * The white rounded block of the day's items: the workout comment (at most [COMMENT_MAX_LINES] lines, fewer where the
  * first exercise would not fit beside it) and one line of at least 48 dp per exercise. It shows as many whole items as
  * fit; when some do not fit, a "+N more" line under them counts the exercises that are not in view, and the items
  * scroll inside the block. Where not even one line of the comment fits beside the first exercise, the comment goes
- * under the exercises. Where not even the first item fits whole, it gets all the room there is and scrolls, so the
- * block is never empty (#146).
+ * under the exercises. A name wraps only where its whole wrapped line fits, else it goes on one line with an ellipsis,
+ * so no text is cut through a line at rest and the block is never empty (#146).
  */
 @Composable
 internal fun ExerciseBlock(
@@ -74,6 +72,7 @@ internal fun ExerciseBlock(
     // The height in px of the comment, if any, then of every exercise line, without dividers, measured as they are
     // drawn; 0 until then.
     val heights = remember(panel.date, itemCount) { List(itemCount) { 0 }.toMutableStateList() }
+    val summaries = exerciseSummaries(panel.exercises)
     val scroll = rememberSaveable(panel.date, saver = ScrollState.Saver) { ScrollState(0) }
     val density = LocalDensity.current
     val moreStyle = MaterialTheme.typography.labelMedium
@@ -97,7 +96,8 @@ internal fun ExerciseBlock(
         modifier = modifier.padding(start = Spacing.Md, end = Spacing.Md, top = BlockPadding, bottom = BlockPadding),
     ) {
         val available = if (constraints.hasBoundedHeight) constraints.maxHeight else Int.MAX_VALUE
-        val plan = DayPanelFit.plan(heights, hasComment, available, metrics)
+        val names = rememberNameLines(panel.exercises, summaries, constraints.maxWidth)
+        val plan = DayPanelFit.plan(heights, names, hasComment, available, metrics)
         val viewport = plan.layout.viewport
         Column(
             modifier =
@@ -112,38 +112,36 @@ internal fun ExerciseBlock(
                         .let { if (viewport != null) it.height(with(density) { viewport.toDp() }) else it }
                         .verticalScroll(scroll),
             ) {
-                BlockItems(panel, plan.order, plan.commentLines, onExerciseClick) { item, height ->
-                    heights[item] = height
-                }
+                BlockItems(panel, plan, summaries, onExerciseClick) { item, height -> heights[item] = height }
             }
             if (plan.layout.more && viewport != null) {
                 val hidden by remember(plan, viewport) {
                     derivedStateOf { DayPanelFit.hiddenExercises(plan.drawn, plan.comment, scroll.value, viewport) }
                 }
-                MoreLine(hidden, moreStyle, Modifier.onSizeChanged { moreMeasured = it.height })
+                val commentBelow by remember(plan, viewport) {
+                    derivedStateOf { DayPanelFit.commentBelow(plan.drawn, plan.comment, scroll.value, viewport) }
+                }
+                MoreLine(hidden, commentBelow, moreStyle, Modifier.onSizeChanged { moreMeasured = it.height })
             }
         }
     }
 }
 
 /**
- * The items in [order] (0 the comment, if any, in at most [commentLines] lines; then the exercises), with a divider
- * between them, each telling [onMeasured] its height without the divider.
+ * The items in the plan's order (0 the comment, if any, in at most its lines; then the exercises, each name on one
+ * line where the plan shortens it), with a divider between them, each telling [onMeasured] its height without the
+ * divider.
  */
 @Composable
 private fun BlockItems(
     panel: DayPanelUi,
-    order: List<Int>,
-    commentLines: Int,
+    plan: DayPanelFit.BlockPlan,
+    summaries: List<String>,
     onExerciseClick: (exerciseId: Long) -> Unit,
     onMeasured: (item: Int, height: Int) -> Unit,
 ) {
     val firstExercise = if (panel.comment != null) 1 else 0
-    val locale = LocalConfiguration.current.locales[0]
-    val labels = unitLabels()
-    val formatters =
-        remember(locale, labels) { UnitSystem.entries.associateWith { SetFormatter(it, locale, labels) } }
-    order.forEachIndexed { position, item ->
+    plan.order.forEachIndexed { position, item ->
         if (position > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         val measure = Modifier.onSizeChanged { onMeasured(item, it.height) }
         if (item < firstExercise) {
@@ -151,7 +149,7 @@ private fun BlockItems(
             Text(
                 text = stringResource(R.string.calendar_panel_comment, panel.comment.orEmpty()),
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = commentLines,
+                maxLines = plan.commentLines,
                 overflow = TextOverflow.Ellipsis,
                 modifier =
                     measure
@@ -160,30 +158,61 @@ private fun BlockItems(
                         .testTag(DAY_PANEL_COMMENT_TAG),
             )
         } else {
-            val exercise = panel.exercises[item - firstExercise]
-            ExerciseLine(exercise, formatters.getValue(exercise.weightUnit), onExerciseClick, measure)
+            val index = item - firstExercise
+            ExerciseLine(
+                panel.exercises[index],
+                summaries[index],
+                plan.shortNames[index],
+                onExerciseClick,
+                measure,
+            )
         }
     }
 }
 
 /**
- * "+2 more exercises" under the lines that fit, blank while [hidden] is 0; TalkBack reads "2 more exercises not shown. Scroll the list or open the
- * day."
+ * "+2 more exercises" under the lines that fit; "+2 more exercises and the comment" or "Workout comment below" while
+ * the workout comment is out of view under them; blank only while nothing is hidden below (never "+0"). TalkBack reads
+ * "2 more exercises not shown. Scroll the list or open the day." and the like.
  */
 @Composable
 private fun MoreLine(
     hidden: Int,
+    commentBelow: Boolean,
     style: TextStyle,
     modifier: Modifier,
 ) {
-    val description = pluralStringResource(R.plurals.calendar_panel_more_exercises_description, hidden, hidden)
-    val text = pluralStringResource(R.plurals.calendar_panel_more_exercises, hidden, hidden)
+    val (text, description) =
+        when {
+            hidden > 0 && commentBelow -> {
+                pluralStringResource(R.plurals.calendar_panel_more_exercises_and_comment, hidden, hidden) to
+                    pluralStringResource(
+                        R.plurals.calendar_panel_more_exercises_and_comment_description,
+                        hidden,
+                        hidden,
+                    )
+            }
+
+            hidden > 0 -> {
+                pluralStringResource(R.plurals.calendar_panel_more_exercises, hidden, hidden) to
+                    pluralStringResource(R.plurals.calendar_panel_more_exercises_description, hidden, hidden)
+            }
+
+            commentBelow -> {
+                stringResource(R.string.calendar_panel_comment_below) to
+                    stringResource(R.string.calendar_panel_comment_below_description)
+            }
+
+            else -> {
+                "" to ""
+            }
+        }
     Column(modifier = modifier) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        // Scrolled so that every exercise is in view (the comment out at the top), the line keeps its place, so the
-        // block does not jump, but says nothing: never "+0".
+        // Scrolled so that nothing is hidden below (the rest out at the top), the line keeps its place, so the block
+        // does not jump, but says nothing.
         Text(
-            text = if (hidden > 0) text else "",
+            text = text,
             style = style,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -192,7 +221,7 @@ private fun MoreLine(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Spacing.Lg, vertical = MoreLinePadding)
-                    .semantics { if (hidden > 0) contentDescription = description else hideFromAccessibility() }
+                    .semantics { if (text.isNotEmpty()) contentDescription = description else hideFromAccessibility() }
                     .testTag(DAY_PANEL_MORE_TAG),
         )
     }
@@ -235,58 +264,7 @@ internal val PanelTopPadding = Spacing.Xs
 private val BlockPadding = Spacing.Xs / 2
 private val DividerHeight = 1.dp
 private val MoreLinePadding = Spacing.Xs
-private val ExerciseLinePadding = Spacing.Sm
 private val CommentPadding = Spacing.Sm
 
 /** The most lines the workout comment takes in the panel; the day's screen shows all of it. */
 internal const val COMMENT_MAX_LINES = 3
-
-/** One exercise: its name at the start, "4 sets · top 67.5 kg × 5" at the end; a tap opens its overview. */
-@Composable
-private fun ExerciseLine(
-    exercise: CalendarExerciseUi,
-    formatter: SetFormatter,
-    onClick: (exerciseId: Long) -> Unit,
-    modifier: Modifier,
-) {
-    val superset = exercise.superset
-    val membership = supersetMembership(superset)
-    val label = stringResource(R.string.calendar_panel_open_exercise, exercise.name)
-    val sets = pluralStringResource(R.plurals.calendar_exercise_sets, exercise.setCount, exercise.setCount)
-    val summary =
-        exercise.topSet?.let {
-            stringResource(R.string.calendar_exercise_summary_top, sets, formatter.format(it, exercise.type))
-        }
-            ?: sets
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .heightIn(min = ExerciseLineHeight)
-                .supersetBar(superset?.color)
-                .let { if (superset != null) it.testTag(supersetBarTag(exercise.exerciseId)) else it }
-                .clickable(onClickLabel = label, role = Role.Button) { onClick(exercise.exerciseId) }
-                .semantics { if (membership != null) stateDescription = membership }
-                // A name that wraps keeps 8 dp to the line's edges, so it never touches the block's edge (#146).
-                .padding(horizontal = Spacing.Lg, vertical = ExerciseLinePadding),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = exercise.name,
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = summary,
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = SUMMARY_SIZE),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            softWrap = false,
-        )
-    }
-}
-
-private val SUMMARY_SIZE = 13.sp

@@ -74,7 +74,8 @@ private fun monthOf(page: Int): YearMonth = FirstMonth.plusMonths(page.toLong())
  * The month view: the month row, the weekday names, the swipeable grid and, at the bottom of the screen, the panel of
  * the selected day. The grid is as tall as the month's weeks (four to six rows of [CellHeight]), unless that leaves the
  * panel too little room for two exercise lines and the "+N more" line: then its cells shrink as far as that needs
- * ([DayPanelFit.cellHeight]). The panel takes what is left, at most half the screen, and scrolls its exercises inside
+ * ([DayPanelFit.cellHeight]), and a little further where the selected day's first exercise name wraps and would not
+ * fit whole otherwise. The panel takes what is left, at most half the screen, and scrolls its exercises inside
  * itself.
  */
 @Composable
@@ -110,8 +111,10 @@ internal fun ColumnScope.MonthContent(
     val reserve = if (state.isPicker) DayPanelFit.PanelReserve.None else dayPanelReserve()
     val minCell = minCellHeight()
     BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        val blockWidth = with(LocalDensity.current) { (maxWidth - Spacing.Md * 2).roundToPx() }
+        val wrapExtra = if (state.isPicker) 0.dp else firstNameWrapExtra(state.panel, blockWidth)
         val cellHeight = { weeks: Int ->
-            DayPanelFit.cellHeight(weeks, maxHeight, reserve, minCell, natural = CellHeight, gap = CellGap)
+            DayPanelFit.cellHeight(weeks, maxHeight, reserve, minCell, CellHeight, CellGap, wrapExtra)
         }
         val cell = cellHeight(rows)
         Column(modifier = Modifier.fillMaxSize()) {

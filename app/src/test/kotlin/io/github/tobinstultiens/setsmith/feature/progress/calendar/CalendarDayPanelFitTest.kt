@@ -19,6 +19,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -72,7 +73,8 @@ class CalendarDayPanelFitTest {
     private val press = exercise(3, "Overhead Press", 1)
     private val pullUp = exercise(4, "Pull Up", 2)
     private val longName = exercise(5, "Barbell Bench Press with a Pause at the Chest", 1)
-    private val exercises = FakeExerciseRepository(listOf(bench, row, press, pullUp, longName))
+    private val barbellBench = exercise(6, "Barbell Bench Press", 1)
+    private val exercises = FakeExerciseRepository(listOf(bench, row, press, pullUp, longName, barbellBench))
     private val categories = FakeCategoryRepository(listOf(chest, back))
     private val workouts = FakeWorkoutRepository()
     private val times = FakeWorkoutTimeRepository(workouts)
@@ -359,7 +361,12 @@ class CalendarDayPanelFitTest {
 
         // Only one line fits above the more line: it is the first exercise, not the comment.
         composeRule.onNodeWithText("Bench Press").assertIsDisplayed()
-        more().assertIsDisplayed().assertTextEquals("+3 more exercises")
+        more()
+            .assertIsDisplayed()
+            .assertTextEquals("+3 more exercises and the comment")
+            .assertContentDescriptionEquals(
+                "3 more exercises and the workout comment not shown. Scroll the list or open the day.",
+            )
         composeRule.onNodeWithTag(DAY_PANEL_COMMENT_TAG, useUnmergedTree = true).assertIsNotDisplayed()
         assertNoTextCut()
 
@@ -384,22 +391,67 @@ class CalendarDayPanelFitTest {
 
     @Test
     @Config(qualifiers = "w360dp-h616dp")
-    fun `at font scale 1_3 a first name that wraps and does not fit whole is still shown and scrolls`() {
+    fun `at font scale 1_3 the grid gives up room so a wrapped first name shows whole`() {
         log(longName, august12)
         listOf(bench, row, press).forEach { log(it, august12) }
         show(august12, fontScale = 1.3f)
 
-        val name = composeRule.onNodeWithText(longName.name, useUnmergedTree = true)
-        val shown = name.getBoundsInRoot()
-        val whole = name.getUnclippedBoundsInRoot()
-        // This is the case: the wrapped line is taller than the room it has.
-        assertTrue("the name wraps: ${whole.height}", whole.height > 40.dp)
-        assertTrue("the block has room for the line: ${block().height}", block().height > 40.dp)
-        assertTrue("part of the name is shown: ${shown.height}", shown.height > 20.dp)
+        val name = composeRule.onNodeWithText(longName.name, useUnmergedTree = true).assertIsDisplayed()
+        assertTrue("the name wraps: ${name.getUnclippedBoundsInRoot()}", name.getUnclippedBoundsInRoot().height > 40.dp)
+        // Lower than the grid of the same month without a wrapped name first (checked below).
+        val wrappedGrid = grid().height
         more().assertIsDisplayed().assertTextEquals("+3 more exercises")
+        composeRule.onNodeWithText("Open day").assertIsDisplayed()
+        assertNoTextCut()
         composeRule.onNodeWithTag(DAY_PANEL_BLOCK_TAG).performScrollToNode(hasText("Overhead Press"))
         composeRule.onNodeWithText("Overhead Press").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("calendar-day-2026-08-19").performClick()
+        composeRule.waitForIdle()
+        assertTrue("grid $wrappedGrid, usual ${grid().height}", wrappedGrid < grid().height)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h580dp")
+    fun `at font scale 1_3 a first name that cannot fit wrapped is shortened to one line, nothing cut`() {
+        log(longName, august12)
+        listOf(bench, row, press).forEach { log(it, august12) }
+        show(august12, fontScale = 1.3f)
+
+        val name = composeRule.onNodeWithText(longName.name, useUnmergedTree = true).assertIsDisplayed()
+        // One line with an ellipsis, not two; the block is not empty; TalkBack still has the whole name.
+        assertTrue("one line: ${name.getUnclippedBoundsInRoot()}", name.getUnclippedBoundsInRoot().height < 40.dp)
+        more().assertIsDisplayed().assertTextEquals("+3 more exercises")
         composeRule.onNodeWithText("Open day").assertIsDisplayed()
+        assertNoTextCut()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h616dp")
+    fun `the issue's own day at font scale 1_3 shows the first exercise whole and cuts nothing`() {
+        log(barbellBench, august12)
+        log(row, august12)
+        show(august12, fontScale = 1.3f)
+
+        composeRule.onNodeWithText("Barbell Bench Press", useUnmergedTree = true).assertIsDisplayed()
+        more().assertIsDisplayed().assertTextEquals("+1 more exercise")
+        composeRule.onNodeWithText("Open day").assertIsDisplayed()
+        assertNoTextCut()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h616dp")
+    fun `at font scale 1_3 a comment under the only exercise is named by the more line`() {
+        comment(august12, longComment)
+        log(bench, august12)
+        show(august12, fontScale = 1.3f)
+
+        composeRule.onNodeWithText("Bench Press").assertIsDisplayed()
+        more()
+            .assertIsDisplayed()
+            .assertTextEquals("Workout comment below")
+            .assertContentDescriptionEquals("Workout comment not shown. Scroll the list or open the day.")
+        assertNoTextCut()
     }
 
     @Test

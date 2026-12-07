@@ -29,7 +29,9 @@ internal object DayPanelFit {
      * The height of one grid cell for a month of [rows] weeks: [natural] when the grid of natural cells and the panel's
      * [reserve] fit in [available]; otherwise as much as is left for the grid, divided over the rows. Where even cells of
      * [minCell] leave too little for two lines, the grid leaves room for one line and the "+N more" line instead, so it
-     * does not shrink for a second line that would not fit anyway. Never below [minCell].
+     * does not shrink for a second line that would not fit anyway. Where the selected day's first exercise name wraps,
+     * its line being [wrapExtra] taller than one line, the cells shrink further if cells of at least [minCell] then
+     * leave it room to show whole; else the name is shortened in the panel ([shortNames]). Never below [minCell].
      */
     fun cellHeight(
         rows: Int,
@@ -38,11 +40,15 @@ internal object DayPanelFit {
         minCell: Dp,
         natural: Dp,
         gap: Dp,
+        wrapExtra: Dp = 0.dp,
     ): Dp {
         val gaps = gap * (rows - 1)
         val forTwoLines = (available - reserve.twoLines - gaps) / rows
         val cell = if (forTwoLines >= minCell) forTwoLines else (available - reserve.oneLine - gaps) / rows
-        return cell.coerceIn(min(minCell, natural), natural)
+        val usual = cell.coerceIn(min(minCell, natural), natural)
+        // Room for the selected day's first name wrapped, where cells of at least [minCell] can give it.
+        val forWrap = (available - reserve.oneLine - wrapExtra - gaps) / rows
+        return if (wrapExtra > 0.dp && forWrap >= minCell) min(usual, forWrap) else usual
     }
 
     /**
@@ -57,8 +63,9 @@ internal object DayPanelFit {
 
     /**
      * All items when they fit. Otherwise, where the block holds more than one item and at least one exercise, the
-     * leading items that fit whole above the "+N more" line; where not even the first fits whole, the first item gets
-     * all the room above that line and scrolls, so the block is never empty. A block of one item (a comment alone or a
+     * leading items that fit whole above the "+N more" line. The first always fits once [shortNames] has shortened a
+     * name that would not fit wrapped and the grid has left its room; should it not, it gets all the room above that
+     * line, so the block is never empty. A block of one item (a comment alone or a
      * single exercise) that does not fit has no "+N more" line, since there is nothing else to count: it scrolls in all
      * of [available].
      */
@@ -87,7 +94,7 @@ internal object DayPanelFit {
         }
     }
 
-    /** The height of the leading items that fit whole in [room] px, or all of [room] where not even the first does. */
+    /** The height of the leading items that fit whole in [room] px; all of [room] as a last resort where none does. */
     private fun leadingRoom(
         itemHeights: List<Int>,
         room: Int,
@@ -98,6 +105,33 @@ internal object DayPanelFit {
             used += height
         }
         return if (used > 0) used else room
+    }
+
+    /** The height in px of an exercise line with its name wrapped to two lines at most, and on one line. */
+    data class NameLines(
+        val wrapped: Int,
+        val single: Int,
+    )
+
+    /**
+     * Which exercise names (each line [wrapped] px high with the name wrapped) go on one line with an ellipsis: none
+     * where the block fits all items, [leading] px of comment above them included; else every name whose wrapped line,
+     * with the divider above it, does not fit whole above the "+N more" line of [moreHeight] px in [available] px (the
+     * first exercise also under the comment, where that comes first). So no name is ever cut through a line at rest.
+     */
+    fun shortNames(
+        wrapped: List<Int>,
+        leading: Int,
+        divider: Int,
+        moreHeight: Int,
+        available: Int,
+    ): List<Boolean> {
+        val above = if (leading > 0) leading + divider else 0
+        val total = above + wrapped.sum() + divider * (wrapped.size - 1).coerceAtLeast(0)
+        val room = available - moreHeight
+        return wrapped.mapIndexed { index, height ->
+            total > available && height + (if (index == 0) above else divider) > room
+        }
     }
 
     /** Sizes in px the block is laid out with: see [plan]. */
@@ -113,32 +147,35 @@ internal object DayPanelFit {
     /**
      * How the block is drawn: [order] lists the items top to bottom (indices into the measured heights: 0 the comment,
      * if any, then the exercises), [comment] is the comment's place in it (-1 for none), [commentLines] its most lines,
-     * [drawn] the items' heights in that order with the dividers between them, and [layout] the viewport and the
-     * "+N more" line.
+     * [shortNames] which exercise names go on one line, [drawn] the items' heights in that order with the dividers
+     * between them, and [layout] the viewport and the "+N more" line.
      */
     data class BlockPlan(
         val order: List<Int>,
         val comment: Int,
         val commentLines: Int,
+        val shortNames: List<Boolean>,
         val drawn: List<Int>,
         val layout: BlockLayout,
     )
 
     /**
-     * Plans the block from the measured [heights] (the comment, if [hasComment], then one per exercise, without
-     * dividers; 0 while not yet measured) in [available] px: the comment first where [commentFirst] says so, in as many
-     * lines as [commentLines] gives, else under the exercises in up to its most lines; then [blockLayout]. Until every
-     * item is measured, all items show.
+     * Plans the block from the drawn [heights] (the comment, if [hasComment], then one per exercise, without dividers;
+     * 0 while not yet drawn) and the exercise lines' [names], measured apart, in [available] px: the comment first
+     * where [commentFirst] says so beside the first exercise on one line, in as many lines as [commentLines] gives, else
+     * under the exercises in up to its most lines; the names [shortNames] shortens; then [blockLayout]. Until every item
+     * is drawn, all items show. Every choice comes from [names] and [available], never from the drawn heights it
+     * changes, so the layout cannot flip back and forth.
      */
     fun plan(
         heights: List<Int>,
+        names: List<NameLines>,
         hasComment: Boolean,
         available: Int,
         metrics: BlockMetrics,
     ): BlockPlan {
-        val exercises = heights.size - if (hasComment) 1 else 0
-        val firstExercise =
-            if (exercises == 0) 0 else maxOf(metrics.singleLine, heights[heights.size - exercises]) + metrics.divider
+        val exercises = names.size
+        val firstExercise = names.firstOrNull()?.let { it.single + metrics.divider } ?: 0
         val commentLine = metrics.commentPadding + metrics.commentLine
         val first = commentFirst(available, commentLine, firstExercise, metrics.more)
         val lines =
@@ -154,6 +191,8 @@ internal object DayPanelFit {
             } else {
                 metrics.commentMaxLines
             }
+        val leading = if (hasComment && first) metrics.commentPadding + lines * metrics.commentLine else 0
+        val short = shortNames(names.map { it.wrapped }, leading, metrics.divider, metrics.more, available)
         val exerciseItems = List(exercises) { heights.size - exercises + it }
         val order =
             when {
@@ -168,7 +207,7 @@ internal object DayPanelFit {
             } else {
                 BlockLayout(viewport = null, more = false)
             }
-        return BlockPlan(order, if (hasComment) order.indexOf(0) else -1, lines, drawn, layout)
+        return BlockPlan(order, if (hasComment) order.indexOf(0) else -1, lines, short, drawn, layout)
     }
 
     /**
@@ -224,5 +263,22 @@ internal object DayPanelFit {
             top = bottom
         }
         return hidden
+    }
+
+    /**
+     * Whether the workout comment at [comment] (-1 for none) is hidden under the viewport of [viewport] px scrolled by
+     * [scroll] px: less than half of it in view, and not above the viewport. The "+N more" line then says so.
+     */
+    fun commentBelow(
+        itemHeights: List<Int>,
+        comment: Int,
+        scroll: Int,
+        viewport: Int,
+    ): Boolean {
+        if (comment !in itemHeights.indices) return false
+        val top = itemHeights.take(comment).sum()
+        val height = itemHeights[comment]
+        val inView = minOf(top + height, scroll + viewport) - maxOf(top, scroll)
+        return top >= scroll && inView * 2 < height
     }
 }

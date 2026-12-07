@@ -48,6 +48,24 @@ class DayPanelFitTest {
     }
 
     @Test
+    fun `cells shrink further for a wrapped first name only where the lowest cells can give it room`() {
+        val reserve = DayPanelFit.PanelReserve(twoLines = 242.dp, oneLine = 193.dp)
+
+        fun cell(
+            available: Int,
+            extra: Int,
+        ) = DayPanelFit.cellHeight(6, available.dp, reserve, 41.dp, 50.dp, 2.dp, wrapExtra = extra.dp)
+        // 480 dp: one line's room gives 46.2 dp cells; 20 dp more for the name gives (480 - 213 - 10) / 6 = 42.8.
+        assertEquals(42.83f, cell(available = 480, extra = 20).value, 0.01f)
+        // 30 dp more would need cells of 41.2 dp: still at least 41, so they shrink.
+        assertEquals(41.17f, cell(available = 480, extra = 30).value, 0.01f)
+        // 40 dp more would need cells under 41: they stay as they are and the name is shortened instead.
+        assertEquals(46.17f, cell(available = 480, extra = 40).value, 0.01f)
+        // No wrapped name: as before.
+        assertEquals(46.17f, cell(available = 480, extra = 0).value, 0.01f)
+    }
+
+    @Test
     fun `cells never shrink below the number and dots`() {
         assertEquals(38.dp, cell(rows = 6, available = 300))
         assertEquals(38.dp, cell(rows = 6, available = 0))
@@ -114,10 +132,12 @@ class DayPanelFitTest {
             commentMaxLines = 3,
         )
 
+    private fun lines(count: Int) = List(count) { DayPanelFit.NameLines(wrapped = 48, single = 48) }
+
     @Test
     fun `the plan puts the comment first in the lines left beside the first exercise`() {
         // A comment measured at 76 px (three lines) and two exercises in 140 px: 140 - 25 - 49 - 16 = 50, two lines.
-        val plan = DayPanelFit.plan(listOf(76, 48, 48), hasComment = true, available = 140, metrics = metrics)
+        val plan = DayPanelFit.plan(listOf(76, 48, 48), lines(2), hasComment = true, available = 140, metrics = metrics)
 
         assertEquals(listOf(0, 1, 2), plan.order)
         assertEquals(0, plan.comment)
@@ -128,7 +148,7 @@ class DayPanelFitTest {
     @Test
     fun `the plan puts the comment under the exercises where one line of it would push them all out`() {
         // 109 px: one comment line (36), the first exercise (49) and the more line (25) need 110.
-        val plan = DayPanelFit.plan(listOf(36, 48, 48), hasComment = true, available = 109, metrics = metrics)
+        val plan = DayPanelFit.plan(listOf(36, 48, 48), lines(2), hasComment = true, available = 109, metrics = metrics)
 
         assertEquals(listOf(1, 2, 0), plan.order)
         assertEquals(2, plan.comment)
@@ -138,9 +158,43 @@ class DayPanelFitTest {
 
     @Test
     fun `until every item is measured, the plan shows them all`() {
-        val plan = DayPanelFit.plan(listOf(0, 48), hasComment = true, available = 60, metrics = metrics)
+        val plan = DayPanelFit.plan(listOf(0, 48), lines(1), hasComment = true, available = 60, metrics = metrics)
 
         assertEquals(DayPanelFit.BlockLayout(viewport = null, more = false), plan.layout)
+    }
+
+    @Test
+    fun `a name wraps only where its whole wrapped line fits above the more line`() {
+        // Everything fits: nothing is shortened.
+        assertEquals(listOf(false, false), DayPanelFit.shortNames(listOf(74, 48), 0, 1, 25, available = 123))
+        // A wrapped first name of 74 px over a room of 78 - 25 = 53 px: shortened; the 48 px line below fits.
+        assertEquals(listOf(true, false), DayPanelFit.shortNames(listOf(74, 48), 0, 1, 25, available = 78))
+        // It fits exactly: it wraps.
+        assertEquals(listOf(false, false), DayPanelFit.shortNames(listOf(74, 48), 0, 1, 25, available = 99))
+        // Under a comment of 36 px the first name also needs the comment's room: 36 + 1 + 74 > 130 - 25.
+        assertEquals(listOf(true, false), DayPanelFit.shortNames(listOf(74, 48), 36, 1, 25, available = 130))
+    }
+
+    @Test
+    fun `the plan shortens a wrapped first name that would not fit whole, from the measured lines`() {
+        val names = listOf(DayPanelFit.NameLines(wrapped = 74, single = 48), DayPanelFit.NameLines(48, 48))
+        // Drawn as one line (48) after the first plan: the choice stays the same, it does not depend on that.
+        val plan = DayPanelFit.plan(listOf(48, 48), names, hasComment = false, available = 78, metrics = metrics)
+
+        assertEquals(listOf(true, false), plan.shortNames)
+        assertEquals(DayPanelFit.BlockLayout(viewport = 48, more = true), plan.layout)
+    }
+
+    @Test
+    fun `the more line says when the comment is hidden below, not when it is above`() {
+        val heights = listOf(48, 37)
+        // At rest the comment is under the one exercise.
+        assertTrue(DayPanelFit.commentBelow(heights, comment = 1, scroll = 0, viewport = 48))
+        // Scrolled to the end it is in view.
+        assertFalse(DayPanelFit.commentBelow(heights, comment = 1, scroll = 37, viewport = 48))
+        // A comment first and scrolled out at the top is not below.
+        assertFalse(DayPanelFit.commentBelow(listOf(37, 48, 48), comment = 0, scroll = 37, viewport = 48))
+        assertFalse(DayPanelFit.commentBelow(heights, comment = -1, scroll = 0, viewport = 48))
     }
 
     @Test

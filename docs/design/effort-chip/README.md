@@ -22,9 +22,9 @@ Where the board and the style guide differ, the app's theme and components are u
 1. **Without a target** the chip reads "Effort" in the accent colour with a plain 1 dp `outline` border.
 2. **Types without reps** carry the chip on the line of their last field: time, else distance, else weight. Weight only shows "Try 62.5 kg" first, then the chip.
 3. **The drop state and a selected drop** show no chip: a drop has no effort. The drop state keeps its line "Drop of set 3: to failure" and "Not a drop".
-4. **When the line does not fit** (font scale 2.0 at 360 dp) the chip moves to a second line of its own, 48 dp high, at the end. At font scale 1.3 the line still fits with "Effort · target 8".
+4. **When the line does not fit** the chip moves to a second line of its own, 48 dp high, at the end; everything else stays on the label's line, "Try" included. At 360 dp the Reps line with "target 8–12" and "Effort · target 8" fits up to font scale 1.3 and moves at 2.0. The Weight line of a weight-only exercise with "Try" fits at 1.0 (on the device "Try 57.5 kg" and "Try 127.28 lb"; the tests also "Try 62.5 kg" and "Try 137.5 lb") and at 1.3 the effort chip moves to its own line under "Try", in kg and in lb, which adds that line to the form while a weight is suggested (screenshots 11 to 13). Such a line only occurs after an exercise planned with a rep range was changed to log weight only: the plan form gives a weight-only set no rep range, and the suggestion needs one.
 5. **TalkBack** reads the chip as one button: "Effort, 9", "Effort, not set, target 8" or "Effort, not set", with the action "open the choices". In the pop-up the group is "Effort, 6 to 10" and the target is read "8, the target", as in the plan form.
-6. **Closing the pop-up**: a choice closes it, a tap on the chosen one clears it and closes it, a tap outside or Back closes it without a change. It stays open over a rotation.
+6. **Closing the pop-up**: a choice closes it, a tap on the chosen one clears it and closes it, a tap outside or Back closes it without a change. It stays open over a rotation, with the choice unchanged.
 7. **"Track effort"** keeps hiding all of it; its summary now says "Rate each set from 6 to 10. 10 is nothing left, 8 is two more reps possible."
 
 ## Screenshots of what is built
@@ -43,3 +43,6 @@ On the emulator at 360 dp (light unless named), all 540 px wide, in [`built/`](b
 | [`08-font-1.3.png`](built/08-font-1.3.png) | Font scale 1.3: "Reps target 8–12" and "Effort · target 8" still on one line |
 | [`09-dark-popup-open.png`](built/09-dark-popup-open.png) | Dark theme with the pop-up open |
 | [`10-font-2.0-own-line.png`](built/10-font-2.0-own-line.png) | Font scale 2.0: the chip on its own line at the end, under "Reps target 8–12" |
+| [`11-weight-only-try-kg-1.0.png`](built/11-weight-only-try-kg-1.0.png) | Weight only with a suggestion, font scale 1.0: "Weight (kg)", "Try 57.5 kg" and "Effort · target 8" on one line |
+| [`12-weight-only-try-kg-1.3.png`](built/12-weight-only-try-kg-1.3.png) | The same at font scale 1.3: "Try 57.5 kg" stays on the label's line, the effort chip takes its own line at the end |
+| [`13-weight-only-try-lb-1.3.png`](built/13-weight-only-try-lb-1.3.png) | The same in lb at font scale 1.3: "Try 127.28 lb" on the label's line, the effort chip on its own line |

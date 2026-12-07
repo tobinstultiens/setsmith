@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -38,6 +40,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.RepRange
 import io.github.tobinstultiens.setsmith.core.domain.model.SetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.SetType
+import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -75,6 +78,7 @@ class TrackTabEffortTest {
     private var showEffort by mutableStateOf(true)
     private var suggestion by mutableStateOf<WeightSuggestion?>(null)
     private var dropState by mutableStateOf<DropStateUi?>(null)
+    private var units by mutableStateOf(UnitSystem.METRIC)
 
     private val eight = checkNotNull(Effort.of(8))
     private val targetPlan = SetPlan(RepRange.of(8, 12), Effort.of(8))
@@ -90,20 +94,24 @@ class TrackTabEffortTest {
             }
 
     private fun show(fontScale: Float = 1f) {
-        composeRule.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                SetsmithTheme {
-                    val base = trackState(type, sets(), selected, showEffort = showEffort, effort = effort)
-                    TrackTabScreen(
-                        base.copy(
-                            standingSetId = 5L.takeIf { selected == null },
-                            suggestion = suggestion,
-                            drop = base.drop.copy(active = dropState),
-                        ),
-                        calls,
-                    )
-                }
+        composeRule.setContent { Screen(fontScale) }
+    }
+
+    @Composable
+    private fun Screen(fontScale: Float) {
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+            SetsmithTheme {
+                val base = trackState(type, sets(), selected, showEffort = showEffort, effort = effort)
+                TrackTabScreen(
+                    base.copy(
+                        standingSetId = 5L.takeIf { selected == null },
+                        suggestion = suggestion,
+                        unitSystem = units,
+                        drop = base.drop.copy(active = dropState),
+                    ),
+                    calls,
+                )
             }
         }
     }
@@ -398,6 +406,92 @@ class TrackTabEffortTest {
     @Test
     fun `at font scale 1_3 the chip stays on its line, nothing on the line is cut, its touch target is 48 dp`() {
         assertLineFits(1.3f)
+    }
+
+    /**
+     * A weight-only exercise with a suggested [weight] in [system] and a routine's target at [scale]: the label, "Try"
+     * and the effort chip are whole and inside the screen, "Try" stays on the label's line, no two touch targets
+     * overlap, and the effort chip stands on that line when [ownLine] is false, else on a line of its own under it at
+     * the end, below Try's touch target and above the weight's buttons.
+     */
+    private fun assertWeightLineFits(
+        scale: Float,
+        system: UnitSystem,
+        weight: Double,
+        ownLine: Boolean,
+    ) {
+        type = ExerciseType.WEIGHT
+        units = system
+        plan = targetPlan
+        suggestion = WeightSuggestion(weight, SuggestionReason.TOP_REACHED, 12)
+        show(fontScale = scale)
+
+        val unit = if (system == UnitSystem.METRIC) "kg" else "lb"
+        val what = "$weight $unit at $scale"
+        val labelNode = composeRule.onNodeWithText("Weight ($unit)", useUnmergedTree = true)
+        val tryLabel = "Try ${weight.toString().removeSuffix(".0")} $unit"
+        val tryNode = composeRule.onNodeWithText(tryLabel, useUnmergedTree = true)
+        val effortNode = chipText("Effort · target 8")
+        assertWhole("$what: label", labelNode)
+        assertWhole("$what: Try", tryNode)
+        assertWhole("$what: effort chip", effortNode)
+
+        val label = labelNode.bounds()
+        val tryText = tryNode.bounds()
+        val tryTouch = composeRule.onNodeWithContentDescription("Suggested weight", substring = true).touch()
+        val effort = chip().bounds()
+        val effortTouch = chip().touch()
+        assertTrue("$what: Try after the label", tryText.left >= label.right)
+        assertEquals("$what: Try on the label's line", middle(label).value, middle(tryText).value, 2f)
+        assertEquals("$what: effort chip at the end", 344f, effort.right.value, 1f)
+        assertTrue("$what: effort touch ${effortTouch.height}", effortTouch.height >= 47.5.dp)
+        val onOwnLine = effort.top >= label.bottom
+        assertEquals("$what: the effort chip on a line of its own", ownLine, onOwnLine)
+        if (onOwnLine) {
+            assertTrue("$what: Try stays at the end", tryText.right <= 344.dp + 1.dp)
+            assertTrue("$what: under Try's touch target", effortTouch.top >= tryTouch.bottom - 0.5.dp)
+            val plus = composeRule.onNodeWithContentDescription("Increase Weight", substring = true).bounds()
+            assertTrue("$what: above the weight's buttons", effort.bottom <= plus.top)
+        } else {
+            assertTrue("$what: Try before the effort chip", tryTouch.right <= effortTouch.left + 0.5.dp)
+            assertEquals("$what: on the label's line", middle(label).value, middle(effort).value, 2f)
+        }
+    }
+
+    @Test
+    fun `weight only with Try 62_5 kg at font scale 1 keeps the effort chip on the Weight line`() {
+        assertWeightLineFits(1f, UnitSystem.METRIC, 62.5, ownLine = false)
+    }
+
+    @Test
+    fun `weight only with Try 62_5 kg at font scale 1_3 moves the effort chip to its own line`() {
+        assertWeightLineFits(1.3f, UnitSystem.METRIC, 62.5, ownLine = true)
+    }
+
+    @Test
+    fun `weight only with Try 137_5 lb at font scale 1 keeps the effort chip on the Weight line`() {
+        assertWeightLineFits(1f, UnitSystem.IMPERIAL, 137.5, ownLine = false)
+    }
+
+    @Test
+    fun `weight only with Try 137_5 lb at font scale 1_3 moves the effort chip to its own line`() {
+        assertWeightLineFits(1.3f, UnitSystem.IMPERIAL, 137.5, ownLine = true)
+    }
+
+    @Test
+    fun `an open pop-up stays open with the choice unchanged over a rotation`() {
+        effort = eight
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent { Screen(1f) }
+        chip().performClick()
+        group().assertExists()
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        group().assertExists()
+        choice(8).assertIsSelected()
+        chipText("Effort 8").assertExists()
+        assertEquals("no change", emptyList<Effort?>(), calls.efforts)
     }
 
     @Test

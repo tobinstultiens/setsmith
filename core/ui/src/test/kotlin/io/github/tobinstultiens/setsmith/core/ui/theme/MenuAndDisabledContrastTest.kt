@@ -49,6 +49,14 @@ class MenuAndDisabledContrastTest {
         assertTrue(contrast(scheme.surfaceContainer, scheme.background) > contrast(scheme.background, dimmedPage))
     }
 
+    @Test
+    fun `the selected drawer row has an accent outline in dark that stands out from the sheet, none in light`() {
+        val scheme = DarkColorScheme
+        assertEquals(scheme.primary, DarkDrawerSelectedOutline)
+        assertTrue(contrast(DarkDrawerSelectedOutline, scheme.surfaceContainer) >= 3.0)
+        assertEquals(Color.Transparent, LightDrawerSelectedOutline)
+    }
+
     private fun assertDisabledReadable(scheme: ColorScheme) {
         val container = scheme.disabledButtonContainer().compositeOver(scheme.surface)
         val label = scheme.disabledButtonContent().compositeOver(container)

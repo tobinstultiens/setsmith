@@ -81,3 +81,11 @@ internal val DarkPlanned = Color(0xFF8A9494)
  */
 internal val LightDrawerScrim = Color.Black.copy(alpha = 0.32f)
 internal val DarkDrawerScrim = Color.Black.copy(alpha = 0.60f)
+
+/*
+ * The selected row of the drawer is tinted with `primaryContainer`, which is 1.52:1 against the old dark sheet but only
+ * 1.08:1 against the lighter one, and darker or lighter tints cannot reach 1.5:1 and keep the accent label at 4.5:1. So
+ * in the dark theme the row also has a 1 dp outline in the accent (5.4:1 against the sheet). Light has none, as before.
+ */
+internal val LightDrawerSelectedOutline = Color.Transparent
+internal val DarkDrawerSelectedOutline = Color(0xFF4DB6AC)

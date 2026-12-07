@@ -47,6 +47,14 @@ val drawerScrimColor: Color
     @ReadOnlyComposable
     get() = LocalDrawerScrim.current
 
+private val LocalDrawerSelectedOutline = staticCompositionLocalOf { LightDrawerSelectedOutline }
+
+/** The 1 dp outline of the selected drawer row: the accent in the dark theme, transparent in the light one. */
+val drawerSelectedOutlineColor: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalDrawerSelectedOutline.current
+
 /** The app theme: Material 3 with the fixed Setsmith colour scheme, light or dark per [themeMode]. */
 @Composable
 fun SetsmithTheme(
@@ -58,6 +66,7 @@ fun SetsmithTheme(
         LocalSuccessColor provides if (dark) DarkSuccess else LightSuccess,
         LocalPlannedColor provides if (dark) DarkPlanned else LightPlanned,
         LocalDrawerScrim provides if (dark) DarkDrawerScrim else LightDrawerScrim,
+        LocalDrawerSelectedOutline provides if (dark) DarkDrawerSelectedOutline else LightDrawerSelectedOutline,
     ) {
         MaterialTheme(
             colorScheme = if (dark) DarkColorScheme else LightColorScheme,

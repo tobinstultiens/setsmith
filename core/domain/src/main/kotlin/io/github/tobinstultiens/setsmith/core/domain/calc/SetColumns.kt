@@ -146,6 +146,21 @@ data class SetColumns(
                 } ?: SetColumnValue.Blank(kind)
             }
 
+        /**
+         * The columns of a routine set's plan as the "Log all" review shows it (EFF-04): its values, a blank field as a
+         * [SetColumnValue.Blank], and its rep range in the reps' place ("8–12") when it has one.
+         */
+        fun of(
+            summary: PlanSummary,
+            type: ExerciseType,
+        ): SetColumns {
+            val values = of(summary.values, type)
+            val range = summary.range?.let { SetColumnValue.RepRange(it.min, it.max) } ?: return values
+
+            fun ranged(value: SetColumnValue): SetColumnValue = if (value.kind == SetValueKind.REPS) range else value
+            return SetColumns(values.first?.let(::ranged), ranged(values.second))
+        }
+
         private fun build(
             type: ExerciseType,
             valueOf: (SetValueKind) -> SetColumnValue,

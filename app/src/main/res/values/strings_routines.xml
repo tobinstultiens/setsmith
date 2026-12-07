@@ -104,6 +104,7 @@
     <string name="routine_log_no_sets">No predefined sets: nothing is logged for this exercise.</string>
     <string name="routine_log_tick_exercise">Log %1$s</string>
     <string name="routine_log_tick_set">Log set %1$d</string>
+    <string name="routine_log_change_set">Change set %1$d</string>
     <string name="routine_log_missing">A value is missing</string>
     <string name="routine_log_missing_hint">Fill in the highlighted sets or untick them.</string>
     <string name="routine_log_failed">The sets could not be logged. Nothing was changed; try again.</string>

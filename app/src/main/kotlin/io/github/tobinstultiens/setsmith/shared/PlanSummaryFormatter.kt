@@ -34,8 +34,9 @@ data class PlanTexts(
 )
 
 /**
- * Turns a [PlanSummary] into a [PlanLine]: the one place the plan list, the routine's day view and the "Log all" review
- * build their lines from (EFF-04). A blank field is a dash; a weight keeps its unit ("– kg") and the reps are named
+ * Turns a [PlanSummary] into a [PlanLine]: the one place the plan list and the routine's day view build their lines
+ * from (EFF-04); the "Log all" review shows the values in the set columns and takes only the drops' line and the
+ * spoken target from here. A blank field is a dash; a weight keeps its unit ("– kg") and the reps are named
  * ("8–12 reps"), as on the board; a distance and a time are shown as [SetFormatter] shows them.
  */
 class PlanSummaryFormatter(

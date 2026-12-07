@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -53,6 +55,14 @@ internal fun ColorScheme.setRowColor(
     } else {
         rowColor(isError, isSelected)
     }
+
+/**
+ * The background a [SetColumnsRow] with [isError] (and not selected, not a drop) has, for the lines a caller draws
+ * under the row as part of it (the plan line of the "Log all" review), so they share the row's error tint.
+ */
+@Composable
+@ReadOnlyComposable
+fun setRowBackground(isError: Boolean): Color = MaterialTheme.colorScheme.rowColor(isError, isSelected = false)
 
 /** A touch row's tap ([onClick]) and press and hold ([onLongClick], named [onLongClickLabel]), or null without a tap. */
 @OptIn(ExperimentalFoundationApi::class)

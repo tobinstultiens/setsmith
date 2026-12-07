@@ -163,7 +163,7 @@ class HomeViewModelTransferTest {
         runTest {
             val viewModel = viewModel()
 
-            viewModel.onMoveTargetPicked(later)
+            viewModel.moveWholeWorkoutTo(later)
 
             assertNull(viewModel.transfer().move)
             assertEquals(later, viewModel.uiState.value.date)
@@ -180,7 +180,7 @@ class HomeViewModelTransferTest {
             val savedState = SavedStateHandle()
             val viewModel = viewModel(savedState)
 
-            viewModel.onMoveTargetPicked(earlier)
+            viewModel.moveWholeWorkoutTo(earlier)
 
             val asked = viewModel.transfer().move!!
             assertEquals(WorkoutDaySnapshot(listOf(1, 2), 2, "Legs too"), asked.plan.target)
@@ -205,13 +205,14 @@ class HomeViewModelTransferTest {
     fun `a day that changed before the confirmation is asked about again and nothing moves`() =
         runTest {
             val viewModel = viewModel()
-            viewModel.onMoveTargetPicked(earlier)
+            viewModel.moveWholeWorkoutTo(earlier)
             workouts.addSet(WorkoutSet(exerciseId = 2, date = earlier, order = 2, weightKg = 125.0, reps = 5))
 
             viewModel.onMoveConfirm()
 
             val again = viewModel.transfer().move!!
             assertTrue(again.hasChanged)
+            assertFalse("the move was whole all along", again.becameWhole)
             assertEquals(3, again.plan.target.setCount)
             assertEquals(2, setsOn(today).size)
             assertEquals(today, viewModel.uiState.value.date)
@@ -226,7 +227,7 @@ class HomeViewModelTransferTest {
             workouts.saveWorkoutComment(WorkoutComment(earlier, "e".repeat(CommentText.MAX_LENGTH - 9)))
             val viewModel = viewModel()
 
-            viewModel.onMoveTargetPicked(earlier)
+            viewModel.moveWholeWorkoutTo(earlier)
 
             assertEquals(MoveRefusal.COMMENT_TOO_LONG, viewModel.transfer().move?.refusal)
             viewModel.onMoveConfirm()
@@ -241,11 +242,11 @@ class HomeViewModelTransferTest {
     fun `moving to the same day or from an empty day says so`() =
         runTest {
             val viewModel = viewModel()
-            viewModel.onMoveTargetPicked(today)
+            viewModel.moveWholeWorkoutTo(today)
             assertEquals(HomeTransferMessage.MoveToSameDay, viewModel.transfer().message)
 
             viewModel.selectDate(later)
-            viewModel.onMoveTargetPicked(earlier)
+            viewModel.moveWholeWorkoutTo(earlier)
             assertEquals(HomeTransferMessage.NothingToMove, viewModel.transfer().message)
             assertTrue(transfers.moveRequests.isEmpty())
         }
@@ -325,6 +326,70 @@ class HomeViewModelTransferTest {
             assertEquals(HomeTransferMessage.Moved(today), viewModel.transfer().message)
             assertEquals("Heavy day", workouts.observeWorkoutComment(later).first()?.text)
             assertTrue(setsOn(today).isEmpty())
+        }
+
+    // GAP-02 follow-up: the sets left on the day are deleted between the review and the confirmation.
+
+    @Test
+    fun `when the kept sets are deleted before the confirmation the move is whole and the question says so`() =
+        runTest {
+            workouts.saveWorkoutComment(WorkoutComment(earlier, "Legs too"))
+            val savedState = SavedStateHandle()
+            val viewModel = viewModel(savedState)
+            viewModel.onMoveRequested(today, earlier, kept = setOf(3))
+            val asked = viewModel.transfer().move!!
+            assertFalse(asked.plan.isWholeWorkout)
+            assertFalse(asked.becameWhole)
+
+            workouts.deleteSet(3)
+            viewModel.onMoveConfirm()
+
+            // Nothing moved; the question is asked again for the whole workout, comment included, and says why.
+            val again = viewModel.transfer().move!!
+            assertTrue(again.hasChanged)
+            assertTrue(again.becameWhole)
+            assertTrue(again.plan.isWholeWorkout)
+            assertEquals(listOf(4L), again.plan.moved.setIds)
+            assertEquals("Heavy day", again.plan.moved.comment)
+            assertTrue(again.joinsComments)
+            assertEquals(listOf(4L), setsOn(today).map { it.id })
+            assertEquals(today, viewModel.uiState.value.date)
+
+            // The saying survives a restore, and a later change of the target does not take it back.
+            val restored = viewModel(copyOf(savedState))
+            assertEquals(again, restored.transfer().move)
+            workouts.addSet(WorkoutSet(exerciseId = 2, date = earlier, order = 2, weightKg = 125.0, reps = 5))
+            restored.onMoveConfirm()
+            assertTrue(restored.transfer().move!!.becameWhole)
+            assertTrue(
+                restored
+                    .transfer()
+                    .move!!
+                    .plan.isWholeWorkout,
+            )
+
+            // Confirming then moves the whole workout, the comment going along.
+            restored.onMoveConfirm()
+            assertNull(restored.transfer().move)
+            assertEquals(HomeTransferMessage.Moved(today), restored.transfer().message)
+            assertTrue(setsOn(today).isEmpty())
+            assertEquals("Legs too\nHeavy day", workouts.observeWorkoutComment(earlier).first()?.text)
+        }
+
+    @Test
+    fun `a new question after a closed one does not say the move became whole`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onMoveRequested(today, earlier, kept = setOf(3))
+            workouts.deleteSet(3)
+            viewModel.onMoveConfirm()
+            assertTrue(viewModel.transfer().move!!.becameWhole)
+            viewModel.onMoveDismiss()
+
+            workouts.addSet(WorkoutSet(exerciseId = 1, date = today, order = 2, weightKg = 60.0, reps = 10))
+            viewModel.onMoveRequested(today, earlier, kept = emptySet())
+
+            assertFalse(viewModel.transfer().move!!.becameWhole)
         }
 
     @Test

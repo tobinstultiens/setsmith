@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.home
 
 import androidx.lifecycle.SavedStateHandle
+import io.github.tobinstultiens.setsmith.core.domain.calc.MoveReview
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetCounting
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutMove
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTransfer
@@ -181,7 +182,9 @@ internal class HomeTransfers(
                 result.current.moved.setIds
                     .isNotEmpty()
             -> {
-                question.ask(result.current, changed = true)
+                // The sets left on the day may be gone: the move is whole now, and the question says so (GAP-02).
+                val becameWhole = question.becameWhole || MoveReview.becameWhole(plan, result.current)
+                question.ask(result.current, changed = true, becameWhole = becameWhole)
             }
 
             result is WorkoutMoveResult.Refused && result.reason == MoveRefusal.COMMENT_TOO_LONG -> {
@@ -215,13 +218,22 @@ internal class MoveQuestion(
     val state: Flow<HomeMoveUi?> =
         savedState.getStateFlow(REVISION, 0).map {
             plan()?.let { plan ->
-                HomeMoveUi(plan, savedState.get<Boolean>(CHANGED) ?: false, WorkoutMove.refusal(plan))
+                HomeMoveUi(
+                    plan,
+                    savedState.get<Boolean>(CHANGED) ?: false,
+                    WorkoutMove.refusal(plan),
+                    becameWhole,
+                )
             }
         }
+
+    /** The open question follows a partial move whose kept sets were deleted, so it is the whole move now. */
+    val becameWhole: Boolean get() = plan() != null && savedState.get<Boolean>(BECAME_WHOLE) == true
 
     fun ask(
         plan: WorkoutMovePlan,
         changed: Boolean,
+        becameWhole: Boolean = false,
     ) {
         savedState[TO] = plan.to.toString()
         savedState[IDS] = plan.moved.setIds.toLongArray()
@@ -238,6 +250,7 @@ internal class MoveQuestion(
         // The sets that stay on the day (GAP-02); none for the whole workout, and for a question saved before.
         savedState[KEPT] = plan.kept.toLongArray()
         savedState[CHANGED] = changed
+        savedState[BECAME_WHOLE] = becameWhole
         // The question is open once this is there, and then all of it is.
         savedState[FROM] = plan.from.toString()
         bump()
@@ -246,6 +259,7 @@ internal class MoveQuestion(
     fun close() {
         for (key in KEYS) savedState[key] = null
         savedState[CHANGED] = false
+        savedState[BECAME_WHOLE] = false
         bump()
     }
 
@@ -294,6 +308,7 @@ internal class MoveQuestion(
         const val TARGET_TIME = "move_target_time"
         const val KEPT = "move_kept_set_ids"
         const val CHANGED = "move_changed"
+        const val BECAME_WHOLE = "move_became_whole"
         const val REVISION = "move_revision"
 
         // FROM first: once it is gone the question is closed, whatever else is left.

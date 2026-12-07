@@ -22,6 +22,7 @@ import io.github.tobinstultiens.setsmith.core.domain.calc.TypeChangeImpact
 import io.github.tobinstultiens.setsmith.core.domain.calc.UnitConverter
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitChangeMode
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightUnitRules
+import io.github.tobinstultiens.setsmith.core.domain.model.Equipment
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseContents
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
@@ -75,7 +76,7 @@ data class EditorCategoryUi(
  * earliest first; a loaded type's own order), what the "What you log" toggles show. [loggedSets] and [storedType] are
  * what an existing exercise holds now, for the line under the toggles. [moreOptionsOpen] is the state of the new
  * page's "More options": the user's choice, and open whenever a field inside it has an error. [appRestSeconds] is
- * what "App default" means for the rest time.
+ * what "App default" means for the rest time. [equipment] is the kinds of equipment chosen (EQP-02), none for none.
  */
 data class ExerciseEditorUiState(
     val isLoading: Boolean = true,
@@ -109,6 +110,7 @@ data class ExerciseEditorUiState(
     val isFavourite: Boolean = false,
     val newCategory: NewCategoryUi? = null,
     val measures: List<SetField> = ExerciseMeasures.measuresOf(ExerciseType.WEIGHT_AND_REPS),
+    val equipment: Set<Equipment> = emptySet(),
     val moreOptionsOpen: Boolean = false,
     val loggedSets: Int = 0,
     val storedType: ExerciseType = ExerciseType.WEIGHT_AND_REPS,
@@ -203,6 +205,7 @@ class ExerciseEditorViewModel
             val moreOptionsOpen: Boolean,
             val loggedSets: Int,
             val storedType: String?,
+            val equipment: String,
         )
 
         /** What "app default" means in the form: the unit its weights resolve to, the weight step and the rest time. */
@@ -220,6 +223,7 @@ class ExerciseEditorViewModel
                 savedState.getStateFlow(KEY_MORE_OPEN, false),
                 savedState.getStateFlow(KEY_LOGGED_SETS, 0),
                 savedState.getStateFlow<String?>(KEY_STORED_TYPE, null),
+                savedState.getStateFlow(KEY_EQUIPMENT, ""),
                 ::View,
             )
 
@@ -377,6 +381,7 @@ class ExerciseEditorViewModel
                 moreOptionsOpen = view.moreOptionsOpen || linkError != null || restError != null,
                 loggedSets = view.loggedSets,
                 storedType = view.storedType?.let(ExerciseType::valueOf) ?: type,
+                equipment = equipmentOf(view.equipment),
             )
 
         init {
@@ -407,6 +412,7 @@ class ExerciseEditorViewModel
             savedState[KEY_REST] = stored.restSeconds ?: 0L
             savedState[KEY_GRAPH] = stored.defaultGraph?.code
             savedState[KEY_FAVOURITE] = stored.isFavourite
+            savedState[KEY_EQUIPMENT] = equipmentCode(stored.equipment)
             savedState[KEY_STORED_TYPE] = stored.type.name
             savedState[KEY_LOGGED_SETS] = exercises.getExerciseContents(key.exerciseId)?.setCount ?: 0
             // Written last: its presence marks the draft as started.
@@ -469,6 +475,13 @@ class ExerciseEditorViewModel
         fun onTypeChange(type: ExerciseType) {
             savedState[KEY_TYPE] = type.name
             savedState[KEY_MEASURES] = null
+        }
+
+        /** Adds [kind] to the equipment of the draft, or takes it out when it is in. */
+        fun onEquipmentToggle(kind: Equipment) {
+            if (savedState.get<String>(KEY_NAME) == null) return
+            val chosen = equipmentOf(savedState.get<String>(KEY_EQUIPMENT).orEmpty())
+            savedState[KEY_EQUIPMENT] = equipmentCode(if (kind in chosen) chosen - kind else chosen + kind)
         }
 
         /** Taps one of the "What you log" toggles; the rule and the resulting type are domain's. */
@@ -651,6 +664,7 @@ class ExerciseEditorViewModel
             savedState[KEY_REST] = 0L
             savedState[KEY_GRAPH] = null
             savedState[KEY_FAVOURITE] = false
+            savedState[KEY_EQUIPMENT] = ""
             savedState[KEY_NAME_EDITED] = false
             savedState[KEY_LAST_SAVED] = savedName
             savedState[KEY_GENERATION] = (savedState.get<Int>(KEY_GENERATION) ?: 0) + 1
@@ -671,6 +685,7 @@ class ExerciseEditorViewModel
                     ),
                 )
             return extras.copy(
+                equipment = equipmentOf(savedState.get<String>(KEY_EQUIPMENT).orEmpty()),
                 name = name,
                 notes = savedState.get<String>(KEY_NOTES).orEmpty(),
                 categoryId = savedState.get<Long>(KEY_CATEGORY) ?: 0L,
@@ -777,6 +792,7 @@ class ExerciseEditorViewModel
             const val KEY_GRAPH = "defaultGraph"
             const val KEY_FAVOURITE = "favourite"
             const val KEY_FINISHED = "finished"
+            const val KEY_EQUIPMENT = "equipment"
             const val KEY_MEASURES = "measures"
             const val KEY_MORE_OPEN = "moreOptionsOpen"
             const val KEY_LOGGED_SETS = "loggedSets"
@@ -809,6 +825,13 @@ private const val GOAL_COUNT = 3
 
 /** The toggles' order of choice stored as its measures (`WEIGHT|REPS`). */
 private fun measuresOf(stored: String): List<SetField> = stored.split("|").map(SetField::valueOf)
+
+/** The equipment stored as its names (`DUMBBELL|KETTLEBELL`), empty for none. */
+private fun equipmentOf(stored: String): Set<Equipment> =
+    if (stored.isEmpty()) emptySet() else stored.split("|").map(Equipment::valueOf).toSet()
+
+private fun equipmentCode(equipment: Set<Equipment>): String =
+    Equipment.entries.filter { it in equipment }.joinToString("|") { it.name }
 
 /** The weight-unit question stored as its two units (`FROM|TO`), or null when none is open. */
 private fun unitChangeOf(units: String?): PendingUnitChange? =

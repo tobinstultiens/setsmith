@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The kinds of equipment of an exercise (EQP-01): their names, shared by every screen that shows or chooses them
+     (the exercise form, EQP-02, and the picker's filter, EQP-03). Read them with `Equipment.label()`. -->
+<resources>
+    <string name="equipment_dumbbell">Dumbbell</string>
+    <string name="equipment_barbell">Barbell</string>
+    <string name="equipment_machine">Machine</string>
+    <string name="equipment_cable">Cable</string>
+    <string name="equipment_bodyweight">Bodyweight</string>
+    <string name="equipment_kettlebell">Kettlebell</string>
+</resources>

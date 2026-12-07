@@ -24,4 +24,9 @@
     <string name="exercise_rest_dialog_title">Rest time</string>
     <string name="exercise_favourite_on">On</string>
     <string name="exercise_favourite_off">Off</string>
+    <!-- The form's Equipment section (EQP-02); the names of the kinds are in strings_equipment.xml. -->
+    <string name="exercise_equipment">Equipment</string>
+    <string name="exercise_equipment_hint">Choose every one it can be done with. None chosen: listed under Other.</string>
+    <string name="exercise_equipment_selected">Selected</string>
+    <string name="exercise_equipment_not_selected">Not selected</string>
 </resources>

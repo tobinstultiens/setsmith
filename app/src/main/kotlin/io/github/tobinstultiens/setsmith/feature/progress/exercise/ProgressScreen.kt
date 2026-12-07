@@ -67,6 +67,7 @@ fun ProgressScreen(
                 },
                 actions = listOfNotNull(barAction),
                 subtitle = state.categoryName?.let { name -> { CategoryLine(name, state.categoryColor) } },
+                subtitleDescription = state.categoryName,
             )
         },
     ) { padding ->

@@ -235,6 +235,7 @@ class AccessibilityLabelsTest {
                     title = "Barbell Bench Press",
                     modifier = Modifier.testTag("bar"),
                     subtitle = { Text("Chest") },
+                    subtitleDescription = "Chest",
                 )
             }
         }
@@ -242,6 +243,7 @@ class AccessibilityLabelsTest {
         composeRule.onAllNodesWithText("Chest").assertCountEquals(1)
         composeRule.onNodeWithText("Chest").assertTextEquals("Barbell Bench Press", "Chest")
         composeRule.onAllNodesWithText("Barbell Bench Press").assertCountEquals(1)
+        composeRule.onAllNodesWithContentDescription("Barbell Bench Press, Chest").assertCountEquals(1)
     }
 
     @Test

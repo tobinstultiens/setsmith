@@ -23,15 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.PercentageRow
-import io.github.tobinstultiens.setsmith.core.domain.calc.SetCalculator
 import io.github.tobinstultiens.setsmith.core.domain.settings.RoundingStep
-import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /** Percent steps of the custom percentage field. */
@@ -247,37 +243,4 @@ private fun PercentageWeightRow(
         isSelected = isSelected,
         onClick = onClick,
     )
-}
-
-@PreviewLightDark
-@Composable
-private fun SetCalculatorScreenPreview() {
-    val rows = SetCalculator.rows(73.26, RoundingStep.NONE)
-    SetsmithTheme {
-        SetCalculatorScreen(
-            state =
-                SetCalculatorUiState(
-                    isLoading = false,
-                    exerciseName = "Bench press",
-                    unitSystem = UnitSystem.METRIC,
-                    maximum = 73.26,
-                    bestEstimate = 73.26,
-                    heaviest = null,
-                    rows = rows,
-                    selectedRow = SetCalculatorRows.standard(75.0),
-                    selectedWeight = rows.first { it.percent == 75.0 }.weight,
-                    canAddSets = true,
-                ),
-            onBackClick = {},
-            onMaximumChange = {},
-            onUseBestEstimate = {},
-            onUseHeaviest = {},
-            onCustomPercentChange = {},
-            onRoundingChange = {},
-            onRowClick = {},
-            onAddRepsChange = {},
-            onAddClick = {},
-            onAddedShown = {},
-        )
-    }
 }

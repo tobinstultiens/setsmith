@@ -2,7 +2,6 @@ package io.github.tobinstultiens.setsmith.feature.log.home
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,19 +19,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.formatDurationInWords
 import io.github.tobinstultiens.setsmith.shared.formatTimerDuration
 import io.github.tobinstultiens.setsmith.shared.rememberElapsed
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
 
 /**
  * The slim line under the day bar: the day's workout time and the workout comment on one line, each part only when
@@ -136,18 +129,3 @@ internal const val WORKOUT_LINE_TAG = "home_workout_line"
 
 /** The test tag of the time part of the slim line, whose text is the elapsed or finished duration. */
 internal const val TIMER_VALUE_TAG = "home_timer_value"
-
-@PreviewLightDark
-@Composable
-private fun WorkoutLinePreview() {
-    val date = LocalDate.of(2026, 12, 2)
-    val start = TimePoint(Instant.parse("2026-12-02T17:05:00Z"), ZoneOffset.UTC)
-    val end = TimePoint(Instant.parse("2026-12-02T17:57:00Z"), ZoneOffset.UTC)
-    SetsmithTheme {
-        Column {
-            WorkoutLine(WorkoutTime(date, start, end), "Good session, slept well", {}, {})
-            WorkoutLine(WorkoutTime(date, start, end), null, {}, {})
-            WorkoutLine(null, "Good session, slept well", {}, {})
-        }
-    }
-}

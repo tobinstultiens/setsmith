@@ -3,16 +3,13 @@ package io.github.tobinstultiens.setsmith.core.ui.component
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -47,13 +44,5 @@ fun SiblingTabs(
                 text = { Text(title, style = MaterialTheme.typography.labelLarge) },
             )
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun SiblingTabsPreview() {
-    SetsmithTheme {
-        Surface { SiblingTabs(listOf("Records", "Statistics", "Goals"), selectedTab = 0, onTabClick = {}) }
     }
 }

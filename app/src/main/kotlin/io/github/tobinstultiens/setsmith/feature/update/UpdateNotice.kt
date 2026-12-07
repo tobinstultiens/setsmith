@@ -19,13 +19,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.update.InstallProblem
 import io.github.tobinstultiens.setsmith.core.domain.update.UpdateStatus
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -97,18 +95,5 @@ fun UpdateNoticeContent(
                 Button(onClick = onInstall) { Text(stringResource(R.string.update_action_install)) }
             }
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun UpdateNoticePreview() {
-    SetsmithTheme {
-        UpdateNoticeContent(
-            state = UpdateUiState(status = UpdateStatus.Ready(previewUpdate), showNotice = true),
-            onInstall = {},
-            onLater = {},
-            onOpenSettings = {},
-        )
     }
 }

@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -16,11 +15,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import io.github.tobinstultiens.setsmith.core.domain.calc.DefaultPlates
 import io.github.tobinstultiens.setsmith.core.domain.calc.PlateCount
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 
 /** Height of the drawing of the bar. */
 private val BarHeight = 96.dp
@@ -170,24 +166,3 @@ private fun DrawScope.drawBar(
 
 /** How strongly the line around a plate shows. */
 private const val EDGE_ALPHA = 0.4f
-
-@PreviewLightDark
-@Composable
-private fun PlateBarPreview() {
-    val kilograms = DefaultPlates.kilograms
-    SetsmithTheme {
-        Surface {
-            PlateBar(
-                plates =
-                    listOf(
-                        PlateCount(25.0, 2, kilograms[1].color),
-                        PlateCount(10.0, 1, kilograms[4].color),
-                        PlateCount(2.5, 1, kilograms[6].color),
-                        PlateCount(1.25, 1, kilograms[7].color),
-                    ),
-                heaviest = 50.0,
-                description = "",
-            )
-        }
-    }
-}

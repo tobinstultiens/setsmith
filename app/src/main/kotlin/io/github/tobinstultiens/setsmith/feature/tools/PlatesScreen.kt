@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,16 +38,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.calc.DefaultPlates
 import io.github.tobinstultiens.setsmith.core.domain.model.Plate
 import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -215,23 +211,3 @@ private fun PlateRow(
 
 /** Width of the tap target of a plate's switch: the switch and some room around it. */
 private val SwitchTargetWidth = Spacing.MinTouchTarget + Spacing.Xl + Spacing.Sm
-
-@PreviewLightDark
-@Composable
-private fun PlatesScreenPreview() {
-    SetsmithTheme {
-        PlatesScreen(
-            state =
-                PlatesUiState(
-                    isLoading = false,
-                    unit = UnitSystem.METRIC,
-                    plates =
-                        DefaultPlates
-                            .platesOf(UnitSystem.METRIC)
-                            .mapIndexed { index, plate -> plate.copy(id = index + 1L, isEnabled = index != 2) },
-                ),
-            onBackClick = {},
-            actions = PlatesActions(),
-        )
-    }
-}

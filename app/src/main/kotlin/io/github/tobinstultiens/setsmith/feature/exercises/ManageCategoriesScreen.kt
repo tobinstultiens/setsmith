@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.settings.CategoryOrder
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
@@ -41,7 +40,6 @@ import io.github.tobinstultiens.setsmith.core.ui.component.moveActions
 import io.github.tobinstultiens.setsmith.core.ui.component.rememberDragReorderState
 import io.github.tobinstultiens.setsmith.core.ui.component.reorderableItem
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /** Test tag of the drag handle of the category [id]. */
@@ -205,26 +203,5 @@ private fun CategoryItem(
             if (canReorder) DragHandle(reorder, row.id, Modifier.testTag(dragHandleTag(row.id)))
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun ManageCategoriesScreenPreview() {
-    SetsmithTheme {
-        ManageCategoriesScreen(
-            state =
-                ManageCategoriesUiState(
-                    isLoading = false,
-                    order = CategoryOrder.MANUAL,
-                    categories =
-                        listOf(
-                            ManagedCategoryRow(1, "Legs", 0xFF6D4C41.toInt()),
-                            ManagedCategoryRow(2, "Abs", 0xFFF9A825.toInt()),
-                            ManagedCategoryRow(3, "Chest", 0xFFE53935.toInt()),
-                        ),
-                ),
-            actions = ManageCategoriesActions({}, {}, {}, {}, {}, { _, _ -> }),
-        )
     }
 }

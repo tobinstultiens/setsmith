@@ -4,7 +4,6 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,20 +23,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.calc.GoalRemaining
 import io.github.tobinstultiens.setsmith.core.domain.calc.GraphPoint
 import io.github.tobinstultiens.setsmith.core.domain.calc.GraphRange
-import io.github.tobinstultiens.setsmith.core.domain.calc.ValueDirection
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoalKind
-import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.domain.settings.GraphOptions
 import io.github.tobinstultiens.setsmith.core.ui.chart.ChartPoint
 import io.github.tobinstultiens.setsmith.core.ui.chart.LineChart
 import io.github.tobinstultiens.setsmith.core.ui.chart.LineChartSpec
 import io.github.tobinstultiens.setsmith.core.ui.component.NumberStepperLogic
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.GraphControlsRow
 import io.github.tobinstultiens.setsmith.shared.GraphDropdownField
@@ -335,34 +329,6 @@ private fun rememberBodyDates(): BodyDates {
         BodyDates(
             DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale),
             DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale),
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun MeasurementGraphScreenPreview() {
-    val start = LocalDate.of(2026, 10, 1)
-    SetsmithTheme {
-        MeasurementGraphScreen(
-            state =
-                MeasurementGraphUiState(
-                    isLoading = false,
-                    name = "Body Weight",
-                    measurements = listOf(GraphMeasurementOption(1, "Body Weight"), GraphMeasurementOption(2, "Waist")),
-                    measurementId = 1,
-                    unit = ShownUnit(MeasurementUnit.KILOGRAMS),
-                    hasEntries = true,
-                    points =
-                        listOf(82.4, 82.0, 81.7, 81.9, 81.2).mapIndexed { index, value ->
-                            val date = start.plusDays(index * 7L)
-                            GraphPoint(date.toEpochDay().toDouble(), value, date)
-                        },
-                    goal = GoalSummary(MeasurementGoalKind.SPECIFIC_VALUE, 79.0),
-                    status = GoalStatus(remaining = GoalRemaining.ToGo(2.2, ValueDirection.DOWN)),
-                    options = GraphOptions(showTrendLine = true),
-                ),
-            actions = MeasurementGraphActions(),
         )
     }
 }

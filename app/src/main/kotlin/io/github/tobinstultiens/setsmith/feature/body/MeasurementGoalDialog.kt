@@ -6,13 +6,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,14 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.MeasurementGoalRules
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoalKind
-import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.ui.component.FormDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.NumberField
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -97,23 +91,6 @@ private fun KindChoices(
                 RadioButton(selected = choice == selected, onClick = null)
                 Text(text = goalKindLabel(choice), style = MaterialTheme.typography.bodyLarge)
             }
-        }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun MeasurementGoalDialogPreview() {
-    SetsmithTheme {
-        Surface {
-            MeasurementGoalDialog(
-                measurementName = "Body Weight",
-                current = GoalSummary(MeasurementGoalKind.SPECIFIC_VALUE, 75.0),
-                suggestedValue = 81.5,
-                unit = ShownUnit(MeasurementUnit.KILOGRAMS),
-                onSave = { _, _ -> },
-                onDismiss = {},
-            )
         }
     }
 }

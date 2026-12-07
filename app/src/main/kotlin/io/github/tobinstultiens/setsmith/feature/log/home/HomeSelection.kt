@@ -20,14 +20,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.SupersetSelection
-import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutExerciseRemoval
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.WorkoutExerciseOrderItem
 import io.github.tobinstultiens.setsmith.shared.WorkoutExerciseOrderList
@@ -159,20 +156,4 @@ internal fun DeleteExercisesDialog(
         onConfirm = actions.onDeleteConfirm,
         onDismiss = actions.onDeleteDismiss,
     )
-}
-
-@PreviewLightDark
-@Composable
-private fun SelectionTopBarPreview() {
-    SetsmithTheme {
-        SelectionTopBar(HomeSelectionUi(listOf(1, 2)), HomeSelectionActions())
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun DeleteExercisesDialogPreview() {
-    SetsmithTheme {
-        DeleteExercisesDialog(HomeDeletionUi(WorkoutExerciseRemoval(2, 5, 1)), HomeSelectionActions())
-    }
 }

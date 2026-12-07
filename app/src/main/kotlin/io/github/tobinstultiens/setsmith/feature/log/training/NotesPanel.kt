@@ -14,9 +14,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -36,12 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.LinkError
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
-import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -202,33 +196,3 @@ private fun LinkError.message(): Int =
         LinkError.NOT_WEB -> R.string.exercise_link_not_web
         LinkError.MALFORMED -> R.string.exercise_link_malformed
     }
-
-@PreviewLightDark
-@Composable
-private fun NotesPanelPreview() {
-    SetsmithTheme {
-        NotesPanelSheet(
-            exerciseName = "Barbell Bench Press",
-            notes = "Elbows tucked\nPause on the chest",
-            link = "https://example.com",
-            canOpenLink = true,
-            panel = NotesPanelUi(),
-            actions = TrainingNotesActions(),
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun NotesPanelLinkCannotOpenPreview() {
-    SetsmithTheme {
-        NotesPanelSheet(
-            exerciseName = "Barbell Bench Press",
-            notes = "",
-            link = "file:///sdcard/video.mp4",
-            canOpenLink = false,
-            panel = NotesPanelUi(),
-            actions = TrainingNotesActions(),
-        )
-    }
-}

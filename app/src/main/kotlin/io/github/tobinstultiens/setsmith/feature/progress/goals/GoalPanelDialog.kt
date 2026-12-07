@@ -12,12 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalSource
-import io.github.tobinstultiens.setsmith.core.domain.calc.GoalState
-import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.unitLabels
@@ -123,13 +119,5 @@ private fun windowText(
         else -> {
             stringResource(R.string.goal_panel_dates_all)
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun GoalPanelDialogPreview() {
-    SetsmithTheme {
-        GoalPanelDialog(previewRow(1, GoalType.ESTIMATED_ONE_REP_MAX, 98.19, 110.0, GoalState.IN_PROGRESS), {}, {})
     }
 }

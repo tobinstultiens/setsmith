@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,9 +18,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -76,19 +73,3 @@ internal fun LabelChipView(chip: LabelChip) {
 // Its 16 sp line and 2 dp above and below stay within the label's 20 sp line.
 private val CHIP_PADDING_HORIZONTAL = 10.dp
 private val CHIP_PADDING_VERTICAL = 2.dp
-
-@PreviewLightDark
-@Composable
-private fun LabelChipPreview() {
-    SetsmithTheme {
-        Surface {
-            LargeNumberStepper(
-                value = 60.0,
-                onValueChange = {},
-                increment = 2.5,
-                label = "Weight (kg)",
-                chip = LabelChip("Try 62.5 kg", "Suggested weight 62.5 kg", {}),
-            )
-        }
-    }
-}

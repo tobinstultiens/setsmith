@@ -17,14 +17,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
 import io.github.tobinstultiens.setsmith.core.ui.component.OneLineTopBar
 import io.github.tobinstultiens.setsmith.core.ui.component.SiblingTabs
 import io.github.tobinstultiens.setsmith.core.ui.component.TopBarAction
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /** The test tag of the bar of the progress screen. */
@@ -99,26 +97,5 @@ private fun CategoryLine(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun ProgressScreenPreview() {
-    SetsmithTheme {
-        ProgressScreen(
-            state =
-                ProgressUiState(
-                    isLoading = false,
-                    exerciseName = "Barbell Bench Press",
-                    categoryName = "Chest",
-                    categoryColor = 0xFFE53935.toInt(),
-                    tabs = ProgressTab.entries,
-                    selected = ProgressTab.RECORDS,
-                ),
-            onBackClick = {},
-            onTabClick = {},
-            barAction = TopBarAction(SetsmithIcons.DateRange, "Date range: all time") {},
-        ) {}
     }
 }

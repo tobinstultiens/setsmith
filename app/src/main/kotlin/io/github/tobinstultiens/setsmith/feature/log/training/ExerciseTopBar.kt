@@ -15,12 +15,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.ui.component.OneLineTopBar
 import io.github.tobinstultiens.setsmith.core.ui.component.TopBarAction
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 
 /** The test tag of the whole bar, for tests of its height and parts. */
 internal const val EXERCISE_TOP_BAR_TAG = "exerciseTopBar"
@@ -132,21 +130,5 @@ private fun CalculatorsMenu(calculators: CalculatorActions) {
                 )
             }
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun ExerciseTopBarPreview() {
-    SetsmithTheme {
-        ExerciseTopBar(
-            title = "Barbell Bench Press with a very long name that does not fit",
-            onBackClick = {},
-            notes = notesBarAction(hasNotesOrLink = true) {},
-            progress = ProgressAction(hasRecords = true) {},
-            onTitleClick = {},
-            restTimer = TopBarAction(SetsmithIcons.Hourglass, "Rest timer, 1:05 left", text = "1:05") {},
-            calculators = CalculatorActions({}, {}, {}),
-        )
     }
 }

@@ -16,7 +16,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,10 +31,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.core.ui.R
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -211,23 +208,3 @@ private fun TimeField(
 
 private val FIELD_WIDTH = 56.dp
 private val UNIT_WIDTH = 28.dp
-
-@PreviewLightDark
-@Composable
-private fun OptionalTimeEntryPreview() {
-    SetsmithTheme {
-        Surface {
-            OptionalTimeEntry(seconds = null, onSecondsChange = {})
-        }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun TimeEntryPreview() {
-    SetsmithTheme {
-        Surface {
-            TimeEntry(seconds = 3723, onSecondsChange = {})
-        }
-    }
-}

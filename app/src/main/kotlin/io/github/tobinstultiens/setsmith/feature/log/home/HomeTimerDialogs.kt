@@ -13,7 +13,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,22 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.WorkoutTimeProblem
-import io.github.tobinstultiens.setsmith.core.domain.model.TimePoint
-import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutTime
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-import io.github.tobinstultiens.setsmith.shared.LocalClock
 import io.github.tobinstultiens.setsmith.shared.formatTimeOfDay
 import io.github.tobinstultiens.setsmith.shared.formatTimerDuration
-import java.time.Clock
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneOffset
 
 /**
  * Enter or correct the start and end of a day by hand. The times are picked as times of day in the device's 12 or
@@ -240,29 +229,4 @@ private fun TimeOfDayPicker(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.timer_cancel)) } },
     )
-}
-
-@PreviewLightDark
-@Composable
-private fun WorkoutTimeEntryDialogPreview() {
-    val date = LocalDate.of(2026, 12, 1)
-    val start = TimePoint(Instant.parse("2026-12-01T22:40:00Z"), ZoneOffset.ofHours(1))
-    SetsmithTheme {
-        CompositionLocalProvider(
-            LocalClock provides Clock.fixed(Instant.parse("2026-12-02T12:00:00Z"), ZoneOffset.UTC),
-        ) {
-            WorkoutTimeEntryDialog(
-                WorkoutTimeEntryUi(
-                    date = date,
-                    startDate = date,
-                    start = LocalTime.of(23, 40),
-                    end = LocalTime.of(0, 55),
-                    stored = WorkoutTime(date, start),
-                    endsNextDay = true,
-                    duration = Duration.ofMinutes(75),
-                ),
-                HomeTimerEntryActions(),
-            )
-        }
-    }
 }

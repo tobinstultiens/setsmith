@@ -146,7 +146,7 @@ The platform font, sizes in sp so they follow the user's font-size setting.
 
 ## Components
 
-Every component has `@PreviewLightDark` previews in its file, so Android Studio shows light and dark side by side. User-visible text is a string resource; components in `:core:ui` that need text take it as a parameter or own a string for their accessibility labels.
+Every component has `@PreviewLightDark` previews, in the `debug` source set next to its file (see "Previews" in `docs/architecture.md`), so Android Studio shows light and dark side by side. User-visible text is a string resource; components in `:core:ui` that need text take it as a parameter or own a string for their accessibility labels.
 
 | Component | Use |
 |---|---|

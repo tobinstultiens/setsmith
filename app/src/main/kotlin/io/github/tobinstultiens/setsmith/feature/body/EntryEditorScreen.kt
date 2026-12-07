@@ -32,21 +32,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.calc.EntryAge
-import io.github.tobinstultiens.setsmith.core.domain.calc.EntryChange
 import io.github.tobinstultiens.setsmith.core.domain.calc.EntryContext
-import io.github.tobinstultiens.setsmith.core.domain.calc.GoalEffect
-import io.github.tobinstultiens.setsmith.core.domain.calc.ValueDirection
-import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementUnit
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.LargeNumberStepper
 import io.github.tobinstultiens.setsmith.core.ui.component.OneLineTopBar
 import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryAction
 import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryActionRow
 import io.github.tobinstultiens.setsmith.core.ui.component.PrimaryActionStyle
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -277,27 +270,4 @@ private fun CommentField(
         label = { Text(stringResource(R.string.body_comment)) },
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
     )
-}
-
-@PreviewLightDark
-@Composable
-private fun EntryEditorScreenPreview() {
-    SetsmithTheme {
-        EntryEditorScreen(
-            state =
-                EntryEditorUiState(
-                    isLoading = false,
-                    isNew = true,
-                    measurementName = "Body Weight",
-                    unit = ShownUnit(MeasurementUnit.KILOGRAMS),
-                    value = 81.5,
-                    dateTime = LocalDateTime.of(2026, 12, 2, 7, 30),
-                    comment = "After a run",
-                    canSave = true,
-                    context =
-                        EntryContext(82.0, EntryAge.Days(3), EntryChange(ValueDirection.DOWN, 0.5, GoalEffect.TOWARDS)),
-                ),
-            actions = EntryEditorActions({}, {}, {}, {}, {}, {}, {}, {}),
-        )
-    }
 }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -17,8 +16,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.tooling.preview.PreviewLightDark
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 
 /**
  * A dialog with a multi-line text field for a plain-text comment, with Save and Cancel and, when [onDelete] is
@@ -74,26 +71,4 @@ fun CommentDialog(
             }
         },
     )
-}
-
-@PreviewLightDark
-@Composable
-private fun CommentDialogPreview() {
-    SetsmithTheme {
-        Surface {
-            CommentDialog(
-                title = "Set comment",
-                fieldLabel = "Comment",
-                initialText = "Felt easy\nLeft shoulder sore",
-                maxLength = 1000,
-                saveLabel = "Save",
-                cancelLabel = "Cancel",
-                onTextChange = {},
-                onSave = {},
-                onDismiss = {},
-                deleteLabel = "Delete",
-                onDelete = {},
-            )
-        }
-    }
 }

@@ -1,42 +1,18 @@
 package io.github.tobinstultiens.setsmith.feature.routines
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
-import io.github.tobinstultiens.setsmith.core.domain.calc.PlanSummary
-import io.github.tobinstultiens.setsmith.core.domain.calc.RepRangeEntry
-import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
-import io.github.tobinstultiens.setsmith.core.domain.model.Effort
-import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
-import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSet
-import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
-import io.github.tobinstultiens.setsmith.core.domain.model.RepRange
 import io.github.tobinstultiens.setsmith.core.ui.component.ConfirmationDialog
 import io.github.tobinstultiens.setsmith.core.ui.component.DragHandle
 import io.github.tobinstultiens.setsmith.core.ui.component.FormMenuItem
@@ -45,8 +21,6 @@ import io.github.tobinstultiens.setsmith.core.ui.component.SetRow
 import io.github.tobinstultiens.setsmith.core.ui.component.moveActions
 import io.github.tobinstultiens.setsmith.core.ui.component.rememberDragReorderState
 import io.github.tobinstultiens.setsmith.core.ui.component.reorderableItem
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
-import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.rememberPlanSummaryFormatter
 
 /** The test tag of the drag handle of the predefined set [id]. */
@@ -158,58 +132,5 @@ private fun SetList(
                     ) { by -> actions.onMove(set.id, by) },
             )
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun PredefinedSetsScreenPreview() {
-    SetsmithTheme {
-        PredefinedSetsScreen(
-            state =
-                PredefinedSetsUiState(
-                    isLoading = false,
-                    exerciseName = "Flat Barbell Bench Press",
-                    weightIncrement = 2.5,
-                    sets =
-                        listOf(
-                            PredefinedSet(1, 1, 0, PredefinedSetValues(weightKg = 60.0, reps = 10)),
-                            PredefinedSet(2, 1, 1, PredefinedSetValues(reps = 5)),
-                            PredefinedSet(3, 1, 2, PredefinedSetValues.Blank),
-                        ),
-                    entry = PredefinedSetEntryUi(reps = 5),
-                    selectedId = 2,
-                    routineName = "Upper Lower",
-                    dayName = "Upper",
-                    range = RepRangeEntry(8, 12),
-                    effort = Effort.of(8),
-                    showEffort = true,
-                    dropOptions = listOf(70, 50, 30),
-                    summaries =
-                        listOf(
-                            PlanSummary(PredefinedSetValues(weightKg = 60.0, reps = 10), null, null, emptyList()),
-                            PlanSummary(PredefinedSetValues(reps = 8), RepRange.of(8, 12), Effort.of(8), listOf(50)),
-                            PlanSummary(PredefinedSetValues.Blank, null, null, emptyList()),
-                        ),
-                ),
-            actions = PredefinedSetsActions(),
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun PredefinedSetsScreenRunPreview() {
-    SetsmithTheme {
-        PredefinedSetsScreen(
-            state =
-                PredefinedSetsUiState(
-                    isLoading = false,
-                    exerciseName = "Running",
-                    type = ExerciseType.DISTANCE_AND_TIME,
-                    entry = PredefinedSetEntryUi(distance = 5.0, distanceUnit = DistanceUnit.KILOMETRES),
-                ),
-            actions = PredefinedSetsActions(),
-        )
     }
 }

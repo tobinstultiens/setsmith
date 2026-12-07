@@ -4,17 +4,11 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -37,11 +31,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.zIndex
 import io.github.tobinstultiens.setsmith.core.domain.calc.ListOrdering
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import kotlinx.coroutines.flow.first
 
@@ -357,25 +349,3 @@ fun Modifier.moveActions(
                 }.takeIf { index < count - 1 },
             )
     }
-
-@PreviewLightDark
-@Composable
-private fun DragHandlePreview() {
-    SetsmithTheme {
-        Surface {
-            val listState = rememberLazyListState()
-            val state = rememberDragReorderState(listState, listOf(1L, 2L), onReorder = {})
-            LazyColumn(state = listState) {
-                items(listOf(1L to "Day A", 2L to "Day B"), key = { it.first }) { (id, name) ->
-                    Row(
-                        modifier = Modifier.reorderableItem(state, id).padding(start = Spacing.Lg),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(name, modifier = Modifier.weight(1f))
-                        DragHandle(state, id)
-                    }
-                }
-            }
-        }
-    }
-}

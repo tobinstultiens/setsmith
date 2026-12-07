@@ -34,11 +34,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -194,35 +192,6 @@ private fun Title(
                 modifier = Modifier.size(CARET_SIZE),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun OneLineTopBarPreview() {
-    SetsmithTheme {
-        Surface {
-            Column {
-                OneLineTopBar(
-                    title = "Setsmith",
-                    navigationIcon = { IconButton(onClick = {}) { Icon(SetsmithIcons.Menu, "Open navigation") } },
-                    actions = listOf(TopBarAction(SetsmithIcons.Calendar, "Calendar") {}),
-                    overflow = { IconButton(onClick = {}) { Icon(SetsmithIcons.MoreVert, "More") } },
-                )
-                OneLineTopBar(
-                    title = "Barbell Bench Press with a very long name that does not fit",
-                    navigationIcon = { IconButton(onClick = {}) { Icon(SetsmithIcons.ArrowBack, "Back") } },
-                    onTitleClick = {},
-                    actions =
-                        listOf(
-                            TopBarAction(SetsmithIcons.Timer, "Rest timer") {},
-                            TopBarAction(SetsmithIcons.Trophy, "Records") {},
-                            TopBarAction(SetsmithIcons.Notes, "Notes") {},
-                        ),
-                    overflow = { IconButton(onClick = {}) { Icon(SetsmithIcons.MoreVert, "Calculators") } },
-                )
-            }
         }
     }
 }

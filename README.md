@@ -36,6 +36,7 @@ Gradle and the Kotlin toolchain are pinned to JDK 17 (`gradle/gradle-daemon-jvm.
 | Unit tests, including the Compose UI tests (Robolectric, no emulator) and the release build logic | `./gradlew test` |
 | Android lint (debug variant), ktlint and detekt | `./gradlew lint ktlintCheck detekt` |
 | Fix ktlint formatting | `./gradlew ktlintFormat` |
+| Check that the release APK holds no preview sample text (after `assembleRelease`) | `python3 -I scripts/check-release-preview-text.py` |
 | Install on a connected device or running emulator | `./gradlew installDebug` |
 
 ### Continuous integration

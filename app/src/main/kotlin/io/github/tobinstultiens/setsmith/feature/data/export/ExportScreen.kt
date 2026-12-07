@@ -37,12 +37,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.export.ExportKind
 import io.github.tobinstultiens.setsmith.core.ui.component.SectionHeader
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import java.time.Instant
 import java.time.LocalDate
@@ -319,22 +317,3 @@ private fun RangeDatePicker(
 }
 
 private const val DISABLED_ALPHA = 0.38f
-
-@PreviewLightDark
-@Composable
-private fun ExportScreenPreview() {
-    SetsmithTheme {
-        ExportScreen(
-            state =
-                ExportUiState(
-                    start = LocalDate.of(2026, 11, 1),
-                    message = ExportMessage.Exported(ExportKind.WORKOUTS, 42),
-                ),
-            onBack = {},
-            onStartChanged = {},
-            onEndChanged = {},
-            onSaveClick = {},
-            onShareClick = {},
-        )
-    }
-}

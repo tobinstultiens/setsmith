@@ -15,7 +15,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,11 +29,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.ui.R
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
@@ -177,24 +174,3 @@ private fun Modifier.dashedCircle(color: Color): Modifier =
 
 private const val DASH = 4f
 private const val GAP = 3f
-
-@PreviewLightDark
-@Composable
-private fun EffortChoiceRowPreview() {
-    SetsmithTheme {
-        Surface {
-            Column {
-                EffortChoiceRow("Effort", selected = null, onSelect = {}, groupDescription = "Effort, 6 to 10")
-                EffortChoiceRow("Effort", selected = Effort.of(8), onSelect = {}, groupDescription = "Effort, 6 to 10")
-                EffortChoiceRow(
-                    "Effort",
-                    selected = null,
-                    onSelect = {},
-                    groupDescription = "Effort, 6 to 10",
-                    note = "target 8",
-                    target = Effort.of(8),
-                )
-            }
-        }
-    }
-}

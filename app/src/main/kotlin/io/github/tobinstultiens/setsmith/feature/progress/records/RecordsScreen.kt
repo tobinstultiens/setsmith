@@ -38,19 +38,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.ActualRecord
 import io.github.tobinstultiens.setsmith.core.domain.calc.EstimatedRecord
-import io.github.tobinstultiens.setsmith.core.domain.calc.EstimatedRecords
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
-import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
-import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import io.github.tobinstultiens.setsmith.core.ui.component.SegmentedChoice
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
-import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 import io.github.tobinstultiens.setsmith.shared.SetFormatter
 import io.github.tobinstultiens.setsmith.shared.unitLabels
@@ -292,26 +287,3 @@ private val CHEVRON_SIZE = 24.dp
 
 /** A subdued record keeps 70 % of its opacity: lower emphasis, still above the 4.5:1 text contrast. */
 private const val SUBDUED_ALPHA = 0.7f
-
-@PreviewLightDark
-@Composable
-private fun RecordsTabPreview() {
-    val date = LocalDate.of(2026, 11, 2)
-    val set = WorkoutSet(id = 1, exerciseId = 1, date = date, weightKg = 90.0, reps = 4)
-    SetsmithTheme {
-        RecordsTab(
-            state =
-                RecordsUiState(
-                    isLoading = false,
-                    unitSystem = UnitSystem.METRIC,
-                    actual = listOf(ActualRecord(4, set, isFaded = false), ActualRecord(3, set.copy(reps = 3), true)),
-                    estimated = EstimatedRecords(98.19, set, listOf(EstimatedRecord(1, 98.19))),
-                ),
-            rangeOpen = false,
-            onRangeDismiss = {},
-            onStartChange = {},
-            onEndChange = {},
-            onRecordClick = {},
-        )
-    }
-}

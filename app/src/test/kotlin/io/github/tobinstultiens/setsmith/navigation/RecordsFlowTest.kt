@@ -153,7 +153,8 @@ class RecordsFlowTest {
         composeRule.onNodeWithText("Save").performClick()
     }
 
-    private fun trophies() = composeRule.onAllNodesWithContentDescription("Personal record", useUnmergedTree = true)
+    private fun trophies() =
+        composeRule.onAllNodesWithContentDescription("Personal record", substring = true, useUnmergedTree = true)
 
     @Test
     fun `log record sets, see the trophy and the notice, then read both records views and limit the dates`() {

@@ -133,7 +133,11 @@ fun SetRow(
             }
             if (recordClick != null) RecordButton(recordClickLabel ?: recordDescription, recordClick)
             if (onCompletedChange != null) CompletedCheckbox(number, isCompleted, onCompletedChange)
-            if (onCommentClick != null) CommentButton(hasComment = comment != null, onClick = onCommentClick)
+            if (onCommentClick !=
+                null
+            ) {
+                CommentButton(commentButtonLabel(number, false, comment != null), comment != null, onCommentClick)
+            }
             trailing?.invoke()
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -204,8 +208,8 @@ private fun SummaryAndComment(
 }
 
 /**
- * The trophy of a record set as a button of its own. TalkBack reads [label] ("Record history for 5 reps") and then the
- * trophy's own "Personal record", so the mark is still announced as what it is.
+ * The trophy of a record set as a button of its own. TalkBack reads [label] ("Record history for 5 reps"); the row's
+ * description says "Personal record", so the trophy does not say it again.
  */
 @Composable
 private fun RecordButton(
@@ -215,7 +219,7 @@ private fun RecordButton(
     IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
         Icon(
             imageVector = SetsmithIcons.Trophy,
-            contentDescription = stringResource(R.string.set_row_record),
+            contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
         )
     }
@@ -239,6 +243,7 @@ private fun CompletedCheckbox(
 /** The comment icon of a row: filled and in the accent colour when the set has a comment, an outline otherwise. */
 @Composable
 private fun CommentButton(
+    label: String,
     hasComment: Boolean,
     onClick: () -> Unit,
 ) {
@@ -246,8 +251,7 @@ private fun CommentButton(
     IconButton(onClick = onClick) {
         Icon(
             imageVector = if (hasComment) SetsmithIcons.CommentFilled else SetsmithIcons.Comment,
-            contentDescription =
-                stringResource(if (hasComment) R.string.set_row_comment_edit else R.string.set_row_comment_add),
+            contentDescription = label,
             tint = if (hasComment) colors.primary else colors.onSurfaceVariant,
         )
     }

@@ -53,8 +53,9 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.plannedColor
  * [onLongClick] a long press (TalkBack offers it as [onLongClickLabel]), and the controls around the text keep their
  * own 48 dp targets that do not call [onClick]:
  * - [onCommentClick] makes the comment marker at the start a button (an outline, or filled and in the accent colour
- *   when the set has a [comment]);
- * - [onRecordClick] makes the record mark of a [isPersonalRecord] set a button named [recordClickLabel];
+ *   when the set has a [comment]) named after its set, "Add comment to set 2", "Edit comment of drop of set 2";
+ * - [onRecordClick] makes the record mark of a [isPersonalRecord] set a button named [recordClickLabel] (it does not
+ *   say "Personal record" again: the row's description does);
  * - [onCompletedChange] adds a checkbox ([isCompleted], "Mark set N complete" for TalkBack) after the record mark;
  * - [trailing] ends the row (a drag handle while sets are reordered).
  *
@@ -144,7 +145,7 @@ fun SetColumnsRow(
                 modifier = background.height(IntrinsicSize.Min).heightIn(min = Spacing.MinTouchTarget),
                 verticalAlignment = Alignment.Top,
             ) {
-                CommentSlot(comment != null, onCommentClick)
+                CommentSlot(comment != null, onCommentClick, commentButtonLabel(number, isDrop, comment != null))
                 ValueColumns(
                     Modifier
                         .weight(1f)
@@ -291,6 +292,7 @@ private fun PlainMark(icon: ImageVector) {
 private fun CommentSlot(
     hasComment: Boolean,
     onCommentClick: (() -> Unit)?,
+    label: String,
 ) {
     if (onCommentClick == null) {
         MarkSlot(Spacing.MinTouchTarget) { if (hasComment) PlainMark(SetsmithIcons.CommentFilled) }
@@ -300,14 +302,16 @@ private fun CommentSlot(
     IconButton(onClick = onCommentClick) {
         Icon(
             imageVector = if (hasComment) SetsmithIcons.CommentFilled else SetsmithIcons.Comment,
-            contentDescription =
-                stringResource(if (hasComment) R.string.set_row_comment_edit else R.string.set_row_comment_add),
+            contentDescription = label,
             tint = if (hasComment) colors.primary else colors.onSurfaceVariant,
         )
     }
 }
 
-/** The trophy of a record set as a button of its own; TalkBack reads [label] and then the trophy's own name. */
+/**
+ * The trophy of a record set as a button of its own; TalkBack reads [label] ("Record history for 5 reps"). The
+ * trophy has no name of its own: the row's description already says "Personal record", once.
+ */
 @Composable
 private fun RecordButton(
     label: String,
@@ -316,7 +320,7 @@ private fun RecordButton(
     IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
         Icon(
             imageVector = SetsmithIcons.Trophy,
-            contentDescription = stringResource(R.string.set_row_record),
+            contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
         )
     }

@@ -67,7 +67,7 @@ class PlanSummaryFormatter(
         val values = summary.values
         val parts = mutableListOf<String>()
         if (type.hasWeight) parts += (values.weightKg?.let(sets::weight) ?: "${texts.blank} ${sets.weightUnit}")
-        if (type.hasReps) parts += "${repsText(summary)} ${sets.repsUnit}"
+        if (type.hasReps) parts += "${repsText(summary)} ${sets.repsUnit(singleReps(summary) ?: 2)}"
         if (type.hasDistance) {
             parts += values.distanceMetres?.let { sets.distanceText(it, values.distanceUnit ?: DistanceUnit.METRES) }
                 ?: texts.blank
@@ -75,6 +75,9 @@ class PlanSummaryFormatter(
         if (type.hasTime) parts += values.durationSeconds?.let(sets::timeText) ?: texts.blank
         return parts
     }
+
+    /** The rep count when the plan names one number (no range), for the unit's plural. */
+    private fun singleReps(summary: PlanSummary): Int? = summary.values.reps.takeIf { summary.range == null }
 
     private fun repsText(summary: PlanSummary): String {
         val range = summary.range

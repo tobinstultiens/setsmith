@@ -67,6 +67,7 @@ fun ProgressScreen(
                 },
                 actions = listOfNotNull(barAction),
                 subtitle = state.categoryName?.let { name -> { CategoryLine(name, state.categoryColor) } },
+                subtitleDescription = state.categoryName,
             )
         },
     ) { padding ->
@@ -117,7 +118,7 @@ private fun ProgressScreenPreview() {
                 ),
             onBackClick = {},
             onTabClick = {},
-            barAction = TopBarAction(SetsmithIcons.Calendar, "Date range: all time") {},
+            barAction = TopBarAction(SetsmithIcons.DateRange, "Date range: all time") {},
         ) {}
     }
 }

@@ -51,7 +51,8 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * button with a caret after it (a title that opens a list, such as the day's exercises or the routines); TalkBack
  * reads it as [titleClickLabel], for example "Bench Press, show today's exercises". The optional [subtitle] is a small
  * line under the title (the exercise's category on the progress screen); it takes the 16 dp that a 56 dp bar has left
- * under the title, so it is one line of small type and not for a bar whose title is a button.
+ * under the title, so it is one line of small type and not for a bar whose title is a button; TalkBack reads the
+ * title and the subtitle as one item, "Barbell Bench Press, Chest" ([subtitleDescription] is the subtitle's text).
  */
 @Composable
 fun OneLineTopBar(
@@ -63,6 +64,7 @@ fun OneLineTopBar(
     actions: List<TopBarAction> = emptyList(),
     overflow: (@Composable () -> Unit)? = null,
     subtitle: (@Composable () -> Unit)? = null,
+    subtitleDescription: String? = null,
     windowInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
 ) {
     require(actions.size <= TOP_BAR_MAX_ACTIONS) { "A top bar has at most $TOP_BAR_MAX_ACTIONS icon actions" }
@@ -72,7 +74,24 @@ fun OneLineTopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (navigationIcon != null) navigationIcon() else Box(Modifier.padding(start = Spacing.Lg))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Column(
+                // With a subtitle the title and the subtitle are one stop: "Barbell Bench Press, Chest".
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .then(
+                            if (subtitle == null) {
+                                Modifier
+                            } else {
+                                Modifier.semantics(mergeDescendants = true) {
+                                    if (subtitleDescription != null) {
+                                        contentDescription = "$title, $subtitleDescription"
+                                    }
+                                }
+                            },
+                        ),
+                verticalArrangement = Arrangement.Center,
+            ) {
                 Title(
                     title,
                     onTitleClick,

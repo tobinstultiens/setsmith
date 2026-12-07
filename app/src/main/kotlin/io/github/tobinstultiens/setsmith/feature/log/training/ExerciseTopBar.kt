@@ -48,7 +48,7 @@ internal data class CalculatorActions(
  * The top bar of an exercise (UI-03), one 56 dp line: back; the exercise name with a caret, which is one button that
  * opens the day's exercises when [onTitleClick] is given (TalkBack: "Bench Press, show today's exercises"), and a plain
  * title when it is not; the rest timer ([restTimer], not on the overview), the trophy ([progress], not while the
- * exercise is loading), the notes; and the overflow menu with the [calculators] that apply, left out when none does.
+ * exercise is loading), the notes; and the calculator button with the menu of the [calculators] that apply, left out when none does.
  */
 @Composable
 internal fun ExerciseTopBar(
@@ -102,13 +102,17 @@ internal fun notesBarAction(
         TopBarAction(SetsmithIcons.Notes, stringResource(R.string.training_notes_show), onClick = onClick)
     }
 
-/** The overflow menu of the exercise bar: the 1RM, set and plate calculators (TLS-02, TLS-03) that apply. */
+/**
+ * The menu of the exercise bar: the 1RM, set and plate calculators (TLS-02, TLS-03) that apply. It holds nothing
+ * else, so its button is a calculator, named "Calculators"; with other entries it would be the three dots, "More
+ * options".
+ */
 @Composable
 private fun CalculatorsMenu(calculators: CalculatorActions) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(SetsmithIcons.MoreVert, contentDescription = stringResource(R.string.training_calculators))
+            Icon(SetsmithIcons.Calculator, contentDescription = stringResource(R.string.training_calculators))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             val items =

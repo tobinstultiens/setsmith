@@ -15,7 +15,7 @@ import java.util.Locale
 class SetColumnFormatterTest {
     private val ranges = RangeFormats("%1\$d–%2\$d", "%1\$d to %2\$d")
 
-    private val labels = UnitLabels("kg", "lb", "m", "km", "mi", "ft", "reps")
+    private val labels = UnitLabels("kg", "lb", "m", "km", "mi", "ft", reps = "reps", rep = "rep")
 
     private fun formatter(
         system: UnitSystem = UnitSystem.METRIC,
@@ -119,5 +119,22 @@ class SetColumnFormatterTest {
         assertEquals("82.5", format.weightNumber(82.5))
         assertEquals("kg", format.weightUnit)
         assertEquals("1:05:30", format.time(3930))
+    }
+
+    @Test
+    fun `one rep is a rep and every other count is reps, in what is shown and what is spoken`() {
+        for ((reps, unit) in mapOf(0 to "reps", 1 to "rep", 2 to "reps", 12 to "reps")) {
+            val columns = formatter().format(SetColumns.of(set().copy(reps = reps), ExerciseType.WEIGHT_AND_REPS))
+            assertEquals(SetColumnText("$reps", unit), columns.second)
+            assertEquals("$reps $unit", columns.second.spoken)
+        }
+    }
+
+    @Test
+    fun `the unit of a field without a count stays plural`() {
+        val range = formatter().format(SetColumns.of(PredefinedSetValues(reps = 8), ExerciseType.REPS))
+        assertEquals("8 reps", range.second.spoken)
+        assertEquals("reps", SetValueFormat(UnitSystem.METRIC, Locale.US, labels).repsUnit)
+        assertEquals("rep", SetValueFormat(UnitSystem.METRIC, Locale.US, labels).repsUnit(1))
     }
 }

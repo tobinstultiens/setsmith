@@ -65,6 +65,9 @@ class SetFormatter(
     /** The reps unit: `reps`. */
     val repsUnit: String get() = valueFormat.repsUnit
 
+    /** The unit of [count] reps: `rep` for one, `reps` otherwise. */
+    fun repsUnit(count: Int): String = valueFormat.repsUnit(count)
+
     /** A distance of [metres] in [unit] with its unit: `5 km`. */
     fun distanceText(
         metres: Double,
@@ -80,7 +83,7 @@ class SetFormatter(
     private fun reps(
         reps: Int,
         withLabel: Boolean,
-    ): String = if (withLabel) "$reps ${valueFormat.repsUnit}" else reps.toString()
+    ): String = if (withLabel) "$reps ${valueFormat.repsUnit(reps)}" else reps.toString()
 
     private fun distance(
         metres: Double,

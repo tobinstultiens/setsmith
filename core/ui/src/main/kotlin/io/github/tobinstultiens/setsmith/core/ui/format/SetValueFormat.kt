@@ -7,7 +7,10 @@ import io.github.tobinstultiens.setsmith.core.domain.settings.UnitSystem
 import java.text.NumberFormat
 import java.util.Locale
 
-/** The short unit names used for the values of a set, taken from string resources by the caller. */
+/**
+ * The short unit names used for the values of a set, taken from string resources by the caller. [reps] is the plural
+ * ("reps"), [rep] the unit of exactly one ("rep").
+ */
 data class UnitLabels(
     val kilograms: String,
     val pounds: String,
@@ -16,6 +19,7 @@ data class UnitLabels(
     val miles: String,
     val feet: String,
     val reps: String,
+    val rep: String = reps,
 )
 
 /**
@@ -39,8 +43,11 @@ class SetValueFormat(
     /** The unit of weights: kg or lb. */
     val weightUnit: String get() = if (unitSystem == UnitSystem.METRIC) labels.kilograms else labels.pounds
 
-    /** The unit of a rep count. */
+    /** The unit of a rep count that is not shown with its number (a field's suffix): `reps`. */
     val repsUnit: String get() = labels.reps
+
+    /** The unit of [count] reps: `rep` for one, `reps` otherwise; the one place that decides it. */
+    fun repsUnit(count: Int): String = if (count == 1) labels.rep else labels.reps
 
     /** A weight in kilograms as a number in the weight unit of the unit system: `82.5`. */
     fun weightNumber(kilograms: Double): String =

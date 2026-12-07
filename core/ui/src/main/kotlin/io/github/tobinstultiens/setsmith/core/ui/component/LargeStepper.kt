@@ -49,7 +49,9 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * centred row a minus button, a large value field and a plus button. The value is typed on the keyboard or stepped by
  * [increment], never below zero, with the rules of [NumberStepperLogic] (up to two decimals, the locale's separator,
  * "." or "," accepted). [label] also names the field for TalkBack; the buttons are "Decrease Weight" and
- * "Increase Weight". An empty field counts as zero. The row grows with the font size instead of cutting the value.
+ * "Increase Weight"; the visible label is hidden from TalkBack so it is not a stop that repeats the field's name (the
+ * [note] and the [chip] stay reachable). An empty field counts as zero. The row grows with the font size instead of
+ * cutting the value.
  * An optional [note] sits at the end of the label's line in small secondary type (the Track tab's drop state, EFF-03:
  * "50% of 60.0 kg", "as many as you can"); an optional [chip] sits there as a small tappable pill ([LabelChip], the
  * Track tab's "Try 62.5 kg", EFF-05). Neither adds height to the label's line.
@@ -100,7 +102,8 @@ class RangeStepperValue(
  * squares and the values 56 dp wide, so the row fits a 360 dp screen also at font scale 1.3. Each value may be blank
  * ([blankText]); typing reports [RangeStepperValue.onTyped], a button [RangeStepperValue.onStep] with -1 or 1, so the
  * caller applies its range rule to steps at once and to typed numbers when they are stored. TalkBack names each value
- * by its own label ("Fewest reps"), the buttons "Decrease Fewest reps" and "Increase Fewest reps".
+ * by its own label ("Fewest reps"), the buttons "Decrease Fewest reps" and "Increase Fewest reps"; the visible [label]
+ * is hidden from TalkBack.
  */
 @Composable
 fun LargeRangeStepper(
@@ -156,7 +159,8 @@ fun LargeTimeEntry(
     modifier: Modifier = Modifier,
     showHours: Boolean = true,
 ) {
-    StepperFrame(label, modifier) { TimeEntry(seconds, onSecondsChange, showHours = showHours) }
+    // The time fields are named "Hours", "Minutes" and "Seconds", so the label is the only name of the whole.
+    StepperFrame(label, modifier, labelIsSpoken = true) { TimeEntry(seconds, onSecondsChange, showHours = showHours) }
 }
 
 @Composable
@@ -189,6 +193,7 @@ private fun StepperFrame(
     note: String? = null,
     spacing: Dp = Spacing.Lg,
     chip: LabelChip? = null,
+    labelIsSpoken: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -207,7 +212,12 @@ private fun StepperFrame(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.alignByBaseline().semantics { heading() },
+                    // The field and the buttons carry the label already: it is not a stop of its own (as the effort
+                    // label of EffortChoiceRow); only the label above a time entry, which has no such field, is.
+                    modifier =
+                        Modifier.alignByBaseline().semantics {
+                            if (labelIsSpoken) heading() else hideFromAccessibility()
+                        },
                 )
                 if (note != null) {
                     Text(

@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.core.domain.calc
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
+import io.github.tobinstultiens.setsmith.core.domain.model.RepRange
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -78,6 +79,38 @@ class SetColumnsTest {
         val oneValue = SetColumns.of(PredefinedSetValues.Blank, ExerciseType.TIME)
         assertNull(oneValue.first)
         assertEquals(SetColumnValue.Blank(SetValueKind.TIME), oneValue.second)
+    }
+
+    @Test
+    fun `a plan summary shows its rep range in the reps' place and keeps a blank weight blank`() {
+        val summary = PlanSummary(PredefinedSetValues(reps = 8), RepRange.of(8, 12), null, listOf(70))
+
+        val columns = SetColumns.of(summary, ExerciseType.WEIGHT_AND_REPS)
+
+        assertEquals(SetColumnValue.Blank(SetValueKind.WEIGHT), columns.first)
+        assertEquals(SetColumnValue.RepRange(8, 12), columns.second)
+    }
+
+    @Test
+    fun `a plan summary's range goes in whichever column holds the reps`() {
+        val values = PredefinedSetValues(reps = 10, durationSeconds = 60)
+        val summary = PlanSummary(values, RepRange.of(10, 15), null, emptyList())
+
+        val columns = SetColumns.of(summary, ExerciseType.REPS_AND_TIME)
+
+        assertEquals(SetColumnValue.RepRange(10, 15), columns.first)
+        assertEquals(SetColumnValue.Time(60), columns.second)
+    }
+
+    @Test
+    fun `a plan summary without a range shows its values as a predefined set does`() {
+        val values = PredefinedSetValues(weightKg = 60.0, reps = 8)
+        val summary = PlanSummary(values, null, null, emptyList())
+
+        assertEquals(
+            SetColumns.of(values, ExerciseType.WEIGHT_AND_REPS),
+            SetColumns.of(summary, ExerciseType.WEIGHT_AND_REPS),
+        )
     }
 
     @Test

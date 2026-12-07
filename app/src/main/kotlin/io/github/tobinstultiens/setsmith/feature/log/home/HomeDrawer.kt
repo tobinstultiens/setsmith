@@ -6,6 +6,7 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import io.github.tobinstultiens.setsmith.core.ui.theme.drawerScrimColor
 import io.github.tobinstultiens.setsmith.navigation.AppDrawerSheet
 import io.github.tobinstultiens.setsmith.navigation.DrawerDestination
 import kotlinx.coroutines.launch
@@ -50,6 +51,7 @@ internal fun HomeDrawer(
         },
         drawerState = drawerState,
         gesturesEnabled = drawerState.isOpen,
+        scrimColor = drawerScrimColor,
         content = { content { scope.launch { drawerState.open() } } },
     )
 }

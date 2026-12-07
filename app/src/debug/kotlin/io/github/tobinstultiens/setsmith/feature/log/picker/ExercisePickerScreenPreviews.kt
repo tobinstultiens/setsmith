@@ -2,6 +2,7 @@ package io.github.tobinstultiens.setsmith.feature.log.picker
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import io.github.tobinstultiens.setsmith.core.domain.calc.EquipmentChoice
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseUsage
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import java.time.LocalDate
@@ -16,11 +17,20 @@ private fun ExercisePickerCategoriesPreview() {
                     isLoading = false,
                     categories =
                         listOf(
-                            PickerCategoryUi(1, "Chest", 0xFFD32F2F.toInt()),
-                            PickerCategoryUi(2, "Legs", 0xFF1976D2.toInt()),
+                            PickerCategoryUi(1, "Chest", 0xFFD32F2F.toInt(), count = 9),
+                            PickerCategoryUi(2, "Legs", 0xFF1976D2.toInt(), count = 11),
                         ),
                     favourites =
                         listOf(PickerExerciseUi(1, "Barbell Squat", "Legs", 0xFF1976D2.toInt(), isFavourite = true)),
+                    equipmentChips =
+                        (listOf<EquipmentChoice?>(null) + EquipmentChoice.entries).mapIndexed { index, choice ->
+                            EquipmentChipUi(
+                                choice,
+                                count = 40 - index * 4,
+                                isSelected =
+                                    choice == EquipmentChoice.DUMBBELL,
+                            )
+                        },
                 ),
             onBackClick = {},
             onQueryChange = {},

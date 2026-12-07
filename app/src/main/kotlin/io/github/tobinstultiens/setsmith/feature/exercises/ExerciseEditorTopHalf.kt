@@ -151,7 +151,7 @@ private fun NewCategoryChip(onClick: () -> Unit) {
 
 /** The chip and toggle look: a quiet outline, or (chosen) the accent container with a thicker accent outline. */
 @Composable
-private fun Modifier.chipLook(selected: Boolean): Modifier {
+internal fun Modifier.chipLook(selected: Boolean): Modifier {
     val colors = MaterialTheme.colorScheme
     val outline = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outline)
     return this

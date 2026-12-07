@@ -48,6 +48,7 @@ fun ExerciseEditorRoute(
                 onNotesChange = viewModel::onNotesChange,
                 onCategoryChange = viewModel::onCategoryChange,
                 onMeasureToggle = viewModel::onMeasureToggle,
+                onEquipmentToggle = viewModel::onEquipmentToggle,
                 onWeightUnitChange = viewModel::onWeightUnitChange,
                 onSave = viewModel::save,
                 onSaveAndNew = viewModel::saveAndNew,

@@ -69,7 +69,7 @@ class ExerciseEditorReworkScreenTest {
     // The new page
 
     @Test
-    fun `the new page shows name, category, what you log and a closed More options in that order, without scrolling`() {
+    fun `the new page shows name, category, equipment, what you log and a closed More options in that order`() {
         harness.show()
 
         val name =
@@ -78,21 +78,16 @@ class ExerciseEditorReworkScreenTest {
                 .fetchSemanticsNode()
                 .boundsInRoot.top
         assertTrue(name < top("Category"))
-        assertTrue(top("Category") < top("What you log"))
+        assertTrue(top("Category") < top("Equipment"))
+        assertTrue(top("Equipment") < top("What you log"))
+        // The Equipment section (EQP-02) lengthens the page past the screen: the rest is reached by scrolling.
+        composeRule.onNodeWithText("More options").performScrollTo()
         assertTrue(top("What you log") < top("More options"))
         // "More options" is closed: it says what it holds, and nothing of it is shown.
         composeRule.onNodeWithText("Notes, link, weight unit, rest time").assertIsDisplayed()
         composeRule.onNode(hasSetTextAction() and hasText("Notes")).assertDoesNotExist()
         composeRule.onNodeWithText("Rest time").assertDoesNotExist()
-        // The whole page, down to the row's summary, is inside the 640 dp screen.
-        val bottom =
-            composeRule
-                .onNodeWithText(
-                    "Notes, link, weight unit, rest time",
-                ).fetchSemanticsNode()
-                .boundsInRoot.bottom
-        assertTrue("page ends at $bottom px", bottom <= 640 * composeRule.density.density)
-        composeRule.onNodeWithText("Pick one or two").assertIsDisplayed()
+        composeRule.onNodeWithText("Pick one or two").performScrollTo().assertIsDisplayed()
         // The three settings that only matter once it is trained are not on the page.
         composeRule.onNodeWithText("Weight step").assertDoesNotExist()
         composeRule.onNodeWithText("Graph opens on").assertDoesNotExist()
@@ -209,7 +204,7 @@ class ExerciseEditorReworkScreenTest {
     fun `the sample set is in pounds when the form's weights are`() {
         harness.show()
         // The exercise's own unit, chosen in More options, decides, not the app's.
-        composeRule.onNodeWithText("More options").performClick()
+        composeRule.onNodeWithText("More options").performScrollTo().performClick()
         composeRule.onNodeWithText("lb").performScrollTo().performClick()
         composeRule.onNodeWithText("135 lb × 8").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("kg").performScrollTo().performClick()
@@ -219,7 +214,7 @@ class ExerciseEditorReworkScreenTest {
     @Test
     fun `More options opens to notes, link, weight unit and rest time and closes again`() {
         harness.show()
-        composeRule.onNodeWithText("More options").performClick()
+        composeRule.onNodeWithText("More options").performScrollTo().performClick()
 
         composeRule.onNode(hasSetTextAction() and hasText("Notes")).assertIsDisplayed()
         composeRule.onNode(hasSetTextAction() and hasText("Link")).performScrollTo().assertIsDisplayed()
@@ -229,7 +224,7 @@ class ExerciseEditorReworkScreenTest {
         composeRule.onNodeWithText("App default (2:00)").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Notes, link, weight unit, rest time").assertDoesNotExist()
 
-        composeRule.onNodeWithText("More options").performClick()
+        composeRule.onNodeWithText("More options").performScrollTo().performClick()
         composeRule.onNodeWithText("Rest time").assertDoesNotExist()
         composeRule.onNodeWithText("Notes, link, weight unit, rest time").assertIsDisplayed()
     }
@@ -237,7 +232,7 @@ class ExerciseEditorReworkScreenTest {
     @Test
     fun `the weight unit is only offered while weight is logged`() {
         harness.show()
-        composeRule.onNodeWithText("More options").performClick()
+        composeRule.onNodeWithText("More options").performScrollTo().performClick()
         composeRule.onNodeWithText("Weight unit").performScrollTo().assertIsDisplayed()
 
         toggle("Weight").performClick()
@@ -250,9 +245,9 @@ class ExerciseEditorReworkScreenTest {
     @Test
     fun `More options opens by itself on a link that is refused`() {
         harness.show()
-        composeRule.onNodeWithText("More options").performClick()
+        composeRule.onNodeWithText("More options").performScrollTo().performClick()
         composeRule.onNode(hasSetTextAction() and hasText("Link")).performTextReplacement("javascript:alert(1)")
-        composeRule.onNodeWithText("More options").performClick()
+        composeRule.onNodeWithText("More options").performScrollTo().performClick()
 
         // Closing is refused while the link is wrong: the message stays in view.
         composeRule
@@ -264,7 +259,7 @@ class ExerciseEditorReworkScreenTest {
     @Test
     fun `the rest time row opens a dialog that sets the time and clears it back to the app default`() {
         harness.show()
-        composeRule.onNodeWithText("More options").performClick()
+        composeRule.onNodeWithText("More options").performScrollTo().performClick()
         composeRule.onNodeWithText("Rest time").performScrollTo().performClick()
         composeRule.onNode(isDialog()).assertIsDisplayed()
         composeRule.onNode(hasContentDescription("Minutes")).performTextReplacement("3")
@@ -284,7 +279,7 @@ class ExerciseEditorReworkScreenTest {
     @Test
     fun `a rest time above 30 minutes is refused in its dialog`() {
         harness.show()
-        composeRule.onNodeWithText("More options").performClick()
+        composeRule.onNodeWithText("More options").performScrollTo().performClick()
         composeRule.onNodeWithText("Rest time").performScrollTo().performClick()
         composeRule.onNode(hasContentDescription("Minutes")).performTextReplacement("45")
 
@@ -318,7 +313,7 @@ class ExerciseEditorReworkScreenTest {
         harness.nameField().performTextReplacement("Cable Crunch")
         composeRule.onNodeWithText("Legs").performClick()
         toggle("Distance").performClick()
-        composeRule.onNodeWithText("More options").performClick()
+        composeRule.onNodeWithText("More options").performScrollTo().performClick()
         composeRule.onNode(hasSetTextAction() and hasText("Notes")).performTextReplacement("Exhale")
 
         harness.restoration.emulateSavedInstanceStateRestore()

@@ -33,7 +33,7 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
  * Creates an exercise or changes one (UI-14). Both modes start with the same top half: the name (the error inline
- * under the field), the category as chips and "What you log". A new exercise then has a closed "More options" (notes,
+ * under the field), the category as chips, the equipment as chips and "What you log". A new exercise then has a closed "More options" (notes,
  * link, weight unit, rest time) and nothing else: the weight step, the graph that opens first and the favourite star
  * only matter once it is trained. An existing exercise shows notes and link, a "Defaults" section, and the favourite
  * star in the top bar. Changes that rewrite the logged sets ask first; an existing exercise can be deleted after a
@@ -101,6 +101,7 @@ private fun ExerciseForm(
         // "Save and new" empties the form: the text fields start over with the next generation.
         key(state.formGeneration) { NameField(state.name, state.nameError, actions.onNameChange) }
         CategoryChips(state, actions.onCategoryChange, actions.newCategory.onOpen)
+        EquipmentChips(state.equipment, actions.onEquipmentToggle)
         WhatYouLog(state, actions.onMeasureToggle)
         if (state.isNew) {
             MoreOptions(state, actions)

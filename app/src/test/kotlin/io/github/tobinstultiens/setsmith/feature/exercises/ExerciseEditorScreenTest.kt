@@ -195,9 +195,9 @@ class ExerciseEditorScreenTest {
         composeRule.onNodeWithText("Legs").performClick()
         log("Reps")
         // Notes and the weight unit are behind "More options".
-        composeRule.onNodeWithText("More options").performClick()
+        composeRule.onNodeWithText("More options").performScrollTo().performClick()
         field("Notes").performTextReplacement("Heels raised")
-        composeRule.onNodeWithText("lb").performClick()
+        composeRule.onNodeWithText("lb").performScrollTo().performClick()
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Save and new").performClick()
         // The form is longer than the screen since EXR-03: the message is below the buttons.

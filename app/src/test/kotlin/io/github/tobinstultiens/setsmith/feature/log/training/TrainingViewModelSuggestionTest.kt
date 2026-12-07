@@ -106,7 +106,11 @@ class TrainingViewModelSuggestionTest {
         vararg reps: Int,
         kg: Double = 60.0,
         exercise: Exercise = bench,
-    ) = reps.forEach { workouts.addSet(WorkoutSet(exerciseId = exercise.id, date = lastTime, weightKg = kg, reps = it)) }
+    ) = reps.forEach {
+        workouts.addSet(
+            WorkoutSet(exerciseId = exercise.id, date = lastTime, weightKg = kg, reps = it),
+        )
+    }
 
     /** Today's sets as "Log all" leaves them: [count] planned sets of 60 kg for 8, planned [plan]. */
     private suspend fun plannedToday(
@@ -115,7 +119,14 @@ class TrainingViewModelSuggestionTest {
         exercise: Exercise = bench,
     ) = (1..count).map {
         workouts.addSet(
-            WorkoutSet(exerciseId = exercise.id, date = today, weightKg = 60.0, reps = 8, isPlanned = true, plan = plan),
+            WorkoutSet(
+                exerciseId = exercise.id,
+                date = today,
+                weightKg = 60.0,
+                reps = 8,
+                isPlanned = true,
+                plan = plan,
+            ),
         )
     }
 

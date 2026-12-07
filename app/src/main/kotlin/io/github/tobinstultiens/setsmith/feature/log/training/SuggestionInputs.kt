@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.feature.log.training
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.PredefinedSetRules
+import io.github.tobinstultiens.setsmith.core.domain.calc.WeightSuggestion
 import io.github.tobinstultiens.setsmith.core.domain.calc.WeightSuggestions
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
@@ -52,19 +53,27 @@ internal fun TrainingUiState.withSuggestion(
     appStep: Double,
     inputs: SuggestionInputs,
 ): TrainingUiState {
-    if (!inputs.isOn || exercise == null || !exercise.type.hasWeight || drop.active != null) return this
-    val id = selectedSetId ?: standingSetId ?: return this
-    val numbered = sets.firstOrNull { it.set.id == id }?.takeUnless { it.isDrop } ?: return this
-    val range = numbered.set.plan.range ?: return this
-    val suggestion =
-        WeightSuggestions.suggest(
-            bottom = range.min,
-            top = range.max,
-            setNumber = numbered.number,
-            previousWorkout = inputs.previousWorkout,
-            unit = unitSystem,
-            exerciseStepKg = exercise.weightIncrementKg,
-            appStep = appStep,
-        )
+    val suggestion = suggestionFor(exercise, appStep, inputs)
     return if (suggestion == null || suggestion.weight == weight) this else copy(suggestion = suggestion)
+}
+
+/** The suggestion of [withSuggestion] before it is compared with the form's weight, or null where none is offered. */
+private fun TrainingUiState.suggestionFor(
+    exercise: Exercise?,
+    appStep: Double,
+    inputs: SuggestionInputs,
+): WeightSuggestion? {
+    val offered = inputs.isOn && exercise?.type?.hasWeight == true && drop.active == null
+    val formSetId = selectedSetId ?: standingSetId
+    val numbered = sets.firstOrNull { it.set.id == formSetId }?.takeIf { offered && !it.isDrop }
+    val range = numbered?.set?.plan?.range ?: return null
+    return WeightSuggestions.suggest(
+        bottom = range.min,
+        top = range.max,
+        setNumber = numbered.number,
+        previousWorkout = inputs.previousWorkout,
+        unit = unitSystem,
+        exerciseStepKg = exercise?.weightIncrementKg,
+        appStep = appStep,
+    )
 }

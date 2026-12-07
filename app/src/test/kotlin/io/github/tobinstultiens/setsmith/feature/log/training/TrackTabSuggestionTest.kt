@@ -144,7 +144,6 @@ class TrackTabSuggestionTest {
         composeRule
             .onNodeWithContentDescription("Suggested weight 57.5 kg, last time a set stayed below 8 reps")
             .assertExists()
-
     }
 
     @Test

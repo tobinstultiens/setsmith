@@ -140,7 +140,7 @@ EFF-01; the screens are EFF-02 and EFF-04.
 
 ## Suggesting the next weight
 
-EFF-05. The rule is `WeightSuggestions.suggest` in `calc/WeightSuggestions.kt`; the Track tab shows it (`withSuggestion` in `feature/log/training/TrainingSuggestion.kt`). It is a suggestion to tap: nothing is ever changed or stored by it.
+EFF-05. The rule is `WeightSuggestions.suggest` in `calc/WeightSuggestions.kt`; the Track tab shows it (`withSuggestion` in `feature/log/training/SuggestionInputs.kt`). It is a suggestion to tap: nothing is ever changed or stored by it.
 
 - **Inputs.** The rep range planned for the set being logged, from its *bottom* to its *top* (a single number counts as both); the set's number *n* among the exercise's sets of the day without drops (a set with its drops is one set, planned sets count, as they are numbered on the Track tab); the sets of the exercise's **most recent workout before the day being logged**, which is the latest earlier date that has done sets of the exercise (a day with only planned sets is no workout, see "Which sets count"); and the exercise's weight step in its unit. Of that workout only its done sets without drops count, in their order, and set *n* is the *n*-th of them.
 - **Up.** When every one of those sets has at least *top* reps, the suggestion is the weight of set *n* plus one step.

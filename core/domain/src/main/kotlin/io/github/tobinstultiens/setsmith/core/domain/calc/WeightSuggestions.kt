@@ -53,23 +53,29 @@ object WeightSuggestions {
         exerciseStepKg: Double?,
         appStep: Double,
     ): WeightSuggestion? {
-        if (top < bottom) return null
         val counted = previousWorkout.filter { !it.isDrop && !it.isPlanned }
-        val base = counted.getOrNull(setNumber - 1) ?: return null
+        val base = counted.getOrNull(setNumber - 1)
         val reason =
             when {
+                top < bottom || base == null -> null
                 counted.all { it.reps >= top } -> SuggestionReason.TOP_REACHED
                 counted.any { it.reps < bottom } -> SuggestionReason.BELOW_BOTTOM
-                else -> return null
+                else -> null
             }
+        if (reason == null || base == null) return null
         val step = ExerciseIncrement.resolve(exerciseStepKg, unit, appStep)
-        val weight = UnitConverter.toDisplayWeight(base.weightKg, unit)
-        val suggested =
-            when (reason) {
-                SuggestionReason.TOP_REACHED -> weight + step
-                SuggestionReason.BELOW_BOTTOM -> (weight - step).coerceAtLeast(0.0)
-            }
         val reps = if (reason == SuggestionReason.TOP_REACHED) top else bottom
-        return WeightSuggestion(suggested.roundedTo(UnitConverter.DISPLAY_DECIMALS), reason, reps)
+        return WeightSuggestion(stepped(UnitConverter.toDisplayWeight(base.weightKg, unit), step, reason), reason, reps)
     }
+
+    /** [weight] one [step] up or down by [reason], never below zero, to the two decimals a weight is shown with. */
+    private fun stepped(
+        weight: Double,
+        step: Double,
+        reason: SuggestionReason,
+    ): Double =
+        when (reason) {
+            SuggestionReason.TOP_REACHED -> weight + step
+            SuggestionReason.BELOW_BOTTOM -> (weight - step).coerceAtLeast(0.0)
+        }.roundedTo(UnitConverter.DISPLAY_DECIMALS)
 }

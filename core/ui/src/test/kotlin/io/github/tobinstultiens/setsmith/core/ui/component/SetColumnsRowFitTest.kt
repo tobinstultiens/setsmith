@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetColumns
@@ -68,11 +70,15 @@ class SetColumnsRowFitTest {
 
     private fun show(
         width: Dp,
+        direction: LayoutDirection = LayoutDirection.Ltr,
         rows: @Composable () -> Unit,
     ) = composeRule.setContent {
         SetsmithTheme {
             val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, fontScale),
+                LocalLayoutDirection provides direction,
+            ) {
                 Column(Modifier.width(width)) { rows() }
             }
         }
@@ -164,7 +170,8 @@ class SetColumnsRowFitTest {
 
     /**
      * Each of [texts] of the row [tag] is drawn at least as wide as its text needs, inside the row's middle (between
-     * the comment marker and the record place: the node tagged "$tag-values"), and no two of them overlap.
+     * the comment marker and the record place: the node tagged "$tag-values") also from top to bottom, so a second or
+     * third line stays inside its row, and no two of them overlap.
      */
     private fun assertDrawnWhole(
         tag: String,
@@ -172,6 +179,8 @@ class SetColumnsRowFitTest {
         what: String,
     ) {
         val area = composeRule.onNodeWithTagUnmerged("$tag-values").getUnclippedBoundsInRoot()
+        val row = composeRule.onNodeWithTagUnmerged(tag).getUnclippedBoundsInRoot()
+        assertTrue("the values of $tag $what reach below the row", area.bottom <= row.bottom + TOLERANCE.dp)
         val drawn =
             texts.map { text ->
                 val node = node(tag, text)
@@ -184,12 +193,29 @@ class SetColumnsRowFitTest {
                     "$label ends under a control: ${bounds.right} > ${area.right}",
                     bounds.right <= area.right + TOLERANCE.dp,
                 )
+                assertTrue("$label starts above its row", bounds.top >= row.top - TOLERANCE.dp)
+                assertTrue(
+                    "$label ends below the values' area: ${bounds.bottom} > ${area.bottom}",
+                    bounds.bottom <= area.bottom + TOLERANCE.dp,
+                )
                 text to bounds
             }
         for ((i, a) in drawn.withIndex()) {
             for (b in drawn.drop(i + 1)) {
                 assertTrue("\"${a.first}\" and \"${b.first}\" $what overlap", !a.second.overlaps(b.second))
             }
+        }
+    }
+
+    /** The rows [tags], in this order, follow each other without overlapping. */
+    private fun assertRowsApart(
+        tags: List<String>,
+        what: String,
+    ) {
+        for ((upper, lower) in tags.zipWithNext()) {
+            val upperBottom = composeRule.onNodeWithTagUnmerged(upper).getUnclippedBoundsInRoot().bottom
+            val lowerTop = composeRule.onNodeWithTagUnmerged(lower).getUnclippedBoundsInRoot().top
+            assertTrue("$upper overlaps $lower $what", upperBottom <= lowerTop + TOLERANCE.dp)
         }
     }
 
@@ -259,6 +285,7 @@ class SetColumnsRowFitTest {
             atScale(scale)
             assertDrawnWhole("kg", listOf("12", "1000", "kg", "100", "reps", "@10"), "at font scale $scale")
             assertDrawnWhole("lb", listOf("12", "2204.62", "lb", "100", "reps", "@10"), "at font scale $scale")
+            assertRowsApart(listOf("kg", "lb"), "at font scale $scale")
         }
     }
 
@@ -335,6 +362,7 @@ class SetColumnsRowFitTest {
             assertDrawnWhole("drop", listOf("↳", "500", "kg", "100", "reps", "drop"), what)
             assertDrawnWhole("planned", listOf("13", "1000", "kg", "8–12", "reps"), what)
             assertDrawnWhole("planned-drop", listOf("↳", "500", "kg", "100", "reps", "50%"), what)
+            assertRowsApart(listOf("set", "drop", "planned", "planned-drop"), what)
             for (row in listOf("drop", "planned", "planned-drop")) {
                 assertEquals("kg of $row $what", left("set", "kg").value, left(row, "kg").value, TOLERANCE)
                 assertEquals("reps of $row $what", left("set", "reps").value, left(row, "reps").value, TOLERANCE)
@@ -374,6 +402,7 @@ class SetColumnsRowFitTest {
             val what = "at font scale $scale"
             assertDrawnWhole("a", listOf("1", "132.28", "lb", "100", "reps", "@10"), what)
             assertDrawnWhole("b", listOf("2", "220.46", "lb", "8", "reps", "@10"), what)
+            assertRowsApart(listOf("a", "b"), what)
             assertEquals("lb $what", left("a", "lb").value, left("b", "lb").value, TOLERANCE)
             assertEquals("reps $what", left("a", "reps").value, left("b", "reps").value, TOLERANCE)
             if (scale == 1f) assertOneLine("a", listOf("1", "132.28", "lb", "100", "reps", "@10"), what)
@@ -419,6 +448,7 @@ class SetColumnsRowFitTest {
                 }
             assertDrawnWhole(type.name, shown, "of $type")
         }
+        assertRowsApart(cases.keys.map { it.name }, "at font scale 2")
     }
 
     @Test
@@ -439,6 +469,34 @@ class SetColumnsRowFitTest {
             }
         }
         assertDrawnWhole("dense", listOf("2204.62", "lb", "100", "reps", "@10"), "in a dense row")
+    }
+
+    @Test
+    fun `in a right-to-left layout the line mirrors with the row and draws its values whole at every font scale`() {
+        show(360.dp, LayoutDirection.Rtl) { TrackRow("row", kg, weightAndReps.withEffort(true).withTexts(listOf(kg))) }
+        val record = composeRule.onNode(hasContentDescription("Record history"), useUnmergedTree = true)
+        for (scale in SCALES) {
+            atScale(scale)
+            val what = "right to left at font scale $scale"
+            assertDrawnWhole("row", listOf("12", "1000", "kg", "100", "reps", "@10"), what)
+            val area = composeRule.onNodeWithTagUnmerged("row-values").getUnclippedBoundsInRoot()
+            // The record mark, an end control, is at the left, so the row mirrored. The set number starts the values
+            // at the right, beside the comment marker, and the mark ends its line at the left, beside the record mark.
+            assertTrue("the record mark is at the left $what", record.getUnclippedBoundsInRoot().right <= area.left)
+            assertEquals("the set number starts the line $what", area.right.value, right("row", "12").value, 1f)
+            assertEquals("the mark ends its line $what", area.left.value, left("row", "@10").value, 1f)
+            // Within a line the pieces run from right to left in the order they run from left to right.
+            for ((before, after) in listOf("12" to "1000", "1000" to "kg", "100" to "reps", "reps" to "@10")) {
+                assertTrue(
+                    "\"$after\" comes after \"$before\" $what",
+                    right("row", after) <= left("row", before) + TOLERANCE.dp,
+                )
+            }
+            if (scale == 1f) {
+                assertOneLine("row", listOf("12", "1000", "kg", "100", "reps", "@10"), what)
+                assertTrue("\"100\" comes after \"kg\" $what", right("row", "100") <= left("row", "kg"))
+            }
+        }
     }
 
     private companion object {

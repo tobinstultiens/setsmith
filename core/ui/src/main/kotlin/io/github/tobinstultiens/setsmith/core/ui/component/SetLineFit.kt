@@ -10,7 +10,7 @@ internal enum class LineBreak {
     /** Number, value 1, value 2 and the mark on one line: the row as it always was. */
     None,
 
-    /** Value 2 and the mark go to a second line, right-aligned under value 1 (the number and value 1 stay). */
+    /** Value 2 and the mark go to a second line, end-aligned under value 1 (the number and value 1 stay). */
     SecondValueBelow,
 
     /** The number alone on the first line, value 1 on the second, value 2 and the mark on the third. */

@@ -429,6 +429,7 @@ private fun TrackTab(
     val chains = trackChains(state.sets)
     val drag = rememberDragReorderState(listState, chains.map { it.first().set.id }, reordering.onSetsReorder)
     val shownChains = shownChains(drag, chains)
+    val widths = rememberTrackColumnWidths(state, formatter)
     // Saving or updating a set closes the keyboard and takes the focus off the field that was typed in.
     val closeInput = closeInputAction()
     // The list ends above the keyboard, so every set row stays reachable (and scrollable) while typing.
@@ -459,8 +460,8 @@ private fun TrackTab(
             }
         }
         val type = state.exerciseType
-        if (type != null && state.sets.isNotEmpty()) {
-            val columns = TrackColumns(type, trackColumnWidths(type, state, formatter), formatter)
+        if (type != null && widths != null && state.sets.isNotEmpty()) {
+            val columns = TrackColumns(type, widths, formatter)
             itemsIndexed(shownChains, key = { _, chain -> chain.first().set.id }) { index, chain ->
                 TrackChainRows(
                     chain = chain,

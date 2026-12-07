@@ -231,6 +231,7 @@ private fun DropTickRow(
         effort = content.effort,
         isDrop = set.isDrop,
         isPlanned = set.set.isPlanned,
+        dropPercent = set.set.dropPercent,
         onClick = onClick?.let { { it(set.id) } },
         trailing = { Spacer(Modifier.padding(end = Spacing.Sm).size(Spacing.MinTouchTarget)) },
     )

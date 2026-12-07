@@ -28,22 +28,37 @@ import io.github.tobinstultiens.setsmith.shared.recordHistoryLabel
 import io.github.tobinstultiens.setsmith.shared.unitLabels
 
 /**
- * The column widths of the set list of an exercise of [type], one per list so the rows line up; with the marks'
- * column while "Track effort" is on and a set of [state] has an effort (EFF-02), or a set has a drop (EFF-03), and
- * knowing the texts of all its sets as [formatter] writes them, so they fit alike (issue 173).
+ * The column widths of the set list [sets] of an exercise of [type], one per list so the rows line up; with the marks'
+ * column while "Track effort" is on ([showEffort]) and a set has an effort (EFF-02), or a set has a drop (EFF-03), and
+ * knowing the texts of all its sets as [formatter] writes them, so they fit alike (issue 173). Measuring those texts
+ * is not free: the caller remembers the result on these inputs (every row measures again for a new one).
  */
 internal fun trackColumnWidths(
     type: ExerciseType,
-    state: TrainingUiState,
+    sets: List<NumberedSet>,
+    showEffort: Boolean,
     formatter: SetColumnFormatter,
 ): SetColumnWidths =
     SetColumnWidths
         .of(SetColumns.kindsOf(type))
         .withMarks(
-            effort = state.showEffort && state.sets.any { it.set.effort != null },
-            drops = state.sets.any { it.isDrop },
-        ).withRange(state.sets.any { it.set.isPlanned && it.set.plan.range != null })
-        .withTexts(state.sets.map { formatter.format(SetColumns.of(it.set, type)) })
+            effort = showEffort && sets.any { it.set.effort != null },
+            drops = sets.any { it.isDrop },
+        ).withRange(sets.any { it.set.isPlanned && it.set.plan.range != null })
+        .withTexts(sets.map { formatter.format(SetColumns.of(it.set, type)) })
+
+/**
+ * [trackColumnWidths] of the Track tab's list (null without an exercise type), remembered on what decides them, so
+ * typing in the fields above the list does not make every row measure the list's texts again (issue 173).
+ */
+@Composable
+internal fun rememberTrackColumnWidths(
+    state: TrainingUiState,
+    formatter: SetColumnFormatter,
+): SetColumnWidths? =
+    remember(state.exerciseType, state.sets, state.showEffort, formatter) {
+        state.exerciseType?.let { trackColumnWidths(it, state.sets, state.showEffort, formatter) }
+    }
 
 /** [sets] (in chain order) as chains: each set with the drops shown under it (EFF-03). */
 internal fun trackChains(sets: List<NumberedSet>): List<List<NumberedSet>> =

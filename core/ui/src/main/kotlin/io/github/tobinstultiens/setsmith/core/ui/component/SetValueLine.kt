@@ -36,8 +36,9 @@ import kotlin.math.max
 
 /**
  * The line of a set row with its number and values (issue 173): the set number (or a drop's arrow) at the start, then
- * value 1 right-aligned in the space that is left, value 2 and the marks' column at the end, each number right-aligned
- * and each unit in small type after it. The first line is at least [lineHeight] high, the height of the row's
+ * value 1 end-aligned in the space that is left, value 2 and the marks' column at the end, each number end-aligned and
+ * each unit in small type after it. Start and end follow the layout direction: in a right-to-left layout the line
+ * mirrors, like the rest of the row. The first line is at least [lineHeight] high, the height of the row's
  * controls, and its texts are centred on it.
  *
  * When the line does not fit its width it breaks by [fitLine], decided from the widest texts of the whole list
@@ -279,7 +280,8 @@ private class ValueLinePolicy(
             for ((piece, placeable) in placeables) {
                 val line = plan.lineOf(piece)
                 val top = lineHeights.take(line).sum()
-                placeable.place(plan.x(piece, placeable), top + (lineHeights[line] - placeable.height) / 2)
+                // Relative: x is from the start, so in a right-to-left layout the line mirrors like the rest of the row.
+                placeable.placeRelative(plan.x(piece, placeable), top + (lineHeights[line] - placeable.height) / 2)
             }
         }
     }
@@ -345,7 +347,8 @@ private class ValueLinePolicy(
 /**
  * Where each piece of a value line goes: [fit] for [pieces] in [width] px, with the pieces [present] in this row. The
  * columns are placed from the end, so the rows of a list line up: the mark, value 2's unit and number, value 1's unit,
- * and value 1's number right-aligned before it; the set number at the start of the first line.
+ * and value 1's number end-aligned before it; the set number at the start of the first line. Every x is counted from
+ * the start and placed relative to the layout direction.
  */
 private class LinePlan(
     private val pieces: LinePieces,

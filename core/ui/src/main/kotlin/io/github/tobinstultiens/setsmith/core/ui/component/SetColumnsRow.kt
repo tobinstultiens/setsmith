@@ -36,14 +36,14 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.plannedColor
 
 /**
  * One logged set in columns, never as running text: a comment marker, the optional set [number], value 1 and value 2
- * right-aligned each with its unit in small type, the effort marker, a record mark. [texts] come from
+ * end-aligned each with its unit in small type, the effort marker, a record mark. [texts] come from
  * `SetColumnFormatter` and [widths] from `SetColumnWidths.of(...).withTexts(...)`, one per list, so the rows of a list
  * line up. An exercise type with one value has only the second column ([SetColumnTexts.first] is null). Units and
  * marks stay at most 1.3 times their size.
  *
  * A text is never cut or wrapped inside itself (issue 173). When the number, the values and the mark do not fit on one
  * line beside the row's controls, the line gives way in this order: the gaps close (the number only as wide as itself
- * with 4 dp after it, 8 dp before value 2), then value 2 and the mark go to a second line, right-aligned under value 1,
+ * with 4 dp after it, 8 dp before value 2), then value 2 and the mark go to a second line, end-aligned under value 1,
  * then value 1 goes to a line of its own under the number. The controls stay on the first line. The list's widest texts
  * decide ([SetColumnWidths.withTexts]), so all its rows give way alike and their columns still line up.
  *
@@ -235,8 +235,10 @@ private fun RecordSlot(
 
 /**
  * The values (and under them the comment text) between the two end slots. The slots sit at the top of the row, and the
- * line of values is [lineHeight] high (the height of a slot), so the marker, the values and the record mark are on
- * one line also when a comment text makes the row taller; the comment text goes under that line.
+ * first line of [SetValueLine] is at least [lineHeight] high (the height of a slot), so the marker, the record mark and
+ * that first line stand side by side also when a comment text makes the row taller. When the values do not fit one
+ * line, value 2 and the mark (and at the most value 1) go to lines under the first, by the rule of [SetValueLine]; the
+ * comment text goes under all of them.
  */
 @Composable
 private fun ValueColumns(

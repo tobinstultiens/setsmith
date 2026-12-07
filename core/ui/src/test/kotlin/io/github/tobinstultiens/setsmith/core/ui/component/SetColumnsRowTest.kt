@@ -4,16 +4,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
@@ -30,11 +25,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
-import androidx.compose.ui.unit.width
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetColumns
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
@@ -379,170 +371,5 @@ class SetColumnsRowTest {
         assertEquals(left("a", "reps"), left("b", "reps"))
     }
 
-    // Widths: the longest values at the largest font size on the narrowest screen.
-
-    /** One layout to check: the font size and width, the texts that must stay whole, and the row. */
-    private class FitCase(
-        val fontScale: Float,
-        val widthDp: Int,
-        val texts: List<String>,
-        val row: @Composable () -> Unit,
-    )
-
-    private fun assertFits(vararg cases: FitCase) {
-        var current by mutableIntStateOf(0)
-        content {
-            val case = cases[current]
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, case.fontScale)) {
-                Box(Modifier.width(case.widthDp.dp)) { case.row() }
-            }
-        }
-        for ((index, case) in cases.withIndex()) {
-            composeRule.runOnIdle { current = index }
-            composeRule.waitForIdle()
-            for (text in case.texts) {
-                val node = composeRule.onNodeWithText(text, useUnmergedTree = true)
-                val layout = node.textLayout()
-                val label = "$text at font scale ${case.fontScale}, ${case.widthDp} dp"
-                assertEquals("$label wraps", 1, layout.lineCount)
-                assertTrue("$label is cut off", layout.getLineRight(0) - layout.getLineLeft(0) <= layout.size.width + 1)
-                val bounds = node.getUnclippedBoundsInRoot()
-                assertTrue("$label starts outside", bounds.left >= 0.dp)
-                assertTrue("$label ends outside", bounds.right <= case.widthDp.dp)
-            }
-        }
-    }
-
-    private fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
-        val results = mutableListOf<TextLayoutResult>()
-        fetchSemanticsNode()
-            .config
-            .getOrNull(SemanticsActions.GetTextLayoutResult)
-            ?.action
-            ?.invoke(results)
-        return results.first()
-    }
-
-    @Test
-    fun `1000 kg and 100 reps fit without clipping or wrapping at all font sizes on 320 dp`() {
-        val big = set(weightKg = 1000.0, reps = 100)
-        val texts = listOf("1000", "kg", "100", "reps")
-        assertFits(
-            *listOf(1f, 1.3f, 2f)
-                .map { scale ->
-                    FitCase(scale, 320, texts) {
-                        Row(number = 12, set = big, onCommentClick = {}, isPersonalRecord = true, onRecordClick = {})
-                    }
-                }.toTypedArray(),
-        )
-    }
-
-    @Test
-    fun `a touch row with every control fits 1000 kg and 100 reps at font scale 2 on 360 dp`() {
-        val big = set(weightKg = 1000.0, reps = 100)
-        assertFits(
-            *listOf(1f, 1.3f, 2f)
-                .map { scale ->
-                    FitCase(scale, 360, listOf("1000", "kg", "100", "reps")) {
-                        Row(
-                            number = 12,
-                            set = big,
-                            comment = "Felt heavy",
-                            showComment = true,
-                            onCommentClick = {},
-                            isPersonalRecord = true,
-                            onRecordClick = {},
-                            onCompletedChange = {},
-                        )
-                    }
-                }.toTypedArray(),
-        )
-    }
-
-    /**
-     * Checks [texts] by their drawn width against the width they need on one line. The cached text layout of a value
-     * can be the one of an intrinsic measurement, so it is not used to decide whether a text is cut.
-     */
-    private fun assertDrawnWhole(
-        texts: List<String>,
-        what: String,
-    ) {
-        for (text in texts) {
-            val node = composeRule.onNodeWithText(text, useUnmergedTree = true)
-            val needed =
-                with(composeRule.density) {
-                    node
-                        .textLayout()
-                        .multiParagraph.intrinsics.maxIntrinsicWidth
-                        .toDp()
-                }
-            val drawn = node.getUnclippedBoundsInRoot()
-            assertTrue("$text $what: drawn ${drawn.width}, needs $needed", drawn.width >= needed - 0.5.dp)
-            assertTrue("$text $what ends outside", drawn.right <= 360.dp)
-        }
-    }
-
-    @Test
-    fun `effort 10, 1000 kg and 100 reps fit 360 dp with every control at font 1, without the checkbox at 1_3`() {
-        val big = set(weightKg = 1000.0, reps = 100)
-        var scale by mutableStateOf(1f)
-        var checkbox by mutableStateOf(true)
-        content {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
-                Box(Modifier.width(360.dp)) {
-                    Row(
-                        number = 12,
-                        set = big,
-                        comment = "Felt heavy",
-                        showComment = true,
-                        onCommentClick = {},
-                        isPersonalRecord = true,
-                        onRecordClick = {},
-                        onCompletedChange = if (checkbox) ({}) else null,
-                        effort = Effort.of(10),
-                    )
-                }
-            }
-        }
-        val texts = listOf("12", "1000", "kg", "100", "reps", "@10")
-        assertDrawnWhole(texts, "with every control at font scale 1")
-
-        composeRule.runOnIdle {
-            checkbox = false
-            scale = 1.3f
-        }
-        composeRule.waitForIdle()
-        assertDrawnWhole(texts, "without the checkbox at font scale 1.3")
-    }
-
-    @Test
-    fun `the largest values of every type fit at font scale 2 on 320 dp`() {
-        val big = set(weightKg = 1000.0, reps = 100, seconds = 359_999)
-        val cases =
-            mapOf(
-                ExerciseType.WEIGHT to listOf("1000", "kg"),
-                ExerciseType.REPS to listOf("100", "reps"),
-                ExerciseType.TIME to listOf("99:59:59"),
-                ExerciseType.WEIGHT_AND_REPS to listOf("1000", "kg", "100", "reps"),
-                ExerciseType.REPS_AND_TIME to listOf("100", "reps", "99:59:59"),
-            )
-        assertFits(
-            *cases
-                .map { (type, texts) ->
-                    FitCase(2f, 320, texts) { Row(type = type, set = big, number = 12, onCommentClick = {}) }
-                }.toTypedArray(),
-        )
-    }
-
-    @Test
-    fun `a dense row fits the same values`() {
-        val big = set(weightKg = 1000.0, reps = 100)
-        assertFits(
-            FitCase(2f, 320, listOf("1000", "kg", "100", "reps")) {
-                Row(height = SetColumnsHeight.Dense, set = big, number = null)
-            },
-        )
-    }
+    // Whether the values fit (issue 173): SetColumnsRowFitTest.
 }

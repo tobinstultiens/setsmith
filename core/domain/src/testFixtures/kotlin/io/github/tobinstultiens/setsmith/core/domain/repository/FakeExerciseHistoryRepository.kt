@@ -4,7 +4,10 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseWorkout
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import java.time.LocalDate
 
-/** In-memory [ExerciseHistoryRepository] for tests; it reads the sets of [workouts], so both stay in step. */
+/**
+ * In-memory [ExerciseHistoryRepository] for tests; it reads the done sets of [workouts], so both stay in step. Planned
+ * sets are no history, as in the real query.
+ */
 class FakeExerciseHistoryRepository(
     private val workouts: FakeWorkoutRepository,
 ) : ExerciseHistoryRepository {
@@ -18,7 +21,10 @@ class FakeExerciseHistoryRepository(
         limit: Int,
     ): List<ExerciseWorkout> {
         pageRequests++
-        val ofExercise = workouts.allSets.filter { it.exerciseId == exerciseId && (before == null || it.date < before) }
+        val ofExercise =
+            workouts.allSets.filter {
+                it.exerciseId == exerciseId && !it.isPlanned && (before == null || it.date < before)
+            }
         val dates =
             ofExercise
                 .map { it.date }

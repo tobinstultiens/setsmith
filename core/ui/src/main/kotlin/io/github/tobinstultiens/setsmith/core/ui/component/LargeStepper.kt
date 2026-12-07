@@ -51,7 +51,8 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * "." or "," accepted). [label] also names the field for TalkBack; the buttons are "Decrease Weight" and
  * "Increase Weight". An empty field counts as zero. The row grows with the font size instead of cutting the value.
  * An optional [note] sits at the end of the label's line in small secondary type (the Track tab's drop state, EFF-03:
- * "50% of 60.0 kg", "as many as you can").
+ * "50% of 60.0 kg", "as many as you can"); an optional [chip] sits there as a small tappable pill ([LabelChip], the
+ * Track tab's "Try 62.5 kg", EFF-05). Neither adds height to the label's line.
  */
 @Composable
 fun LargeNumberStepper(
@@ -61,8 +62,9 @@ fun LargeNumberStepper(
     label: String,
     modifier: Modifier = Modifier,
     note: String? = null,
+    chip: LabelChip? = null,
 ) {
-    LargeStepper(value, { onValueChange(it ?: 0.0) }, increment, label, modifier, note)
+    LargeStepper(value, { onValueChange(it ?: 0.0) }, increment, label, modifier, note, chip = chip)
 }
 
 /**
@@ -166,9 +168,10 @@ private fun LargeStepper(
     modifier: Modifier,
     note: String?,
     blankText: String? = null,
+    chip: LabelChip? = null,
 ) {
     val parts = rememberStepperParts(value, onValueChange, blankAllowed = blankText != null)
-    StepperFrame(label, modifier, note) {
+    StepperFrame(label, modifier, note, chip = chip) {
         StepButton(SetsmithIcons.Remove, stringResource(R.string.stepper_decrease, label)) { parts.stepBy(-increment) }
         LargeValueField(parts, label, Modifier.weight(1f, fill = false), VALUE_WIDTH, blankText)
         StepButton(SetsmithIcons.Add, stringResource(R.string.stepper_increase, label)) { parts.stepBy(increment) }
@@ -176,8 +179,8 @@ private fun LargeStepper(
 }
 
 /**
- * The label with its line (and the [note] at the end of the label's line), and under it [content] on a centred row,
- * its parts [spacing] apart.
+ * The label with its line (and the [note] or the [chip] at the end of the label's line), and under it [content] on a
+ * centred row, its parts [spacing] apart.
  */
 @Composable
 private fun StepperFrame(
@@ -185,31 +188,42 @@ private fun StepperFrame(
     modifier: Modifier,
     note: String? = null,
     spacing: Dp = Spacing.Lg,
+    chip: LabelChip? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(
+        Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Spacing.Lg)
                     .padding(top = Spacing.Md, bottom = Spacing.Xs),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.alignByBaseline().semantics { heading() },
-            )
-            if (note != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+            ) {
                 Text(
-                    text = note,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f).alignByBaseline(),
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.alignByBaseline().semantics { heading() },
                 )
+                if (note != null) {
+                    Text(
+                        text = note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f).alignByBaseline(),
+                    )
+                }
+            }
+            // Laid over the label's line at its end and measured to the line's height: it never makes the line taller.
+            if (chip != null) {
+                Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
+                    LabelChipView(chip)
+                }
             }
         }
         HorizontalDivider(

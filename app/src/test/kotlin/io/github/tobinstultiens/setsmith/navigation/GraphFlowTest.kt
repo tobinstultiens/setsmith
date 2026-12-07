@@ -148,6 +148,7 @@ class GraphFlowTest {
                                 addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
                                 markDone = MarkPlannedSetDoneUseCase(workouts, settings, FakeSetAutomation()),
                                 finishPlannedDrops = finishPlannedDropsUseCase(workouts, FakeSetAutomation()),
+                                history = FakeExerciseHistoryRepository(workouts),
                             )
                         },
                     historyViewModel = {

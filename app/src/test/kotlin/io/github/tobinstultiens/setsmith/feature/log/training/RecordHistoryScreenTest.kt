@@ -111,6 +111,7 @@ class RecordHistoryScreenTest {
                 addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
                 markDone = MarkPlannedSetDoneUseCase(workouts, settings, FakeSetAutomation()),
                 finishPlannedDrops = finishPlannedDropsUseCase(workouts, FakeSetAutomation()),
+                history = FakeExerciseHistoryRepository(workouts),
             )
         composeRule.setContent {
             SetsmithTheme {

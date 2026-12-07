@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.feature.log.training
 import io.github.tobinstultiens.setsmith.core.domain.calc.CompletionProgress
 import io.github.tobinstultiens.setsmith.core.domain.calc.NumberedSet
 import io.github.tobinstultiens.setsmith.core.domain.calc.SetError
+import io.github.tobinstultiens.setsmith.core.domain.calc.WeightSuggestion
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
 import io.github.tobinstultiens.setsmith.core.domain.model.Effort
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
@@ -56,6 +57,9 @@ import io.github.tobinstultiens.setsmith.shared.SupersetLabel
  *
  * [target] is what the routine planned for the set the form is for (EFF-04): the selected set, else the planned set it
  * stands on; none in the drop state. The Reps label then ends in "target 8–12" and the effort row says "target 8".
+ *
+ * [suggestion] is the weight "Suggest the next weight" offers for that set (EFF-05, `withSuggestion`), in the weight
+ * unit of [unitSystem], while it differs from [weight]; the Weight label line then ends in the chip "Try 62.5 kg".
  */
 data class TrainingUiState(
     val isLoading: Boolean = true,
@@ -92,6 +96,7 @@ data class TrainingUiState(
     val restTimer: RestTimerUi = RestTimerUi(),
     val jump: SupersetJumpUi? = null,
     val recordNoticeExerciseName: String? = null,
+    val suggestion: WeightSuggestion? = null,
 ) {
     /** Whether a done set is selected: the form changes it (Update, Delete). */
     val isEditing: Boolean get() = selectedSetId != null && !isPlannedSelected

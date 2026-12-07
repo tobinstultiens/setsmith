@@ -6,6 +6,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.RestTimerState
 import io.github.tobinstultiens.setsmith.core.domain.model.Superset
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRestTimerStateRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
@@ -105,6 +106,7 @@ class TrainingViewModelRestTimerTest {
                 addDrop = AddDropUseCase(workouts, settings, automation),
                 markDone = MarkPlannedSetDoneUseCase(workouts, settings, automation),
                 finishPlannedDrops = finishPlannedDropsUseCase(workouts, automation),
+                history = FakeExerciseHistoryRepository(workouts),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

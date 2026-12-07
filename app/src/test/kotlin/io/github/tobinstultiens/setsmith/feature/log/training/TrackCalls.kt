@@ -16,6 +16,7 @@ class TrackCalls {
     val taps = mutableListOf<Long>()
     val efforts = mutableListOf<Effort?>()
     val drops = mutableListOf<String>()
+    val weights = mutableListOf<Double>()
 }
 
 /** A [TrainingUiState] for the Track tab of an exercise of [type], with the given [sets]. */
@@ -74,7 +75,7 @@ fun TrackTabScreen(
     TrainingScreen(
         state = state,
         onBackClick = {},
-        onWeightChange = {},
+        onWeightChange = { calls.weights += it },
         onRepsChange = {},
         onDistanceChange = {},
         onDistanceUnitChange = {},

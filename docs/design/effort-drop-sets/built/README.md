@@ -73,3 +73,18 @@ Screenshots of the built screens of issue 166, taken the same way (emulator `set
 | [`plan-form-font-1.3-light.png`](plan-form-font-1.3-light.png) | Font scale 1.3: the two reps values still on one row (about 4 dp from each edge), the notes wrap beside their choices, nothing cut. |
 
 Also looked at on the device and not kept: the home screen with the planned range rows and planned drops (light and dark), the day view and review in the other theme, the plan form for Barbell Row with 70% and 50% on, the Track tab of Barbell Row in the drop state at 70% of 60 kg (42.5 kg) and after "Not a drop" (in the first build the form kept the drop's 42.5 kg and 0 reps; it now goes back to the set's values), and the saved drop with the record notice released after it. Not looked at on the device: TalkBack (covered by `TrackTabPlanTest` and `PlanFormScreenTest`), rotation of the review (covered by `LogRoutineDayViewModelTest`), the rest timer and the superset jump waiting for the drops (covered by `TrainingViewModelPlannedDropsTest`; the rest timer's auto start was off on the device).
+
+# Suggested next weight: as built (EFF-05)
+
+Screenshots of the built screens of issue 167, taken the same way (emulator `setsmith_current`, 360 x 640 dp, scaled to 540 px wide, font scale 1.0 unless named). The routine "Push", day "Upper", every set planned for 8–12 reps: Barbell Bench Press 3 x 60 kg, Dumbbell Bench Press 3 x 20 kg, Incline Barbell Bench Press 3 x 40 kg each with a 50% drop. Logged with "Log all" yesterday and done as 12, 12, 12 (bench), 10, 7, 9 (dumbbell) and 12, 10, 9 with drops of 6, 5, 4 reps (incline); then logged again today.
+
+| File | What it shows |
+|---|---|
+| [`suggest-up-light.png`](suggest-up-light.png) | Today, Barbell Bench Press, the form on planned set 1 (60 kg): "Try 62.5 kg" at the end of the Weight label line, no taller than the line without it. TalkBack reads "Suggested weight 62.5 kg, last time every set reached 12 reps"; the touch area is 48 dp high. Tapping it put 62.5 in the weight and nothing else; Save stored set 1 at 62.5 kg and the form went to set 2, which offers the chip again. |
+| [`suggest-down-light.png`](suggest-down-light.png) | Dumbbell Bench Press, where set 2 stayed at 7 reps: "Try 17.5 kg", read as "Suggested weight 17.5 kg, last time a set stayed below 8 reps". |
+| [`suggest-up-dark.png`](suggest-up-dark.png) | Dark: the chip on set 2 after set 1 was saved at 62.5 kg. |
+| [`suggest-font-1.3-dark.png`](suggest-font-1.3-dark.png) | Font scale 1.3, dark: the chip stays on the label line beside "Weight (kg)", nothing cut. |
+| [`suggest-lb-light.png`](suggest-lb-light.png) | Pounds: 60 kg shows as 132.28 lb and the chip adds the app's pound step: "Try 137.28 lb". |
+| [`suggest-settings-row-light.png`](suggest-settings-row-light.png) | Settings, Workout section: "Suggest the next weight" after "Drop steps", the board's text, on by default. |
+
+Also looked at on the device and not kept: Incline Barbell Bench Press (12, 10, 9: neither rule holds) shows no chip, nor does its drop state; the Track tab with the setting off shows no chip; the day logged yesterday showed no chip (no earlier workout). The extra checks of EFF-04 and EFF-06 in pounds with "Mark sets complete" and the rest timer's "Start automatically" on: ticking planned set 2 of the incline made it done and moved the form to its planned drop, the rest timer stayed at "Ready", and it started (1:30) once the drop was saved. Seen there and not part of this issue: the planned drop of a done set shows 45 lb (rounded to the step), the planned drop of a planned set 44.09 lb (half the planned weight, not rounded).

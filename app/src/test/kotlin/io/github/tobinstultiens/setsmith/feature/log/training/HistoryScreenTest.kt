@@ -99,6 +99,7 @@ class HistoryScreenTest {
                 addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
                 markDone = MarkPlannedSetDoneUseCase(workouts, settings, FakeSetAutomation()),
                 finishPlannedDrops = finishPlannedDropsUseCase(workouts, FakeSetAutomation()),
+                history = FakeExerciseHistoryRepository(workouts),
             )
         composeRule.setContent {
             SetsmithTheme {
@@ -423,6 +424,7 @@ class HistoryScreenTest {
         addDrop = AddDropUseCase(workouts, FakeSettingsRepository(), FakeSetAutomation()),
         markDone = MarkPlannedSetDoneUseCase(workouts, FakeSettingsRepository(), FakeSetAutomation()),
         finishPlannedDrops = finishPlannedDropsUseCase(workouts, FakeSetAutomation()),
+        history = FakeExerciseHistoryRepository(workouts),
     )
 
     private fun historyViewModel(

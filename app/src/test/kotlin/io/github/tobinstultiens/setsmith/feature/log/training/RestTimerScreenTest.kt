@@ -13,6 +13,7 @@ import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.RestTimerState
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRestTimerStateRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
@@ -80,6 +81,7 @@ class RestTimerScreenTest {
                 addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
                 markDone = MarkPlannedSetDoneUseCase(workouts, settings, FakeSetAutomation()),
                 finishPlannedDrops = finishPlannedDropsUseCase(workouts, FakeSetAutomation()),
+                history = FakeExerciseHistoryRepository(workouts),
             )
         composeRule.setContent {
             CompositionLocalProvider(LocalClock provides clock) {

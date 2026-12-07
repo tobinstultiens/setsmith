@@ -14,6 +14,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.RestTrigger
 import io.github.tobinstultiens.setsmith.core.domain.model.SetPlan
 import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
@@ -97,6 +98,7 @@ class TrainingViewModelPlannedDropsTest {
                         automation,
                         backgroundScope + UnconfinedTestDispatcher(testScheduler),
                     ),
+                history = FakeExerciseHistoryRepository(workouts),
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel

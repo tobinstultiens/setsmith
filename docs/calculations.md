@@ -133,10 +133,38 @@ EFF-01; the screens are EFF-03. Implemented in `calc/DropChains.kt` (reading), `
 
 EFF-01; the screens are EFF-02 and EFF-04.
 
-- **Effort** is a whole number from 6 to 10 or none (`Effort`), stored per set (`workout_set.effort`); a stored value outside 6 to 10 reads as none. It is saved with a set, written with the values in one transaction when a set is changed (`UpdateSetUseCase` with `EffortEdit`, `updateSetValuesAndEffort`) or made done (`MarkPlannedSetDoneUseCase`), and never held by a drop. "Track effort" (on by default) shows the Track tab's effort row and the "@8" mark on logged sets (EFF-02); off, it hides both, a save stores no effort, an update keeps the stored one, and the share text has none: the stored efforts stay. It changes no calculation. "Suggest the next weight" (on by default) is a setting nothing reads yet. The suggestion will use the reps of the last workout against the routine's rep range only (the owner's "Reps only"): effort plays no part in it.
+- **Effort** is a whole number from 6 to 10 or none (`Effort`), stored per set (`workout_set.effort`); a stored value outside 6 to 10 reads as none. It is saved with a set, written with the values in one transaction when a set is changed (`UpdateSetUseCase` with `EffortEdit`, `updateSetValuesAndEffort`) or made done (`MarkPlannedSetDoneUseCase`), and never held by a drop. "Track effort" (on by default) shows the Track tab's effort row and the "@8" mark on logged sets (EFF-02); off, it hides both, a save stores no effort, an update keeps the stored one, and the share text has none: the stored efforts stay. It changes no calculation. "Suggest the next weight" (on by default, EFF-05) uses the reps of the last workout against the routine's rep range only (the owner's "Reps only"): effort plays no part in it (see "Suggesting the next weight").
 - **A logged set's plan** (`SetPlan`) is what a routine planned for it: a **rep range** (fewest and most reps, `plan_reps_min` and `plan_reps_max`; the same number twice, or a "to" below the "from", is no range) and a **target effort** (`plan_effort`). It is copied from the predefined set when the routine day is logged and never changes afterwards; a set logged by hand has none. Its drops are not part of it: a planned drop is a planned set of type `DROP` under its set.
 - **A predefined set's plan** (`PredefinedSetPlan`, see "Predefined sets in routines") adds the planned drops: a list of percentages (`predefined_set.drops`, text such as `70,50`, largest first; any whole percentage from 5 to 95, none twice; a stored list the rules refuse reads as none).
 - **Storage and backup.** Schema version 16 adds to `workout_set` the columns `effort`, `plan_reps_min`, `plan_reps_max`, `plan_effort`, `drop_percent` and `is_planned` (0 for done), and to `predefined_set` the columns `reps_max`, `effort` and `drops`; drops use the existing `set_type` and `parent_set_id`, so no table is added (`Migration15To16`). The migration only adds: every existing set is done, with no effort, plan or drop, and every predefined set plans nothing more than its values. All of it is part of the backup; a backup from before version 16 restores with every set done. The settings are part of the settings backup like every other.
+
+## Suggesting the next weight
+
+EFF-05. The rule is `WeightSuggestions.suggest` in `calc/WeightSuggestions.kt`; the Track tab shows it (`withSuggestion` in `feature/log/training/SuggestionInputs.kt`). It is a suggestion to tap: nothing is ever changed or stored by it.
+
+- **Inputs.** The rep range planned for the set being logged, from its *bottom* to its *top* (a single number counts as both); the set's number *n* among the exercise's sets of the day without drops (a set with its drops is one set, planned sets count, as they are numbered on the Track tab); the sets of the exercise's **most recent workout before the day being logged**, which is the latest earlier date that has done sets of the exercise (a day with only planned sets is no workout, see "Which sets count"); and the exercise's weight step in its unit. Of that workout only its done sets without drops count, in their order, and set *n* is the *n*-th of them.
+- **Up.** When every one of those sets has at least *top* reps, the suggestion is the weight of set *n* plus one step.
+- **Down.** When any of them has fewer than *bottom* reps, it is the weight of set *n* minus one step, never below zero.
+- **None** otherwise (some set inside the range and none below it), without an earlier workout, when it has no set *n*, and for a "range" whose top is below its bottom. Effort plays no part.
+- **Step and unit.** The step is the exercise's own weight step when it has one, else the app's step for the exercise's unit (`ExerciseIncrement.resolve`, the step of the weight's plus and minus). The weight of set *n* is shown in the exercise's unit (`UnitConverter.toDisplayWeight`), the step is added or taken off in that unit, and the result is rounded to two decimals, so it is what the weight field would show.
+- **Where it shows.** For the set the Track tab's form is for: the selected set, else the planned set it stands on. The set must not be a drop and must have a planned rep range, the exercise must log a weight, the form must not be in the drop state and the setting "Suggest the next weight" must be on. The suggestion is shown only while it differs from the weight in the form, so it goes once it is tapped (the tap puts it in the form like a typed weight) and comes back when the weight is changed again. A logged set stores a range only when its two numbers differ (`RepRange.of`), so a set a routine planned with a single number of reps shows no suggestion, although the rule itself handles one.
+
+Worked examples, for a set planned 8 to 12 reps, the app's step 2.5 kg or 5 lb:
+
+| Last workout (done sets without drops) | Set being logged | Suggestion |
+|---|---|---|
+| 60 kg × 12, 60 kg × 12, 60 kg × 13 | set 1 | 62.5 kg: every set reached 12 |
+| 60 kg × 12, 62.5 kg × 12, 65 kg × 12 | set 3 | 67.5 kg: set 3's 65 kg plus 2.5 |
+| 60 kg × 10, 60 kg × 7, 60 kg × 9 | set 1 | 57.5 kg: the second set stayed below 8 |
+| 60 kg × 12, 60 kg × 12, 60 kg × 6 | set 2 | 57.5 kg: one set below 8 is not every set at the top |
+| 60 kg × 12, 60 kg × 10, 60 kg × 8 | set 1 | none: inside the range |
+| 60 kg × 12, 60 kg × 12 | set 3 | none: the last workout has no set 3 |
+| 60 kg × 12, drop 30 kg × 4, 62.5 kg × 12 | set 2 | 65 kg: the drop is neither counted nor set 2 |
+| 1 kg × 5 | set 1 | 0 kg: never below zero |
+| 135 lb × 12, 135 lb × 12 (exercise in lb) | set 1 | 140 lb |
+| 60 kg × 7, shown in lb (132.28 lb) | set 1 | 127.28 lb |
+| 20 kg × 12, the exercise's own step 1.25 kg | set 1 | 21.25 kg |
+| 60 kg × 8, 60 kg × 9, planned "8" (8 to 8) | set 1 | 62.5 kg: every set reached 8 (the rule; see above for the screen) |
 
 ## Pre-filling the input fields
 

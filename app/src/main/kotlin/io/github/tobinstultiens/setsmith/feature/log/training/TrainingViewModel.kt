@@ -38,6 +38,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.SetDoneResult
 import io.github.tobinstultiens.setsmith.core.domain.model.SetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Superset
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
+import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.ExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.SupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.WorkoutRepository
@@ -97,6 +98,10 @@ import kotlin.math.roundToInt
  * superset jump wait ([TrainingDrops.held]); they follow once the last planned drop is saved or the state is left
  * ("Not a drop", Clear, a set selected, Drop) through `FinishPlannedDropsUseCase`. The drops left stay planned.
  *
+ * "Suggest the next weight" (EFF-05, [withSuggestion]): the state carries the weight the domain suggests for the set
+ * the form is for while it differs from the form's weight; the chip puts it in the form like a typed weight
+ * ([onWeightChange]), and nothing is stored until Save or Update.
+ *
  * The order of the sets (Track tab) and of the day's exercises (the "Exercises" panel) is changed here (LOG-07): each
  * drop or TalkBack move is one write, and the writes are made one after the other, each against the order stored
  * when it runs, so quick moves never undo each other.
@@ -122,6 +127,7 @@ class TrainingViewModel
         private val addDrop: AddDropUseCase,
         private val markDone: MarkPlannedSetDoneUseCase,
         private val finishPlannedDrops: FinishPlannedDropsUseCase,
+        history: ExerciseHistoryRepository,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -238,6 +244,7 @@ class TrainingViewModel
                     notesPanel.state,
                     combine(jump, recordNoticeFor, ::Pair),
                     restTimer.state,
+                    suggestionInputs(exerciseId, date, settings, history),
                     ::Panels,
                 ),
             ) {
@@ -274,6 +281,7 @@ class TrainingViewModel
                             allExercises.firstOrNull { it.id == id }?.name
                         },
                 ).withCompletion(completionState(exercise, completion, allExercises))
+                    .withSuggestion(exercise, appIncrement, panels.suggestion)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrainingUiState())
 
         private val currentUnit: DistanceUnit get() = DistanceUnit.valueOf(distanceUnitName.value)
@@ -904,12 +912,16 @@ private data class Completion(
     val supersets: List<Superset>,
 )
 
-/** The display settings, the notes panel, the superset jump with its record notice, and the rest timer. */
+/**
+ * The display settings, the notes panel, the superset jump with its record notice, the rest timer, and what the
+ * weight suggestion needs (EFF-05).
+ */
 private data class Panels(
     val display: Pair<Boolean, Boolean>,
     val notesPanel: NotesPanelUi?,
     val jump: Pair<LongArray?, Long?>,
     val restTimer: RestTimerUi,
+    val suggestion: SuggestionInputs,
 )
 
 /** What ticking sets off adds to the screen: the setting, the exercise list and the open question, if any. */

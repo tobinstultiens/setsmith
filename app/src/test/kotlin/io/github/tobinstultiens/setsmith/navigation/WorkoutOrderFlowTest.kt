@@ -29,6 +29,7 @@ import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
+import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseHistoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeSupersetRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
@@ -136,6 +137,7 @@ class WorkoutOrderFlowTest {
         addDrop = AddDropUseCase(workouts, settings, FakeSetAutomation()),
         markDone = MarkPlannedSetDoneUseCase(workouts, settings, FakeSetAutomation()),
         finishPlannedDrops = finishPlannedDropsUseCase(workouts, FakeSetAutomation()),
+        history = FakeExerciseHistoryRepository(workouts),
     )
 
     private fun setContent() {

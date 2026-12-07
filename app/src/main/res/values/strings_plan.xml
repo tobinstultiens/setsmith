@@ -39,7 +39,7 @@
     <string name="plan_summary_effort_spoken">target effort %1$d</string>
     <string name="plan_summary_drops">then drop to %1$s</string>
     <string name="plan_summary_drop_separator">", "</string>
-    <!-- The targets on the training screen (Main.dc.html): the notes at the end of the Reps label and under Effort. -->
+    <!-- The reps target on the training screen (EFF-04; since EFF-07 directly after "Reps"); the effort target is in
+         the effort chip's texts (strings_training.xml). -->
     <string name="training_reps_target">target %1$s</string>
-    <string name="training_effort_target">target %1$d</string>
 </resources>

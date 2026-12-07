@@ -167,6 +167,19 @@ class PlanFormScreenTest {
     }
 
     @Test
+    fun `the plan form keeps its effort row, the five choices on the form and no chip on the Reps line`() {
+        show()
+        // No effort chip: the Track tab's chip is read "Effort, ..." as a button and opens a pop-up.
+        composeRule.onNodeWithText("Effort 8", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Effort, 8").assertDoesNotExist()
+        val group = composeRule.onNodeWithContentDescription("Effort target, 6 to 10").bounds()
+        val reps = composeRule.onNodeWithContentDescription("Increase Most reps").bounds()
+        assertTrue("the row stands on the form under the reps", group.top >= reps.bottom)
+        assertEquals("the choices end the row", 344f, group.right.value, 1f)
+        assertEquals("five 48 dp choices 4 dp apart", 256f, group.width.value, 1f)
+    }
+
+    @Test
     fun `the effort target's note wraps beside the choices instead of pushing them down`() {
         show()
         assertEffortBesideChoices("font 1.0")

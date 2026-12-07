@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option A: effort as a chip on the Reps line</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;color:#1B1F1F}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:#475252;text-decoration:none}a:hover{color:#00695C}
+.ib{width:44px;height:48px;display:flex;align-items:center;justify-content:center;flex:none}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tab{flex:1;height:44px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;box-sizing:border-box}
+.lbl{margin:0 16px;padding:12px 0 6px;font-size:13px;font-weight:500;color:#00695C;border-bottom:1px solid #D0D7D7;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tg{font-size:12px;font-weight:400;color:#475252}
+.stp{display:flex;align-items:center;justify-content:center;gap:16px;height:64px}
+.pm{width:64px;height:48px;border-radius:12px;background:#F1F4F4;display:flex;align-items:center;justify-content:center}
+.val{width:132px;height:48px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:500;border-bottom:2px solid #00695C;box-sizing:border-box}
+.ef{width:48px;height:48px;border-radius:24px;border:1px solid #AEB8B8;font-size:16px;font-weight:500;box-sizing:border-box}
+.act{height:48px;border-radius:24px;font-size:15px;font-weight:500}
+.row{display:grid;grid-template-columns:40px 1fr 30px 44px 40px 52px 36px;align-items:center;height:48px;padding:0 8px;box-sizing:border-box;font-size:16px;border-bottom:1px solid #E6EAEA}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.un{font-size:12px;color:#475252;padding-left:4px}
+.pop{position:absolute;right:12px;background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(15,25,25,.28);padding:10px;display:flex;gap:6px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 800px; box-sizing: border-box; background: #fff; display: flex; flex-direction: column; overflow: hidden">
+  <header style="height: 56px; display: flex; align-items: center; padding: 0 2px; flex: none">
+    <button class="ib" aria-label="Back to the workout"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h1 style="margin: 0; flex: 1; font-size: 17px; font-weight: 500">Lat Pulldown</h1>
+    <button class="ib" aria-label="Rest timer"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2 2M10 3h4"/></svg></button>
+    <button class="ib" aria-label="Calculators"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg></button>
+  </header>
+  <nav aria-label="Views" style="display: flex; border-bottom: 1px solid #D0D7D7; flex: none">
+    <a class="tab" href="#track" aria-current="page" style="color: #00695C; border-bottom: 3px solid #00695C">Track</a>
+    <a class="tab" href="#history">History</a>
+    <a class="tab" href="#graph">Graph</a>
+  </nav>
+  <h2 class="lbl"><span>Weight (kg)</span><button aria-label="Use the suggested weight, 62.5 kg" style="font-size: 12px; font-weight: 500; color: #00695C; background: #D5EBE7; border-radius: 12px; padding: 3px 10px">Try 62.5 kg</button></h2>
+  <div class="stp">
+    <button class="pm" onClick="{{ wDown }}" aria-label="Less weight"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <div class="val">{{ weight }}</div>
+    <button class="pm" onClick="{{ wUp }}" aria-label="More weight"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <h2 class="lbl" style="padding-top: 2px"><span>Reps <span class="tg" style="padding-left: 6px">target 8–12</span></span>
+    <button onClick="{{ openChip }}" aria-label="{{ chipAl }}" style="height: 44px; margin: -12px 0; display: flex; align-items: center"><span style="height: 26px; border-radius: 13px; box-sizing: border-box; padding: 0 6px 0 11px; display: flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 500; border: 1px {{ chipDash }} #00695C; background: {{ chipBg }}; color: {{ chipFg }}">{{ chipText }}<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><path d="M7 10l5 5 5-5"/></svg></span></button>
+  </h2>
+  <div class="stp">
+    <button class="pm" onClick="{{ rDown }}" aria-label="Fewer reps"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <div class="val">{{ reps }}</div>
+    <button class="pm" onClick="{{ rUp }}" aria-label="More reps"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; padding: 4px 16px 12px; border-bottom: 1px solid #D0D7D7">
+    <button class="act" onClick="{{ save }}" style="background: #00695C; color: #fff">Save</button>
+    <button class="act" style="border: 1px solid #00695C; color: #00695C; box-sizing: border-box">Drop</button>
+    <button class="act" onClick="{{ clear }}" style="background: #E3E8E8">Clear</button>
+  </div>
+  <sc-for list="{{ rows }}" as="s" hint-placeholder-count="5">
+    <div class="row" style="background: {{ s.bg }}">
+      <span style="color: #475252; font-size: 14px; text-align: center">{{ s.n }}</span>
+      <span class="num" style="color: {{ s.fg }}">{{ s.w }}</span><span class="un">kg</span>
+      <span class="num" style="color: {{ s.fg }}">{{ s.r }}</span><span class="un">reps</span>
+      <span style="font-size: 13px; font-weight: 500; color: {{ s.mc }}; text-align: right">{{ s.e }}</span>
+      <span></span>
+    </div>
+  </sc-for>
+  <p style="margin: 8px 16px 0; font-size: 12px; color: #475252">Grey rows are planned by the routine. They count once you save them.</p>
+  <sc-if value="{{ popOpen }}" hint-placeholder-val="{{ false }}">
+    <button aria-label="Close" onClick="{{ close }}" style="position: absolute; inset: 0"></button>
+    <div class="pop" role="group" aria-label="Effort, 6 to 10" style="top: {{ popTop }}">
+      <sc-for list="{{ efforts }}" as="e" hint-placeholder-count="5">
+        <button class="ef" aria-pressed="{{ e.on }}" aria-label="{{ e.label }}" onClick="{{ e.pick }}" style="background: {{ e.bg }}; color: {{ e.fg }}; border-color: {{ e.line }}; border-style: {{ e.dash }}">{{ e.n }}</button>
+      </sc-for>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const V = 'A';
+    const st = this.state || {};
+    const sets = st.sets || [{ w: 60, r: 12, e: 8 }, { w: 60, r: 11, e: V === 'B' ? 0 : 8 }];
+    const weight = st.weight ?? 60;
+    const reps = st.reps ?? 10;
+    const effort = st.effort ?? 0;
+    const open = st.open ?? -1;
+    const fmt = (v) => v.toFixed(1);
+    const rows = sets.map((s, i) => ({
+      n: i + 1, w: fmt(s.w), r: s.r, fg: '#1B1F1F', bg: '#ffffff', mc: '#00695C',
+      e: s.e ? '@' + s.e : (V === 'B' ? '@' : ''), pill: V === 'B', txt: V !== 'B',
+      pl: s.e ? '#00695C' : '#8A9494', pb: s.e ? '#D5EBE7' : '#ffffff', pf: s.e ? '#00695C' : '#475252',
+      al: s.e ? 'Effort of set ' + (i + 1) + ', ' + s.e + '. Change' : 'Add the effort of set ' + (i + 1),
+      open: () => this.setState({ open: i })
+    }));
+    for (let i = sets.length; i < 4; i += 1) rows.push({ n: i + 1, w: '60.0', r: '8–12', fg: '#687272', bg: '#ffffff', mc: '#687272', e: V === 'B' ? '@8' : '', pill: false, txt: true });
+    rows.push({ n: '↳', w: '30.0', r: '–', fg: '#687272', bg: '#F7F9F9', mc: '#687272', e: '50%', pill: false, txt: true });
+    const current = V === 'B' ? (open >= 0 ? sets[open].e : 0) : effort;
+    const choose = (v) => {
+      const next = v === current ? 0 : v;
+      if (V === 'B') this.setState({ sets: sets.map((s, i) => (i === open ? Object.assign({}, s, { e: next }) : s)), open: -1 });
+      else this.setState({ effort: next, open: -1 });
+    };
+    return {
+      weight: fmt(weight), reps, rows,
+      wDown: () => this.setState({ weight: Math.max(0, weight - 2.5) }),
+      wUp: () => this.setState({ weight: weight + 2.5 }),
+      rDown: () => this.setState({ reps: Math.max(0, reps - 1) }),
+      rUp: () => this.setState({ reps: reps + 1 }),
+      save: () => { if (sets.length < 4) this.setState({ sets: [...sets, { w: weight, r: reps, e: V === 'B' ? 0 : effort }], effort: 0, open: -1 }); },
+      clear: () => this.setState({ weight: 60, reps: 10, effort: 0, open: -1 }),
+      efforts: [6, 7, 8, 9, 10].map((v) => ({
+        n: v, on: v === current, label: 'Effort ' + v + (v === 8 ? ', the target' : ''),
+        bg: v === current ? '#00695C' : '#ffffff', fg: v === current ? '#ffffff' : '#1B1F1F',
+        line: v === current || v === 8 ? '#00695C' : '#8A9494', dash: v === 8 && v !== current ? 'dashed' : 'solid',
+        pick: () => choose(v)
+      })),
+      popOpen: open >= 0,
+      popTop: (V === 'B' ? 358 + (open + 1) * 48 + 2 : 232) + 'px',
+      close: () => this.setState({ open: -1 }),
+      openChip: () => this.setState({ open: 0 }),
+      chipText: effort ? 'Effort ' + effort : 'Effort · target 8',
+      chipAl: effort ? 'Effort ' + effort + '. Change' : 'Effort, not set, target 8. Choose',
+      chipBg: effort ? '#00695C' : '#ffffff', chipFg: effort ? '#ffffff' : '#00695C', chipDash: effort ? 'solid' : 'dashed'
+    };
+  }
+}
+</script>
+</body>
+</html>

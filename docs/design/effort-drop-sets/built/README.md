@@ -1,6 +1,6 @@
 # Effort row and marker: as built (EFF-02)
 
-Screenshots of the built screens of issue 164, taken on the emulator `setsmith_current` (API 37) at 360 x 640 dp (`wm density 480` on a 1080 x 1920 screen), scaled to 540 px wide. Font scale 1.0 unless named. The mock-ups are one folder up ([`../README.md`](../README.md)).
+Screenshots of the built screens of issue 164, taken on the emulator `setsmith_current` (API 37) at 360 x 640 dp (`wm density 480` on a 1080 x 1920 screen), scaled to 540 px wide. Font scale 1.0 unless named. The mock-ups are one folder up ([`../README.md`](../README.md)). These show the Track tab before EFF-07 (#190), which replaced its effort row with a chip on the Reps line ([`../../effort-chip/README.md`](../../effort-chip/README.md)).
 
 | File | What it shows |
 |---|---|

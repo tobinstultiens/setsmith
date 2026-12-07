@@ -308,7 +308,7 @@ class SettingsScreenTest {
     fun `workout, Track effort is a switch with its scale, after Skip empty days and before the records (EFF-02)`() {
         setContent()
 
-        val summary = "A row of 6 to 10 under the reps. 10 is nothing left, 8 is two more reps possible."
+        val summary = "Rate each set from 6 to 10. 10 is nothing left, 8 is two more reps possible."
         text("Track effort").assertIsOn()
         composeRule.onNodeWithText(summary).assertExists()
         val tops =

@@ -227,7 +227,7 @@ class TrackTabDropTest {
     }
 
     @Test
-    fun `in the drop state the notes, the drop line, Not a drop and Save drop replace the effort row`() {
+    fun `in the drop state the notes, the drop line, Not a drop and Save drop replace the effort chip`() {
         drop = DropUi(isAvailable = true, canDrop = true, active = DropStateUi(3, 60.0, 50))
         show()
 
@@ -235,6 +235,7 @@ class TrackTabDropTest {
         composeRule.onNodeWithText("as many as you can").assertExists()
         composeRule.onNodeWithText("Drop of set 3: to failure").assertExists()
         composeRule.onNodeWithContentDescription("Effort, 6 to 10").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Effort, not set").assertDoesNotExist()
         // As on the board: "Effort" stays, the drop line under it, "Not a drop" at the end of the same row.
         val effort = composeRule.onNodeWithText("Effort", useUnmergedTree = true).bounds()
         val line = composeRule.onNodeWithText("Drop of set 3: to failure", useUnmergedTree = true).bounds()

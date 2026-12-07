@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.core.ui.R
@@ -50,8 +52,11 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * [note] and the [chip] stay reachable). An empty field counts as zero. The row grows with the font size instead of
  * cutting the value.
  * An optional [note] sits at the end of the label's line in small secondary type (the Track tab's drop state, EFF-03:
- * "50% of 60.0 kg", "as many as you can"); an optional [chip] sits there as a small tappable pill ([LabelChip], the
- * Track tab's "Try 62.5 kg", EFF-05). Neither adds height to the label's line.
+ * "50% of 60.0 kg", "as many as you can"); an optional [labelNote] in the same type directly after the label (the
+ * Track tab's "target 8–12", EFF-07); an optional [chip] sits at the end as a small tappable pill ([LabelChip], the
+ * Track tab's "Try 62.5 kg", EFF-05), and an optional [effortChip] after it ([EffortChip], EFF-07). None of them adds
+ * height to the label's line, except that an [effortChip] which does not fit on it beside the label, the [labelNote]
+ * and the [chip] (large fonts) goes to a line of its own under them, at the end.
  */
 @Composable
 fun LargeNumberStepper(
@@ -62,8 +67,17 @@ fun LargeNumberStepper(
     modifier: Modifier = Modifier,
     note: String? = null,
     chip: LabelChip? = null,
+    labelNote: String? = null,
+    effortChip: EffortChip? = null,
 ) {
-    LargeStepper(value, { onValueChange(it ?: 0.0) }, increment, label, modifier, note, chip = chip)
+    LargeStepper(
+        value,
+        { onValueChange(it ?: 0.0) },
+        increment,
+        label,
+        modifier,
+        LabelLineParts(note = note, labelNote = labelNote, chip = chip, effortChip = effortChip),
+    )
 }
 
 /**
@@ -81,7 +95,7 @@ fun OptionalLargeNumberStepper(
     modifier: Modifier = Modifier,
     note: String? = null,
 ) {
-    LargeStepper(value, onValueChange, increment, label, modifier, note, blankText)
+    LargeStepper(value, onValueChange, increment, label, modifier, LabelLineParts(note = note), blankText)
 }
 
 /** The two values of a [LargeRangeStepper]: what each shows and how it reports a typed and a stepped change. */
@@ -112,7 +126,7 @@ fun LargeRangeStepper(
     modifier: Modifier = Modifier,
     note: String? = null,
 ) {
-    StepperFrame(label, modifier, note, spacing = Spacing.Xs) {
+    StepperFrame(label, modifier, LabelLineParts(note = note), spacing = Spacing.Xs) {
         RangeValue(from, blankText)
         Text(
             text = toWord,
@@ -146,7 +160,8 @@ private fun RangeValue(
 
 /**
  * A [TimeEntry] in the position of a [LargeNumberStepper]: [label] above with a line, the hours, minutes and seconds
- * fields on one centred row below it. There is no plus and minus; the carry-over rules are those of [TimeEntry].
+ * fields on one centred row below it. There is no plus and minus; the carry-over rules are those of [TimeEntry]. An
+ * optional [effortChip] stands at the end of the label's line as in [LargeNumberStepper] (EFF-07).
  */
 @Composable
 fun LargeTimeEntry(
@@ -155,9 +170,12 @@ fun LargeTimeEntry(
     label: String,
     modifier: Modifier = Modifier,
     showHours: Boolean = true,
+    effortChip: EffortChip? = null,
 ) {
     // The time fields are named "Hours", "Minutes" and "Seconds", so the label is the only name of the whole.
-    StepperFrame(label, modifier, labelIsSpoken = true) { TimeEntry(seconds, onSecondsChange, showHours = showHours) }
+    StepperFrame(label, modifier, LabelLineParts(effortChip = effortChip), labelIsSpoken = true) {
+        TimeEntry(seconds, onSecondsChange, showHours = showHours)
+    }
 }
 
 @Composable
@@ -167,12 +185,11 @@ private fun LargeStepper(
     increment: Double,
     label: String,
     modifier: Modifier,
-    note: String?,
+    line: LabelLineParts,
     blankText: String? = null,
-    chip: LabelChip? = null,
 ) {
     val parts = rememberStepperParts(value, onValueChange, blankAllowed = blankText != null)
-    StepperFrame(label, modifier, note, chip = chip) {
+    StepperFrame(label, modifier, line) {
         StepButton(SetsmithIcons.Remove, stringResource(R.string.stepper_decrease, label)) { parts.stepBy(-increment) }
         LargeValueField(parts, label, Modifier.weight(1f, fill = false), VALUE_WIDTH, blankText)
         StepButton(SetsmithIcons.Add, stringResource(R.string.stepper_increase, label)) { parts.stepBy(increment) }
@@ -180,59 +197,20 @@ private fun LargeStepper(
 }
 
 /**
- * The label with its line (and the [note] or the [chip] at the end of the label's line), and under it [content] on a
- * centred row, its parts [spacing] apart.
+ * The label line (the label and the [line]'s parts) with its rule, and under it [content] on a centred row, its parts
+ * [spacing] apart.
  */
 @Composable
 private fun StepperFrame(
     label: String,
     modifier: Modifier,
-    note: String? = null,
+    line: LabelLineParts = LabelLineParts(),
     spacing: Dp = Spacing.Lg,
-    chip: LabelChip? = null,
     labelIsSpoken: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.Lg)
-                    .padding(top = Spacing.Md, bottom = Spacing.Xs),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    // The field and the buttons carry the label already: it is not a stop of its own (as the effort
-                    // label of EffortChoiceRow); only the label above a time entry, which has no such field, is.
-                    modifier =
-                        Modifier.alignByBaseline().semantics {
-                            if (labelIsSpoken) heading() else hideFromAccessibility()
-                        },
-                )
-                if (note != null) {
-                    Text(
-                        text = note,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f).alignByBaseline(),
-                    )
-                }
-            }
-            // Laid over the label's line at its end and measured to the line's height: it never makes the line taller.
-            if (chip != null) {
-                Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
-                    LabelChipView(chip)
-                }
-            }
-        }
+        LabelLine(label, line, labelIsSpoken)
         HorizontalDivider(
             modifier = Modifier.padding(horizontal = Spacing.Lg),
             color = MaterialTheme.colorScheme.outlineVariant,

@@ -51,22 +51,66 @@ class DayPanelFitTest {
         assertEquals(38.dp, cell(rows = 6, available = 0))
     }
 
+    private fun layout(
+        heights: List<Int>,
+        available: Int,
+        firstExercise: Int = 0,
+    ) = DayPanelFit.blockLayout(heights, firstExercise, moreHeight = 25, available = available)
+
     @Test
     fun `all items show when they fit, without a more line`() {
-        assertEquals(3, DayPanelFit.visibleItems(listOf(48, 49, 49), moreHeight = 25, available = 146))
-        assertEquals(0, DayPanelFit.visibleItems(emptyList(), moreHeight = 25, available = 0))
+        assertEquals(DayPanelFit.BlockLayout(null, more = false), layout(listOf(48, 49, 49), available = 146))
+        assertEquals(DayPanelFit.BlockLayout(null, more = false), layout(emptyList(), available = 0))
     }
 
     @Test
     fun `when items do not fit, only whole items show above the more line`() {
         // Four lines in 145 px: two lines (97) and the more line (25) fit, a third line would not.
-        assertEquals(2, DayPanelFit.visibleItems(listOf(48, 49, 49, 49), moreHeight = 25, available = 145))
+        assertEquals(DayPanelFit.BlockLayout(97, more = true), layout(listOf(48, 49, 49, 49), available = 145))
         // One px short of two lines and the more line: one line.
-        assertEquals(1, DayPanelFit.visibleItems(listOf(48, 49, 49), moreHeight = 25, available = 121))
-        // Not even one line above the more line.
-        assertEquals(0, DayPanelFit.visibleItems(listOf(48, 49), moreHeight = 25, available = 60))
+        assertEquals(DayPanelFit.BlockLayout(48, more = true), layout(listOf(48, 49, 49), available = 121))
         // A tall wrapped line stops the count even when a later short one would fit.
-        assertEquals(1, DayPanelFit.visibleItems(listOf(48, 90, 49), moreHeight = 25, available = 140))
+        assertEquals(DayPanelFit.BlockLayout(48, more = true), layout(listOf(48, 90, 49), available = 140))
+        // A comment that fits, then exercises that do not.
+        assertEquals(DayPanelFit.BlockLayout(60, more = true), layout(listOf(60, 49, 49), 120, firstExercise = 1))
+    }
+
+    @Test
+    fun `a first item taller than the room gets all of it and scrolls, never an empty block`() {
+        // A wrapped first exercise of 73 px over 60 px: 35 px above the more line for it, not 0.
+        assertEquals(DayPanelFit.BlockLayout(35, more = true), layout(listOf(73, 49, 49), available = 60))
+        // A long comment on a day with exercises: the comment gets the room, the more line counts the exercises.
+        assertEquals(DayPanelFit.BlockLayout(75, more = true), layout(listOf(120, 49), 100, firstExercise = 1))
+        // Even a room smaller than the more line leaves no negative viewport.
+        assertEquals(DayPanelFit.BlockLayout(0, more = true), layout(listOf(73, 49), available = 20))
+    }
+
+    @Test
+    fun `one item that does not fit has no more line and scrolls in all the room`() {
+        // A comment alone: nothing to count, so no "+0 more".
+        assertEquals(DayPanelFit.BlockLayout(100, more = false), layout(listOf(160), 100, firstExercise = 1))
+        // A single exercise whose name wraps.
+        assertEquals(DayPanelFit.BlockLayout(60, more = false), layout(listOf(73), available = 60))
+    }
+
+    @Test
+    fun `the comment takes up to its most lines, fewer where the first exercise would not fit beside it`() {
+        fun lines(
+            available: Int,
+            firstExercise: Int = 49,
+        ) = DayPanelFit.commentLines(available, padding = 16, lineHeight = 20, firstExercise, 25, maxLines = 3)
+        // Room for three lines (76) beside one exercise (49) and the more line (25).
+        assertEquals(3, lines(available = 150))
+        // Two lines and the exercise.
+        assertEquals(2, lines(available = 149))
+        // Never fewer than one line, however little room.
+        assertEquals(1, lines(available = 60))
+        assertEquals(1, lines(available = 0))
+        // A comment alone needs no room for an exercise.
+        assertEquals(3, lines(available = 76, firstExercise = 0))
+        assertEquals(2, lines(available = 75, firstExercise = 0))
+        // Never more than the most, however much room.
+        assertEquals(3, lines(available = Int.MAX_VALUE))
     }
 
     @Test
@@ -85,5 +129,7 @@ class DayPanelFitTest {
         val withComment = listOf(40, 49, 49, 49)
         assertEquals(1, DayPanelFit.hiddenExercises(withComment, firstExercise = 1, scroll = 0, viewport = 138))
         assertEquals(0, DayPanelFit.hiddenExercises(withComment, firstExercise = 1, scroll = 40, viewport = 147))
+        // A comment and one exercise, scrolled to the end: the exercise is in view, nothing to count.
+        assertEquals(0, DayPanelFit.hiddenExercises(listOf(60, 49), firstExercise = 1, scroll = 49, viewport = 60))
     }
 }

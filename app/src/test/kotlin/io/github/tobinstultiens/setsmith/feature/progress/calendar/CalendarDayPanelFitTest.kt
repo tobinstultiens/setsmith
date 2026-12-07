@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,6 +27,7 @@ import androidx.lifecycle.SavedStateHandle
 import io.github.tobinstultiens.setsmith.core.domain.model.Category
 import io.github.tobinstultiens.setsmith.core.domain.model.Exercise
 import io.github.tobinstultiens.setsmith.core.domain.model.ExerciseType
+import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutComment
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeCategoryRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepository
@@ -115,11 +117,19 @@ class CalendarDayPanelFitTest {
         CalendarRoute(key, {}, {}, {}, {}, viewModel)
     }
 
+    private fun comment(
+        date: LocalDate,
+        text: String,
+    ) = runBlocking { workouts.saveWorkoutComment(WorkoutComment(date, text)) }
+
     private fun show(
         date: LocalDate,
         fontScale: Float = 1f,
+        restoration: StateRestorationTester? = null,
     ) {
-        composeRule.setContent {
+        val setContent: (@Composable () -> Unit) -> Unit =
+            restoration?.let { it::setContent } ?: composeRule::setContent
+        setContent {
             SetsmithTheme {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
@@ -182,12 +192,14 @@ class CalendarDayPanelFitTest {
         logFour(august12)
         show(august12)
 
+        more().assertTextEquals("+2 more exercises")
+
         composeRule.onNodeWithTag(DAY_PANEL_BLOCK_TAG).performScrollToNode(hasText("Pull Up"))
 
         composeRule.onNodeWithText("Pull Up").assertIsDisplayed()
         composeRule.onNodeWithText("Bench Press").assertIsNotDisplayed()
-        // The lines above are counted now, and so is a line less than half in view.
-        more().assertIsDisplayed().assertTextContains("more exercises", substring = true)
+        // Scrolled to the end: the two lines above are counted now.
+        more().assertIsDisplayed().assertTextEquals("+2 more exercises")
         composeRule.onNodeWithText("Open day").assertIsDisplayed()
     }
 
@@ -309,5 +321,94 @@ class CalendarDayPanelFitTest {
 
         assertEquals(310.dp, grid().height)
         composeRule.onNodeWithText("Barbell Row").assertIsDisplayed()
+    }
+
+    // The tests below run at 360 x 616 dp: the real 360 x 640 dp phone has a 24 dp status bar above the app, the
+    // Robolectric screen has none.
+
+    private fun block() = composeRule.onNodeWithTag(DAY_PANEL_BLOCK_TAG).getBoundsInRoot()
+
+    private val longComment =
+        "Felt strong today. Warmed up with ten minutes on the bike, then worked up slowly; the last set of the " +
+            "presses was hard, the rows were easy. Next time add a little weight to the rows and keep the rest short."
+
+    @Test
+    @Config(qualifiers = "w360dp-h616dp")
+    fun `a long comment takes at most a few lines and leaves room for an exercise line`() {
+        comment(august12, longComment)
+        logFour(august12)
+        show(august12)
+
+        val text = composeRule.onNodeWithTag(DAY_PANEL_COMMENT_TAG, useUnmergedTree = true).assertIsDisplayed()
+        val shown = text.getBoundsInRoot()
+        assertEquals("the comment is whole", text.getUnclippedBoundsInRoot(), shown)
+        assertTrue("the comment is shown: $shown", shown.height > 10.dp)
+        assertTrue("the comment is limited: ${shown.height}", shown.height < 80.dp)
+        composeRule.onNodeWithText("Bench Press").assertIsDisplayed()
+        more().assertTextEquals("+3 more exercises")
+        composeRule.onNodeWithText("Open day").assertIsDisplayed()
+        assertNoTextCut()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h616dp")
+    fun `at font scale 1_3 a long comment keeps one line and the exercises are counted`() {
+        comment(august12, longComment)
+        logFour(august12)
+        show(august12, fontScale = 1.3f)
+
+        val shown = composeRule.onNodeWithTag(DAY_PANEL_COMMENT_TAG, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("the comment is shown: ${shown.height}", shown.height > 10.dp)
+        more().assertIsDisplayed().assertTextContains("more exercise", substring = true)
+        composeRule.onNodeWithTag(DAY_PANEL_BLOCK_TAG).performScrollToNode(hasText("Pull Up"))
+        composeRule.onNodeWithText("Pull Up").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h616dp")
+    fun `a day with only a long comment shows it, with no more line`() {
+        comment(august12, longComment)
+        logFour(LocalDate.of(2026, 8, 19))
+        show(august12, fontScale = 1.3f)
+
+        val shown = composeRule.onNodeWithTag(DAY_PANEL_COMMENT_TAG, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("the comment is shown: ${shown.height}", shown.height > 10.dp)
+        more().assertDoesNotExist()
+        composeRule.onNodeWithText("Open day").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h616dp")
+    fun `at font scale 1_3 a first name that wraps and does not fit whole is still shown and scrolls`() {
+        log(longName, august12)
+        listOf(bench, row, press).forEach { log(it, august12) }
+        show(august12, fontScale = 1.3f)
+
+        val name = composeRule.onNodeWithText(longName.name, useUnmergedTree = true)
+        val shown = name.getBoundsInRoot()
+        val whole = name.getUnclippedBoundsInRoot()
+        // This is the case: the wrapped line is taller than the room it has.
+        assertTrue("the name wraps: ${whole.height}", whole.height > 40.dp)
+        assertTrue("the block has room for the line: ${block().height}", block().height > 40.dp)
+        assertTrue("part of the name is shown: ${shown.height}", shown.height > 20.dp)
+        more().assertIsDisplayed().assertTextEquals("+3 more exercises")
+        composeRule.onNodeWithTag(DAY_PANEL_BLOCK_TAG).performScrollToNode(hasText("Overhead Press"))
+        composeRule.onNodeWithText("Overhead Press").assertIsDisplayed()
+        composeRule.onNodeWithText("Open day").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h616dp")
+    fun `the block keeps its scroll position when the screen is rotated`() {
+        logFour(august12)
+        val restoration = StateRestorationTester(composeRule)
+        show(august12, restoration = restoration)
+        composeRule.onNodeWithTag(DAY_PANEL_BLOCK_TAG).performScrollToNode(hasText("Pull Up"))
+        composeRule.onNodeWithText("Bench Press").assertIsNotDisplayed()
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithText("Pull Up").assertIsDisplayed()
+        composeRule.onNodeWithText("Bench Press").assertIsNotDisplayed()
     }
 }

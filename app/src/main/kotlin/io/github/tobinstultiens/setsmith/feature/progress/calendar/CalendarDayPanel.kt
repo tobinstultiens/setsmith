@@ -41,6 +41,7 @@ import java.util.Locale
 internal const val DAY_PANEL_TAG = "calendar-day-panel"
 internal const val DAY_PANEL_BLOCK_TAG = "calendar-day-panel-block"
 internal const val DAY_PANEL_MORE_TAG = "calendar-day-panel-more"
+internal const val DAY_PANEL_COMMENT_TAG = "calendar-day-panel-comment"
 internal const val PREVIOUS_WORKOUT_TAG = "calendar-previous-workout"
 internal const val NEXT_WORKOUT_TAG = "calendar-next-workout"
 
@@ -50,9 +51,9 @@ private val PanelCorner = 20.dp
  * The panel of the selected day, at the bottom of the screen on a tinted rounded surface: a header with the arrows to
  * the previous and the next workout (which follow the filter and are off at the ends) around the date and, under it,
  * the day's categories and duration; one block with a line per exercise (name, set count and top set; a tap opens the
- * exercise's overview); and the full-width "Open day" button. It is at most half the screen high and shows only whole
- * lines: when there are more than fit, a "+N more" line counts the others and the block scrolls (#146). Nothing
- * without a selected day.
+ * exercise's overview); and the full-width "Open day" button. It is at most half the screen high and shows whole
+ * lines where it can: when there are more than fit, a "+N more" line counts the others and the block scrolls; it is
+ * never empty while the day has something to show (#146). Nothing without a selected day.
  */
 @Composable
 internal fun DayPanel(

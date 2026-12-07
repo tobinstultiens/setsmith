@@ -136,11 +136,29 @@ class FormComponentsTest {
                 NumberField(value = value, onValueChange = { value = it }, label = "Quantity", wholeNumber = true)
             }
         }
-
         composeRule.onNode(hasSetTextAction()).performTextInput("2.5")
         composeRule.waitForIdle()
 
         assertEquals(25.0, value!!, 0.0)
         composeRule.onNode(hasText("25")).assertExists()
+    }
+
+    @Test
+    fun `a number field without a label draws none and is announced by its accessibility label`() {
+        composeRule.setContent {
+            SetsmithTheme {
+                NumberField(
+                    value = 20.0,
+                    onValueChange = {},
+                    label = null,
+                    accessibilityLabel = "Default bar weight",
+                    unit = "kg",
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Default bar weight").assertExists()
+        composeRule.onNodeWithText("Default bar weight").assertDoesNotExist()
+        composeRule.onNodeWithText("kg").assertExists()
     }
 }

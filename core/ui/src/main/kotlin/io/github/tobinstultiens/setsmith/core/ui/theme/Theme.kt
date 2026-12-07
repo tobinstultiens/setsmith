@@ -39,6 +39,14 @@ val plannedColor: Color
     @ReadOnlyComposable
     get() = LocalPlannedColor.current
 
+private val LocalDrawerScrim = staticCompositionLocalOf { LightDrawerScrim }
+
+/** The colour drawn over the page behind the open navigation drawer: black at 32 % (light) or 60 % (dark). */
+val drawerScrimColor: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalDrawerScrim.current
+
 /** The app theme: Material 3 with the fixed Setsmith colour scheme, light or dark per [themeMode]. */
 @Composable
 fun SetsmithTheme(
@@ -49,6 +57,7 @@ fun SetsmithTheme(
     CompositionLocalProvider(
         LocalSuccessColor provides if (dark) DarkSuccess else LightSuccess,
         LocalPlannedColor provides if (dark) DarkPlanned else LightPlanned,
+        LocalDrawerScrim provides if (dark) DarkDrawerScrim else LightDrawerScrim,
     ) {
         MaterialTheme(
             colorScheme = if (dark) DarkColorScheme else LightColorScheme,

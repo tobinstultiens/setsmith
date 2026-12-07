@@ -62,7 +62,7 @@
   <string name="settings_suggest_next_weight_summary">For routine sets with a rep range: one step up when every set reached the top of the range, one step down when a set fell short of it.</string>
   <string name="settings_track_records">Track personal records</string>
   <string name="settings_track_records_summary">Show a trophy on record sets and tell me when I set one</string>
-  <string name="settings_rep_cap">Most reps for the estimated 1RM</string>
+  <string name="settings_rep_cap">Most reps for the estimated 1RM</string>
   <plurals name="settings_rep_cap_value">
     <item quantity="one">%1$d rep</item>
     <item quantity="other">%1$d reps</item>

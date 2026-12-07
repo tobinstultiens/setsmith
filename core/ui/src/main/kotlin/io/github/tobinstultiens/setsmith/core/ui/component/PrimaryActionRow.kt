@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
+import io.github.tobinstultiens.setsmith.core.ui.theme.disabledButtonContainerColor
+import io.github.tobinstultiens.setsmith.core.ui.theme.disabledButtonContentColor
 
 /** How a button of a [PrimaryActionRow] looks. */
 enum class PrimaryActionStyle {
@@ -92,8 +95,14 @@ private fun ActionButton(
         Text(text = action.label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
     when (action.style) {
-        PrimaryActionStyle.Filled -> {
-            Button(action.onClick, buttonModifier, action.enabled, contentPadding = padding) { label() }
+        PrimaryActionStyle.Filled, PrimaryActionStyle.Destructive -> {
+            Button(
+                action.onClick,
+                buttonModifier,
+                action.enabled,
+                colors = filledColors(destructive = action.style == PrimaryActionStyle.Destructive),
+                contentPadding = padding,
+            ) { label() }
         }
 
         PrimaryActionStyle.Outlined -> {
@@ -111,7 +120,11 @@ private fun ActionButton(
                         },
                     ),
                 // The accent colour for the label, as for the border (Material's default is a neutral tone).
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                colors =
+                    ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        disabledContentColor = disabledButtonContentColor,
+                    ),
                 contentPadding = padding,
             ) { label() }
         }
@@ -126,25 +139,25 @@ private fun ActionButton(
                     ButtonDefaults.filledTonalButtonColors(
                         containerColor = MaterialTheme.colorScheme.outlineVariant,
                         contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                contentPadding = padding,
-            ) { label() }
-        }
-
-        PrimaryActionStyle.Destructive -> {
-            Button(
-                onClick = action.onClick,
-                modifier = buttonModifier,
-                enabled = action.enabled,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
+                        disabledContainerColor = disabledButtonContainerColor,
+                        disabledContentColor = disabledButtonContentColor,
                     ),
                 contentPadding = padding,
             ) { label() }
         }
     }
+}
+
+/** The colours of a filled button: the accent, or `error` for a destructive action; disabled as the other buttons. */
+@Composable
+private fun filledColors(destructive: Boolean): ButtonColors {
+    val scheme = MaterialTheme.colorScheme
+    return ButtonDefaults.buttonColors(
+        containerColor = if (destructive) scheme.error else scheme.primary,
+        contentColor = if (destructive) scheme.onError else scheme.onPrimary,
+        disabledContainerColor = disabledButtonContainerColor,
+        disabledContentColor = disabledButtonContentColor,
+    )
 }
 
 @PreviewLightDark

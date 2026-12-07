@@ -41,7 +41,7 @@ fun AppDrawerSheet(
     val title = stringResource(R.string.drawer_title)
     ModalDrawerSheet(
         modifier = modifier.width(DRAWER_WIDTH).semantics { paneTitle = title },
-        drawerContainerColor = MaterialTheme.colorScheme.surface,
+        drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
         drawerTonalElevation = 0.dp,
     ) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = Spacing.Md)) {

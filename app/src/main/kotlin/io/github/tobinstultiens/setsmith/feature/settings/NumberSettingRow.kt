@@ -25,7 +25,7 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
 
 /**
  * A number setting (the default weight increment, the default bar weight): the row shows the [title] and the current
- * [value] with its [unit]; a tap opens a small dialog with one number field (the unit after it), Cancel and OK. OK is
+ * [value] with its [unit]; a tap opens a small dialog with one number field (the unit after it; no label of its own, the title says what it is and is the field's name for screen readers), Cancel and OK. OK is
  * disabled while the typed number is not [isValid], and the field then shows [error] (given the [maximum] as text)
  * instead of the [hint]. Only OK reports the number, so the stored value is always one the domain accepts. No text
  * field is ever embedded in the list.
@@ -95,7 +95,8 @@ private fun NumberSettingDialog(
             NumberField(
                 value = typed,
                 onValueChange = { typed = it },
-                label = title,
+                label = null,
+                accessibilityLabel = title,
                 unit = unit,
                 isError = !valid,
                 supportingText = if (valid) hint else error,

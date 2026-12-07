@@ -2,6 +2,8 @@ package io.github.tobinstultiens.setsmith.feature.progress.calendar
 
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** How the grid and the day panel share the height, and what "+N more" counts (#146). */
@@ -54,8 +56,8 @@ class DayPanelFitTest {
     private fun layout(
         heights: List<Int>,
         available: Int,
-        firstExercise: Int = 0,
-    ) = DayPanelFit.blockLayout(heights, firstExercise, moreHeight = 25, available = available)
+        exercises: Int = heights.size,
+    ) = DayPanelFit.blockLayout(heights, exercises, moreHeight = 25, available = available)
 
     @Test
     fun `all items show when they fit, without a more line`() {
@@ -72,7 +74,7 @@ class DayPanelFitTest {
         // A tall wrapped line stops the count even when a later short one would fit.
         assertEquals(DayPanelFit.BlockLayout(48, more = true), layout(listOf(48, 90, 49), available = 140))
         // A comment that fits, then exercises that do not.
-        assertEquals(DayPanelFit.BlockLayout(60, more = true), layout(listOf(60, 49, 49), 120, firstExercise = 1))
+        assertEquals(DayPanelFit.BlockLayout(60, more = true), layout(listOf(60, 49, 49), 120, exercises = 2))
     }
 
     @Test
@@ -80,7 +82,7 @@ class DayPanelFitTest {
         // A wrapped first exercise of 73 px over 60 px: 35 px above the more line for it, not 0.
         assertEquals(DayPanelFit.BlockLayout(35, more = true), layout(listOf(73, 49, 49), available = 60))
         // A long comment on a day with exercises: the comment gets the room, the more line counts the exercises.
-        assertEquals(DayPanelFit.BlockLayout(75, more = true), layout(listOf(120, 49), 100, firstExercise = 1))
+        assertEquals(DayPanelFit.BlockLayout(75, more = true), layout(listOf(120, 49), 100, exercises = 1))
         // Even a room smaller than the more line leaves no negative viewport.
         assertEquals(DayPanelFit.BlockLayout(0, more = true), layout(listOf(73, 49), available = 20))
     }
@@ -88,9 +90,65 @@ class DayPanelFitTest {
     @Test
     fun `one item that does not fit has no more line and scrolls in all the room`() {
         // A comment alone: nothing to count, so no "+0 more".
-        assertEquals(DayPanelFit.BlockLayout(100, more = false), layout(listOf(160), 100, firstExercise = 1))
+        assertEquals(DayPanelFit.BlockLayout(100, more = false), layout(listOf(160), 100, exercises = 0))
         // A single exercise whose name wraps.
         assertEquals(DayPanelFit.BlockLayout(60, more = false), layout(listOf(73), available = 60))
+    }
+
+    @Test
+    fun `the comment comes first where one line of it fits beside the first exercise, else under the exercises`() {
+        // One comment line (36) above an exercise (49) and the more line (25): 110 px.
+        assertTrue(DayPanelFit.commentFirst(available = 110, commentLine = 36, firstExercise = 49, moreHeight = 25))
+        assertFalse(DayPanelFit.commentFirst(available = 109, commentLine = 36, firstExercise = 49, moreHeight = 25))
+        // Without exercises the comment is all there is.
+        assertTrue(DayPanelFit.commentFirst(available = 0, commentLine = 36, firstExercise = 0, moreHeight = 25))
+    }
+
+    private val metrics =
+        DayPanelFit.BlockMetrics(
+            singleLine = 48,
+            divider = 1,
+            commentLine = 20,
+            commentPadding = 16,
+            more = 25,
+            commentMaxLines = 3,
+        )
+
+    @Test
+    fun `the plan puts the comment first in the lines left beside the first exercise`() {
+        // A comment measured at 76 px (three lines) and two exercises in 140 px: 140 - 25 - 49 - 16 = 50, two lines.
+        val plan = DayPanelFit.plan(listOf(76, 48, 48), hasComment = true, available = 140, metrics = metrics)
+
+        assertEquals(listOf(0, 1, 2), plan.order)
+        assertEquals(0, plan.comment)
+        assertEquals(2, plan.commentLines)
+        assertEquals(listOf(76, 49, 49), plan.drawn)
+    }
+
+    @Test
+    fun `the plan puts the comment under the exercises where one line of it would push them all out`() {
+        // 109 px: one comment line (36), the first exercise (49) and the more line (25) need 110.
+        val plan = DayPanelFit.plan(listOf(36, 48, 48), hasComment = true, available = 109, metrics = metrics)
+
+        assertEquals(listOf(1, 2, 0), plan.order)
+        assertEquals(2, plan.comment)
+        assertEquals(3, plan.commentLines)
+        assertEquals(DayPanelFit.BlockLayout(viewport = 48, more = true), plan.layout)
+    }
+
+    @Test
+    fun `until every item is measured, the plan shows them all`() {
+        val plan = DayPanelFit.plan(listOf(0, 48), hasComment = true, available = 60, metrics = metrics)
+
+        assertEquals(DayPanelFit.BlockLayout(viewport = null, more = false), plan.layout)
+    }
+
+    @Test
+    fun `a comment under the exercises is not counted`() {
+        // Two exercises and a comment last, the viewport holding the first exercise.
+        assertEquals(1, DayPanelFit.hiddenExercises(listOf(48, 49, 37), comment = 2, scroll = 0, viewport = 48))
+        // Scrolled to the end, the comment in view: both exercises are out of view, the comment is not counted.
+        assertEquals(2, DayPanelFit.hiddenExercises(listOf(48, 49, 37), comment = 2, scroll = 86, viewport = 48))
     }
 
     @Test
@@ -116,20 +174,20 @@ class DayPanelFitTest {
     @Test
     fun `the more line counts the exercises less than half in view, never the comment`() {
         val heights = listOf(48, 48, 48, 48)
-        assertEquals(2, DayPanelFit.hiddenExercises(heights, firstExercise = 0, scroll = 0, viewport = 96))
+        assertEquals(2, DayPanelFit.hiddenExercises(heights, comment = -1, scroll = 0, viewport = 96))
         // Scrolled by a third of a line: the first is mostly in view, the third mostly not, the fourth below.
-        assertEquals(2, DayPanelFit.hiddenExercises(heights, firstExercise = 0, scroll = 16, viewport = 96))
+        assertEquals(2, DayPanelFit.hiddenExercises(heights, comment = -1, scroll = 16, viewport = 96))
         // Scrolled by more than half a line: the first is mostly out, the third mostly in.
-        assertEquals(2, DayPanelFit.hiddenExercises(heights, firstExercise = 0, scroll = 30, viewport = 96))
+        assertEquals(2, DayPanelFit.hiddenExercises(heights, comment = -1, scroll = 30, viewport = 96))
         // Exactly half of the first and of the third in view: both are shown.
-        assertEquals(1, DayPanelFit.hiddenExercises(heights, firstExercise = 0, scroll = 24, viewport = 96))
+        assertEquals(1, DayPanelFit.hiddenExercises(heights, comment = -1, scroll = 24, viewport = 96))
         // Scrolled to the end: the first two are above.
-        assertEquals(2, DayPanelFit.hiddenExercises(heights, firstExercise = 0, scroll = 96, viewport = 96))
+        assertEquals(2, DayPanelFit.hiddenExercises(heights, comment = -1, scroll = 96, viewport = 96))
         // With a comment first: the comment scrolled away is not an exercise.
         val withComment = listOf(40, 49, 49, 49)
-        assertEquals(1, DayPanelFit.hiddenExercises(withComment, firstExercise = 1, scroll = 0, viewport = 138))
-        assertEquals(0, DayPanelFit.hiddenExercises(withComment, firstExercise = 1, scroll = 40, viewport = 147))
+        assertEquals(1, DayPanelFit.hiddenExercises(withComment, comment = 0, scroll = 0, viewport = 138))
+        assertEquals(0, DayPanelFit.hiddenExercises(withComment, comment = 0, scroll = 40, viewport = 147))
         // A comment and one exercise, scrolled to the end: the exercise is in view, nothing to count.
-        assertEquals(0, DayPanelFit.hiddenExercises(listOf(60, 49), firstExercise = 1, scroll = 49, viewport = 60))
+        assertEquals(0, DayPanelFit.hiddenExercises(listOf(60, 49), comment = 0, scroll = 49, viewport = 60))
     }
 }

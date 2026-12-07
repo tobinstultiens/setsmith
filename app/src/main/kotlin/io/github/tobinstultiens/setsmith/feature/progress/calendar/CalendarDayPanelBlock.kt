@@ -59,7 +59,8 @@ private val ExerciseLineHeight = Spacing.MinTouchTarget
  * The white rounded block of the day's items: the workout comment (at most [COMMENT_MAX_LINES] lines, fewer where the
  * first exercise would not fit beside it) and one line of at least 48 dp per exercise. It shows as many whole items as
  * fit; when some do not fit, a "+N more" line under them counts the exercises that are not in view, and the items
- * scroll inside the block. Where not even the first item fits whole, it gets all the room there is and scrolls, so the
+ * scroll inside the block. Where not even one line of the comment fits beside the first exercise, the comment goes
+ * under the exercises. Where not even the first item fits whole, it gets all the room there is and scrolls, so the
  * block is never empty (#146).
  */
 @Composable
@@ -68,9 +69,10 @@ internal fun ExerciseBlock(
     onExerciseClick: (exerciseId: Long) -> Unit,
     modifier: Modifier,
 ) {
-    val firstExercise = if (panel.comment != null) 1 else 0
-    val itemCount = firstExercise + panel.exercises.size
-    // The height of every item in px, measured as it is drawn; 0 until then.
+    val hasComment = panel.comment != null
+    val itemCount = (if (hasComment) 1 else 0) + panel.exercises.size
+    // The height in px of the comment, if any, then of every exercise line, without dividers, measured as they are
+    // drawn; 0 until then.
     val heights = remember(panel.date, itemCount) { List(itemCount) { 0 }.toMutableStateList() }
     val scroll = rememberSaveable(panel.date, saver = ScrollState.Saver) { ScrollState(0) }
     val density = LocalDensity.current
@@ -78,32 +80,25 @@ internal fun ExerciseBlock(
     // The "+N more" line's height as the type says, until it has been drawn and measured.
     var moreMeasured by remember { mutableIntStateOf(0) }
     val moreHeight = maxOf(moreMeasured, with(density) { moreLineHeight(moreStyle.lineHeight.toDp()).roundToPx() })
-    val exerciseLine = with(density) { (singleLineHeight() + DividerHeight).roundToPx() }
-    val commentLineHeight =
+    val metrics =
         with(density) {
-            MaterialTheme.typography.bodyMedium.lineHeight
-                .roundToPx()
+            DayPanelFit.BlockMetrics(
+                singleLine = singleLineHeight().roundToPx(),
+                divider = DividerHeight.roundToPx(),
+                commentLine =
+                    MaterialTheme.typography.bodyMedium.lineHeight
+                        .roundToPx(),
+                commentPadding = (CommentPadding * 2).roundToPx(),
+                more = moreHeight,
+                commentMaxLines = COMMENT_MAX_LINES,
+            )
         }
     BoxWithConstraints(
         modifier = modifier.padding(start = Spacing.Md, end = Spacing.Md, top = BlockPadding, bottom = BlockPadding),
     ) {
         val available = if (constraints.hasBoundedHeight) constraints.maxHeight else Int.MAX_VALUE
-        val commentLines =
-            DayPanelFit.commentLines(
-                available = available,
-                padding = with(density) { (CommentPadding * 2).roundToPx() },
-                lineHeight = commentLineHeight,
-                firstExercise = if (panel.exercises.isEmpty()) 0 else maxOf(exerciseLine, heights[firstExercise]),
-                moreHeight = moreHeight,
-                maxLines = COMMENT_MAX_LINES,
-            )
-        val layout =
-            if (heights.none { it == 0 }) {
-                DayPanelFit.blockLayout(heights, firstExercise, moreHeight, available)
-            } else {
-                DayPanelFit.BlockLayout(viewport = null, more = false)
-            }
-        val viewport = layout.viewport
+        val plan = DayPanelFit.plan(heights, hasComment, available, metrics)
+        val viewport = plan.layout.viewport
         Column(
             modifier =
                 Modifier
@@ -117,11 +112,13 @@ internal fun ExerciseBlock(
                         .let { if (viewport != null) it.height(with(density) { viewport.toDp() }) else it }
                         .verticalScroll(scroll),
             ) {
-                BlockItems(panel, commentLines, onExerciseClick) { index, height -> heights[index] = height }
+                BlockItems(panel, plan.order, plan.commentLines, onExerciseClick) { item, height ->
+                    heights[item] = height
+                }
             }
-            if (layout.more && viewport != null) {
-                val hidden by remember(heights, firstExercise, viewport) {
-                    derivedStateOf { DayPanelFit.hiddenExercises(heights, firstExercise, scroll.value, viewport) }
+            if (plan.layout.more && viewport != null) {
+                val hidden by remember(plan, viewport) {
+                    derivedStateOf { DayPanelFit.hiddenExercises(plan.drawn, plan.comment, scroll.value, viewport) }
                 }
                 MoreLine(hidden, moreStyle, Modifier.onSizeChanged { moreMeasured = it.height })
             }
@@ -129,38 +126,42 @@ internal fun ExerciseBlock(
     }
 }
 
-/** The comment, if any, in at most [commentLines] lines, and a line per exercise, each telling [onMeasured] its height. */
+/**
+ * The items in [order] (0 the comment, if any, in at most [commentLines] lines; then the exercises), with a divider
+ * between them, each telling [onMeasured] its height without the divider.
+ */
 @Composable
 private fun BlockItems(
     panel: DayPanelUi,
+    order: List<Int>,
     commentLines: Int,
     onExerciseClick: (exerciseId: Long) -> Unit,
-    onMeasured: (index: Int, height: Int) -> Unit,
+    onMeasured: (item: Int, height: Int) -> Unit,
 ) {
-    if (panel.comment != null) {
-        // TalkBack reads the whole comment; the day's screen shows it whole.
-        Text(
-            text = stringResource(R.string.calendar_panel_comment, panel.comment),
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = commentLines,
-            overflow = TextOverflow.Ellipsis,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .onSizeChanged { onMeasured(0, it.height) }
-                    .padding(horizontal = Spacing.Lg, vertical = CommentPadding)
-                    .testTag(DAY_PANEL_COMMENT_TAG),
-        )
-    }
     val firstExercise = if (panel.comment != null) 1 else 0
     val locale = LocalConfiguration.current.locales[0]
     val labels = unitLabels()
     val formatters =
         remember(locale, labels) { UnitSystem.entries.associateWith { SetFormatter(it, locale, labels) } }
-    panel.exercises.forEachIndexed { index, exercise ->
-        Column(Modifier.onSizeChanged { onMeasured(firstExercise + index, it.height) }) {
-            if (index > 0 || panel.comment != null) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            ExerciseLine(exercise, formatters.getValue(exercise.weightUnit), onExerciseClick)
+    order.forEachIndexed { position, item ->
+        if (position > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        val measure = Modifier.onSizeChanged { onMeasured(item, it.height) }
+        if (item < firstExercise) {
+            // TalkBack reads the whole comment; the day's screen shows it whole.
+            Text(
+                text = stringResource(R.string.calendar_panel_comment, panel.comment.orEmpty()),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = commentLines,
+                overflow = TextOverflow.Ellipsis,
+                modifier =
+                    measure
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.Lg, vertical = CommentPadding)
+                        .testTag(DAY_PANEL_COMMENT_TAG),
+            )
+        } else {
+            val exercise = panel.exercises[item - firstExercise]
+            ExerciseLine(exercise, formatters.getValue(exercise.weightUnit), onExerciseClick, measure)
         }
     }
 }
@@ -246,6 +247,7 @@ private fun ExerciseLine(
     exercise: CalendarExerciseUi,
     formatter: SetFormatter,
     onClick: (exerciseId: Long) -> Unit,
+    modifier: Modifier,
 ) {
     val superset = exercise.superset
     val membership = supersetMembership(superset)
@@ -258,7 +260,7 @@ private fun ExerciseLine(
             ?: sets
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .heightIn(min = ExerciseLineHeight)
                 .supersetBar(superset?.color)

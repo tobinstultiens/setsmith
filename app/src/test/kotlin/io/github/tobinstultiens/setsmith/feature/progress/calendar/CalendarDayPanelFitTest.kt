@@ -352,16 +352,21 @@ class CalendarDayPanelFitTest {
 
     @Test
     @Config(qualifiers = "w360dp-h616dp")
-    fun `at font scale 1_3 a long comment keeps one line and the exercises are counted`() {
+    fun `at font scale 1_3 a comment that would push every exercise out goes under them`() {
         comment(august12, longComment)
         logFour(august12)
         show(august12, fontScale = 1.3f)
 
-        val shown = composeRule.onNodeWithTag(DAY_PANEL_COMMENT_TAG, useUnmergedTree = true).getBoundsInRoot()
-        assertTrue("the comment is shown: ${shown.height}", shown.height > 10.dp)
-        more().assertIsDisplayed().assertTextContains("more exercise", substring = true)
-        composeRule.onNodeWithTag(DAY_PANEL_BLOCK_TAG).performScrollToNode(hasText("Pull Up"))
-        composeRule.onNodeWithText("Pull Up").assertIsDisplayed()
+        // Only one line fits above the more line: it is the first exercise, not the comment.
+        composeRule.onNodeWithText("Bench Press").assertIsDisplayed()
+        more().assertIsDisplayed().assertTextEquals("+3 more exercises")
+        composeRule.onNodeWithTag(DAY_PANEL_COMMENT_TAG, useUnmergedTree = true).assertIsNotDisplayed()
+        assertNoTextCut()
+
+        composeRule.onNodeWithTag(DAY_PANEL_BLOCK_TAG).performScrollToNode(hasText(longComment, substring = true))
+        composeRule.onNodeWithTag(DAY_PANEL_COMMENT_TAG, useUnmergedTree = true).assertIsDisplayed()
+        // All four exercises are out of view now; the comment is not counted.
+        more().assertTextEquals("+4 more exercises")
     }
 
     @Test

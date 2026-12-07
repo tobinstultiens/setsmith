@@ -1,5 +1,6 @@
 package io.github.tobinstultiens.setsmith.core.domain.calc
 
+import io.github.tobinstultiens.setsmith.core.domain.model.SetType
 import io.github.tobinstultiens.setsmith.core.domain.model.WorkoutSet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -98,5 +99,60 @@ class WorkoutTicksTest {
         val ticked = ticks(11).tickedSets(sets)
 
         assertEquals(listOf(20L, 10L, 12L), ticked.map { it.id })
+    }
+
+    // The day as a whole: moving it all is moving the workout with its comment and time (GAP-02).
+
+    @Test
+    fun `the day is all ticked when nothing is unticked, and not when one set or all are`() {
+        assertTrue(ticks().isAllTicked)
+        assertFalse(ticks(11).isAllTicked)
+        assertFalse(ticks(10, 11, 12, 20).isAllTicked)
+    }
+
+    @Test
+    fun `an unticked exercise or an untick-all leaves the day not all ticked, ticking all makes it so`() {
+        assertFalse(ticks().withExercise(1, ticked = false).isAllTicked)
+        assertFalse(ticks().withAll(ticked = false).isAllTicked)
+        assertTrue(ticks().withAll(ticked = false).withAll(ticked = true).isAllTicked)
+    }
+
+    @Test
+    fun `an empty day is all ticked, as nothing on it is unticked`() {
+        assertTrue(WorkoutTicks.of(emptyList()).isAllTicked)
+        assertFalse(WorkoutTicks.of(emptyList()).hasTicked)
+    }
+
+    @Test
+    fun `an unticked id that is not on the day does not stop the day being all ticked`() {
+        assertTrue(ticks(999).isAllTicked)
+    }
+
+    @Test
+    fun `a drop follows its set, so unticking either makes the day not all ticked`() {
+        val withDrops =
+            sets +
+                WorkoutSet(id = 13, exerciseId = 1, date = day, order = 4, setType = SetType.DROP, parentSetId = 12) +
+                WorkoutSet(id = 14, exerciseId = 1, date = day, order = 5, setType = SetType.DROP, parentSetId = 12)
+        val all = WorkoutTicks.of(withDrops)
+        assertTrue(all.isAllTicked)
+
+        // Unticking a drop unticks its whole chain; ticking the drop again ticks it back.
+        val withoutChain = all.withSet(14, ticked = false)
+        assertFalse(withoutChain.isAllTicked)
+        assertFalse(withoutChain.isTicked(13))
+        assertTrue(withoutChain.withSet(13, ticked = true).isAllTicked)
+        // An id of a drop in the unticked set of a saved state counts only through its set.
+        assertTrue(WorkoutTicks.of(withDrops, setOf(13)).isAllTicked)
+        assertFalse(WorkoutTicks.of(withDrops, setOf(12)).isAllTicked)
+    }
+
+    @Test
+    fun `a planned set is ticked like any other, so unticking only it makes the day not all ticked`() {
+        val withPlanned = sets + WorkoutSet(id = 30, exerciseId = 2, date = day, order = 2, isPlanned = true)
+        val all = WorkoutTicks.of(withPlanned)
+        assertTrue(all.isAllTicked)
+        assertFalse(all.withSet(30, ticked = false).isAllTicked)
+        assertFalse(WorkoutTicks.of(withPlanned, setOf(10)).isAllTicked)
     }
 }

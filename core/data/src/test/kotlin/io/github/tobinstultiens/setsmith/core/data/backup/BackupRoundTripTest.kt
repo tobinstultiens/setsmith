@@ -17,6 +17,8 @@ import io.github.tobinstultiens.setsmith.core.domain.backup.BackupRules
 import io.github.tobinstultiens.setsmith.core.domain.backup.BackupSummary
 import io.github.tobinstultiens.setsmith.core.domain.backup.RestorePreparation
 import io.github.tobinstultiens.setsmith.core.domain.calc.DefaultPlates
+import io.github.tobinstultiens.setsmith.core.domain.calc.EquipmentChoice
+import io.github.tobinstultiens.setsmith.core.domain.calc.EquipmentFilter
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
 import io.github.tobinstultiens.setsmith.core.domain.model.Equipment
 import io.github.tobinstultiens.setsmith.core.domain.model.MeasurementGoal
@@ -550,6 +552,10 @@ class BackupRoundTripTest {
         assertEquals(RoundingStep.FIVE, app.settings.calculatorRounding.first())
         assertEquals(true, app.settings.showExerciseUsage.first())
         assertEquals(
+            EquipmentFilter(setOf(EquipmentChoice.DUMBBELL, EquipmentChoice.KETTLEBELL)),
+            app.settings.pickerEquipment.first(),
+        )
+        assertEquals(
             WorkoutShareOptions(includeVolume = true, includeSetCounts = false),
             app.settings.workoutShareOptions.first(),
         )
@@ -612,6 +618,7 @@ class BackupRoundTripTest {
                 "record_rep_cap",
                 "calculator_rounding",
                 "picker_show_usage",
+                "picker_equipment",
                 "share_include_volume",
                 "share_include_set_counts",
                 "graph_show_points",

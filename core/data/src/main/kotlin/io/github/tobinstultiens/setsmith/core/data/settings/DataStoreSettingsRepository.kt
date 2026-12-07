@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
+import io.github.tobinstultiens.setsmith.core.domain.calc.EquipmentFilter
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
 import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimerRules
 import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
@@ -212,6 +213,14 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[SHOW_EXERCISE_USAGE] = show }
     }
 
+    // Stored as the chips' codes joined by commas ("dumbbell,other"), empty for "All" (PickerEquipmentCodes).
+    override val pickerEquipment: Flow<EquipmentFilter> =
+        dataStore.data.map { preferences -> PickerEquipmentCodes.decode(preferences[PICKER_EQUIPMENT]) }
+
+    override suspend fun setPickerEquipment(filter: EquipmentFilter) {
+        dataStore.edit { it[PICKER_EQUIPMENT] = PickerEquipmentCodes.encode(filter) }
+    }
+
     override val workoutShareOptions: Flow<WorkoutShareOptions> =
         dataStore.data.map { preferences ->
             val default = WorkoutShareOptions.Default
@@ -357,6 +366,7 @@ internal class DataStoreSettingsRepository(
         val SHARE_INCLUDE_SET_COUNTS = booleanPreferencesKey("share_include_set_counts")
         val CALCULATOR_ROUNDING = stringPreferencesKey("calculator_rounding")
         val SHOW_EXERCISE_USAGE = booleanPreferencesKey("picker_show_usage")
+        val PICKER_EQUIPMENT = stringPreferencesKey("picker_equipment")
         val MARK_SETS_COMPLETE = booleanPreferencesKey("mark_sets_complete")
         val AUTO_SELECT_NEXT_SET = booleanPreferencesKey("auto_select_next_set")
         val TRACK_PERSONAL_RECORDS = booleanPreferencesKey("track_personal_records")

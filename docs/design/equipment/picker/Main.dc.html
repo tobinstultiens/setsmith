@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The exercise picker with equipment chips</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;color:#1B1F1F}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+a{color:#475252;text-decoration:none}a:hover{color:#00695C}
+.ib{width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex:none}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.rw{display:flex;align-items:center;gap:14px;width:100%;min-height:48px;padding:0 16px;box-sizing:border-box;font-size:16px;border-bottom:1px solid #E6EAEA}
+.ct{margin-left:auto;font-size:13px;color:#475252;font-variant-numeric:tabular-nums}
+.chip{height:32px;border-radius:16px;padding:0 14px;font-size:14px;font-weight:500;box-sizing:border-box;flex:none;display:flex;align-items:center}
+.hd{padding:14px 16px 6px;font-size:13px;font-weight:500;color:#00695C}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #fff; display: flex; flex-direction: column; overflow: hidden">
+  <header style="height: 56px; display: flex; align-items: center; padding: 0 4px; flex: none">
+    <button class="ib" onClick="{{ up }}" aria-label="Back"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h1 style="margin: 0; flex: 1; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ title }}</h1>
+    <button class="ib" aria-label="New exercise"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ib" aria-label="More options"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg></button>
+  </header>
+  <label style="margin: 0 16px 8px; height: 48px; border-radius: 24px; background: #F1F4F4; display: flex; align-items: center; gap: 10px; padding: 0 16px; flex: none; color: #475252">
+    <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+    <input type="search" placeholder="Search exercises" aria-label="Search exercises" style="flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 16px; color: #1B1F1F; outline: none">
+  </label>
+  <div role="group" aria-label="Equipment" style="display: flex; gap: 8px; padding: 0 16px 10px; overflow-x: auto; flex: none">
+    <sc-for list="{{ chips }}" as="k" hint-placeholder-count="6">
+      <button class="chip" aria-pressed="{{ k.on }}" onClick="{{ k.pick }}" style="background: {{ k.bg }}; color: {{ k.fg }}; border: 1px solid {{ k.line }}; gap: 6px">{{ k.label }}<span style="font-weight: 400; font-size: 13px; font-variant-numeric: tabular-nums">{{ k.count }}</span></button>
+    </sc-for>
+  </div>
+  <div style="flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid #D0D7D7">
+    <sc-if value="{{ showCats }}" hint-placeholder-val="{{ true }}">
+      <sc-for list="{{ cats }}" as="c" hint-placeholder-count="10">
+        <button class="rw" onClick="{{ c.open }}"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 6px; flex: none; background: {{ c.color }}"></span><span>{{ c.name }}</span><span class="ct">{{ c.count }}</span></button>
+      </sc-for>
+    </sc-if>
+    <sc-if value="{{ showItems }}" hint-placeholder-val="{{ false }}">
+      <sc-for list="{{ items }}" as="x" hint-placeholder-count="8">
+        <sc-if value="{{ x.head }}" hint-placeholder-val="{{ false }}"><h2 class="hd" style="margin: 0">{{ x.text }}</h2></sc-if>
+        <sc-if value="{{ x.row }}" hint-placeholder-val="{{ true }}"><button class="rw"><span>{{ x.text }}</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" style="margin-left: auto; color: #8A9494"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg></button></sc-if>
+      </sc-for>
+    </sc-if>
+    <sc-if value="{{ showEq }}" hint-placeholder-val="{{ false }}">
+      <sc-for list="{{ eqRows }}" as="q" hint-placeholder-count="7">
+        <button class="rw" onClick="{{ q.open }}"><span>{{ q.label }}</span><span class="ct">{{ q.count }}</span></button>
+      </sc-for>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const V = 'A';
+    const D = [["Abs","#F9A825",[["Crunch","W"],["Hanging Leg Raise","W"],["Plank","W"],["Cable Crunch","C"],["Ab Wheel Rollout",""],["Weighted Plank","W"],["Sit-Up","W"],["Decline Crunch","W"],["Bicycle Crunch","W"],["Reverse Crunch","W"],["Lying Leg Raise","W"],["Hanging Knee Raise","W"],["Mountain Climber","W"],["Dead Bug","W"],["Russian Twist","W"],["Weighted Crunch","W"],["Dumbbell Side Bend","D"],["Cable Woodchop","C"],["Pallof Press","C"],["Side Plank","W"]]],["Back","#1565C0",[["Deadlift","B"],["Pull-Up","W"],["Barbell Row","B"],["Lat Pulldown","CM"],["Seated Cable Row","C"],["One-Arm Dumbbell Row","D"],["Chin-Up","W"],["Inverted Row","W"],["Weighted Pull-Up","W"],["Bent-Over Dumbbell Row","D"],["Chest-Supported Dumbbell Row","D"],["Renegade Row","DK"],["Dumbbell Deadlift","D"],["Dumbbell Shrug","D"],["Barbell Shrug","B"],["T-Bar Row","BM"],["Machine Row","M"],["Single-Arm Cable Row","C"],["Close-Grip Lat Pulldown","CM"],["Straight-Arm Pulldown","C"],["Rack Pull","B"],["Good Morning","B"],["Back Extension","WM"]]],["Biceps","#6A1B9A",[["Barbell Curl","B"],["Dumbbell Curl","D"],["Hammer Curl","D"],["Preacher Curl","B"],["Cable Curl","C"],["Alternating Dumbbell Curl","D"],["Incline Dumbbell Curl","D"],["Concentration Curl","D"],["Dumbbell Preacher Curl","D"],["Cross-Body Hammer Curl","D"],["Zottman Curl","D"],["Spider Curl","BD"],["EZ-Bar Curl","B"],["Rope Hammer Curl","C"],["Machine Curl","M"]]],["Cardio","#C62828",[["Running","W"],["Cycling",""],["Rowing Machine","M"],["Walking","W"],["Swimming","W"],["Jump Rope",""],["Treadmill Run","M"],["Stationary Bike","M"],["Elliptical Trainer","M"],["Hiking","W"],["Stair Climber","M"],["Battle Ropes",""],["Burpee","W"]]],["Chest","#00838F",[["Barbell Bench Press","B"],["Incline Dumbbell Press","D"],["Dumbbell Fly","D"],["Cable Crossover","C"],["Push-Up","W"],["Dumbbell Bench Press","D"],["Decline Dumbbell Press","D"],["Dumbbell Floor Press","D"],["Dumbbell Squeeze Press","D"],["Incline Dumbbell Fly","D"],["Dumbbell Pullover","D"],["Incline Barbell Bench Press","B"],["Decline Barbell Bench Press","B"],["Smith Machine Bench Press","M"],["Machine Chest Press","M"],["Pec Deck","M"],["Low Cable Fly","C"],["Weighted Push-Up","W"],["Incline Push-Up","W"],["Decline Push-Up","W"],["Chest Dip","W"]]],["Forearms","#5D4037",[["Dumbbell Wrist Curl","D"],["Reverse Dumbbell Wrist Curl","D"],["Barbell Wrist Curl","B"],["Reverse Curl","B"],["Farmer's Walk","DK"],["Plate Pinch",""],["Dead Hang","W"]]],["Glutes","#AD1457",[["Hip Thrust","B"],["Dumbbell Hip Thrust","D"],["Glute Bridge","W"],["Single-Leg Glute Bridge","W"],["Cable Glute Kickback","C"],["Cable Pull-Through","C"],["Hip Abduction Machine","M"],["Kettlebell Swing","K"]]],["Legs","#2E7D32",[["Barbell Squat","B"],["Leg Press","M"],["Romanian Deadlift","B"],["Leg Extension","M"],["Lying Leg Curl","M"],["Standing Calf Raise","MW"],["Sled Push",""],["Front Squat","B"],["Goblet Squat","DK"],["Dumbbell Squat","D"],["Bulgarian Split Squat","DW"],["Dumbbell Lunge","D"],["Walking Lunge","WD"],["Reverse Lunge","WD"],["Dumbbell Step-Up","D"],["Dumbbell Romanian Deadlift","D"],["Single-Leg Romanian Deadlift","DK"],["Stiff-Leg Deadlift","B"],["Sumo Deadlift","B"],["Hack Squat","M"],["Smith Machine Squat","M"],["Seated Leg Curl","M"],["Seated Calf Raise","M"],["Dumbbell Calf Raise","D"],["Hip Adduction Machine","M"],["Bodyweight Squat","W"],["Pistol Squat","W"],["Box Jump","W"],["Wall Sit","W"]]],["Shoulders","#EF6C00",[["Overhead Press","B"],["Dumbbell Shoulder Press","D"],["Lateral Raise","D"],["Front Raise","D"],["Reverse Fly","D"],["Face Pull","C"],["Arnold Press","D"],["Push Press","B"],["Machine Shoulder Press","M"],["Landmine Press","B"],["Cable Lateral Raise","C"],["Upright Row","B"],["Dumbbell Upright Row","D"],["Rear Delt Machine Fly","M"],["Dumbbell Y-Raise","D"],["Dumbbell External Rotation","D"],["Pike Push-Up","W"],["Handstand Push-Up","W"]]],["Triceps","#283593",[["Close-Grip Bench Press","B"],["Triceps Pushdown","C"],["Overhead Triceps Extension","D"],["Skull Crusher","B"],["Dips","W"],["Dumbbell Triceps Kickback","D"],["Dumbbell Skull Crusher","D"],["Single-Arm Dumbbell Triceps Extension","D"],["Rope Pushdown","C"],["Overhead Cable Extension","C"],["Machine Triceps Extension","M"],["Weighted Dips","W"],["Bench Dip","W"],["Diamond Push-Up","W"]]]];
+    const EQ = [['D', 'Dumbbell'], ['B', 'Barbell'], ['M', 'Machine'], ['C', 'Cable'], ['W', 'Bodyweight'], ['K', 'Kettlebell'], ['O', 'Other']];
+    const st = this.state || {};
+    const sel = st.sel || (V === 'B' ? ['D'] : []);
+    const cat = st.cat || null;
+    const eq = st.eq || null;
+    const mode = st.mode || 'muscle';
+    const has = (e, code) => (code === 'O' ? e === '' : e.includes(code));
+    const ok = (e) => sel.length === 0 || sel.some((code) => has(e, code));
+    const scope = cat ? D.filter((c) => c[0] === cat) : D;
+    const inScope = (code) => scope.reduce((n, c) => n + c[2].filter((x) => code === null || has(x[1], code)).length, 0);
+    const label = (code) => EQ.find((q) => q[0] === code)[1];
+    const countEqUnused = (code) => inScope(code);
+    const shown = D.reduce((n, c) => n + c[2].filter((x) => ok(x[1])).length, 0);
+    const toggle = (code) => this.setState({ sel: sel.includes(code) ? sel.filter((s) => s !== code) : [...sel, code] });
+    const filtered = V !== 'C' && sel.length > 0;
+    const cats = D.map((c) => ({ name: c[0], color: c[1], n: c[2].filter((x) => ok(x[1])).length, open: () => this.setState({ cat: c[0] }) }))
+      .filter((c) => c.n > 0).map((c) => Object.assign(c, { count: c.n }));
+    let items = [];
+    if (cat) items = D.find((c) => c[0] === cat)[2].filter((x) => ok(x[1])).map((x) => ({ row: true, head: false, text: x[0] }));
+    if (eq) D.forEach((c) => { const xs = c[2].filter((x) => has(x[1], eq)); if (xs.length) { items.push({ head: true, row: false, text: c[0] }); xs.forEach((x) => items.push({ row: true, head: false, text: x[0] })); } });
+    const equipList = V === 'C' && mode === 'equip' && !eq;
+    return {
+      title: cat || (eq ? label(eq) : 'All exercises'),
+      up: () => this.setState({ cat: null, eq: null }),
+      showCats: !cat && !eq && !equipList, showItems: !!cat || !!eq, showEq: equipList,
+      cats, items, filtered,
+      chips: [{ label: 'All', count: inScope(null), on: sel.length === 0, pick: () => this.setState({ sel: [] }) }].concat(EQ.map((q) => ({ label: q[1], count: inScope(q[0]), on: sel.includes(q[0]), pick: () => toggle(q[0]) })))
+        .map((k) => Object.assign(k, { bg: k.on ? '#00695C' : '#ffffff', fg: k.on ? '#ffffff' : '#1B1F1F', line: k.on ? '#00695C' : '#8A9494' })),
+      eqRows: EQ.map((q) => ({ label: q[1], count: inScope(q[0]), on: sel.includes(q[0]), toggle: () => toggle(q[0]), open: () => this.setState({ eq: q[0] }),
+        line: sel.includes(q[0]) ? '#00695C' : '#687272', bg: sel.includes(q[0]) ? '#00695C' : '#ffffff' })),
+      selText: sel.map(label).join(', '), clearSel: () => this.setState({ sel: [] }),
+      filterAl: filtered ? 'Equipment filter, on' : 'Equipment filter',
+      sheet: !!st.sheet, openSheet: () => this.setState({ sheet: true }), closeSheet: () => this.setState({ sheet: false }),
+      showLabel: 'Show ' + shown + ' exercises',
+      byMuscle: mode === 'muscle', byEquip: mode === 'equip',
+      toMuscle: () => this.setState({ mode: 'muscle', eq: null, cat: null }), toEquip: () => this.setState({ mode: 'equip', eq: null, cat: null }),
+      mBg: mode === 'muscle' ? '#D5EBE7' : '#ffffff', mFg: mode === 'muscle' ? '#00473E' : '#1B1F1F',
+      eBg: mode === 'equip' ? '#D5EBE7' : '#ffffff', eFg: mode === 'equip' ? '#00473E' : '#1B1F1F'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -199,9 +200,14 @@ class SetColumnsRowFitTest {
     private fun centre(
         tag: String,
         text: String,
+    ): Float = centreOf(tag, node(tag, text))
+
+    private fun centreOf(
+        tag: String,
+        node: SemanticsNodeInteraction,
     ): Float {
         val top = composeRule.onNode(hasTestTag(tag), useUnmergedTree = true).getUnclippedBoundsInRoot().top
-        val bounds = node(tag, text).getUnclippedBoundsInRoot()
+        val bounds = node.getUnclippedBoundsInRoot()
         return ((bounds.top + bounds.bottom) / 2 - top).value
     }
 
@@ -257,13 +263,33 @@ class SetColumnsRowFitTest {
     }
 
     @Test
-    fun `at font scale 1 the widest Track row stays on one line in kg and in lb`() {
+    fun `the widest Track row stays on one line in kg up to font scale 1_3, in lb at font scale 1`() {
         show(360.dp) {
             TrackRow("kg", kg, weightAndReps.withEffort(true).withTexts(listOf(kg)))
             TrackRow("lb", lb, weightAndReps.withEffort(true).withTexts(listOf(lb)))
         }
         assertOneLine("kg", listOf("12", "1000", "kg", "100", "reps", "@10"), "in kg")
         assertOneLine("lb", listOf("12", "2204.62", "lb", "100", "reps", "@10"), "in lb")
+        atScale(1.3f)
+        assertOneLine("kg", listOf("12", "1000", "kg", "100", "reps", "@10"), "in kg at font scale 1.3")
+    }
+
+    @Test
+    fun `at font scale 2 value 2 and the mark go to a second line under value 1, the controls stay on the first`() {
+        show(360.dp) { TrackRow("row", kg, weightAndReps.withEffort(true).withTexts(listOf(kg))) }
+        atScale(2f)
+        assertOneLine("row", listOf("12", "1000", "kg"), "at font scale 2")
+        val firstLine = node("row", "1000").getUnclippedBoundsInRoot()
+        for (text in listOf("100", "reps", "@10")) {
+            assertTrue(
+                "\"$text\" is under value 1",
+                node("row", text).getUnclippedBoundsInRoot().top >= firstLine.bottom,
+            )
+        }
+        val area = composeRule.onNode(hasTestTag("row-values"), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals("the mark ends the second line", area.right.value, right("row", "@10").value, 1f)
+        val record = composeRule.onNode(hasContentDescription("Record history"), useUnmergedTree = true)
+        assertEquals("the record mark stays on the first line", 24f, centreOf("row", record), 1f)
     }
 
     @Test

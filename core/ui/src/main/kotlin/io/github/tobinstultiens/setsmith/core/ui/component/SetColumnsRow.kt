@@ -37,9 +37,15 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.plannedColor
 /**
  * One logged set in columns, never as running text: a comment marker, the optional set [number], value 1 and value 2
  * right-aligned each with its unit in small type, the effort marker, a record mark. [texts] come from
- * `SetColumnFormatter` and [widths] from `SetColumnWidths.of`, one per list, so the rows of a list line up. An exercise type with one value has only
- * the second column ([SetColumnTexts.first] is null). Text never wraps or is cut off; units stay at most 1.3 times
- * their size so two values, a set number and the two 48 dp controls fit a 320 dp row at the largest font size.
+ * `SetColumnFormatter` and [widths] from `SetColumnWidths.of(...).withTexts(...)`, one per list, so the rows of a list
+ * line up. An exercise type with one value has only the second column ([SetColumnTexts.first] is null). Units and
+ * marks stay at most 1.3 times their size.
+ *
+ * A text is never cut or wrapped inside itself (issue 173). When the number, the values and the mark do not fit on one
+ * line beside the row's controls, the line gives way in this order: the gaps close (the number only as wide as itself
+ * with 4 dp after it, 8 dp before value 2), then value 2 and the mark go to a second line, right-aligned under value 1,
+ * then value 1 goes to a line of its own under the number. The controls stay on the first line. The list's widest texts
+ * decide ([SetColumnWidths.withTexts]), so all its rows give way alike and their columns still line up.
  *
  * With [SetColumnsHeight.Dense] the row is 32 dp and not tappable: the comment marker and the record mark are plain
  * icons, and [onClick], [onCommentClick], [onCompletedChange], [onRecordClick], [onLongClick] and [trailing] are

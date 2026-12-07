@@ -214,8 +214,9 @@ internal class TestApp(
     }
 
     /**
-     * Exercise management (schema version 4): a starter exercise renamed, with notes and pounds; and its permanent
-     * extras (schema version 7, EXR-03): a link, its own increment, a rest time, a default graph and a star.
+     * Exercise management (schema version 4): a starter exercise renamed, with notes and pounds; its permanent
+     * extras (schema version 7, EXR-03): a link, its own increment, a rest time, a default graph and a star; and other
+     * equipment than the library gives it (schema version 18, EQP-01).
      */
     private suspend fun changeStarterExercise() {
         val existing = database.exerciseDao().getById(1)!!
@@ -229,6 +230,7 @@ internal class TestApp(
                 restSeconds = 150,
                 defaultGraph = "estimated_1rm",
                 isFavourite = true,
+                equipment = "dumbbell,cable",
             ),
         )
     }

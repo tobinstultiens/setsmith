@@ -51,7 +51,11 @@ class RestoreLibraryTest {
         val app = TestApp()
         val preparation = app.backups.prepareRestore(backup.absolutePath)
         assertTrue(preparation is RestorePreparation.Ready)
-        assertEquals(version < libraryVersion, (preparation as RestorePreparation.Ready).summary.needsMigration)
+        // A later migration (equipment, version 18) also runs on a backup made at the library's version.
+        assertEquals(
+            version < SetsmithDatabase.VERSION,
+            (preparation as RestorePreparation.Ready).summary.needsMigration,
+        )
         assertTrue(app.backups.commitRestore())
         app.stop()
 

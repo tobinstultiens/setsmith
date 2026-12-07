@@ -3,6 +3,7 @@ package io.github.tobinstultiens.setsmith.core.data.db.seed
 import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteConnection
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.tobinstultiens.setsmith.core.data.db.EquipmentCodes
 import io.github.tobinstultiens.setsmith.core.data.db.MeasurementStorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.StorageCodes
 import io.github.tobinstultiens.setsmith.core.data.db.fileDatabase
@@ -356,7 +357,7 @@ class SeedTest {
     /**
      * Other modules test against `StarterLibrary` (they cannot read the seed); it has to be exactly what the seed
      * stores: the same categories with the same colours in the same manual order, the same exercises with the same
-     * types in each.
+     * types and equipment in each.
      */
     @Test
     fun theSharedStarterLibraryFixtureIsTheSeed() =
@@ -378,11 +379,14 @@ class SeedTest {
                     val stored = categories.single { it.name == expected.name }
                     assertEquals(
                         expected.name,
-                        expected.exercises.map { (name, type) -> name to StorageCodes.of(type) }.sortedBy { it.first },
+                        expected.exercises
+                            .map { (name, type, equipment) ->
+                                Triple(name, StorageCodes.of(type), EquipmentCodes.encode(equipment))
+                            }.sortedBy { it.first },
                         exercises
                             .filter {
                                 it.categoryId == stored.id
-                            }.map { it.name to it.type }
+                            }.map { Triple(it.name, it.type, it.equipment) }
                             .sortedBy { it.first },
                     )
                 }

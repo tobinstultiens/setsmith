@@ -6,6 +6,7 @@ Four example boards for effort, drop sets and planned targets (issue 163, the de
 - **They need the design canvas to render.** The files are `.dc.html` pages written for a design canvas; [`canvas.json`](canvas.json) lays the four boards side by side. They load a `support.js` that is not part of the repository and do not render in a browser on their own. Read them as source: the inline styles and the `<style>` block of each file are the specification.
 - They are kept unchanged. Where a built screen differs, the list below and the style guide say so.
 - Screenshots of what is built are in [`built/`](built/README.md).
+- **Replaced on the Track tab by EFF-07 (#190):** board 1's effort row under the inputs, and its "target 8" under "Effort", became a chip at the end of the Reps line with the choices in a pop-up (board A in [`../effort-chip/`](../effort-chip/README.md)). The plan form (board 3) keeps the effort row. The EFF-02 notes and screenshots below describe the row as it was built then.
 
 | Board | File | Built by |
 |---|---|---|

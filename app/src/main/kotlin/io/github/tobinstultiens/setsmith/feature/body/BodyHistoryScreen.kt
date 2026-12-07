@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -85,7 +87,9 @@ private fun HistoryList(
     actions: BodyHistoryActions,
 ) {
     val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(currentLocale())
-    LazyColumn(modifier = Modifier.fillMaxSize().testTag(BODY_HISTORY_LIST_TAG)) {
+    val listState = rememberLazyListState()
+    ScrollToNewest(state, listState)
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().testTag(BODY_HISTORY_LIST_TAG)) {
         for (day in state.days) {
             item(key = "day-${day.date}") { SectionHeader(day.date.format(dateFormat)) }
             items(day.rows, key = { "entry-${it.entryId}" }) { row ->
@@ -98,6 +102,29 @@ private fun HistoryList(
                 LaunchedEffect(Unit) { actions.onLoadMore() }
             }
         }
+    }
+}
+
+/**
+ * Scrolls to the top when an entry has become the newest one (it is saved while the list is away or shown), so that it
+ * is seen without scrolling by hand. An older entry, an edit or another page of the list does not move it: only the
+ * entry at the top changing does, and the first time the list is shown (or restored) it stays where it is.
+ */
+@Composable
+private fun ScrollToNewest(
+    state: BodyHistoryUiState,
+    listState: LazyListState,
+) {
+    val newest =
+        state.days
+            .firstOrNull()
+            ?.rows
+            ?.firstOrNull()
+            ?.entryId
+    var shown by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(newest) {
+        if (shown != null && newest != null && newest != shown) listState.scrollToItem(0)
+        shown = newest
     }
 }
 

@@ -8,7 +8,7 @@ Board for EQP-02 (issue 195): the exercise form with a section "Equipment" betwe
 
 ## What differs in the built screen
 
-Nothing visible in the section: the heading "Equipment", six chips in the order Dumbbell, Barbell, Machine, Cable, Bodyweight, Kettlebell, wrapping, and under them the line "Choose every one it can be done with. None chosen: listed under Other." The chips take the look of the Category chips (the app's chip look: 48 dp touch target, chosen with the accent container fill and a heavier name) instead of the board's 32 dp pills with a solid accent fill.
+The order, structure and text of the section are the board's: the heading "Equipment", six chips in the order Dumbbell, Barbell, Machine, Cable, Bodyweight, Kettlebell, wrapping, and under them the line "Choose every one it can be done with. None chosen: listed under Other." The chips take the look of the Category chips (the app's chip look: 48 dp touch target, chosen with the accent container fill and a heavier name) instead of the board's 32 dp pills with a solid accent fill.
 
 ## Not on the board
 
@@ -20,5 +20,11 @@ Nothing visible in the section: the heading "Equipment", six chips in the order 
 
 ## Screenshots of what is built
 
-On the emulator at 360 dp, 540 px wide, in [`built/`](built/):
+On the emulator (Android 17, 411 dp wide), scaled to 540 px wide, in [`built/`](built/):
+
+| File | What it shows |
+|---|---|
+| [`01-light-edit-two-chosen.png`](built/01-light-edit-two-chosen.png) | Light theme, an exercise reopened after saving: Barbell and Machine chosen, the line under the six chips |
+| [`02-dark-farmers-walk.png`](built/02-dark-farmers-walk.png) | Dark theme, the built-in Farmer's Walk: Dumbbell and Kettlebell chosen |
+| [`03-dark-font-1.3.png`](built/03-dark-font-1.3.png) | Dark theme at font scale 1.3: the chips wrap onto two lines and the line under them onto two, nothing clipped |
 

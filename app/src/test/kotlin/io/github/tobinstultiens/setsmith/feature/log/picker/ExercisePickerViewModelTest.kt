@@ -233,12 +233,12 @@ class ExercisePickerViewModelTest {
         runTest {
             val viewModel = viewModel()
             viewModel.onCategoryClick(chest.id)
-            assertEquals(PickerCategoryUi(chest.id, "Chest", chest.color), viewModel.uiState.value.category)
+            assertEquals(PickerCategoryUi(chest.id, "Chest", chest.color, count = 3), viewModel.uiState.value.category)
 
             categories.updateCategory(chest.copy(name = "Pecs", color = CategoryRules.palette[4]))
 
             assertEquals(
-                PickerCategoryUi(chest.id, "Pecs", CategoryRules.palette[4]),
+                PickerCategoryUi(chest.id, "Pecs", CategoryRules.palette[4], count = 3),
                 viewModel.uiState.value.category,
             )
         }

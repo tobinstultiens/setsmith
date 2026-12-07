@@ -22,6 +22,8 @@ import io.github.tobinstultiens.setsmith.core.data.repository.toEntity
 import io.github.tobinstultiens.setsmith.core.data.settings.DataStoreSettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
 import io.github.tobinstultiens.setsmith.core.domain.calc.DefaultPlates
+import io.github.tobinstultiens.setsmith.core.domain.calc.EquipmentChoice
+import io.github.tobinstultiens.setsmith.core.domain.calc.EquipmentFilter
 import io.github.tobinstultiens.setsmith.core.domain.calc.GoalType
 import io.github.tobinstultiens.setsmith.core.domain.calc.PersonalRecords
 import io.github.tobinstultiens.setsmith.core.domain.model.DistanceUnit
@@ -300,6 +302,7 @@ internal class TestApp(
         settings.setRecordRepCap(8)
         settings.setCalculatorRounding(RoundingStep.FIVE)
         settings.setShowExerciseUsage(true)
+        settings.setPickerEquipment(EquipmentFilter(setOf(EquipmentChoice.DUMBBELL, EquipmentChoice.KETTLEBELL)))
         settings.setWorkoutShareOptions(WorkoutShareOptions(includeVolume = true, includeSetCounts = false))
         settings.setGraphOptions(GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true))
         settings.setWorkoutTimerOptions(WorkoutTimerOptions(autoStart = true, autoStop = true))

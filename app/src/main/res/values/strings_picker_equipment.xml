@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The exercise picker's equipment chips (EQP-03). -->
+    <string name="picker_equipment_group">Equipment</string>
+    <string name="picker_equipment_all">All</string>
+    <!-- The chip for exercises without any equipment. -->
+    <string name="picker_equipment_other">Other</string>
+    <!-- A chip as TalkBack reads it, before "selected" or "not selected": "Dumbbell, 47 exercises". -->
+    <plurals name="picker_equipment_chip">
+        <item quantity="one">%1$s, %2$d exercise</item>
+        <item quantity="other">%1$s, %2$d exercises</item>
+    </plurals>
+    <!-- The number at the end of a category row as TalkBack reads it, after the name: "Chest, 21 exercises". -->
+    <plurals name="picker_category_count">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <!-- When the chosen chips leave nothing to show, with the action under it. -->
+    <string name="picker_equipment_empty">Nothing here has the chosen equipment.</string>
+    <string name="picker_equipment_show_all">Show all equipment</string>
+</resources>

@@ -12,7 +12,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.ui.component.CategoryMarker
@@ -57,10 +61,28 @@ internal fun CategoryList(
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
+                CategoryCount(category.count)
             }
         }
     }
+}
+
+/**
+ * The number at the end of a category row (EQP-03): how many of its exercises the chosen chips accept, in small
+ * tabular figures. TalkBack reads it with the row's name as "Chest, 21 exercises".
+ */
+@Composable
+private fun CategoryCount(count: Int) {
+    val spoken = pluralStringResource(R.plurals.picker_category_count, count, count)
+    Text(
+        text = count.toString(),
+        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(spoken) },
+    )
 }
 
 @Composable

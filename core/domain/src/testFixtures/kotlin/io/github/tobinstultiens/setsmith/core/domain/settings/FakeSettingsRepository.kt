@@ -1,6 +1,7 @@
 package io.github.tobinstultiens.setsmith.core.domain.settings
 
 import io.github.tobinstultiens.setsmith.core.domain.calc.BarWeight
+import io.github.tobinstultiens.setsmith.core.domain.calc.EquipmentFilter
 import io.github.tobinstultiens.setsmith.core.domain.calc.OneRepMax
 import io.github.tobinstultiens.setsmith.core.domain.calc.RestTimerRules
 import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
@@ -152,6 +153,14 @@ class FakeSettingsRepository(
 
     override suspend fun setShowExerciseUsage(show: Boolean) {
         usageState.value = show
+    }
+
+    private val pickerEquipmentState = MutableStateFlow(EquipmentFilter.ALL)
+
+    override val pickerEquipment: Flow<EquipmentFilter> = pickerEquipmentState
+
+    override suspend fun setPickerEquipment(filter: EquipmentFilter) {
+        pickerEquipmentState.value = filter
     }
 
     private val graphOptionsState = MutableStateFlow(GraphOptions.Default)

@@ -90,6 +90,7 @@ fun ExercisePickerRoute(
         onFavouriteChange = viewModel::onFavouriteChange,
         onViewHistoryClick = { exerciseId -> onNavigate(ExerciseOverviewKey(exerciseId)) },
         onShowUsageChange = viewModel::onShowUsageChange,
+        onEquipmentClick = viewModel::onEquipmentClick,
     )
 }
 

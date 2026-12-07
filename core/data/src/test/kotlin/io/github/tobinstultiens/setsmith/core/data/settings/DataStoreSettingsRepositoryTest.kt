@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.tobinstultiens.setsmith.core.domain.calc.EquipmentChoice
+import io.github.tobinstultiens.setsmith.core.domain.calc.EquipmentFilter
 import io.github.tobinstultiens.setsmith.core.domain.model.DropSteps
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarDisplayOptions
 import io.github.tobinstultiens.setsmith.core.domain.settings.CalendarView
@@ -393,6 +395,38 @@ class DataStoreSettingsRepositoryTest {
 
             repository.setShowExerciseUsage(false)
             assertEquals(false, repository.showExerciseUsage.first())
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `the picker's equipment is All by default, a choice is stored as codes and read back by a new repository`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            val repository = settingsOn(store)
+            assertEquals(EquipmentFilter.ALL, repository.pickerEquipment.first())
+
+            val chosen = EquipmentFilter(setOf(EquipmentChoice.OTHER, EquipmentChoice.DUMBBELL))
+            repository.setPickerEquipment(chosen)
+            assertEquals(chosen, settingsOn(store).pickerEquipment.first())
+            assertEquals("dumbbell,other", store.data.first()[stringPreferencesKey("picker_equipment")])
+
+            repository.setPickerEquipment(EquipmentFilter.ALL)
+            assertEquals(EquipmentFilter.ALL, repository.pickerEquipment.first())
+            scope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
+    fun `an unknown equipment code is skipped and the known ones are kept`() =
+        runBlocking {
+            val scope = newScope()
+            val store = scope.dataStore()
+            store.edit { it[stringPreferencesKey("picker_equipment")] = "kettlebell,trx, cable" }
+
+            assertEquals(
+                EquipmentFilter(setOf(EquipmentChoice.KETTLEBELL, EquipmentChoice.CABLE)),
+                settingsOn(store).pickerEquipment.first(),
+            )
             scope.coroutineContext[Job]!!.cancelAndJoin()
         }
 

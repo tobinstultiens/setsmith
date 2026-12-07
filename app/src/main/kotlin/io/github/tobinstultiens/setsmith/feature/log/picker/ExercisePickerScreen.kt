@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import io.github.tobinstultiens.setsmith.R
+import io.github.tobinstultiens.setsmith.core.domain.calc.EquipmentChoice
 import io.github.tobinstultiens.setsmith.core.ui.component.OneLineTopBar
 import io.github.tobinstultiens.setsmith.core.ui.component.TopBarAction
 import io.github.tobinstultiens.setsmith.core.ui.icon.SetsmithIcons
@@ -41,6 +42,10 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * history" (the exercise's overview, which does not choose it), also offered to TalkBack as custom actions; the
  * star is a target of its own. With [isManaging] (the drawer's "Exercises") the title is "Exercises" and a tap
  * opens the editor; the route decides what the tap does, the rows are the same.
+ *
+ * Under the search field (inside a category, where there is none, under the bar) a row of equipment chips (EQP-03)
+ * limits every list to the chosen equipment, with [onEquipmentClick] for a tap (null is "All"); it is not shown while
+ * a routine is listed.
  */
 @Composable
 fun ExercisePickerScreen(
@@ -58,6 +63,7 @@ fun ExercisePickerScreen(
     onShowUsageChange: (Boolean) -> Unit = {},
     onViewHistoryClick: (exerciseId: Long) -> Unit = {},
     routine: PickerRoutine? = null,
+    onEquipmentClick: (EquipmentChoice?) -> Unit = {},
 ) {
     val rowActions = PickerRowActions(onExerciseClick, onEditExerciseClick, onFavouriteChange, onViewHistoryClick)
     var titleMenuOpen by rememberSaveable { mutableStateOf(false) }
@@ -84,10 +90,19 @@ fun ExercisePickerScreen(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (state.showsSearchField || routineChosen) SearchField(state.query, onQueryChange)
+            // The equipment chips work on the library, not on a routine's days (EQP-03).
+            if (!routineChosen && state.equipmentChips.isNotEmpty()) {
+                EquipmentChipRow(state.equipmentChips, onEquipmentClick)
+            }
             if (state.isLimitedToType) SameTypeOnlyNote()
             when {
-                routineChosen && routine != null -> PickerRoutineList(routine, onExerciseClick)
-                !state.isLoading -> PickerContent(state, onCategoryClick, rowActions)
+                routineChosen && routine != null -> {
+                    PickerRoutineList(routine, onExerciseClick)
+                }
+
+                !state.isLoading -> {
+                    PickerContent(state, onCategoryClick, rowActions, onShowAllEquipment = { onEquipmentClick(null) })
+                }
             }
         }
     }
@@ -154,7 +169,12 @@ private fun PickerContent(
     state: ExercisePickerUiState,
     onCategoryClick: (Long) -> Unit,
     rowActions: PickerRowActions,
+    onShowAllEquipment: () -> Unit,
 ) {
+    if (state.isEmptyForEquipment) {
+        EquipmentEmptyMessage(onShowAllEquipment)
+        return
+    }
     when (state.mode) {
         PickerMode.CATEGORIES -> {
             CategoryList(state, onCategoryClick, rowActions)

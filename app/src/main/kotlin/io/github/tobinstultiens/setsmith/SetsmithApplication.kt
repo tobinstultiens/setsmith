@@ -1,6 +1,8 @@
 package io.github.tobinstultiens.setsmith
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
+import android.util.Log
 import androidx.work.Configuration
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.HiltAndroidApp
@@ -14,18 +16,28 @@ import io.github.tobinstultiens.setsmith.feature.data.WorkerFactoryEntryPoint
  * WorkManager (automatic backup, DAT-02) is initialised on demand, not by its startup provider (removed in the
  * manifest): the first `WorkManager.getInstance` call asks [workManagerConfiguration], and only then is the worker
  * factory fetched from Hilt. Only the main process ever makes that call, and [Configuration.Builder.setDefaultProcessName]
- * keeps WorkManager from scheduling or running work in any other process.
+ * keeps WorkManager from scheduling or running work in any other process. In a release build WorkManager logs
+ * only warnings and errors ([workManagerLogLevel], issue 93); a debug build keeps its normal logging.
  */
 @HiltAndroidApp
 class SetsmithApplication :
     Application(),
     Configuration.Provider {
     override val workManagerConfiguration: Configuration
-        get() =
-            Configuration
+        get() {
+            val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+            val entryPoint = EntryPointAccessors.fromApplication(this, WorkerFactoryEntryPoint::class.java)
+            return Configuration
                 .Builder()
                 .setDefaultProcessName(packageName)
-                .setWorkerFactory(
-                    EntryPointAccessors.fromApplication(this, WorkerFactoryEntryPoint::class.java).workerFactory(),
-                ).build()
+                .setMinimumLoggingLevel(workManagerLogLevel(debuggable))
+                .setWorkerFactory(entryPoint.workerFactory())
+                .build()
+        }
 }
+
+/**
+ * The minimum level WorkManager logs at: everything in a debuggable (debug) build, warnings and errors only in a
+ * release build, so the library writes no `WM-*` debug or info lines there.
+ */
+internal fun workManagerLogLevel(debuggable: Boolean): Int = if (debuggable) Log.DEBUG else Log.WARN

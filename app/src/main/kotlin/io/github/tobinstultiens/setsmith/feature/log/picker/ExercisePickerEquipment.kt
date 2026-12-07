@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.EquipmentChoice
 import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
-import io.github.tobinstultiens.setsmith.shared.equipmentLabel
+import io.github.tobinstultiens.setsmith.shared.label
 
 /** The test tag of the row of equipment chips. */
 internal const val PICKER_EQUIPMENT_ROW_TAG = "picker-equipment-row"
@@ -181,7 +181,7 @@ internal fun equipmentChoiceLabel(choice: EquipmentChoice?): String =
         }
 
         else -> {
-            stringResource(equipmentLabel(equipment))
+            stringResource(equipment.label())
         }
     }
 

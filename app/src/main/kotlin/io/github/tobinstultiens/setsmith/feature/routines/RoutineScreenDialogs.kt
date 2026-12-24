@@ -44,6 +44,7 @@ internal fun RoutineScreenDialogs(
         )
     }
     state.movingId?.let { id -> MoveDialog(state, id, actions.exercises) }
+    state.copyingDayId?.let { id -> CopyDayDialog(state, id, actions.days) }
     DeleteDayDialog(state.dayDeletion, actions.days)
     DeleteRoutineDialog(state, actions.routine)
     SupersetDialogs(state, actions)
@@ -63,6 +64,22 @@ private fun MoveDialog(
         choices = state.otherDays(day.id).map { it.id to it.name },
         onChoose = actions.onMoveTo,
         onDismiss = actions.onDismissMove,
+    )
+}
+
+/** Asks which other routine to copy the day [dayId] to, in the order of the switcher (RTN-04). */
+@Composable
+private fun CopyDayDialog(
+    state: RoutineUiState,
+    dayId: Long,
+    actions: DayActions,
+) {
+    val day = state.days.firstOrNull { it.id == dayId } ?: return
+    ChoiceDialog(
+        title = stringResource(R.string.routine_day_copy_title, day.name),
+        choices = state.otherRoutines.map { it.id to it.name },
+        onChoose = actions.onCopyDayTo,
+        onDismiss = actions.onDismissCopyDay,
     )
 }
 
@@ -164,7 +181,7 @@ private fun LogWarningDialog(
 
 /**
  * Shows the screen's messages once each in a snackbar of the returned host: that a copy could not be named, what
- * "Add from workout" added, and that a superset change was refused.
+ * "Add from workout" added, where a day was copied to, and that a superset change was refused.
  */
 @Composable
 internal fun rememberRoutineMessages(
@@ -175,6 +192,7 @@ internal fun rememberRoutineMessages(
     val resources = LocalResources.current
     val onCopyFailedShown by rememberUpdatedState(actions.routine.onCopyFailedShown)
     val onNoticeShown by rememberUpdatedState(actions.days.onNoticeShown)
+    val onDayCopyShown by rememberUpdatedState(actions.days.onDayCopyShown)
     val onRefusedShown by rememberUpdatedState(actions.exercises.onSupersetRefusedShown)
     // Each is cleared once shown: clearing it first would end its effect, and the message with it.
     LaunchedEffect(state.copyFailed) {
@@ -186,6 +204,16 @@ internal fun rememberRoutineMessages(
         if (!state.supersets.refused) return@LaunchedEffect
         snackbar.showSnackbar(resources.getString(R.string.routine_superset_refused))
         onRefusedShown()
+    }
+    LaunchedEffect(state.dayCopy) {
+        val message =
+            when (val copy = state.dayCopy) {
+                null -> return@LaunchedEffect
+                is DayCopyUi.Copied -> resources.getString(R.string.routine_day_copied, copy.dayName, copy.routineName)
+                DayCopyUi.Failed -> resources.getString(R.string.routine_day_copy_failed)
+            }
+        snackbar.showSnackbar(message)
+        onDayCopyShown()
     }
     LaunchedEffect(state.addedFromWorkout) {
         val added = state.addedFromWorkout ?: return@LaunchedEffect

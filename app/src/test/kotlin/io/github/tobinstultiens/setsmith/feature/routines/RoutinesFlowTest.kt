@@ -440,6 +440,38 @@ class RoutinesFlowTest {
     }
 
     @Test
+    fun `a day is copied to another routine from its menu, and a snackbar says where it went`() {
+        upperDay(bench.id to listOf(PredefinedSetValues(weightKg = 80.0, reps = 5)))
+        val zed = runBlocking { routines.addRoutine(Routine(name = "Zed")) }
+        setContent()
+        openRoutines()
+        edit()
+
+        // Dismissing the list copies nothing.
+        composeRule.onNodeWithContentDescription("Options for Day A").performClick()
+        composeRule.onNodeWithText("Copy to another routine").performClick()
+        composeRule.onNodeWithText("Copy Day A to").assertIsDisplayed()
+        dialogButton("Cancel").performClick()
+        assertEquals(emptyList<String>(), runBlocking { dayNames(zed) })
+
+        composeRule.onNodeWithContentDescription("Options for Day A").performClick()
+        composeRule.onNodeWithText("Copy to another routine").performClick()
+        // Only the other routine is in the list.
+        composeRule.onAllNodes(hasText("Upper") and hasAnyAncestor(isDialog())).assertCountEquals(0)
+        dialogButton("Zed").performClick()
+
+        composeRule.onNodeWithText("Day A copied to Zed").assertIsDisplayed()
+        // Still on the routine, in edit mode; the other one has the day in full.
+        title("Upper").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Done editing").performClick()
+        title("Upper").performClick()
+        composeRule.onNodeWithText("Zed").performClick()
+        composeRule.onNodeWithText("Day A").assertIsDisplayed()
+        composeRule.onNodeWithText("Bench Press").assertIsDisplayed()
+        composeRule.onNodeWithText("1 set").assertIsDisplayed()
+    }
+
+    @Test
     fun `add from workout picks a logged day in the calendar and adds its exercises to the day`() {
         val monday = LocalDate.of(2026, 11, 30)
         runBlocking {

@@ -21,6 +21,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import io.github.tobinstultiens.setsmith.R
 import io.github.tobinstultiens.setsmith.core.domain.calc.RoutineNameError
 import io.github.tobinstultiens.setsmith.core.ui.component.FormDialog
@@ -106,7 +107,7 @@ internal fun DayNameDialog(
     }
 }
 
-/** Chooses one of [choices] (id to name), as "Move to another day" does. */
+/** Chooses one of [choices] (id to name), as "Move to another day" and "Copy to another routine" do; the list scrolls. */
 @Composable
 internal fun ChoiceDialog(
     title: String,
@@ -116,7 +117,8 @@ internal fun ChoiceDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        // A very long name must leave room for the choices, also in landscape.
+        title = { Text(title, maxLines = 3, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 for ((id, name) in choices) {

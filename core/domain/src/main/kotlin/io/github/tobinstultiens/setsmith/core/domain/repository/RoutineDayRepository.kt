@@ -30,6 +30,16 @@ interface RoutineDayRepository {
     ): Boolean
 
     /**
+     * Stores a full copy of the day [id] after the other days of the routine [routineId] and returns the copy's id:
+     * the same name, and its exercises, their predefined sets and its supersets in the same order (RTN-04). Null if
+     * there is no such day or no such routine; nothing is stored then.
+     */
+    suspend fun copyDay(
+        id: Long,
+        routineId: Long,
+    ): Long?
+
+    /**
      * Stores [ids] as the order of the days of the routine [routineId], in one transaction. What is stored is
      * [ListOrdering.reconcile] of [ids] with the days the routine has then, so a day added or deleted meanwhile is
      * neither lost nor brought back.

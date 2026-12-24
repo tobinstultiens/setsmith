@@ -62,6 +62,18 @@ data class DayNameUi(
     val draft: DayDraftUi,
 )
 
+/** What came of copying a day to another routine (RTN-04), until the screen has said so. */
+sealed interface DayCopyUi {
+    /** The day [dayName] was copied to the end of the routine [routineName]. */
+    data class Copied(
+        val dayName: String,
+        val routineName: String,
+    ) : DayCopyUi
+
+    /** The day or the routine was gone; nothing was copied. */
+    data object Failed : DayCopyUi
+}
+
 /** The number of exercises deleting the day [dayId] removes, as counted when the confirmation opened. */
 data class DayDeletionUi(
     val dayId: Long,
@@ -89,9 +101,9 @@ data class LogWarningUi(
  * The routine screen (RTN-01): the [routines] to switch between, the routine shown ([routineId], null when there is
  * none) with its notes and every day as a block. [isEditing] is edit mode. The open dialogs: [draft] (name and notes
  * of the routine, or of a new one), [dayName], [dayDeletion], [deletion] (of the routine), [movingId] (the exercise
- * that is asked which day to move to), [supersets] and [logWarning]. [copyFailed] is set when a copy could not be
+ * that is asked which day to move to), [copyingDayId] (the day that is asked which routine to copy to), [supersets] and [logWarning]. [copyFailed] is set when a copy could not be
  * given a free name; [addedFromWorkout] is how many exercises "Add from workout" just added (0 when the day had
- * none logged); both until the screen has shown them. [openLogDayId] turns non-null when the review of that day is
+ * none logged); [dayCopy] is what came of copying a day; all until the screen has shown them. [openLogDayId] turns non-null when the review of that day is
  * to open, until the screen has opened it and calls `onLogOpened`.
  *
  * [date] is the day selected on the home screen (RTN-03): tapping an exercise opens its training screen on it, and
@@ -111,13 +123,18 @@ data class RoutineUiState(
     val dayDeletion: DayDeletionUi? = null,
     val deletion: RoutineDeletionUi? = null,
     val movingId: Long? = null,
+    val copyingDayId: Long? = null,
     val selection: DaySelectionUi? = null,
     val supersets: DaySupersetUi = DaySupersetUi(),
     val logWarning: LogWarningUi? = null,
     val openLogDayId: Long? = null,
     val copyFailed: Boolean = false,
     val addedFromWorkout: Int? = null,
+    val dayCopy: DayCopyUi? = null,
 ) {
+    /** The routines a day of the routine shown can be copied to, in the order of the switcher. */
+    val otherRoutines: List<RoutineChoice> get() = routines.filter { !it.isCurrent }
+
     /** The days an exercise of the day [dayId] can be moved to. */
     fun otherDays(dayId: Long): List<DayBlock> = days.filter { it.id != dayId }
 }

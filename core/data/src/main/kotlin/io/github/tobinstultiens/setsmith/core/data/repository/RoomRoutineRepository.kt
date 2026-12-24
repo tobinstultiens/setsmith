@@ -115,6 +115,14 @@ internal class RoomRoutineRepository
                 dao.setDayName(id, name) > 0
             }
 
+        override suspend fun copyDay(
+            id: Long,
+            routineId: Long,
+        ): Long? =
+            withContext(ioDispatcher) {
+                dao.copyDayToEnd(id, routineId)
+            }
+
         override suspend fun reorderDays(
             routineId: Long,
             ids: List<Long>,

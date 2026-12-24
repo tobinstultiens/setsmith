@@ -1,9 +1,12 @@
 package io.github.tobinstultiens.setsmith.core.domain.repository
 
+import io.github.tobinstultiens.setsmith.core.domain.calc.CategoryRules
+import io.github.tobinstultiens.setsmith.core.domain.model.PredefinedSetValues
 import io.github.tobinstultiens.setsmith.core.domain.model.Routine
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineContents
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineDayDeletion
 import io.github.tobinstultiens.setsmith.core.domain.model.RoutineDeletion
+import io.github.tobinstultiens.setsmith.core.domain.model.SupersetSettings
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -80,6 +83,34 @@ class FakeRoutineRepositoryTest {
             assertEquals(emptyList<Long>(), exercisesOf(elsewhere))
             repository.removeExerciseFromDay(first.id)
             assertEquals(listOf(3L), exercisesOf(b))
+        }
+
+    @Test
+    fun `a day is copied in full to the end of another routine`() =
+        runTest {
+            val routine = repository.addRoutine(Routine(name = "R"))
+            val other = repository.addRoutine(Routine(name = "Other"))
+            val a = repository.addDay(routine, "A")!!
+            repository.addDay(other, "X")
+            repository.addExercisesToDay(a, listOf(1, 2))
+            val entries = repository.observeDayExercises(a).first().map { it.id }
+            repository.addPredefinedSet(entries[1], PredefinedSetValues(reps = 5))
+            repository.createRoutineSuperset(a, entries, SupersetSettings("Pair", CategoryRules.palette[0]))
+
+            val copy = repository.copyDay(a, other)!!
+
+            assertEquals(listOf("X", "A"), dayNames(other))
+            assertEquals(listOf("A"), dayNames(routine))
+            assertEquals(listOf(1L, 2L), exercisesOf(copy))
+            val copied = repository.observeDayExercises(copy).first().map { it.id }
+            val copiedSet = repository.observeDayPredefinedSets(copy).first().single()
+            assertEquals(copied[1] to 5, copiedSet.routineExerciseId to copiedSet.values.reps)
+            val superset = repository.observeDaySupersets(copy).first().single()
+            assertEquals(copied to "Pair", superset.routineExerciseIds to superset.name)
+            assertEquals(1, repository.observeDaySupersets(a).first().size)
+
+            assertNull(repository.copyDay(999, other))
+            assertNull(repository.copyDay(a, 999))
         }
 
     @Test

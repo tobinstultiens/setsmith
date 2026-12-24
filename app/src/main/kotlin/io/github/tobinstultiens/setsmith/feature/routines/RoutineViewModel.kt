@@ -184,6 +184,7 @@ class RoutineViewModel
                     deletion = dialogs.deletion,
                     // Only while that exercise is still on the screen.
                     movingId = dialogs.movingId?.takeIf { id -> rows.any { day -> day.exercises.any { it.id == id } } },
+                    copyingDayId = dialogs.copyingDayId?.takeIf { id -> rows.any { it.id == id } },
                     selection = selectionOf(rows, ids, contents),
                     supersets =
                         DaySupersetUi(
@@ -198,6 +199,7 @@ class RoutineViewModel
                     openLogDayId = dialogs.openLogDayId,
                     copyFailed = dialogs.copyFailed,
                     addedFromWorkout = dialogs.addedFromWorkout,
+                    dayCopy = dialogs.dayCopy,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RoutineUiState())
 
@@ -412,6 +414,37 @@ class RoutineViewModel
             }
         }
 
+        /** Asks for the routine to copy the day [dayId] to; what came of the copy before is no longer shown. */
+        fun onCopyDayClick(dayId: Long) {
+            onDayCopyShown()
+            savedState[KEY_COPYING_DAY] = dayId
+        }
+
+        fun onDismissCopyDay() {
+            savedState[KEY_COPYING_DAY] = null
+        }
+
+        /** Copies the day asked about to the end of the routine [routineId]; the screen stays on its routine (RTN-04). */
+        fun onCopyDayTo(routineId: Long) {
+            val dayId = savedState.get<Long>(KEY_COPYING_DAY) ?: return
+            val state = uiState.value
+            val dayName = state.days.firstOrNull { it.id == dayId }?.name
+            val routineName = state.otherRoutines.firstOrNull { it.id == routineId }?.name
+            onDismissCopyDay()
+            changeList {
+                // A name is missing when the day or the routine has just been deleted.
+                val names = if (dayName == null || routineName == null) null else arrayOf(dayName, routineName)
+                val copied = names != null && days.copyDay(dayId, routineId) != null
+                savedState[KEY_DAY_COPIED] = names.takeIf { copied }
+                savedState[KEY_DAY_COPY_FAILED] = !copied
+            }
+        }
+
+        fun onDayCopyShown() {
+            savedState[KEY_DAY_COPIED] = null
+            savedState[KEY_DAY_COPY_FAILED] = false
+        }
+
         /** Counts the day's exercises and opens the delete confirmation with that number. */
         fun onDeleteDayClick(dayId: Long) {
             write {
@@ -609,6 +642,9 @@ class RoutineViewModel
             const val KEY_DAY_DELETION_CHANGED = "dayDeletionChanged"
             const val KEY_COPY_FAILED = "copyFailed"
             const val KEY_MOVING = "moving"
+            const val KEY_COPYING_DAY = "copyingDay"
+            const val KEY_DAY_COPIED = "dayCopied"
+            const val KEY_DAY_COPY_FAILED = "dayCopyFailed"
             const val KEY_ADDED = "addedFromWorkout"
             const val KEY_PICK_DAY = "pickDay"
             const val KEY_SELECTED = "selected"

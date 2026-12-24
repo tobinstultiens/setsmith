@@ -227,21 +227,22 @@ internal interface RoutineDao :
     ): Long? {
         val original = getRoutine(id) ?: return null
         val copyId = insertIfNameFree(original.copy(name = name))
-        for (day in daysOf(id)) {
-            val dayId = insertDay(day.copy(id = 0, routineId = copyId))
-            val copied = mutableMapOf<Long, Long>()
-            for (entry in exercisesOf(day.id)) {
-                val entryId = insertDayExercise(entry.copy(id = 0, dayId = dayId))
-                copied[entry.id] = entryId
-                for (set in predefinedSetsOf(entry.id)) {
-                    insertPredefinedSet(set.copy(id = 0, routineExerciseId = entryId))
-                }
-            }
-            for (superset in routineSupersetsOf(day.id)) {
-                insertRoutineSupersetWith(dayId, superset.routineExerciseIds.map(copied::getValue), superset.settings)
-            }
-        }
+        for (day in daysOf(id)) insertDayCopy(day, routineId = copyId, position = day.position)
         return copyId
+    }
+
+    /**
+     * Stores a copy of the day [id] with its exercises, their predefined sets and its supersets after the days of
+     * the routine [routineId], and returns the copy's id; null if there is no such day or no such routine.
+     */
+    @Transaction
+    suspend fun copyDayToEnd(
+        id: Long,
+        routineId: Long,
+    ): Long? {
+        val day = getDay(id)
+        if (day == null || getRoutine(routineId) == null) return null
+        return insertDayCopy(day, routineId, nextDayPosition(routineId))
     }
 
     /**
@@ -380,6 +381,27 @@ internal interface RoutineDao :
         val sameRoutine = source != null && target != null && target.routineId == source.routineId
         if (sameRoutine && source?.id != targetDayId) setExerciseDay(id, targetDayId, nextExercisePosition(targetDayId))
         return sameRoutine
+    }
+
+    /** Stores a copy of [day] and everything in it as a day of the routine [routineId]; called in a transaction. */
+    private suspend fun insertDayCopy(
+        day: RoutineDayEntity,
+        routineId: Long,
+        position: Int,
+    ): Long {
+        val dayId = insertDay(day.copy(id = 0, routineId = routineId, position = position))
+        val copied = mutableMapOf<Long, Long>()
+        for (entry in exercisesOf(day.id)) {
+            val entryId = insertDayExercise(entry.copy(id = 0, dayId = dayId))
+            copied[entry.id] = entryId
+            for (set in predefinedSetsOf(entry.id)) {
+                insertPredefinedSet(set.copy(id = 0, routineExerciseId = entryId))
+            }
+        }
+        for (superset in routineSupersetsOf(day.id)) {
+            insertRoutineSupersetWith(dayId, superset.routineExerciseIds.map(copied::getValue), superset.settings)
+        }
+        return dayId
     }
 
     private suspend fun nextDayPosition(routineId: Long): Int = (lastDayPosition(routineId) ?: -1) + 1

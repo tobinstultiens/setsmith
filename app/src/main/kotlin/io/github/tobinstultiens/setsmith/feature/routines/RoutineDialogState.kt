@@ -17,6 +17,8 @@ internal data class RoutineDialogs(
     val dayDeletion: DayDeletionUi?,
     val deletion: RoutineDeletionUi?,
     val movingId: Long?,
+    val copyingDayId: Long?,
+    val dayCopy: DayCopyUi?,
     val addedFromWorkout: Int?,
     val copyFailed: Boolean,
     val supersetRefused: Boolean,
@@ -113,6 +115,16 @@ internal class RoutineDialogState(
             ::Triple,
         )
 
+    private val copying: Flow<Pair<Long?, DayCopyUi?>> =
+        combine(
+            savedState.getStateFlow<Long?>(RoutineViewModel.KEY_COPYING_DAY, null),
+            savedState.getStateFlow<Array<String>?>(RoutineViewModel.KEY_DAY_COPIED, null),
+            savedState.getStateFlow(RoutineViewModel.KEY_DAY_COPY_FAILED, false),
+        ) { dayId, copied, failed ->
+            val result = copied?.let { DayCopyUi.Copied(dayName = it[0], routineName = it[1]) }
+            dayId to (result ?: DayCopyUi.Failed.takeIf { failed })
+        }
+
     val dialogs: Flow<RoutineDialogs> =
         combine(
             combine(
@@ -120,7 +132,9 @@ internal class RoutineDialogState(
                 savedState.getStateFlow<Long?>(RoutineViewModel.KEY_MOVING, null),
                 notices,
                 log,
-            ) { editing, moving, notices, log -> Quad(editing, moving, notices, log) },
+                copying,
+                ::Modes,
+            ),
             draft,
             dayName,
             dayDeletion,
@@ -133,6 +147,8 @@ internal class RoutineDialogState(
                 dayDeletion = dayDeletion,
                 deletion = deletion,
                 movingId = first.moving,
+                copyingDayId = first.copying.first,
+                dayCopy = first.copying.second,
                 addedFromWorkout = first.notices.first,
                 copyFailed = first.notices.second,
                 supersetRefused = first.notices.third,
@@ -141,11 +157,12 @@ internal class RoutineDialogState(
             )
         }
 
-    private data class Quad(
+    private data class Modes(
         val editing: Boolean,
         val moving: Long?,
         val notices: Triple<Int?, Boolean, Boolean>,
         val log: Pair<LogWarningUi?, Long?>,
+        val copying: Pair<Long?, DayCopyUi?>,
     )
 
     private companion object {

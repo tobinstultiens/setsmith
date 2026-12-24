@@ -638,6 +638,7 @@ class RoutineViewModelTest {
             first.onDayNameChange("Heavy")
             first.onDeleteClick()
             first.onMoveClick(a)
+            first.onCopyDayClick(pushDay)
 
             val restored = viewModel(copyOf(savedState), settings = FakeSettingsRepository()).uiState.value
 
@@ -647,6 +648,7 @@ class RoutineViewModelTest {
             assertEquals("Heavy", restored.dayName?.draft?.name)
             assertEquals(1, restored.deletion?.contents?.dayCount)
             assertEquals(a, restored.movingId)
+            assertEquals(pushDay, restored.copyingDayId)
         }
 
     @Test

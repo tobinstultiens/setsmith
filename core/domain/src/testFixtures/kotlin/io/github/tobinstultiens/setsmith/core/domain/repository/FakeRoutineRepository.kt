@@ -152,28 +152,32 @@ class FakeRoutineRepository(
         checkName(name, exceptId = null)
         val copyId = nextId++
         var all = data.value.copy(routines = data.value.routines + original.copy(id = copyId, name = name))
-        for (day in daysOf(id)) {
-            val dayId = nextId++
-            all = all.copy(days = all.days + day.copy(id = dayId, routineId = copyId))
-            val copied = mutableMapOf<Long, Long>()
-            for (entry in exercisesOf(day.id)) {
-                val entryId = nextId++
-                copied[entry.id] = entryId
-                all = all.copy(exercises = all.exercises + entry.copy(id = entryId, dayId = dayId))
-                all =
-                    all.copy(
-                        sets = all.sets + setsOf(entry.id).map { it.copy(id = nextId++, routineExerciseId = entryId) },
-                    )
-            }
-            val supersets =
-                data.value.supersetsOf(day.id).map { superset ->
-                    val members = superset.routineExerciseIds.map(copied::getValue)
-                    superset.copy(id = nextId++, dayId = dayId, routineExerciseIds = members)
-                }
-            all = all.copy(supersets = all.supersets + supersets)
-        }
+        for (day in daysOf(id)) all = all.withCopyOf(day, day.copy(id = nextId++, routineId = copyId))
         data.value = all
         return copyId
+    }
+
+    /** With [copy] stored as a full copy of [day]: its exercises, their predefined sets and its supersets. */
+    private fun Data.withCopyOf(
+        day: RoutineDay,
+        copy: RoutineDay,
+    ): Data {
+        val copied = exercisesOf(day.id).associate { it.id to it.copy(id = nextId++, dayId = copy.id) }
+        val copiedSets =
+            copied.flatMap { (id, entry) ->
+                setsOf(id).map { it.copy(id = nextId++, routineExerciseId = entry.id) }
+            }
+        val copiedSupersets =
+            supersetsOf(day.id).map { superset ->
+                val members = superset.routineExerciseIds.map { copied.getValue(it).id }
+                superset.copy(id = nextId++, dayId = copy.id, routineExerciseIds = members)
+            }
+        return copy(
+            days = days + copy,
+            exercises = exercises + copied.values,
+            sets = sets + copiedSets,
+            supersets = supersets + copiedSupersets,
+        )
     }
 
     override suspend fun getRoutineContents(id: Long): RoutineContents? {
@@ -231,6 +235,18 @@ class FakeRoutineRepository(
         if (data.value.days.none { it.id == id }) return false
         data.update { all -> all.copy(days = all.days.map { if (it.id == id) it.copy(name = name) else it }) }
         return true
+    }
+
+    override suspend fun copyDay(
+        id: Long,
+        routineId: Long,
+    ): Long? {
+        val day = data.value.days.firstOrNull { it.id == id }
+        if (day == null || data.value.routines.none { it.id == routineId }) return null
+        val copyId = nextId++
+        val position = (daysOf(routineId).maxOfOrNull { it.position } ?: -1) + 1
+        data.update { it.withCopyOf(day, day.copy(id = copyId, routineId = routineId, position = position)) }
+        return copyId
     }
 
     override suspend fun reorderDays(

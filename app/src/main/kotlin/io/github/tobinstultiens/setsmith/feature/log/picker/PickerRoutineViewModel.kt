@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -37,9 +39,10 @@ import java.time.LocalDate
 
 /**
  * The routine view of the exercise picker (GAP-06), opened to add to the workout of the day [date]: which routine's
- * days the picker lists instead of all exercises, and "Log all" of a day. The chosen routine is kept in the
- * [SavedStateHandle] of the picker's navigation entry, so it survives rotation and the picker staying on the back
- * stack, and is "All exercises" again in a picker opened anew. A routine deleted meanwhile counts as not chosen.
+ * days the picker lists instead of all exercises, and "Log all" of a day. A picker opened anew starts on what the title
+ * menu showed last (LOG-12, [SettingsRepository.pickerRoutineId]); the state is loading until that was read. From then
+ * on the choice is this picker's own, kept in the [SavedStateHandle] of its navigation entry, so it survives rotation,
+ * process death and the picker staying on the back stack. A deleted routine counts as "All exercises".
  *
  * The search text is the picker's ([onQueryChange] is told it); it filters the routine's exercises by the picker's
  * one rule ([RoutineSearch]). What a tap on an exercise does is the picker's own (the route); "Log all" asks
@@ -57,7 +60,7 @@ class PickerRoutineViewModel
         exercises: ExerciseRepository,
         categories: CategoryRepository,
         private val countLogged: CountLoggedRoutineExercisesUseCase,
-        settings: SettingsRepository,
+        private val settings: SettingsRepository,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -66,11 +69,14 @@ class PickerRoutineViewModel
 
         private var logging: Job? = null
         private val query = MutableStateFlow("")
+
+        /** The routine chosen or [ALL_EXERCISES]; null only until the stored choice was read. */
         private val chosenId = savedState.getStateFlow<Long?>(KEY_ROUTINE, null)
 
+        /** The routine listed, null for all exercises; emits nothing before the choice is known. */
         private val shownId: Flow<Long?> =
-            combine(routines.observeRoutines(), chosenId) { all, chosen ->
-                chosen?.takeIf { id -> all.any { it.routine.id == id } }
+            combine(routines.observeRoutines(), chosenId.filterNotNull()) { all, chosen ->
+                chosen.takeIf { id -> all.any { it.routine.id == id } }
             }.distinctUntilChanged()
 
         private val days: Flow<List<DayContents>> =
@@ -112,6 +118,16 @@ class PickerRoutineViewModel
                 PickerRoutineUiState(date = date),
             )
 
+        init {
+            if (chosenId.value == null) {
+                viewModelScope.launch {
+                    val stored = settings.pickerRoutineId.first()
+                    // A choice made while this was being read wins.
+                    if (chosenId.value == null) savedState[KEY_ROUTINE] = stored ?: ALL_EXERCISES
+                }
+            }
+        }
+
         private fun DayContents.toUi(
             byId: Map<Long, Exercise>,
             categoriesById: Map<Long, Category>,
@@ -138,9 +154,10 @@ class PickerRoutineViewModel
             query.value = text
         }
 
-        /** Lists the routine [id], or all exercises with null. */
+        /** Lists the routine [id], or all exercises with null; the next picker opened starts there too. */
         fun onRoutineChosen(id: Long?) {
-            savedState[KEY_ROUTINE] = id
+            savedState[KEY_ROUTINE] = id ?: ALL_EXERCISES
+            viewModelScope.launch { settings.setPickerRoutineId(id) }
         }
 
         /**
@@ -181,5 +198,8 @@ class PickerRoutineViewModel
             const val KEY_ROUTINE = "pickerRoutine"
             const val KEY_LOG_WARNING = "pickerLogWarning"
             const val KEY_OPEN_LOG = "pickerOpenLog"
+
+            /** "All exercises" in the saved state, apart from "not read yet"; routine ids start at 1. */
+            const val ALL_EXERCISES = 0L
         }
     }

@@ -46,6 +46,9 @@ import io.github.tobinstultiens.setsmith.core.ui.theme.Spacing
  * Under the search field (inside a category, where there is none, under the bar) a row of equipment chips (EQP-03)
  * limits every list to the chosen equipment, with [onEquipmentClick] for a tap (null is "All"); it is not shown while
  * a routine is listed.
+ *
+ * While [routine] is still loading it is not known whether all exercises or a routine will be listed (LOG-12): there
+ * is no title, no chip row and no list until then.
  */
 @Composable
 fun ExercisePickerScreen(
@@ -68,9 +71,10 @@ fun ExercisePickerScreen(
     val rowActions = PickerRowActions(onExerciseClick, onEditExerciseClick, onFavouriteChange, onViewHistoryClick)
     var titleMenuOpen by rememberSaveable { mutableStateOf(false) }
     val routineChosen = routine?.state?.routineId != null
+    val listed = listedState(state, routine)
     val title = pickerTitle(state, routine, isManaging)
     // The title is a menu while the picker lists all categories or the routine; inside a category it names it.
-    val hasTitleAction = routine != null && (routineChosen || state.category == null)
+    val hasTitleAction = routine != null && !listed.isLoading && (routineChosen || state.category == null)
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -91,8 +95,8 @@ fun ExercisePickerScreen(
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (state.showsSearchField || routineChosen) SearchField(state.query, onQueryChange)
             // The equipment chips work on the library, not on a routine's days (EQP-03).
-            if (!routineChosen && state.equipmentChips.isNotEmpty()) {
-                EquipmentChipRow(state.equipmentChips, onEquipmentClick)
+            if (!routineChosen && listed.equipmentChips.isNotEmpty()) {
+                EquipmentChipRow(listed.equipmentChips, onEquipmentClick)
             }
             if (state.isLimitedToType) SameTypeOnlyNote()
             when {
@@ -100,7 +104,7 @@ fun ExercisePickerScreen(
                     PickerRoutineList(routine, onExerciseClick)
                 }
 
-                !state.isLoading -> {
+                !listed.isLoading -> {
                     PickerContent(state, onCategoryClick, rowActions, onShowAllEquipment = { onEquipmentClick(null) })
                 }
             }
@@ -108,14 +112,22 @@ fun ExercisePickerScreen(
     }
 }
 
-/** The title: the routine listed, else the open category, else what the picker is for. */
+/** [state] as it is to be listed: still loading, and without chips, while it is unknown whether a routine is listed. */
+private fun listedState(
+    state: ExercisePickerUiState,
+    routine: PickerRoutine?,
+): ExercisePickerUiState =
+    if (routine?.state?.isLoading == true) state.copy(isLoading = true, equipmentChips = emptyList()) else state
+
+/** The title: the routine listed, else the open category, else what the picker is for; none while that is unknown. */
 @Composable
 private fun pickerTitle(
     state: ExercisePickerUiState,
     routine: PickerRoutine?,
     isManaging: Boolean,
-): String =
-    routine?.state?.routine?.name
+): String {
+    if (routine?.state?.isLoading == true) return ""
+    return routine?.state?.routine?.name
         ?: state.category?.name
         ?: stringResource(
             when {
@@ -124,6 +136,7 @@ private fun pickerTitle(
                 else -> R.string.picker_title
             },
         )
+}
 
 @Composable
 private fun PickerTopBar(

@@ -205,6 +205,26 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
+    fun `the picker's routine is all exercises until stored, survives reopening and can go back to all`() =
+        runBlocking {
+            val firstScope = newScope()
+            val first = settingsOn(firstScope.dataStore())
+            assertEquals(null, first.pickerRoutineId.first())
+            first.setPickerRoutineId(7)
+            assertEquals(7L, first.pickerRoutineId.first())
+            // The Routines screen's last routine is a different setting.
+            assertEquals(null, first.lastRoutineId.first())
+            firstScope.coroutineContext[Job]!!.cancelAndJoin()
+
+            val secondScope = newScope()
+            val second = settingsOn(secondScope.dataStore())
+            assertEquals(7L, second.pickerRoutineId.first())
+            second.setPickerRoutineId(null)
+            assertEquals(null, second.pickerRoutineId.first())
+            secondScope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+    @Test
     fun `an unusable stored bar weight falls back to the default`() =
         runBlocking {
             val scope = newScope()

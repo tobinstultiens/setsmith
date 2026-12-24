@@ -163,6 +163,14 @@ class FakeSettingsRepository(
         pickerEquipmentState.value = filter
     }
 
+    private val pickerRoutine = MutableStateFlow<Long?>(null)
+
+    override val pickerRoutineId: Flow<Long?> = pickerRoutine
+
+    override suspend fun setPickerRoutineId(id: Long?) {
+        pickerRoutine.value = id
+    }
+
     private val graphOptionsState = MutableStateFlow(GraphOptions.Default)
 
     override val graphOptions: Flow<GraphOptions> = graphOptionsState

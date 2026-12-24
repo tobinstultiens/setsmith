@@ -303,6 +303,7 @@ internal class TestApp(
         settings.setCalculatorRounding(RoundingStep.FIVE)
         settings.setShowExerciseUsage(true)
         settings.setPickerEquipment(EquipmentFilter(setOf(EquipmentChoice.DUMBBELL, EquipmentChoice.KETTLEBELL)))
+        settings.setPickerRoutineId(7)
         settings.setWorkoutShareOptions(WorkoutShareOptions(includeVolume = true, includeSetCounts = false))
         settings.setGraphOptions(GraphOptions(showPoints = false, showTrendLine = true, startAtZero = true))
         settings.setWorkoutTimerOptions(WorkoutTimerOptions(autoStart = true, autoStop = true))

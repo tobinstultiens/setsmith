@@ -13,11 +13,14 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeExerciseRepo
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CountLoggedRoutineExercisesUseCase
 import io.github.tobinstultiens.setsmith.core.domain.usecase.ObserveRoutineContentsUseCase
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.runBlocking
@@ -46,6 +49,7 @@ class PickerRoutineViewModelTest {
     private val categories = FakeCategoryRepository(listOf(chest, legs))
     private val exercises = FakeExerciseRepository(listOf(bench, fly, squat))
     private val workouts = FakeWorkoutRepository()
+    private val settings = FakeSettingsRepository()
     private val routines = FakeRoutineRepository()
     private val upperLower = runBlocking { routines.addRoutine(Routine(name = "Upper Lower")) }
     private val upper = runBlocking { routines.addDay(upperLower, "Upper")!! }
@@ -67,7 +71,10 @@ class PickerRoutineViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel(savedState: SavedStateHandle = SavedStateHandle()): PickerRoutineViewModel {
+    private fun TestScope.viewModel(
+        savedState: SavedStateHandle = SavedStateHandle(),
+        settings: SettingsRepository = this@PickerRoutineViewModelTest.settings,
+    ): PickerRoutineViewModel {
         val viewModel =
             PickerRoutineViewModel(
                 monday,
@@ -77,7 +84,7 @@ class PickerRoutineViewModelTest {
                 exercises,
                 categories,
                 CountLoggedRoutineExercisesUseCase(routines, workouts),
-                FakeSettingsRepository(),
+                settings,
             )
         viewModel.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
@@ -174,16 +181,98 @@ class PickerRoutineViewModelTest {
         }
 
     @Test
-    fun `the choice survives recreation with the saved state and a fresh handle starts on all exercises`() =
+    fun `the choice survives recreation with the saved state`() =
         runTest {
             val savedState = SavedStateHandle()
             viewModel(savedState).onRoutineChosen(upperLower)
+            settings.setPickerRoutineId(pushPull)
 
-            val recreated = viewModel(SavedStateHandle(savedState.keys().associateWith { savedState.get<Any>(it) }))
+            val recreated = viewModel(savedState.recreated())
+
             assertEquals(upperLower, recreated.uiState.value.routineId)
+        }
 
+    @Test
+    fun `a picker opened anew starts on the routine chosen last`() =
+        runTest {
+            viewModel().onRoutineChosen(upperLower)
+
+            val opened = viewModel().uiState.value
+
+            assertEquals(upperLower, opened.routineId)
+            assertEquals(listOf("Upper", "Lower"), opened.days.map { it.name })
+        }
+
+    @Test
+    fun `a picker opened anew starts on all exercises once those were chosen again`() =
+        runTest {
+            settings.setPickerRoutineId(upperLower)
+            viewModel().onRoutineChosen(null)
+
+            assertNull(settings.pickerRoutineId.first())
             assertNull(viewModel().uiState.value.routineId)
         }
+
+    @Test
+    fun `a stored routine that was deleted is skipped`() =
+        runTest {
+            settings.setPickerRoutineId(pushPull)
+            routines.deleteRoutine(pushPull, RoutineContents(dayCount = 0, exerciseCount = 0))
+
+            val state = viewModel().uiState.value
+
+            assertEquals(false, state.isLoading)
+            assertNull(state.routineId)
+        }
+
+    @Test
+    fun `all exercises chosen in an open picker beats the stored routine, also after process death`() =
+        runTest {
+            val savedState = SavedStateHandle()
+            settings.setPickerRoutineId(upperLower)
+            val viewModel = viewModel(savedState)
+
+            viewModel.onRoutineChosen(null)
+            // Another picker chose a routine since.
+            settings.setPickerRoutineId(pushPull)
+
+            assertNull(viewModel.uiState.value.routineId)
+            assertNull(viewModel(savedState.recreated()).uiState.value.routineId)
+        }
+
+    @Test
+    fun `the state is loading until the stored choice was read, never all exercises first`() =
+        runTest {
+            val stored = CompletableDeferred<Long?>()
+            val viewModel = viewModel(settings = slowSettings(stored))
+            assertEquals(true, viewModel.uiState.value.isLoading)
+
+            stored.complete(upperLower)
+
+            assertEquals(false, viewModel.uiState.value.isLoading)
+            assertEquals(upperLower, viewModel.uiState.value.routineId)
+        }
+
+    @Test
+    fun `a choice made before the stored one was read wins`() =
+        runTest {
+            val stored = CompletableDeferred<Long?>()
+            val viewModel = viewModel(settings = slowSettings(stored))
+
+            viewModel.onRoutineChosen(null)
+            stored.complete(upperLower)
+
+            assertEquals(false, viewModel.uiState.value.isLoading)
+            assertNull(viewModel.uiState.value.routineId)
+        }
+
+    /** Settings whose stored picker routine arrives only when [stored] completes. */
+    private fun slowSettings(stored: CompletableDeferred<Long?>): SettingsRepository =
+        object : SettingsRepository by settings {
+            override val pickerRoutineId = flow { emit(stored.await()) }
+        }
+
+    private fun SavedStateHandle.recreated() = SavedStateHandle(keys().associateWith { get<Any>(it) })
 
     @Test
     fun `choosing all exercises again clears the choice`() =

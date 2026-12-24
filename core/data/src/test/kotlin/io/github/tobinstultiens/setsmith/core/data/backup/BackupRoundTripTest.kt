@@ -555,6 +555,7 @@ class BackupRoundTripTest {
             EquipmentFilter(setOf(EquipmentChoice.DUMBBELL, EquipmentChoice.KETTLEBELL)),
             app.settings.pickerEquipment.first(),
         )
+        assertEquals(7L, app.settings.pickerRoutineId.first())
         assertEquals(
             WorkoutShareOptions(includeVolume = true, includeSetCounts = false),
             app.settings.workoutShareOptions.first(),
@@ -619,6 +620,7 @@ class BackupRoundTripTest {
                 "calculator_rounding",
                 "picker_show_usage",
                 "picker_equipment",
+                "picker_routine_id",
                 "share_include_volume",
                 "share_include_set_counts",
                 "graph_show_points",

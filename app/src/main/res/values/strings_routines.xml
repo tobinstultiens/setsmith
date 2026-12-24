@@ -62,6 +62,10 @@
         <string name="routine_day_add_exercise">Add exercise</string>
     <string name="routine_day_add_from_workout">Add from workout</string>
     <string name="routine_day_rename">Rename day</string>
+    <string name="routine_day_copy">Copy to another routine</string>
+    <string name="routine_day_copy_title">Copy %1$s to</string>
+    <string name="routine_day_copied">%1$s copied to %2$s</string>
+    <string name="routine_day_copy_failed">The day or the routine no longer exists. Nothing was copied.</string>
     <string name="routine_day_delete">Delete day</string>
     <string name="routine_day_delete_title">Delete %1$s?</string>
     <string name="routine_day_delete_message">The day and its %1$s are removed from the routine. Logged workouts stay. This cannot be undone.</string>

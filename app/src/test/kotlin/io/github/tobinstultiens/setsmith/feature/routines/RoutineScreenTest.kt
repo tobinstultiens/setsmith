@@ -1,5 +1,8 @@
 package io.github.tobinstultiens.setsmith.feature.routines
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import io.github.tobinstultiens.setsmith.core.ui.theme.SetsmithTheme
 import io.github.tobinstultiens.setsmith.shared.SupersetLabel
@@ -268,6 +272,61 @@ class RoutineScreenTest {
         assertEquals(1L, moving)
         assertEquals(1L, selecting)
         assertEquals(1L, removed)
+    }
+
+    @Test
+    fun `the day's menu offers copying to another routine only when there is one`() {
+        var copying: Long? = null
+        var shown by mutableStateOf(state.copy(isEditing = true))
+        composeRule.setContent {
+            SetsmithTheme { RoutineScreen(shown, RoutineActions(days = DayActions(onCopyDay = { copying = it }))) }
+        }
+
+        composeRule.onNodeWithContentDescription("Options for Lower").performClick()
+        composeRule.onNodeWithText("Copy to another routine").performClick()
+        assertEquals(11L, copying)
+
+        shown = shown.copy(routines = shown.routines.filter { it.isCurrent })
+        composeRule.onNodeWithContentDescription("Options for Lower").performClick()
+        composeRule.onNodeWithText("Rename day").assertIsDisplayed()
+        composeRule.onNodeWithText("Delete day").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Copy to another routine").assertCountEquals(0)
+    }
+
+    @Test
+    fun `the list to copy a day to scrolls to the last of many routines with long names`() {
+        val long = "A routine with a name that is far too long for one line of a dialog, number"
+        val many = (2L..30L).map { RoutineChoice(it, "$long $it", false) }
+        var chosen: Long? = null
+        show(
+            state.copy(isEditing = true, copyingDayId = 10, routines = state.routines.take(1) + many),
+            RoutineActions(days = DayActions(onCopyDayTo = { chosen = it })),
+        )
+
+        composeRule.onNodeWithText("Copy Upper to").assertIsDisplayed()
+        composeRule.onNodeWithText("$long 2").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText("$long 30").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Cancel").assertIsDisplayed()
+        composeRule.onNodeWithText("$long 30").performClick()
+        assertEquals(30L, chosen)
+    }
+
+    @Test
+    fun `a copy that found the day or the routine gone is told in a snackbar, once`() {
+        var told = 0
+        composeRule.mainClock.autoAdvance = false
+        show(
+            state.copy(isEditing = true, dayCopy = DayCopyUi.Failed),
+            RoutineActions(days = DayActions(onDayCopyShown = { told++ })),
+        )
+        composeRule.mainClock.advanceTimeBy(1_000)
+
+        composeRule
+            .onNodeWithText("The day or the routine no longer exists. Nothing was copied.")
+            .assertIsDisplayed()
+        assertEquals(0, told)
+        composeRule.mainClock.advanceTimeBy(10_000)
+        assertEquals(1, told)
     }
 
     @Test

@@ -84,7 +84,7 @@ internal fun DayBlockItem(
     modifier: Modifier = Modifier,
 ) {
     RoutineBlockSurface(day.id, modifier) {
-        DayHeader(day, place, reorder, actions)
+        DayHeader(day, place, reorder, canCopy = state.otherRoutines.isNotEmpty(), actions)
         RoutineBlockRule()
         if (day.exercises.isEmpty()) RoutineDayEmptyText()
         DayExercises(day, place, state, actions)
@@ -97,6 +97,7 @@ private fun DayHeader(
     day: DayBlock,
     place: DayPlace,
     reorder: DragReorderState,
+    canCopy: Boolean,
     actions: RoutineActions,
 ) {
     val moveUp = stringResource(R.string.routine_day_move_up, day.name)
@@ -125,7 +126,7 @@ private fun DayHeader(
             RoutineDayName(day.name)
         }
         if (place.isEditing) {
-            DayMenu(day, actions.days)
+            DayMenu(day, canCopy, actions.days)
         } else {
             LogAllButton(
                 onClick = { actions.days.onLogAll(day.id) },
@@ -136,16 +137,19 @@ private fun DayHeader(
     }
 }
 
+/** The day's menu in edit mode; copying is offered while there is another routine to copy to ([canCopy]). */
 @Composable
 private fun DayMenu(
     day: DayBlock,
+    canCopy: Boolean,
     actions: DayActions,
 ) {
     OverflowMenu(
         stringResource(R.string.routine_day_options, day.name),
-        listOf(
+        listOfNotNull(
             stringResource(R.string.routine_day_add_from_workout) to { actions.onAddFromWorkout(day.id) },
             stringResource(R.string.routine_day_rename) to { actions.onRenameDay(day.id) },
+            (stringResource(R.string.routine_day_copy) to { actions.onCopyDay(day.id) }).takeIf { canCopy },
             stringResource(R.string.routine_day_delete) to { actions.onDeleteDay(day.id) },
         ),
     )

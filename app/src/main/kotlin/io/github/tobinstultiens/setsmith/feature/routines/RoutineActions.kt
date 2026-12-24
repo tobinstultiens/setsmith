@@ -21,13 +21,17 @@ data class RoutineLevelActions(
     val onDismissDelete: () -> Unit = {},
 )
 
-/** What the routine screen can ask for about the days: add, rename, delete, reorder, add exercises, "Log all". */
+/** What the routine screen can ask for about the days: add, rename, copy, delete, reorder, add exercises, "Log all". */
 data class DayActions(
     val onAddDay: () -> Unit = {},
     val onRenameDay: (Long) -> Unit = {},
     val onDayNameChange: (String) -> Unit = {},
     val onSaveDayName: () -> Unit = {},
     val onDismissDayName: () -> Unit = {},
+    val onCopyDay: (Long) -> Unit = {},
+    val onCopyDayTo: (routineId: Long) -> Unit = {},
+    val onDismissCopyDay: () -> Unit = {},
+    val onDayCopyShown: () -> Unit = {},
     val onDeleteDay: (Long) -> Unit = {},
     val onConfirmDeleteDay: () -> Unit = {},
     val onDismissDeleteDay: () -> Unit = {},

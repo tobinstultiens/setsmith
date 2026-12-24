@@ -221,6 +221,14 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[PICKER_EQUIPMENT] = PickerEquipmentCodes.encode(filter) }
     }
 
+    override val pickerRoutineId: Flow<Long?> =
+        dataStore.data.map { preferences -> preferences[PICKER_ROUTINE_ID] }
+
+    override suspend fun setPickerRoutineId(id: Long?) {
+        // No stored id means "All exercises".
+        dataStore.edit { if (id == null) it.remove(PICKER_ROUTINE_ID) else it[PICKER_ROUTINE_ID] = id }
+    }
+
     override val workoutShareOptions: Flow<WorkoutShareOptions> =
         dataStore.data.map { preferences ->
             val default = WorkoutShareOptions.Default
@@ -367,6 +375,7 @@ internal class DataStoreSettingsRepository(
         val CALCULATOR_ROUNDING = stringPreferencesKey("calculator_rounding")
         val SHOW_EXERCISE_USAGE = booleanPreferencesKey("picker_show_usage")
         val PICKER_EQUIPMENT = stringPreferencesKey("picker_equipment")
+        val PICKER_ROUTINE_ID = longPreferencesKey("picker_routine_id")
         val MARK_SETS_COMPLETE = booleanPreferencesKey("mark_sets_complete")
         val AUTO_SELECT_NEXT_SET = booleanPreferencesKey("auto_select_next_set")
         val TRACK_PERSONAL_RECORDS = booleanPreferencesKey("track_personal_records")

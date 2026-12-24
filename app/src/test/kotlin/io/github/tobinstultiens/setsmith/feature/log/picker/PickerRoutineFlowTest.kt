@@ -35,6 +35,7 @@ import io.github.tobinstultiens.setsmith.core.domain.repository.FakeRoutineRepos
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutRepository
 import io.github.tobinstultiens.setsmith.core.domain.repository.FakeWorkoutTransferRepository
 import io.github.tobinstultiens.setsmith.core.domain.settings.FakeSettingsRepository
+import io.github.tobinstultiens.setsmith.core.domain.settings.SettingsRepository
 import io.github.tobinstultiens.setsmith.core.domain.time.CurrentDate
 import io.github.tobinstultiens.setsmith.core.domain.time.fixedClock
 import io.github.tobinstultiens.setsmith.core.domain.usecase.CountLoggedRoutineExercisesUseCase
@@ -62,7 +63,9 @@ import io.github.tobinstultiens.setsmith.navigation.openFromDrawer
 import io.github.tobinstultiens.setsmith.shared.dayLabel
 import io.github.tobinstultiens.setsmith.shared.routineDayTag
 import io.github.tobinstultiens.setsmith.shared.routineLogAllTag
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -93,6 +96,9 @@ class PickerRoutineFlowTest {
     private val exercisesById = listOf(bench, fly, squat).associateBy { it.id }
     private val transfers = FakeWorkoutTransferRepository(workouts) { id -> exercisesById[id]?.type }
     private val today = LocalDate.of(2026, 12, 2)
+
+    /** When set, a picker's ViewModel gets the stored routine only once this completes. */
+    private var slowRoutine: CompletableDeferred<Long?>? = null
 
     private var upperId = 0L
     private var lowerId = 0L
@@ -152,7 +158,11 @@ class PickerRoutineFlowTest {
         exercises,
         categories,
         CountLoggedRoutineExercisesUseCase(routines, workouts),
-        settings,
+        slowRoutine?.let { stored ->
+            object : SettingsRepository by settings {
+                override val pickerRoutineId = flow { emit(stored.await()) }
+            }
+        } ?: settings,
     )
 
     private fun setContent() {
@@ -380,7 +390,7 @@ class PickerRoutineFlowTest {
     }
 
     @Test
-    fun `the choice survives rotation and coming back from the review, and resets when the picker is opened anew`() {
+    fun `the choice survives rotation and coming back from the review, and a picker opened anew starts on it`() {
         givenRoutines()
         openPicker()
         chooseRoutine("Upper Lower")
@@ -397,9 +407,44 @@ class PickerRoutineFlowTest {
 
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithText("Today").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Add exercise").performClick()
+        composeRule.onNodeWithText("Start new workout").performClick()
+        title("Upper Lower").assertIsDisplayed()
+        composeRule.onNodeWithText("Day A").assertIsDisplayed()
+        composeRule.onNodeWithText("Chest").assertDoesNotExist()
+    }
+
+    @Test
+    fun `after choosing All exercises again a picker opened anew starts on them`() {
+        givenRoutines()
+        openPicker()
+        chooseRoutine("Upper Lower")
+        title("Upper Lower").performClick()
+        composeRule.onNodeWithTag(PICKER_ALL_EXERCISES_TAG).performClick()
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Start new workout").performClick()
+
         title("All exercises").assertIsDisplayed()
         composeRule.onNodeWithText("Chest").assertIsDisplayed()
+    }
+
+    @Test
+    fun `while the stored choice is being read no exercises are listed, and Back leaves the picker`() {
+        givenRoutines()
+        slowRoutine = CompletableDeferred()
+        openPicker()
+
+        composeRule.onNodeWithText("Chest").assertDoesNotExist()
+        composeRule.onNodeWithText("All exercises").assertDoesNotExist()
+        slowRoutine!!.complete(null)
+        composeRule.onNodeWithText("Chest").assertIsDisplayed()
+        title("All exercises").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        slowRoutine = CompletableDeferred()
+        composeRule.onNodeWithText("Start new workout").performClick()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
     }
 
     @Test
